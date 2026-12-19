@@ -1159,6 +1159,11 @@ export class SheetView {
     if ((e.key === 'Delete' || e.key === 'Backspace') && !this.dirty && !this.inEdit && !(e.key === 'Backspace' && this.clickEdit === this.sel && !this.range)) { e.preventDefault(); this.clearAnts(); this.clearBlock(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && !this.dirty) { e.preventDefault(); this.setRange('A1', refName(this.nc - 1, this.nr - 1)); return; }
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.shiftKey && !this.dirty && !this.inEdit) { e.preventDefault(); this.move(arrows[e.key][0], 0); return; }
+    // while typing: once the cursor is already at the end (or start) of the text, the arrow goes on to the next cell
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const t = e.target, a = t.selectionStart, b = t.selectionEnd;
+      if (a != null && a === b && (e.key === 'ArrowRight' ? a >= t.value.length : a === 0)) { e.preventDefault(); this.move(arrows[e.key][0], 0); return; }
+    }
     if (e.key === 'Enter') { e.preventDefault(); this.move(0, e.shiftKey ? -1 : 1); }
     else if (e.key === 'Tab') { e.preventDefault(); this.move(e.shiftKey ? -1 : 1, 0); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); this.move(0, 1); }
