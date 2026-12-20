@@ -23,4 +23,13 @@ export const COURSES = [
     status: 'soon',
     sprout: 'fern',
   },
+  {
+    id: 'bada',
+    name: 'Business Analytics: Data Driven Decision Making',
+    module: 'Course',
+    blurb: 'Exercises for this course are being planted. Check back soon.',
+    home: '#/bada',
+    status: 'soon',
+    sprout: 'calathea',
+  },
 ];

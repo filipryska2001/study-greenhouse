@@ -1428,6 +1428,7 @@ html.nomotion .pgghost, html.nomotion .confetti { display: none !important; }
 .card.course.soon::after { opacity: .55; }
 .card.course.s-monstera::after { background-image: url(../img/sprouts/monstera.svg); }
 .card.course.s-fern::after { background-image: url(../img/sprouts/fern.svg); transform: none; }
+.card.course.s-calathea::after { background-image: url(../img/sprouts/calathea.svg); transform: none; }
 .coursecont { max-width: 520px; margin-top: 26px; }
 
 /* ---- study exam: the mock exam with all the help of the exercises ---- */
