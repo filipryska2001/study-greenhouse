@@ -10,7 +10,7 @@ const recap = `
   <div>Most new products start slowly, then grow fast, reach a <b>peak</b>, and slow down again when almost everybody has one. The <b>Bass model</b> describes this with only three numbers.</div>
   <div><b>Innovators</b> buy because of ads or curiosity. <b>Imitators</b> buy because others already have it.</div>
 </div>
-${chart({ series: [{ pts: curve, c: 'sage' }], marks: [[6, curve[5][1], 'peak', 0, -10, 'middle']], x: 'year', y: 'new buyers' })}
+${chart({ series: [{ pts: curve, c: 'sage' }], marks: [[...curve.reduce((a, b) => (b[1] > a[1] ? b : a)), 'peak', 0, 22, 'middle']], x: 'year', y: 'new buyers' })}
 <h3>The three numbers</h3>
 <div class="formulas">
   <div><b>m</b> = market size: how many people will buy one day, in total.<br><b>p</b> = innovation: often about 0.01 to 0.03.<br><b>q</b> = imitation, or word of mouth: often about 0.3 to 0.5.</div>

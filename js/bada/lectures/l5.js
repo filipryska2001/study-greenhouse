@@ -9,7 +9,7 @@ const recap = `
 <div class="formulas">
   <div>Some inputs are uncertain: demand, prices, costs. In a <b>Monte Carlo simulation</b> you let Excel draw random values for them, work out the profit, and do this many times. Then you see the whole picture: the average, the spread and the chance of a loss.</div>
 </div>
-${chart({ series: [{ pts: bell, c: 'sage' }], area: [...bell.filter((q) => q[0] <= 0), [0, 0], [-300, 0]], marks: [[0, Math.exp(-((260 / 230) ** 2) / 2), 'left of 0 = loss', -10, -6, 'end'], [260, 1, 'average', 10, 4]], x: 'profit', y: 'how often' })}
+${chart({ series: [{ pts: bell, c: 'sage' }], area: [...bell.filter((q) => q[0] <= 0), [0, 0], [-300, 0]], marks: [[0, Math.exp(-((260 / 230) ** 2) / 2), 'left of 0 = loss', -10, -6, 'end'], [260, 1, 'average', 0, 22, 'middle']], x: 'profit', y: 'how often' })}
 <h3>The three parts</h3>
 <div class="formulas">
   <div><b>1. Input:</b> turn a random number into a value.<br><b>2. Model:</b> work out the profit with normal formulas, one row for each run.<br><b>3. Output:</b> describe the results of all runs.</div>

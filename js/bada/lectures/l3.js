@@ -34,7 +34,7 @@ ${table(['', 'Rain 40%', 'Sun 60%', 'EMV'], [['Umbrellas', 50, 10, 26], ['Ice cr
   <div class="fx">EVSI = EV with the test (if it were free) − best EMV without it</div>
   <div>Pay for the test only if its price is below EVSI. <b>Efficiency</b> = EVSI ÷ EVPI: how close the test is to a crystal ball.</div>
 </div>
-${tree({ d: '', kids: [['buy test', { c: '', best: 1, kids: [['says good', { d: '', kids: [['launch', { e: 'use P(good if “good”)' }], ['stop', { e: '0' }]] }], ['says bad', { d: '', kids: [['launch', { e: 'use P(good if “bad”)' }], ['stop', { e: '0' }]] }]] }], ['no test', { e: 'best EMV without it' }]] }, 560)}
+${tree({ d: '', kids: [['buy test', { c: '', best: 1, kids: [['says good', { d: '', kids: [['launch', { e: 'P(good if “good”)' }], ['stop', { e: '0' }]] }], ['says bad', { d: '', kids: [['launch', { e: 'P(good if “bad”)' }], ['stop', { e: '0' }]] }]] }], ['no test', { e: 'best EMV without it' }]] }, 560)}
 <p class="tip">EVPI and EVSI can never be negative. If you get a minus, you probably compared with the wrong EMV. Always subtract the <b>best</b> EMV without information.</p>`;
 
 const evpi = {

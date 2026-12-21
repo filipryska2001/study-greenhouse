@@ -24,7 +24,7 @@ const recap = `
   <div>If you order often, you pay for many deliveries. If you order seldom, the store is full and that costs money too. The <b>economic order quantity</b> is the best balance.</div>
   <div class="fx">EOQ = √( 2 × yearly demand × cost per order ÷ yearly holding cost per unit )</div>
 </div>
-${chart({ series: [{ pts: cost('t'), c: 'clay', name: 'total', at: 30, dy: -8 }, { pts: cost('o'), c: 'thin', name: 'deliveries', at: 32, dy: 16 }, { pts: cost('h'), c: 'thin', name: 'holding', at: 24, dy: 18, dx: 20 }], marks: [[200, 200, 'EOQ', 0, 20, 'middle']], x: 'units per order', y: 'cost per year' })}
+${chart({ series: [{ pts: cost('t'), c: 'clay', name: 'total', at: 30, dy: -8 }, { pts: cost('o'), c: 'thin', name: 'deliveries', at: 32, dy: -6 }, { pts: cost('h'), c: 'thin', name: 'holding', at: 32, dy: 20, dx: 6 }], marks: [[200, 200, 'EOQ', 0, 20, 'middle']], x: 'units per order', y: 'cost per year' })}
 <h3>When to order: the reorder point</h3>
 <div class="formulas">
   <div>The new goods need some days to arrive (the <b>lead time</b>). Order when the stock falls to:</div>

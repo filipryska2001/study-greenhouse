@@ -16,7 +16,7 @@ const recap = `
   <div class="fx">Profit = (p − c) × q &nbsp;·&nbsp; Best price: p* = (a ÷ b + c) ÷ 2</div>
   <div>a ÷ b is the price where nobody buys any more. So the best price lies exactly in the middle between your unit cost and this highest price.</div>
 </div>
-${chart({ series: [{ pts: Array.from({ length: 31 }, (_, i) => { const x = 10 + i * 3; return [x, (x - 20) * (200 - 2 * x)]; }), c: 'sage' }], marks: [[60, 3200, 'best price', 0, -10, 'middle'], [20, 0, 'price = cost', 8, -8], [100, 0, 'nobody buys', -6, -10, 'end']], x: 'price', y: 'profit' })}
+${chart({ series: [{ pts: Array.from({ length: 31 }, (_, i) => { const x = 10 + i * 3; return [x, (x - 20) * (200 - 2 * x)]; }), c: 'sage' }], marks: [[60, 3200, 'best price', 0, -10, 'middle'], [20, 0, 'price = cost: profit 0', 14, 5], [100, 0, 'nobody buys', -14, 5, 'end']], x: 'price', y: 'profit' })}
 <h3>Elasticity</h3>
 <div class="formulas">
   <div class="fx">Elasticity = change of units in % ÷ change of price in %</div>

@@ -20,7 +20,7 @@ const recap = `
 <div class="formulas">
   <div>For a risk-averse person, the next 10,000 feels a bit less good than the last 10,000. And a loss hurts more than a gain of the same size helps. This curve shows it:</div>
 </div>
-${chart({ series: [{ pts: Array.from({ length: 41 }, (_, i) => [-40 + i * 5, U(-40 + i * 5)]), c: 'sage' }], marks: [[-40, U(-40), 'a loss hurts a lot', 12, 4], [100, U(100), 'more money, but the curve gets flat', -8, 22, 'middle']], x: 'money', y: 'utility' })}
+${chart({ series: [{ pts: Array.from({ length: 41 }, (_, i) => [-40 + i * 5, U(-40 + i * 5)]), c: 'sage' }], marks: [[-40, U(-40), 'a loss hurts a lot', 18, -8], [100, U(100), 'more money, but the curve gets flat', 100, 38, 'end']], x: 'money', y: 'utility' })}
 <div class="formulas">
   <div class="fx">Exponential utility: U(x) = 1 − e<sup>−x/R</sup> &nbsp; in Excel: =1-EXP(-x/R)</div>
   <div><b>R is the risk tolerance.</b> A small R means very careful. A large R means almost risk-neutral. R is in the same unit as the money.</div>

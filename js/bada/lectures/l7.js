@@ -32,14 +32,14 @@ ${picture}
 </div>
 <p class="tip">Solver says “no plan fits all the rules”? Then two rules fight each other. Solver says “no limit”? Then you forgot a constraint.</p>`;
 
-const RES = [['Mixing hours', 'Filling hours', 'Storage space'], ['Cutting hours', 'Sewing hours', 'Packing hours'], ['Machine hours', 'Worker hours', 'Oven hours']];
+const RES = [['Mixing hours', 'Filling hours', 'Storage space'], ['Machine hours', 'Worker hours', 'Bottling hours'], ['Mixing hours', 'Oven hours', 'Packing hours']];
 const GOODS = [['White paint', 'Blue paint', 'Wood oil', 'Varnish'], ['Lemonade', 'Apple juice', 'Iced tea', 'Ginger beer'], ['Muesli', 'Oat flakes', 'Nut mix', 'Dried fruit']];
-const UNIT = ['litres', 'litres', 'kilos'];
+const UNIT = ['barrels', 'crates', 'sacks']; // RES, GOODS and UNIT belong together, row by row
 
 const check = {
   id: 'lp-check-plan', title: 'Is this plan allowed? What does it earn?', ch: 'The model',
   gen(r) {
-    const f = firm(r), g = r.int(0, 2), G = r.shuffle(GOODS[g]).slice(0, 2), Rs = r.pick(RES), c = [r.step(12, 40, 2), r.step(12, 40, 2)], a = [0, 1, 2].map(() => [r.int(1, 5), r.int(1, 5)]), x = [r.step(20, 80, 10), r.step(20, 80, 10)], use = a.map((q) => q[0] * x[0] + q[1] * x[1]), over = r.chance(0.5) ? r.int(0, 2) : -1, b = use.map((u, i) => (i === over ? u - r.step(10, 40, 10) : u + r.step(10, 90, 10)));
+    const f = firm(r), g = r.int(0, 2), G = r.shuffle(GOODS[g]).slice(0, 2), Rs = RES[g], c = [r.step(12, 40, 2), r.step(12, 40, 2)], a = [0, 1, 2].map(() => [r.int(1, 5), r.int(1, 5)]), x = [r.step(20, 80, 10), r.step(20, 80, 10)], use = a.map((q) => q[0] * x[0] + q[1] * x[1]), over = r.chance(0.5) ? r.int(0, 2) : -1, b = use.map((u, i) => (i === over ? u - r.step(10, 40, 10) : u + r.step(10, 90, 10)));
     return {
       text: `<p>${f} makes ${G[0].toLowerCase()} and ${G[1].toLowerCase()}. The boss suggests a plan for next week: ${x[0]} ${UNIT[g]} of ${G[0].toLowerCase()} and ${x[1]} ${UNIT[g]} of ${G[1].toLowerCase()}.</p>${table(['', ...G, 'Available'], [['Profit each', ...c, ''], ...a.map((q, i) => [Rs[i], ...q, b[i]])])}<p>What does the plan earn? How much of each resource does it use? Is it allowed?</p>`,
       how: 'For every row, multiply the plan by the numbers in the row and add up. SUMPRODUCT does this in one step. A plan is only allowed if <b>every</b> resource is enough.',
@@ -64,7 +64,7 @@ const check = {
 };
 
 // a mix with a corner that uses at least two resources
-const mixData = (r, k) => ({ g: r.int(0, 2), Rs: r.pick(RES), c: Array.from({ length: k }, () => r.step(15, 60, 1)), a: [0, 1, 2].map(() => Array.from({ length: k }, () => r.int(1, 6))), b: [0, 1, 2].map(() => r.step(120, 480, 20)) });
+const mixData = (r, k, g = r.int(0, 2)) => ({ g, Rs: RES[g], c: Array.from({ length: k }, () => r.step(15, 60, 1)), a: [0, 1, 2].map(() => Array.from({ length: k }, () => r.int(1, 6))), b: [0, 1, 2].map(() => r.step(120, 480, 20)) });
 const mix = {
   id: 'lp-product-mix', title: 'Two products: find the best plan with Solver', ch: 'Solver',
   gen(r) {
