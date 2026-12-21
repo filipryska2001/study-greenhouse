@@ -320,6 +320,16 @@ table.data th { font-weight: 600; color: var(--muted); font-size: .82rem; }
 .arow.ok input { border-color: var(--ok); background: var(--okbg); }
 .arow.bad input { border-color: var(--bad); background: var(--badbg); animation: shake .35s; }
 .arow.near input { border-color: var(--near); background: var(--nearbg); }
+.picklabel { font-weight: 500; margin-bottom: 8px; }
+.picks { display: grid; gap: 7px; }
+.arow label.pickopt { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 14px; font-weight: 400; line-height: 1.45; border: 2px solid var(--line); border-radius: 12px; background: var(--field); cursor: pointer; transition: border-color .15s, background .15s; }
+.pickopt:hover { border-color: var(--sage); }
+.pickopt:has(input:checked) { border-color: var(--sage); background: var(--sage2); }
+.pickopt:has(input:focus-visible) { box-shadow: 0 0 0 4px var(--sage2); }
+.pickopt input { margin: 4px 0 0; flex: none; accent-color: var(--sage); }
+.arow.ok .pickopt:has(input:checked) { border-color: var(--ok); background: var(--okbg); }
+.arow.bad .pickopt:has(input:checked) { border-color: var(--bad); background: var(--badbg); }
+.nav a[hidden] { display: none; }
 .fb { font-size: .88rem; margin-top: 5px; }
 .arow.ok .fb { color: var(--ok); } .arow.bad .fb { color: var(--bad); } .arow.near .fb { color: var(--near); }
 .checkrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
