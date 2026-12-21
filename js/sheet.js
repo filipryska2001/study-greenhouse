@@ -26,6 +26,7 @@ function tokenize(src) {
     if (/\s/.test(c)) { i++; continue; }
     const rest = src.slice(i);
     let m;
+    if ((m = rest.match(/^"((?:[^"]|"")*)"/))) { toks.push({ t: 'str', v: m[1].replace(/""/g, '"') }); i += m[0].length; continue; }
     if ((m = rest.match(/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i))) {
       toks.push({ t: 'num', v: parseFloat(m[0]) }); i += m[0].length; continue;
     }
@@ -38,7 +39,7 @@ function tokenize(src) {
       toks.push({ t: 'name', v: m[0].toUpperCase() }); i += m[0].length; continue;
     }
     if ((m = rest.match(/^(<=|>=|<>)/))) { toks.push({ t: 'op', v: m[0] }); i += 2; continue; }
-    if ('+-*/^(),;%<>='.includes(c)) {
+    if ('+-*/^&(),;%<>='.includes(c)) {
       toks.push({ t: c === ';' ? ',' : (c === '(' || c === ')' || c === ',' ? c : 'op'), v: c === ';' ? ',' : c });
       i++; continue;
     }
@@ -58,10 +59,15 @@ export function parse(src) {
   const isOp = (v) => peek() && peek().t === 'op' && peek().v === v;
 
   function compare() {
-    let l = additive();
+    let l = joined();
     while (peek() && peek().t === 'op' && ['<', '>', '=', '<=', '>=', '<>'].includes(peek().v)) {
-      const op = next().v; const r = additive(); l = { k: 'bin', op, l, r };
+      const op = next().v; const r = joined(); l = { k: 'bin', op, l, r };
     }
+    return l;
+  }
+  function joined() { // & glues texts together, as in COUNTIF(B2:B9, ">="&E1)
+    let l = additive();
+    while (isOp('&')) { next(); const r = additive(); l = { k: 'bin', op: '&', l, r }; }
     return l;
   }
   function additive() {
@@ -93,6 +99,7 @@ export function parse(src) {
     const t = next();
     if (!t) err('#ERROR!');
     if (t.t === 'num') return { k: 'num', v: t.v };
+    if (t.t === 'str') return { k: 'str', v: t.v };
     if (t.t === 'ref') return { k: 'ref', v: t.v };
     if (t.t === 'range') return { k: 'range', a: t.a, b: t.b };
     // like Excel, a missing ) at the very end is added for you
@@ -163,7 +170,7 @@ const FUNCS = {
   LOG10: (a) => Math.log10(num(a[0])),
   POWER: (a) => chk(Math.pow(num(a[0]), num(a[1]))),
   ROUND: (a) => { const d = opt(a[1], 0); const f = Math.pow(10, d); return Math.round(num(a[0]) * f) / f; },
-  IF: (a) => (num(a[0]) ? opt(a[1], 1) : opt(a[2], 0)),
+  IF: (a) => { const v = num(a[0]) ? a[1] : a[2]; return typeof v === 'string' && v !== '' ? v : num(a[0]) ? opt(a[1], 1) : opt(a[2], 0); },
   VAR: (a) => variance(flat(a), 1), 'VAR.S': (a) => variance(flat(a), 1), 'VAR.P': (a) => variance(flat(a), 0), VARP: (a) => variance(flat(a), 0),
   STDEV: (a) => Math.sqrt(variance(flat(a), 1)), 'STDEV.S': (a) => Math.sqrt(variance(flat(a), 1)), 'STDEV.P': (a) => Math.sqrt(variance(flat(a), 0)),
   PV: (a) => chk(F.pv(num(a[0]), num(a[1]), opt(a[2], 0), opt(a[3], 0), opt(a[4], 0))),
@@ -177,7 +184,99 @@ const FUNCS = {
   NOMINAL: (a) => { const e = num(a[0]), m = Math.trunc(num(a[1])); return m * (Math.pow(1 + e, 1 / m) - 1); },
   'NORM.S.DIST': (a) => F.normsdist(num(a[0])),
   NORMSDIST: (a) => F.normsdist(num(a[0])),
+  // ---- statistics, simulation and models (Business Analytics) ----
+  SUMPRODUCT: (a) => { const v = a.map((x) => (Array.isArray(x) ? x : [x])); if (v.some((x) => x.length !== v[0].length)) err('#VALUE!'); return v[0].reduce((s, _, i) => s + v.reduce((q, x) => q * (typeof x[i] === 'number' ? x[i] : 0), 1), 0); },
+  SUMSQ: (a) => flat(a).reduce((s, x) => s + x * x, 0),
+  SUMXMY2: (a) => pairs(a[0], a[1]).reduce((s, [x, y]) => s + (x - y) * (x - y), 0),
+  COUNTIF: (a) => { const ok = criterion(a[1]); return [a[0]].flat().filter(ok).length; },
+  COUNTA: (a) => a.flat(Infinity).filter((x) => x !== '' && x !== undefined && x !== null).length,
+  SUMIF: (a) => { const ok = criterion(a[1]), r = [a[0]].flat(), t = a[2] === undefined ? r : [a[2]].flat(); return r.reduce((s, x, i) => s + (ok(x) && typeof t[i] === 'number' ? t[i] : 0), 0); },
+  AVERAGEIF: (a) => { const ok = criterion(a[1]), r = [a[0]].flat(), t = a[2] === undefined ? r : [a[2]].flat(), v = r.map((x, i) => (ok(x) ? t[i] : '')).filter((x) => typeof x === 'number'); if (!v.length) err('#DIV/0!'); return v.reduce((s, x) => s + x, 0) / v.length; },
+  MEDIAN: (a) => percentile(flat(a), 0.5),
+  PERCENTILE: (a) => percentile(flat([a[0]]), num(a[1])), 'PERCENTILE.INC': (a) => percentile(flat([a[0]]), num(a[1])),
+  LARGE: (a) => { const v = flat([a[0]]).sort((x, y) => y - x), k = num(a[1]); return k >= 1 && k <= v.length ? v[Math.ceil(k) - 1] : err('#NUM!'); },
+  SMALL: (a) => { const v = flat([a[0]]).sort((x, y) => x - y), k = num(a[1]); return k >= 1 && k <= v.length ? v[Math.ceil(k) - 1] : err('#NUM!'); },
+  CORREL: (a) => { const r = regress(a[0], a[1]); return chk(r.sxy / Math.sqrt(r.sxx * r.syy)); },
+  RSQ: (a) => { const r = regress(a[0], a[1]); return chk((r.sxy * r.sxy) / (r.sxx * r.syy)); },
+  SLOPE: (a) => { const r = regress(a[1], a[0]); return r.sxx ? r.sxy / r.sxx : err('#DIV/0!'); },
+  INTERCEPT: (a) => { const r = regress(a[1], a[0]); return r.sxx ? r.my - (r.sxy / r.sxx) * r.mx : err('#DIV/0!'); },
+  'NORM.DIST': (a) => { const x = num(a[0]), m = num(a[1]), sd = num(a[2]); if (sd <= 0) err('#NUM!'); const z = (x - m) / sd; return opt(a[3], 1) ? F.normsdist(z) : Math.exp(-z * z / 2) / (sd * Math.sqrt(2 * Math.PI)); },
+  'NORM.S.INV': (a) => normInv(num(a[0])), NORMSINV: (a) => normInv(num(a[0])),
+  'NORM.INV': (a) => { if (num(a[2]) <= 0) err('#NUM!'); return num(a[1]) + num(a[2]) * normInv(num(a[0])); }, NORMINV: (a) => FUNCS['NORM.INV'](a),
+  RAND: () => Math.random(),
+  RANDBETWEEN: (a) => { const lo = Math.ceil(num(a[0])), hi = Math.floor(num(a[1])); if (hi < lo) err('#NUM!'); return lo + Math.floor(Math.random() * (hi - lo + 1)); },
+  INT: (a) => Math.floor(num(a[0])),
+  ROUNDUP: (a) => { const f = Math.pow(10, opt(a[1], 0)), x = num(a[0]); return (Math.sign(x) * Math.ceil(+(Math.abs(x) * f).toPrecision(14))) / f; },
+  ROUNDDOWN: (a) => { const f = Math.pow(10, opt(a[1], 0)), x = num(a[0]); return (Math.sign(x) * Math.floor(+(Math.abs(x) * f).toPrecision(14))) / f; },
+  MOD: (a) => { const x = num(a[0]), y = num(a[1]); return y ? x - y * Math.floor(x / y) : err('#DIV/0!'); },
+  AND: (a) => +a.flat(Infinity).filter((x) => typeof x === 'number').every((x) => x !== 0),
+  OR: (a) => +a.flat(Infinity).filter((x) => typeof x === 'number').some((x) => x !== 0),
+  NOT: (a) => +!num(a[0]),
+  PI: () => Math.PI,
+  MATCH: (a) => { const i = findIn([a[1]].flat(), a[0], opt(a[2], 1)); return i < 0 ? err('#N/A') : i + 1; },
+  INDEX: (a) => { const t = [a[0]].flat(), w = (a[0] && a[0].w) || 1; let r = opt(a[1], 1), c = opt(a[2], 1); if (w === t.length && a[2] === undefined) { c = r; r = 1; } const v = c >= 1 && c <= w && r >= 1 ? t[(r - 1) * w + c - 1] : undefined; return v === undefined ? err('#REF!') : v === '' ? 0 : v; },
+  VLOOKUP: (a) => {
+    const t = [a[1]].flat(), w = (a[1] && a[1].w) || 1, c = Math.trunc(num(a[2])); if (c < 1) err('#VALUE!'); if (c > w) err('#REF!');
+    const i = findIn(t.filter((_, k) => k % w === 0), a[0], opt(a[3], 1) ? 1 : 0); if (i < 0) err('#N/A');
+    const v = t[i * w + c - 1]; return v === '' ? 0 : v;
+  },
 };
+// one of + - * / ^ and the comparisons, cell by cell over a block
+function blockOp(op, l, r) {
+  const A = Array.isArray(l) ? l : null, B = Array.isArray(r) ? r : null;
+  if (A && B && A.length !== B.length) err('#VALUE!');
+  const f = { '+': (x, y) => x + y, '-': (x, y) => x - y, '*': (x, y) => x * y, '/': (x, y) => (y === 0 ? err('#DIV/0!') : x / y), '^': (x, y) => chk(Math.pow(x, y)), '<': (x, y) => +(x < y), '>': (x, y) => +(x > y), '=': (x, y) => +(x === y), '<=': (x, y) => +(x <= y), '>=': (x, y) => +(x >= y), '<>': (x, y) => +(x !== y) }[op];
+  const out = (A || B).map((_, i) => f(num(A ? A[i] : l), num(B ? B[i] : r))); out.w = (A || B).w; return out;
+}
+// the test in COUNTIF, SUMIF, AVERAGEIF: a number, a text, or a text like ">=100"
+function criterion(c) {
+  if (typeof c === 'number') return (x) => x === c;
+  const m = String(c ?? '').trim().match(/^(<=|>=|<>|<|>|=)?\s*(.*)$/), op = m[1] || '=', lit = parseLiteral(m[2]);
+  if (typeof lit !== 'number') { const t = m[2].toLowerCase(); return (x) => (op === '<>' ? String(x).toLowerCase() !== t : String(x).toLowerCase() === t); }
+  const f = { '<': (x) => x < lit, '>': (x) => x > lit, '<=': (x) => x <= lit, '>=': (x) => x >= lit, '=': (x) => x === lit, '<>': (x) => x !== lit }[op];
+  return (x) => typeof x === 'number' && f(x);
+}
+// place of a value in a list; mode 0 = exactly this value, 1 = the last one not above it (sorted list), -1 = the last one not below it
+function findIn(list, v, mode) {
+  const eq = (x) => (typeof x === 'string' && typeof v === 'string' ? x.toLowerCase() === v.toLowerCase() : x === v);
+  if (!mode) return list.findIndex(eq);
+  let at = -1;
+  for (let i = 0; i < list.length; i++) { const x = list[i]; if (typeof x !== typeof v || x === '') continue; if (mode > 0 ? x <= v : x >= v) at = i; else break; }
+  return at;
+}
+function pairs(x, y) {
+  const a = [x].flat(), b = [y].flat(); if (a.length !== b.length) err('#N/A');
+  const out = a.map((v, i) => [v, b[i]]).filter(([p, q]) => typeof p === 'number' && typeof q === 'number'); return out.length ? out : err('#DIV/0!');
+}
+function regress(x, y) {
+  const v = pairs(x, y), k = v.length, mx = v.reduce((s, p) => s + p[0], 0) / k, my = v.reduce((s, p) => s + p[1], 0) / k;
+  let sxx = 0, syy = 0, sxy = 0; v.forEach(([p, q]) => { sxx += (p - mx) ** 2; syy += (q - my) ** 2; sxy += (p - mx) * (q - my); });
+  return { mx, my, sxx, syy, sxy };
+}
+function percentile(v, k) {
+  if (!v.length || k < 0 || k > 1) err('#NUM!');
+  const s = v.slice().sort((x, y) => x - y), at = (s.length - 1) * k, i = Math.floor(at);
+  return i + 1 < s.length ? s[i] + (at - i) * (s[i + 1] - s[i]) : s[i];
+}
+// inverse of the standard normal distribution (Acklam's approximation, then two steps with an accurate normal curve)
+export function normInv(p) {
+  if (!(p > 0 && p < 1)) err('#NUM!');
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239], b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783], d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  const tail = (q) => (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+  let x;
+  if (p < 0.02425) x = tail(Math.sqrt(-2 * Math.log(p)));
+  else if (p > 0.97575) x = -tail(Math.sqrt(-2 * Math.log(1 - p)));
+  else { const q = p - 0.5, r = q * q; x = ((((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q) / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); }
+  for (let i = 0; i < 2; i++) { const e = cdf(x) - p, u = e * Math.sqrt(2 * Math.PI) * Math.exp(x * x / 2); x -= u / (1 + x * u / 2); }
+  return x;
+}
+// normal curve area to the left of z, by its series (accurate to about 1e-15 for |z| < 6)
+function cdf(z) {
+  if (Math.abs(z) > 6) return F.normsdist(z);
+  let t = z, sum = z; for (let k = 1; k < 120 && Math.abs(t) > 1e-17; k++) { t *= (z * z) / (2 * k + 1); sum += t; }
+  return 0.5 + sum * Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
+}
 function variance(v, ddof) {
   if (v.length - ddof <= 0) err('#DIV/0!');
   const m = v.reduce((s, x) => s + x, 0) / v.length;
@@ -218,6 +317,35 @@ export const FUNC_HELP = {
   STDEV: ['number1, [number2], ...', 'Sample standard deviation'],
   'NORM.S.DIST': ['z, [cumulative]', 'Standard normal cumulative distribution N(z)'],
   NORMSDIST: ['z', 'Standard normal cumulative distribution N(z)'],
+  SUMPRODUCT: ['array1, [array2], ...', 'Multiplies the lists cell by cell, then adds up'],
+  SUMSQ: ['number1, [number2], ...', 'Adds up the squares'],
+  SUMXMY2: ['array_x, array_y', 'Adds up the squared differences of two lists'],
+  COUNTIF: ['range, criteria', 'Counts the cells that pass a test, e.g. "<0"'],
+  COUNTA: ['value1, [value2], ...', 'Counts cells that are not empty'],
+  SUMIF: ['range, criteria, [sum_range]', 'Adds the cells that pass a test'],
+  AVERAGEIF: ['range, criteria, [average_range]', 'Mean of the cells that pass a test'],
+  MEDIAN: ['number1, [number2], ...', 'The middle value'],
+  'PERCENTILE.INC': ['array, k', 'The value with a share k of the list below it'],
+  LARGE: ['array, k', 'The k-th largest value'],
+  SMALL: ['array, k', 'The k-th smallest value'],
+  CORREL: ['array1, array2', 'Correlation of two lists'],
+  RSQ: ['known_ys, known_xs', 'R squared of a straight line'],
+  SLOPE: ['known_ys, known_xs', 'Slope of the best straight line'],
+  INTERCEPT: ['known_ys, known_xs', 'Where the best straight line starts (x = 0)'],
+  'NORM.DIST': ['x, mean, standard_dev, cumulative', 'Normal distribution (cumulative = 1: chance of x or less)'],
+  'NORM.INV': ['probability, mean, standard_dev', 'The value with this chance of being at or below it'],
+  'NORM.S.INV': ['probability', 'The z value with this chance of being at or below it'],
+  RAND: ['', 'A random number between 0 and 1 (new after every change)'],
+  RANDBETWEEN: ['bottom, top', 'A random whole number'],
+  INT: ['number', 'Rounds down to a whole number'],
+  ROUNDUP: ['number, num_digits', 'Rounds up'],
+  ROUNDDOWN: ['number, num_digits', 'Rounds down'],
+  MOD: ['number, divisor', 'What is left after a division'],
+  AND: ['test1, [test2], ...', '1 if all tests are true'],
+  OR: ['test1, [test2], ...', '1 if at least one test is true'],
+  VLOOKUP: ['lookup_value, table, col_index, [approximate]', 'Finds a row in a table and returns one of its columns'],
+  MATCH: ['lookup_value, list, [match_type]', 'The place of a value in a list'],
+  INDEX: ['table, row, [column]', 'The value at a place in a table'],
 };
 
 // What to suggest for the text before the caret.
@@ -279,7 +407,7 @@ export class SheetModel {
 
   evalAst(n, stack) {
     switch (n.k) {
-      case 'num': return n.v;
+      case 'num': case 'str': return n.v;
       case 'empty': return undefined;
       case 'ref': { const [c0, r0] = splitRef(n.v); if (c0 < 0 || r0 < 0 || r0 >= ROWS) err('#REF!'); const v = this.value(n.v, stack); if (v && v.error) err(v.error); return v === '' ? 0 : v; }
       case 'range': {
@@ -287,6 +415,7 @@ export class SheetModel {
         // a range outside the sheet (like B2:Z999999999) would freeze the page
         if (c1 < 0 || c2 < 0 || r1 < 0 || r2 < 0 || r1 >= ROWS || r2 >= ROWS) err('#REF!');
         const out = [];
+        out.w = Math.abs(c2 - c1) + 1; // columns of the block, for functions that look at rows and columns (VLOOKUP, INDEX)
         for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++)
           for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) {
             const v = this.value(refName(c, r), stack);
@@ -298,7 +427,13 @@ export class SheetModel {
       case 'neg': return -num(this.evalAst(n.e, stack));
       case 'pct': return num(this.evalAst(n.e, stack)) / 100;
       case 'bin': {
-        const a = num(this.evalAst(n.l, stack)), b = num(this.evalAst(n.r, stack));
+        const L = this.evalAst(n.l, stack), Rr = this.evalAst(n.r, stack);
+        if (n.op === '&') return String([L].flat()[0] ?? '') + String([Rr].flat()[0] ?? '');
+        // two blocks (or a block and a number) work cell by cell, as in =SUMPRODUCT((B2:B5-C2:C5)*D2:D5)
+        if (Array.isArray(L) || Array.isArray(Rr)) return blockOp(n.op, L, Rr);
+        // text can only be compared: =IF(B2="yes",1,0). Like Excel, capital letters do not matter
+        if ((typeof L === 'string' || typeof Rr === 'string') && ['=', '<>'].includes(n.op)) { const eq = String(L ?? '').toLowerCase() === String(Rr ?? '').toLowerCase(); return +(n.op === '=' ? eq : !eq); }
+        const a = num(L), b = num(Rr);
         switch (n.op) {
           case '+': return a + b; case '-': return a - b; case '*': return a * b;
           case '/': if (b === 0) err('#DIV/0!'); return a / b;

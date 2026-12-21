@@ -215,7 +215,10 @@ const plain = (html) => htmlToLines(html).join(' ');
 
 // Excel needs a prefix for newer functions, and commas as separators
 // (formulas here have no text in quotes, so upper case is safe: Excel wants PV, not pv)
-const toExcelFormula = (raw) => raw.slice(1).toUpperCase().replace(/(\d),(\d)/g, (m, a, b) => (raw.includes(';') ? `${a}.${b}` : m)).replace(/;/g, ',').replace(/\bNORM\.S\.DIST\(/gi, '_xlfn.NORM.S.DIST(').replace(/\b(VAR|STDEV)\.(S|P)\(/gi, '_xlfn.$1.$2(');
+// the course a lecture belongs to (set when it loads, js/courses.js)
+const unit = (l) => l.course?.unit || 'Lecture', courseOf = (l) => l.course?.short || l.course?.name || 'Finance';
+const slugOf = (l) => courseOf(l).replace(/[^A-Za-z0-9]+/g, '-');
+const toExcelFormula = (raw) => raw.slice(1).toUpperCase().replace(/(\d),(\d)/g, (m, a, b) => (raw.includes(';') ? `${a}.${b}` : m)).replace(/;/g, ',').replace(/\bNORM\.S\.DIST\(/gi, '_xlfn.NORM.S.DIST(').replace(/\b(VAR|STDEV)\.(S|P)\(/gi, '_xlfn.$1.$2(').replace(/\b(NORM\.DIST|NORM\.INV|NORM\.S\.INV|PERCENTILE\.INC)\(/gi, '_xlfn.$1(');
 
 function resolveAnswer(txt, model) {
   const t = String(txt ?? '').trim();
@@ -288,10 +291,15 @@ function exerciseSheet(name, title, ex, st, extra, notes) {
     const parsed = resolveAnswer(typed, model);
     const cands = candidates(parsed, a.kind);
     const hit = cands.find((c) => close(c, a.value, a.kind));
-    const ok = hit !== undefined;
+    const ok = hit !== undefined && (a.kind !== 'choice' || hit === a.value);
     if (ok) right++;
     const fmt = a.kind === 'pct' ? S.pct : a.kind === 'money' ? S.num2 : 0;
     ws.set(J, r, a.label);
+    if (a.kind === 'choice') {
+      const pickd = a.options[(parsed?.v || 0) - 1];
+      ws.set(J + 1, r, pickd || 'no answer', pickd ? 0 : S.muted).set(J + 2, r, a.options[a.value - 1]).set(J + 3, r, ok ? 'Correct' : pickd ? 'Wrong' : 'Not answered', ok ? S.ok : pickd ? S.bad : S.muted);
+      r++; return;
+    }
     if (parsed) ws.set(J + 1, r, ok ? hit : cands[cands.length - 1], fmt); else ws.set(J + 1, r, typed ? String(typed) : 'no answer', S.muted);
     ws.set(J + 2, r, a.value, fmt);
     ws.set(J + 3, r, ok ? 'Correct' : parsed ? 'Wrong' : 'Not answered', ok ? S.ok : parsed ? S.bad : S.muted);
@@ -319,7 +327,7 @@ export async function downloadLectureWorkbook(l, { progress, state, tests }) {
   sheets.push(summary);
   const today = new Date();
   let r = 0;
-  summary.set(0, r++, `${SITE.name} · Lecture ${l.n}`, S.title);
+  summary.set(0, r++, `${SITE.name} · ${unit(l)} ${l.n}`, S.title);
   summary.set(0, r++, l.title, S.bold);
   summary.set(0, r++, `${l.chapters} · downloaded ${today.toISOString().slice(0, 10)}`, S.muted);
   r++;
@@ -367,7 +375,7 @@ export async function downloadLectureWorkbook(l, { progress, state, tests }) {
   const recap = new WS('Formulas');
   recap.width(0, 120);
   let rr = 0;
-  recap.set(0, rr++, `Lecture ${l.n} formula recap`, S.title); rr++;
+  recap.set(0, rr++, `${unit(l)} ${l.n} formula recap`, S.title); rr++;
   const d = document.createElement('div'); d.innerHTML = l.recap || '';
   [...d.children].forEach((el) => {
     if (/^H\d$/.test(el.tagName)) { rr++; recap.set(0, rr++, el.textContent.trim(), S.section); }
@@ -383,7 +391,7 @@ export async function downloadLectureWorkbook(l, { progress, state, tests }) {
   const final = workbook(sheets);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(final);
-  a.download = `RUC-Finance-Lab_Lecture-${l.n}_${today.toISOString().slice(0, 10)}.xlsx`;
+  a.download = `Study-Greenhouse_${slugOf(l)}_${unit(l)}-${l.n}_${today.toISOString().slice(0, 10)}.xlsx`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   void blob;
@@ -395,11 +403,11 @@ export async function downloadLectureWorkbook(l, { progress, state, tests }) {
 export async function downloadExerciseWorkbook(l, e, ex, st, notes) {
   newBook();
   const today = new Date().toISOString().slice(0, 10);
-  const { ws } = exerciseSheet(e.title, e.title, ex, st, `${SITE.name} · Lecture ${l.n} · ${e.ch} · downloaded ${today}`, notes);
+  const { ws } = exerciseSheet(e.title, e.title, ex, st, `${SITE.name} · ${unit(l)} ${l.n} · ${e.ch} · downloaded ${today}`, notes);
   const recap = new WS('Formulas');
   recap.width(0, 120);
   let rr = 0;
-  recap.set(0, rr++, `Lecture ${l.n} formula recap`, S.title); rr++;
+  recap.set(0, rr++, `${unit(l)} ${l.n} formula recap`, S.title); rr++;
   const d = document.createElement('div'); d.innerHTML = l.recap || '';
   [...d.children].forEach((el) => {
     if (/^H\d$/.test(el.tagName)) { rr++; recap.set(0, rr++, el.textContent.trim(), S.section); }
@@ -410,7 +418,7 @@ export async function downloadExerciseWorkbook(l, e, ex, st, notes) {
   const slug = e.title.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `Study-Greenhouse_L${l.n}_${slug}_${today}.xlsx`;
+  a.download = `Study-Greenhouse_${unit(l)[0]}${l.n}_${slug}_${today}.xlsx`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
@@ -422,7 +430,7 @@ function recapSheet(l, name) {
   const recap = new WS(name);
   recap.width(0, 120);
   let rr = 0;
-  recap.set(0, rr++, `Lecture ${l.n} formula recap · ${l.title}`, S.title); rr++;
+  recap.set(0, rr++, `${unit(l)} ${l.n} formula recap · ${l.title}`, S.title); rr++;
   const d = document.createElement('div'); d.innerHTML = l.recap || '';
   [...d.children].forEach((el) => {
     if (/^H\d$/.test(el.tagName)) { rr++; recap.set(0, rr++, el.textContent.trim(), S.section); }
@@ -455,7 +463,7 @@ function addTips(ws, J, r, ex, l, recapName) {
     'Round only at the very end, to 2 decimals.',
   ].forEach((t) => ws.set(J, r++, '• ' + t));
   r++;
-  ws.set(J, r++, `All formulas from Lecture ${l.n} are on the sheet "${recapName}".`, S.muted);
+  ws.set(J, r++, `All formulas from ${unit(l)} ${l.n} are on the sheet "${recapName}".`, S.muted);
 }
 
 export async function downloadAllWorkbook(lectures, { progress, state, done, notes }) {
@@ -463,10 +471,10 @@ export async function downloadAllWorkbook(lectures, { progress, state, done, not
   const today = new Date().toISOString().slice(0, 10);
   const overview = new WS('Overview');
   let r = 0;
-  overview.set(0, r++, `${SITE.name} · Finance · my solved exercises`, S.title);
+  overview.set(0, r++, `${SITE.name} · ${courseOf(lectures[0])} · my solved exercises`, S.title);
   overview.set(0, r++, `Downloaded ${today}. One tab for each exercise you have solved, with your own spreadsheet (formulas kept), the question, your answers, the solution, your notes and formulas for next time.`, S.muted);
   r++;
-  ['Lecture', 'Exercise', 'Chapter', 'Times solved', 'Solved on', 'Tab'].forEach((hd, c) => overview.set(c, r, hd, S.head)); r++;
+  [unit(lectures[0]), 'Exercise', 'Chapter', 'Times solved', 'Solved on', 'Tab'].forEach((hd, c) => overview.set(c, r, hd, S.head)); r++;
   const exSheets = [], recaps = new Map();
   lectures.forEach((l) => {
     if (!l.exercises) return;
@@ -481,11 +489,11 @@ export async function downloadAllWorkbook(lectures, { progress, state, done, not
       else if (snap && Number.isFinite(+snap.seed)) { st = snap; from = snap.from === 'test' ? 'solved in a test' : 'your solved attempt'; }
       else if (cur && Number.isFinite(+cur.seed)) { st = cur; from = 'your latest attempt (the solved one was from before this download existed)'; }
       if (!st) return;
-      if (!recaps.has(l.id)) recaps.set(l.id, recapSheet(l, `Formulas L${l.n}`));
+      if (!recaps.has(l.id)) recaps.set(l.id, recapSheet(l, `Formulas ${unit(l)[0]}${l.n}`));
       const ex = e.gen(rng(+st.seed));
       const nt = notes?.[k]?.t;
-      const out = exerciseSheet(`L${l.n} ${e.title}`, e.title, ex, st, `Lecture ${l.n} · ${e.ch} · ${from}`, typeof nt === 'string' ? nt : '');
-      addTips(out.ws, out.J, out.r, ex, l, `Formulas L${l.n}`);
+      const out = exerciseSheet(`${unit(l)[0]}${l.n} ${e.title}`, e.title, ex, st, `${unit(l)} ${l.n} · ${e.ch} · ${from}`, typeof nt === 'string' ? nt : '');
+      addTips(out.ws, out.J, out.r, ex, l, `Formulas ${unit(l)[0]}${l.n}`);
       exSheets.push(out.ws);
       const when = +pr.last ? new Date(+pr.last).toISOString().slice(0, 10) : '';
       overview.set(0, r, l.n).set(1, r, e.title).set(2, r, e.ch).set(3, r, +pr.correct || 1).set(4, r, when);
@@ -493,7 +501,7 @@ export async function downloadAllWorkbook(lectures, { progress, state, done, not
     });
   });
   if (!exSheets.length) return { exercises: 0 };
-  r++; overview.set(0, r++, 'Tip: the formula recap for each lecture is on the sheets called "Formulas L…" at the end.', S.muted);
+  r++; overview.set(0, r++, 'Tip: the formula recap is on the sheets called "Formulas …" at the end.', S.muted);
   overview.width(0, 9).width(1, 46).width(2, 14).width(3, 13).width(4, 13).width(5, 34);
   const sheets = [overview, ...exSheets, ...recaps.values()];
   await loadPics(sheets);
@@ -502,7 +510,7 @@ export async function downloadAllWorkbook(lectures, { progress, state, done, not
   const blob = workbook(sheets);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `Study-Greenhouse_Finance_solved-exercises_${today}.xlsx`;
+  a.download = `Study-Greenhouse_${slugOf(lectures[0])}_solved-exercises_${today}.xlsx`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   return { exercises: exSheets.length };
