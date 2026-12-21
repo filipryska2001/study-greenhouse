@@ -1544,3 +1544,21 @@ dialog.solverdlg { width: min(500px, 96vw); max-height: calc(100vh - 110px); ove
 .svrep th, .svrep td { border-bottom: 1px solid var(--line2); padding: 5px 7px; text-align: right; }
 .svrep th { color: var(--muted); font-weight: 600; vertical-align: bottom; }
 .svrep th:nth-child(-n+2), .svrep td:nth-child(-n+2) { text-align: left; }
+
+/* lessons with small drawings (js/bada/kit.js: chart, tree) and written answers */
+.lesson .recapbody { max-width: 760px; }
+.lesson summary { font-size: 1.05rem; }
+.ldraw { display: block; width: 100%; max-width: 520px; height: auto; margin: 10px 0; font: 12px 'DM Sans', system-ui, sans-serif; }
+.ldraw text { fill: var(--ink); } .ldraw text.mu { fill: var(--muted); } .ldraw .sage { fill: var(--sage-ink); font-weight: 600; } .ldraw text.clay { fill: var(--clay-ink); font-weight: 600; }
+.ldraw path { fill: none; } .ldraw .ax { stroke: var(--sage3); stroke-width: 1.2; }
+.ldraw .ln { stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; } .ldraw path.sage { stroke: var(--sage); fill: none; } .ldraw path.clay { stroke: var(--clay); fill: none; } .ldraw path.thin { stroke: var(--sage3); stroke-width: 1.5; } .ldraw text.thin { fill: var(--muted); }
+.ldraw path.ar { fill: var(--sage2); } .ldraw circle { fill: var(--clay); } .ldraw .nd { fill: var(--sage2); stroke: var(--sage); stroke-width: 1.6; }
+.quizgrid { grid-template-columns: minmax(0, 760px); }
+.arow.talk textarea { width: 100%; box-sizing: border-box; padding: 11px 14px; border: 2px solid var(--line); border-radius: 12px; font: inherit; line-height: 1.5; background: var(--field); color: var(--ink); resize: vertical; }
+.arow.talk textarea:focus { outline: none; border-color: var(--sage); box-shadow: 0 0 0 4px var(--sage2); }
+.arow.talk.ok textarea { border-color: var(--ok); }
+.talkcheck { display: grid; gap: 6px; margin: 8px 0; color: var(--ink); }
+.arow .talkcheck label { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-weight: 400; line-height: 1.45; }
+.talkcheck input { flex: none; margin: 4px 0 0; accent-color: var(--sage); }
+.talkmodel { margin: 6px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--sage2); color: var(--ink); line-height: 1.5; }
+.lesson + .testbox { margin-top: 20px; }

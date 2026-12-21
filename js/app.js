@@ -16,6 +16,8 @@ const ready = (hash) => { const p = placeOf(hash); return !p || !!loaded[p.cours
 const lecHref = (l, sub = '') => `${l.course.base}/${l.n}${sub ? '/' + sub : ''}`;
 const unit = (l) => l.course.unit || 'Lecture';
 const courseName = (c = course) => c.short || c.name;
+// a course with real lessons calls its side panel "Lesson", Finance calls it "Formulas"
+const recapName = (l) => (l.lesson ? 'Lesson' : 'Formulas'), recapHead = (l) => (l.lesson ? `Lesson: ${l.title}` : `${unit(l)} ${l.n} formulas`);
 // Big parts that most visits never need (mock exam, "Explain my mistake", Excel download) load only when used,
 // so the first page has less to download. lazy() keeps one copy of each, and warmUp() fetches them in the background later.
 const LAZY = { exam: () => import('./exam.js'), explain: () => import('./explain.js'), export: () => import('./export.js'), xlsximport: () => import('./xlsximport.js') };
@@ -207,6 +209,8 @@ function gradeOne(a, parsed) {
     const why = (a.why && a.why[v - 1]) || '';
     return v === a.value ? { ok: true, msg: `Correct. ${why}` } : { ok: false, msg: why || 'Not this one. Read the question again and try another answer.' };
   }
+  // "say it in your own words": writing something is enough; then the student compares it with the points of a good answer
+  if (a.kind === 'talk') return String(parsed?.text || '').trim().length >= 20 ? { ok: true, talk: true, msg: 'Now compare. Tick the points you had:' } : { ok: false, empty: true, msg: 'Write one or two sentences, or a few key words. Then press Check and compare with a good answer.' };
   if (!parsed || parsed.error) return { ok: false, empty: true, cellErr: !!parsed?.cellErr, msg: parsed?.error || 'Enter a number (or a cell reference like C5).' };
   const cands = candidates(parsed, a.kind);
   const close = (u, c, k) => closeTo(u, c, k, a.dp);
@@ -246,16 +250,17 @@ function hintsFor(ex, ai) {
 // ---------- shared question block (problem + answers + sheet + solution) ----------
 function questionHTML(ex, inputs, extra = '') {
   return `
-    <div class="exgrid">
+    <div class="exgrid ${ex.quiz ? 'quizgrid' : ''}">
       <div class="left">
         <div class="panel problem"><span class="qtag">Problem</span>${ex.text}</div>
         <div class="panel answers">
           <h3>Your answers</h3>
           ${ex.answers.map((a, i) => `
-            <div class="arow ${a.kind === 'choice' ? 'pick' : ''}" data-i="${i}">
+            <div class="arow ${a.kind === 'choice' ? 'pick' : a.kind === 'talk' ? 'talk' : ''}" data-i="${i}">
               ${a.kind === 'choice' ? `<div class="picklabel" id="lab${i}">${esc(a.label)}</div>
               <div class="picks" role="radiogroup" aria-labelledby="lab${i}">${a.options.map((o, j) => `<label class="pickopt"><input type="radio" name="pick${i}" value="${j + 1}" ${String(inputs?.[i] ?? '') === String(j + 1) ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>
-              <input type="hidden" id="ans${i}" value="${esc(inputs?.[i] ?? '')}">` : `<label for="ans${i}">${esc(a.label)}</label>
+              <input type="hidden" id="ans${i}" value="${esc(inputs?.[i] ?? '')}">` : a.kind === 'talk' ? `<label for="ans${i}">${esc(a.label)}</label>
+              <textarea id="ans${i}" rows="4" maxlength="4000" placeholder="In your own words">${esc(inputs?.[i] ?? '')}</textarea>` : `<label for="ans${i}">${esc(a.label)}</label>
               <div class="ainput">
                 <input id="ans${i}" inputmode="decimal" autocomplete="off" placeholder="${a.kind === 'pct' ? 'e.g. 7.12%' : 'number or cell, e.g. C5'}" value="${esc(inputs?.[i] ?? '')}">
                 <button class="btn small ghost cellbtn" data-i="${i}" title="Use the selected spreadsheet cell">← cell</button>
@@ -267,14 +272,15 @@ function questionHTML(ex, inputs, extra = '') {
         <div class="panel solution hidden" id="solution">
           <h3>Step-by-step solution</h3>
           <ol>${ex.steps.map((s) => `<li><div>${s.t}</div>${s.x ? `<code class="xl">${esc(s.x)}</code>` : ''}${s.v ? `<div class="sv">= <b>${s.v}</b></div>` : ''}</li>`).join('')}</ol>
-          <div class="final">${ex.answers.map((a) => `<div>${esc(a.label)}: <b>${a.kind === 'choice' ? esc(a.options[a.value - 1]) : fmtAnswer(a.value, a.kind)}</b></div>`).join('')}</div>
+          <div class="final">${ex.answers.map((a) => `<div>${esc(a.label)}${a.kind === 'talk' ? '' : ':'} <b>${a.kind === 'choice' ? esc(a.options[a.value - 1]) : a.kind === 'talk' ? '' : fmtAnswer(a.value, a.kind)}</b>${a.kind === 'talk' ? `<p>${esc(a.model)}</p>` : ''}</div>`).join('')}</div>
         </div>
       </div>
       <div class="rightcol">
-      <div class="panel right">
+      <div class="panel right ${ex.quiz ? 'hidden' : ''}">
         <div class="sheethead">
           <h3>Spreadsheet</h3>
           <div>
+            ${ex.solver ? '<button class="btn small" id="solverBtn" title="Lets the computer look for the best numbers. Build your model first.">Solver</button>' : ''}
             <button class="btn small ghost" id="loadBtn" title="Fills in the numbers from the question for you (labels in column A, values next to them). Try to place them yourself first.">Paste the data</button>
             <button class="btn small ghost" id="clearBtn">Clear</button>
           </div>
@@ -302,7 +308,8 @@ function wireQuestion(ex, st, persist, where = null) {
   const model = new SheetModel(st.sheet);
   let refreshFields = () => {};
   const view = new SheetView(document.getElementById('sheet'), model, (raw) => { st.sheet = { ...raw }; persist(); refreshFields(); }, { sizes: st.sizes, onSizes: (sz) => { st.sizes = JSON.parse(JSON.stringify(sz)); persist(); }, fmt: st.fmt, onFmt: (f) => { st.fmt = JSON.parse(JSON.stringify(f)); persist(); } });
-  wireLayout(app.querySelector('.exgrid'));
+  if (!ex.quiz) wireLayout(app.querySelector('.exgrid'));
+  const solverBtn = document.getElementById('solverBtn'); if (solverBtn) solverBtn.onclick = () => view.showSolver();
   document.getElementById('loadBtn').onclick = () => { const m = { ...model.raw, ...dataRaw() }; view.setAll(m); st.sheet = m; persist(); };
   document.getElementById('clearBtn').onclick = () => { view.setAll({}); view.resetFmt(); st.sheet = {}; persist(); };
 
@@ -312,7 +319,7 @@ function wireQuestion(ex, st, persist, where = null) {
   app.querySelectorAll('.pickopt input').forEach((r) => r.addEventListener('change', () => { const box = inputs[+r.closest('.arow').dataset.i]; box.value = r.value; box.dispatchEvent(new Event('input', { bubbles: true })); }));
   app.querySelectorAll('.pickopt input').forEach((r) => r.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.repeat) { ev.preventDefault(); inputs[+r.closest('.arow').dataset.i].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); } }));
   st.links = st.links || {};
-  const fields = inputs.map((inp, i) => wireAnswer(inp, i, { view, links: st.links, save: persist }));
+  const fields = inputs.map((inp, i) => (ex.answers[i].kind === 'talk' ? { refresh() {} } : wireAnswer(inp, i, { view, links: st.links, save: persist })));
   refreshFields = () => fields.forEach((f) => f.refresh());
   app.querySelectorAll('.cellbtn').forEach((b) => {
     b.addEventListener('mousedown', (ev) => ev.preventDefault());
@@ -331,17 +338,23 @@ function wireQuestion(ex, st, persist, where = null) {
     return parseAnswer(t);
   };
 
+  const given = (i) => (ex.answers[i].kind === 'talk' ? { text: inputs[i].value } : answerFrom(inputs[i].value, st.links[i], resolve));
   const grade = () => ex.answers.map((a, i) => {
     refreshFields();
-    const r = gradeOne(a, answerFrom(inputs[i].value, st.links[i], resolve));
+    const r = gradeOne(a, given(i));
     const fb = document.getElementById('fb' + i), row = fb.parentElement;
     row.classList.remove('ok', 'bad', 'near');
     row.classList.add(r.ok ? 'ok' : 'bad');
     if (r.near) row.classList.add('near');
     fb.innerHTML = r.msg;
+    if (r.talk) {
+      const had = Array.isArray(st.ticks?.[i]) ? st.ticks[i] : [];
+      fb.innerHTML += `<div class="talkcheck">${a.points.map((t, j) => `<label><input type="checkbox" data-j="${j}" ${had[j] === true ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div><p class="talkmodel"><b>One good answer:</b> ${esc(a.model)}</p>`;
+      fb.querySelectorAll('input').forEach((x) => { x.onchange = () => { st.ticks = st.ticks || {}; st.ticks[i] = a.points.map((_, j) => fb.querySelector(`[data-j="${j}"]`).checked); persist(); }; });
+    }
     // "Explain my mistake": reads the spreadsheet and shows where the work goes wrong
     row.querySelectorAll('.xpbtn, .xpbox').forEach((el) => el.remove());
-    if (!r.ok && a.kind !== 'choice' && (!r.empty || r.cellErr)) {
+    if (!r.ok && a.kind !== 'choice' && a.kind !== 'talk' && (!r.empty || r.cellErr)) {
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'btn small ghost xpbtn'; btn.textContent = 'Explain my mistake';
       btn.onclick = async () => {
@@ -349,7 +362,10 @@ function wireQuestion(ex, st, persist, where = null) {
         if (old) { old.remove(); btn.textContent = 'Explain my mistake'; return; }
         const box = document.createElement('div');
         box.className = 'xpbox';
-        try { const { explain, loadRef, linkCells } = await lazy('explain'); const refSheet = where ? await loadRef(where.lec, where.id, ex, where.dir) : null; box.innerHTML = explain(ex, i, model, (st.links[i] && st.links[i].ref && inputs[i].value.trim() === st.links[i].txt) ? st.links[i].ref : inputs[i].value, dataRaw(), refSheet); try { linkCells(box, view); } catch (_) {} } catch (_) { box.innerHTML = '<p>Sorry, I could not read this spreadsheet. Compare your steps with the solution.</p>'; }
+        try { const { explain, loadRef, linkCells } = await lazy('explain'); const refSheet = where ? await loadRef(where.lec, where.id, ex, where.dir) : null;
+          // Solver exercises first test the whole plan: which rule does it break, or how much better is the best one?
+          const plan = ex.why ? ex.why(ex.answers.map((q, j) => (q.kind === 'choice' || q.kind === 'talk' ? NaN : candidates(given(j)?.error ? null : given(j), q.kind)[0])), i, (c) => view.valueOf(c)) : null;
+          box.innerHTML = plan || explain(ex, i, model, (st.links[i] && st.links[i].ref && inputs[i].value.trim() === st.links[i].txt) ? st.links[i].ref : inputs[i].value, dataRaw(), refSheet); try { linkCells(box, view); } catch (_) {} } catch (_) { box.innerHTML = '<p>Sorry, I could not read this spreadsheet. Compare your steps with the solution.</p>'; }
         const x = document.createElement('button'); x.type = 'button'; x.className = 'hintx'; x.textContent = '×'; x.title = 'Close the explanation'; x.setAttribute('aria-label', 'Close the explanation'); x.onclick = () => btn.click(); box.prepend(x);
         row.appendChild(box); btn.textContent = 'Hide explanation';
       };
@@ -361,7 +377,7 @@ function wireQuestion(ex, st, persist, where = null) {
   const hintsEl = document.getElementById('hints');
   st.hintsOpen = st.hintsOpen || {};
   const firstOpen = () => {
-    const i = ex.answers.findIndex((a, j) => !gradeOne(a, answerFrom(inputs[j].value, st.links[j], resolve)).ok);
+    const i = ex.answers.findIndex((a, j) => !gradeOne(a, given(j)).ok);
     return i;
   };
   const renderHints = () => {
@@ -374,7 +390,7 @@ function wireQuestion(ex, st, persist, where = null) {
     st.hintsHid = st.hintsHid || {}; const hid = st.hintsHid[hk] || [];
     const doneBefore = ai > 0 ? `You have ${ai === 1 ? 'the first part' : `the first ${ai} parts`} right. ` : '';
     hintsEl.innerHTML = `<h3>Hints</h3>
-      <p class="muted small">${doneBefore}${ex.answers.length > 1 ? (hk === 'ex' ? `Next to solve: <b>${esc(ex.answers[ai].label)}</b>.` : `These hints are for <b>${esc(ex.answers[ai].label)}</b>.`) : 'Open a hint only when you are stuck.'}</p>
+      <p class="muted small">${doneBefore}${ex.answers.length > 1 ? (hk === 'ex' ? `Next to solve: <b>${esc(ex.answers[ai].label)}</b>.` : `These hints are for <b>${esc(ex.answers[ai].label.replace(/[.?!:]+$/, ''))}</b>.`) : 'Open a hint only when you are stuck.'}</p>
       ${list.map((t, i) => i < open
         ? (hid.includes(i)
           ? `<button type="button" class="hint reopen" data-i="${i}"><span class="hn">${i + 1}</span><span>Hint ${i + 1} is closed</span><span class="hk">Show it again</span></button>`
@@ -494,7 +510,7 @@ function renderHome() {
   const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { on: !!activity.days[dayKey(d)], today: i === 6, l: 'SMTWTFS'[d.getDay()] }; });
   const firstNew = (l) => l.exercises.find((e) => !progress[key(l, e)]?.solved) || l.exercises[0];
   const cont = last && safeHash(last.hash) ? { href: safeHash(last.hash), title: last.title, sub: last.sub } : { href: `${lecHref(next, firstNew(next).id)}`, title: firstNew(next).title, sub: `${unit(next)} ${next.n} · start here` };
-  const gallery = hasExam ? GALLERY : GALLERY.filter((g) => g.k !== 'Mock exam');
+  const gallery = (hasExam ? GALLERY : GALLERY.filter((g) => g.k !== 'Mock exam')).map((g) => (course.sheetNote && g.k === 'Spreadsheet' ? { ...g, p: esc(course.sheetNote) } : g));
   app.innerHTML = '';
   app.appendChild(h(`
     <section class="homehero">
@@ -661,6 +677,8 @@ function renderLecture(l) {
       ${ring(st.done / st.total, { size: 104, w: 9, label: `${Math.round((100 * st.done) / st.total)}%`, cls: 'bigring' })}
     </section>
 
+    ${l.lesson ? `<details class="panel recap lesson" ${st.done ? '' : 'open'}><summary>Lesson: read this first</summary><div class="recapbody">${l.recap}</div></details>` : ''}
+
     <section class="panel testbox">
       <div class="testintro">
         <h2>Test yourself</h2>
@@ -673,7 +691,7 @@ function renderLecture(l) {
       ${cur ? `<a class="btn ghost resume" href="${lecHref(l, 'test')}">Resume your test (question ${(+cur.i || 0) + 1} of ${+cur.items?.length || 0})</a>` : ''}
     </section>
 
-    <details class="panel recap"><summary>Formula recap</summary><div class="recapbody">${l.recap}</div></details>
+    ${l.lesson ? '' : `<details class="panel recap"><summary>Formula recap</summary><div class="recapbody">${l.recap}</div></details>`}
 
     <h2>Practise by exercise type</h2>
     <div class="exlist">
@@ -693,7 +711,7 @@ function renderLecture(l) {
     <section class="panel dlbox">
       <div>
         <h2>Save your work</h2>
-        <p class="muted">Download an Excel file with a summary of this ${unit(l).toLowerCase()}: every exercise you worked on with your own spreadsheet and formulas, your answers, the correct answers and solutions, your test scores, and the formula recap.</p>
+        <p class="muted">Download an Excel file with a summary of this ${unit(l).toLowerCase()}: every exercise you worked on with your own spreadsheet and formulas, your answers, the correct answers and solutions, your test scores, and the ${l.lesson ? 'lesson' : 'formula recap'}.</p>
       </div>
       <button class="btn dlbtn">↓ Download Excel file</button>
     </section>
@@ -712,7 +730,7 @@ function wireDownload(l) {
 
 // ---------- tests ----------
 function startTest(l, size) {
-  const ids = l.exercises.map((e) => e.id);
+  const ids = l.exercises.filter((e) => !e.oral).map((e) => e.id);
   const types = [];
   while (types.length < size) types.push(...rng(newSeed()).shuffle(ids));
   const items = types.slice(0, size).map((id) => ({ id, seed: newSeed(), inputs: {}, sheet: null, result: null }));
@@ -741,13 +759,13 @@ function renderTest(l) {
     <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> <a href="${lecHref(l)}">${unit(l)} ${l.n}</a> <span>/</span> Test</nav>
     <div class="exhead">
       <div><p class="eyebrow">Test · question ${t.i + 1} of ${t.items.length}</p><h1>${esc(e.title)}</h1></div>
-      <div class="exbtns"><button class="btn ghost" id="recapBtn">Formulas</button><button class="btn ghost" id="quitBtn">End test</button></div>
+      <div class="exbtns"><button class="btn ghost" id="recapBtn">${recapName(l)}</button><button class="btn ghost" id="quitBtn">End test</button></div>
     </div>
     ${dotsHTML(t)}
     ${questionHTML(ex, item.inputs)}
     <p class="reportrow">${reportButton()}</p>
     ${feedbackBar(`<button class="btn primary big" id="checkBtn">Submit answer</button><button class="btn primary big hidden" id="nextBtn">${last ? 'See my score →' : 'Next question →'}</button>`)}
-    <dialog id="recapDlg"><div class="dlghead"><b>${unit(l)} ${l.n} formulas</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}</div></dialog>
+    <dialog id="recapDlg"><div class="dlghead"><b>${esc(recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}</div></dialog>
   `));
   document.body.classList.add('hasbar');
   setFeedback('', 'One try per question', '<span class="kbd">Enter ↵</span> submits. Hints are allowed, and counted.');
@@ -778,7 +796,7 @@ function renderTest(l) {
     persist(); lock(true);
   };
   checkBtn.onclick = submit;
-  q.inputs.forEach((inp) => inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') submit(); }));
+  q.inputs.forEach((inp) => inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (inp.tagName !== 'TEXTAREA' || ev.ctrlKey || ev.metaKey)) submit(); }));
   if (item.result) { q.grade(); lock(false); }
   // Enter goes on to the next question once this one is submitted (the inputs are locked by then)
   document.onkeydown = (ev) => {
@@ -822,7 +840,7 @@ function renderTestResult(l, t) {
   t.pct = +t.pct || 0; t.size = +t.size || 0; t.points = +t.points || 0;
   t.items.forEach((it) => { const r = it.result; if (r) { r.right = +r.right || 0; r.total = +r.total || 0; r.hints = +r.hints || 0; } });
   const full = t.items.filter((it) => it.result?.score === 1).length;
-  const msg = t.pct >= 90 ? 'You are ready for the next one.' : t.pct >= 70 ? 'Practise the ones you missed, then try a longer test.' : t.pct >= 40 ? 'Go through the solutions and practise the weak types.' : 'Start with the formula recap and practise the types one by one.';
+  const msg = t.pct >= 90 ? 'You are ready for the next one.' : t.pct >= 70 ? 'Practise the ones you missed, then try a longer test.' : t.pct >= 40 ? 'Go through the solutions and practise the weak types.' : `Start with the ${l.lesson ? 'lesson' : 'formula recap'} and practise the types one by one.`;
   app.innerHTML = '';
   app.appendChild(h(`
     <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> <a href="${lecHref(l)}">${unit(l)} ${l.n}</a> <span>/</span> Test result</nav>
@@ -910,8 +928,8 @@ function renderExercise(l, e) {
       <div class="exbtns">
         <a class="btn ghost iconish ${idx ? '' : 'off'}" ${idx ? `href="${lecHref(l, l.exercises[idx - 1].id)}"` : ''} title="Previous exercise ( [ )" aria-label="Previous exercise">←</a>
         <a class="btn ghost iconish ${nextEx ? '' : 'off'}" ${nextEx ? `href="${lecHref(l, nextEx.id)}"` : ''} title="Next exercise ( ] )" aria-label="Next exercise">→</a>
-        <button class="btn ghost" id="recapBtn" title="Formulas (F)">Formulas</button>
-        <button class="btn ghost" id="newBtn" title="New numbers (N)">↻ New numbers</button>
+        <button class="btn ghost" id="recapBtn" title="${recapName(l)} (F)">${recapName(l)}</button>
+        <button class="btn ghost" id="newBtn" title="${ex.quiz ? 'New questions' : 'New numbers'} (N)">↻ ${ex.quiz ? 'New questions' : 'New numbers'}</button>
         <button class="btn ghost" id="dlBtn" title="Download this exercise as an Excel file: your spreadsheet with its formulas, the question, your answers, your notes and the solution">↓ Download</button>
       </div>
     </div>
@@ -919,7 +937,7 @@ function renderExercise(l, e) {
     ${questionHTML(ex, st.inputs, notesHTML(k))}
     <p class="reportrow">${reportButton()}</p>
     ${feedbackBar(`<button class="btn ghost big" id="solBtn" title="Show solution (S)">Show solution</button><button class="btn primary big" id="checkBtn">Check</button>${nextEx ? `<a class="btn primary big hidden" id="goNext" href="${lecHref(l, nextEx.id)}">Next exercise →</a>` : `<a class="btn primary big hidden" id="goNext" href="${lecHref(l)}">Back to ${unit(l).toLowerCase()} →</a>`}`)}
-    <dialog id="recapDlg"><div class="dlghead"><b>${unit(l)} ${l.n} formulas</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}</div></dialog>
+    <dialog id="recapDlg"><div class="dlghead"><b>${esc(recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}</div></dialog>
   `));
   document.body.classList.add('hasbar');
 
@@ -939,7 +957,7 @@ function renderExercise(l, e) {
       const m = mastery(p);
       if (m.lv === 3 && wasLv < 3) setTimeout(() => toast(`${LEAF} <b>Mastered:</b> ${esc(e.title)}`), 400);
       if (goal) setTimeout(() => toast(`<b>Daily goal reached!</b> ${streak()} day streak.`), 900);
-      setFeedback('ok', goal ? 'Daily goal reached!' : pick(PRAISE), `${m.lv === 3 ? 'Mastered. ' : ''}Solved ${+p.correct || 0}× so far. Try <a href="#" id="again">new numbers</a> to lock it in${nextEx ? ', or press Enter to move on' : ''}.`);
+      setFeedback('ok', goal ? 'Daily goal reached!' : pick(PRAISE), `${m.lv === 3 ? 'Mastered. ' : ''}Solved ${+p.correct || 0}× so far. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> to lock it in${nextEx ? ', or press Enter to move on' : ''}.`);
       const ag = document.getElementById('again'); if (ag) ag.onclick = (ev) => { ev.preventDefault(); newNumbers(); };
       document.getElementById('solution').classList.remove('hidden');
       checkBtn.classList.add('hidden'); goNext.classList.remove('hidden');
@@ -947,14 +965,14 @@ function renderExercise(l, e) {
     } else {
       const right = res.filter((r) => r.ok).length, near = res.some((r) => r.near);
       setFeedback('bad', right ? `${right} of ${res.length} correct. ${pick(NUDGE)}` : near ? 'So close.' : pick(NUDGE), 'Fix the red answers above. Open a hint if you are stuck, or look at the solution.');
-      app.querySelector('.arow.bad input:not([type=hidden])')?.focus();
+      app.querySelector('.arow.bad input:not([type=hidden]), .arow.bad textarea')?.focus();
     }
     save(PKEY, progress);
   };
   checkBtn.onclick = check;
   // Enter checks; once everything is right, Enter goes on (like the Continue button in learning apps)
   q.inputs.forEach((inp) => inp.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Enter' || ev.repeat) return;
+    if (ev.key !== 'Enter' || ev.repeat || (inp.tagName === 'TEXTAREA' && !ev.ctrlKey && !ev.metaKey)) return; // in a text box Enter starts a new line
     ev.preventDefault();
     if (checkBtn.classList.contains('hidden')) goNext.click(); else check();
   }));
@@ -977,7 +995,7 @@ function renderExercise(l, e) {
   };
   const toggleF = wireFormulas(l);
   // practice exercises open with the formulas already showing, where there is room beside the exercise
-  if (window.matchMedia('(min-width: 1200px)').matches) toggleF(true);
+  if (!ex.quiz && window.matchMedia('(min-width: 1200px)').matches) toggleF(true);
   const prevEx = l.exercises[idx - 1];
   pageKeys = {
     f: toggleF, n: newNumbers, s: () => solBtn.click(),

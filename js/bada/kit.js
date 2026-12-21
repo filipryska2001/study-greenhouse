@@ -86,8 +86,8 @@ export function build(def, r) {
     const mistakes = overs.map((o) => ({ value: wrongValue(base, o, c), msg: `${o.why} ${o.fix}` })).filter((m) => typeof m.value === 'number' && isFinite(m.value));
     return { label: a.label, value: v, kind: a.kind || 'num', dp: a.dp, mistakes: [...(a.mistakes || []), ...mistakes], hints: [first ? e.how : a.how || `You are one step further now. The idea of the whole exercise: ${e.how}`, a.vars || e.vars, h3], cell: c };
   });
-  const ex = { text: e.text, how: e.how, vars: e.vars, data, answers, steps, solver: !!best, model: base, ref: { cells, names, answers: answers.map((a) => a.cell || ''), lib: overs.map((o) => ({ id: o.id, step: o.step, wrong: o.over[o.step], ...(Object.keys(o.over).length > 1 ? { over: o.over } : {}), why: o.why, fix: o.fix })) } };
-  if (best) ex.why = planCheck(ex, best, e, base, at);
+  const ex = { text: e.text, how: e.how, vars: e.vars, data, answers, steps, solver: !!best, model: base, ref: { cells, names, answers: answers.map((a) => a.cell || ''), lib: overs.map((o) => seen(o, base)).map((o) => ({ id: o.id, step: o.step, wrong: o.over[o.step], ...(Object.keys(o.over).length > 1 ? { over: o.over } : {}), why: o.why, fix: o.fix })) } };
+  if (best) ex.why = planCheck(ex, best, e, base, at, overs);
   ex.at = at;
   return ex;
 }
@@ -98,13 +98,17 @@ function slip(x, { at, fill, cells }) {
   const over = {};
   // a slip in a filled-down column is made in every row
   if (typeof x.wrong === 'function') { for (let i = 1; at[`${x.at}.${i}`]; i++) over[at[`${x.at}.${i}`]] = '=' + fill(x.wrong(i)); } else over[at[x.at]] = '=' + fill(x.wrong);
-  return { id: x.id || x.at + '-' + Object.values(over)[0].length, step: Object.keys(over)[0], over, why: x.why, fix: x.fix, cells };
+  return { id: x.id || x.at + '-' + Object.values(over)[0].length, step: Object.keys(over)[0], over, why: x.why, fix: typeof x.wrong === 'function' ? `${x.fix} Then fill it down to all rows.` : x.fix, cells };
 }
+// a slip in a whole column does not show in every row (selling more than you have only shows on busy days):
+// point at the first row where the number really differs
+function seen(o, base) { const ks = Object.keys(o.over); if (ks.length < 2) return o; const A = new SheetModel(base), W = new SheetModel({ ...base, ...o.over }); return { ...o, step: ks.find((c) => A.value(c) !== W.value(c)) || ks[0] }; }
+const rightValue = (base, c) => new SheetModel(base).value(c);
 function wrongValue(base, o, c) { try { return new SheetModel({ ...base, ...o.over }).value(c); } catch (_) { return NaN; } }
 
 // "Explain my mistake" for Solver exercises: try the student's plan in the right model and say which rule it breaks,
 // or how much better the best plan is
-function planCheck(ex, best, e, base, at) {
+function planCheck(ex, best, e, base, at, overs) {
   const idx = best.cells.map((c) => ex.answers.findIndex((a) => a.cell === c)), q = e.solver, goalI = ex.answers.findIndex((a) => a.cell === at[q.goal]);
   // a decision that is not asked for as an answer is read from the student's sheet (cell(name) gives its value)
   return (vals, ai, cell = () => NaN) => {
@@ -125,6 +129,9 @@ function planCheck(ex, best, e, base, at) {
     if (out.length) return `<h4>Your plan breaks a rule</h4><p>I tried your plan (${plan}) in the model.</p><ul>${out.slice(0, 4).map((t) => `<li>${t}</li>`).join('')}</ul><p><b>How to fix it:</b> check that this rule is in the Solver window, that the sign (≤, ≥, =) points the right way, and that the formula for it uses the right row of numbers. Then press Solve again.</p>`;
     const worse = q.max === false ? z - bz : bz - z;
     if (worse > 0.002 * Math.max(1, Math.abs(bz))) return `<h4>Your plan is allowed, but not the best</h4><p>Your plan (${plan}) follows all the rules and ${word} ${s(z, 2)}. There is a plan that ${word} ${s(bz, 2)}.</p><p><b>How to fix it:</b></p><ul><li>Check the objective formula: it must use the right ${q.max === false ? 'cost' : 'profit'} for each decision.</li><li>Check that Solver is set to <b>${q.max === false ? 'Min' : 'Max'}</b> and that all decisions are in “By changing”.</li><li>Check that you did not add a rule that is not in the text.</li><li>Then press Solve again.</li></ul>`;
+    // the plan is right, so a formula after it is wrong: is it one of the typical slips?
+    const c = ex.answers[ai].cell, slipped = c && !best.cells.includes(c) && typeof vals[ai] === 'number' && overs.find((o) => { const w = wrongValue(base, o, c); return typeof w === 'number' && Math.abs(w - rightValue(base, c)) > 1e-9 && Math.abs(w - vals[ai]) <= 0.0005 * Math.max(1, Math.abs(w)); });
+    if (slipped) return `<h4>Your plan is right, one formula is not</h4><p>Your plan (${plan}) is the best one. But look at <b>${esc(ex.answers[ai].label)}</b>.</p><p><b>What is wrong:</b> ${slipped.why}</p><p><b>How to fix it:</b> ${slipped.fix} With the cells of <b>Paste the data</b>, the right formula in ${slipped.step} is <code>${esc(base[slipped.step])}</code></p>`;
     if (ai === goalI) return `<h4>Your plan is right, the total is not</h4><p>Your plan (${plan}) is the best one. Look at the formula for the total. It must multiply each decision by its own number and add them up:</p><p><code>${esc(base[at[q.goal]])}</code></p>`;
     return null;
   };
@@ -155,7 +162,7 @@ const crossOut = (q) => { if (q.options.length < 3) return 'Compare the numbers 
 export const talk = (label, points, model, extra = {}) => ({ label, kind: 'talk', points, model, value: 1, ...extra,
   hints: ['Answer in this order: first the advice, then the number behind it, then one thing that could change it.', `A good answer has ${points.length} points. The first one: <i>${points[0]}</i>`, `All points of a good answer:<ul>${points.map((x) => `<li>${x}</li>`).join('')}</ul>Now say them in your own words.`] });
 // the oral trainer: a few questions from a bank, answered in your own words
-export const oral = (id, title, bank, count = 3) => ({ id, title, ch: 'Oral exam', done: true, gen(r) {
+export const oral = (id, title, bank, count = 3) => ({ id, title, ch: 'Oral exam', done: true, oral: true, gen(r) {
   const qs = r.shuffle(bank).slice(0, count).map((q) => talk(...q));
   return { text: `<p>${count} questions, like in the 20-minute talk after you hand in. Best way: say your answer <b>out loud</b> first, about one minute for each. Then write down the key words, press Check, and compare with the points of a good answer.</p>`, data: [], answers: qs, quiz: true, steps: qs.map((q) => ({ t: `<b>${esc(q.label)}</b><br>${q.model}` })) };
 } });
@@ -167,7 +174,7 @@ export const wrap = (def) => ({ id: def.id, title: def.title, ch: def.ch, gen(r)
 // a quiz: some questions picked from a bank. bank = [[question, [[option, why], ...]], ...], right option first
 export const quiz = (id, title, bank, count = 4) => ({ id, title, ch: 'Quiz', done: true, gen(r) {
   const qs = r.shuffle(bank).slice(0, count).map(([label, o]) => pick(r, label, o));
-  qs.forEach((q) => { q.hints = ['Read the lesson once more (press <b>Formulas</b>). Every answer is in there.', 'Cross out the answers you are sure are wrong. Which ones are left?', crossOut(q)]; });
+  qs.forEach((q) => { q.hints = ['Read the lesson once more (press <b>Lesson</b>). Every answer is in there.', 'Cross out the answers you are sure are wrong. Which ones are left?', crossOut(q)]; });
   return { text: `<p>${count} short questions. There is no calculation here. Pick the best answer for each one, then press Check. You see why an answer is right or wrong.</p>`, data: [], answers: qs, quiz: true,
     steps: qs.map((q) => ({ t: `<b>${esc(q.label)}</b><br>${esc(q.options[q.value - 1])}. ${q.why[q.value - 1]}` })) };
 } });
@@ -186,7 +193,7 @@ export function tree(root, w = 520) {
   let row = 0; const out = [], depth = (q) => 1 + Math.max(0, ...(q.kids || []).map((k) => depth(k[1]))), D = depth(root), dx = (w - 130) / Math.max(1, D - 1);
   const go = (q, lv) => { const ks = (q.kids || []).map(([t, k]) => [t, go(k, lv + 1), k.best]); const y = ks.length ? (ks[0][1].y + ks[ks.length - 1][1].y) / 2 : 24 + 40 * row++; const x = 16 + lv * dx;
     ks.forEach(([t, k, b]) => { out.push(`<path class="ln ${b ? 'sage' : 'thin'}" d="M${x + 10} ${y}L${x + 34} ${k.y}H${k.x - 10}"/><text x="${x + 38}" y="${k.y - 6}">${esc(t)}</text>`); });
-    if (q.d !== undefined) out.push(`<rect class="nd" x="${x - 10}" y="${y - 10}" width="20" height="20" rx="3"/>`, `<text class="sage" x="${x - 10}" y="${y - 16}">${esc(q.d)}</text>`); else if (q.c !== undefined) out.push(`<circle class="nd" cx="${x}" cy="${y}" r="10"/>`, `<text class="sage" x="${x + 14}" y="${y + 18}">${esc(q.c)}</text>`); else out.push(`<text x="${x - 4}" y="${y + 4}"><tspan class="sage">${esc(q.e)}</tspan></text>`);
+    if (q.d !== undefined) out.push(`<rect class="nd" x="${x - 10}" y="${y - 10}" width="20" height="20" rx="3"/>`, `<text class="sage" x="${x - 10}" y="${y - 16}">${esc(q.d)}</text>`); else if (q.c !== undefined) out.push(`<circle class="nd" cx="${x}" cy="${y}" r="10"/>`, `<text class="sage" x="${x + 8}" y="${y - 16}" text-anchor="end">${esc(q.c)}</text>`); else out.push(`<text x="${x - 4}" y="${y + 4}"><tspan class="sage">${esc(q.e)}</tspan></text>`);
     return { x, y }; };
   go(root, 0); return `<svg class="ldraw tree" viewBox="0 0 ${w} ${24 + 40 * row}" role="img" aria-label="Decision tree">${out.join('')}</svg>`;
 }
