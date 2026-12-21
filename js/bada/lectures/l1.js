@@ -1,7 +1,7 @@
 // Topic 1: spreadsheet models.
 import { n, s, p } from '../../core.js';
-import { firm, person, table } from '../../lectures/h.js';
-import { K, S, B, choose, quiz, topic, chart } from '../kit.js';
+import { person, table } from '../../lectures/h.js';
+import { K, S, B, choose, quiz, topic, chart, firm } from '../kit.js';
 
 const recap = `
 <h3>What is a model?</h3>

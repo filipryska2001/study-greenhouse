@@ -1,7 +1,7 @@
 // Topic 6: how much to order. Newsvendor and simple inventory models.
 import { n, s, p, ps } from '../../core.js';
-import { firm, table } from '../../lectures/h.js';
-import { K, S, B, choose, quiz, topic, chart } from '../kit.js';
+import { table } from '../../lectures/h.js';
+import { K, S, B, choose, quiz, topic, chart, firm } from '../kit.js';
 
 const cost = (k) => Array.from({ length: 40 }, (_, i) => { const q = 20 + i * 12; return [q, k === 'o' ? 20000 / q : k === 'h' ? q / 2 : 20000 / q + q / 2]; }).filter((q) => q[1] < 520);
 const recap = `

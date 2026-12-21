@@ -1,7 +1,7 @@
 // Topic 4: risk and risk aversion.
 import { n, s, p, ps } from '../../core.js';
-import { firm, person, table } from '../../lectures/h.js';
-import { K, S, B, choose, quiz, topic, chart } from '../kit.js';
+import { person, table } from '../../lectures/h.js';
+import { K, S, B, choose, quiz, topic, chart, firm } from '../kit.js';
 
 const U = (x) => 1 - Math.exp(-x / 60);
 const recap = `

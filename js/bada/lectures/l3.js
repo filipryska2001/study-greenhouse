@@ -1,7 +1,7 @@
 // Topic 3: the value of information.
 import { n, s, p, ps } from '../../core.js';
-import { firm, person, table } from '../../lectures/h.js';
-import { K, S, choose, pick, quiz, topic, tree } from '../kit.js';
+import { person, table } from '../../lectures/h.js';
+import { K, S, choose, pick, quiz, topic, tree, firm } from '../kit.js';
 
 const recap = `
 <h3>What is it worth to know more?</h3>

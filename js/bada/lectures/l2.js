@@ -1,7 +1,7 @@
 // Topic 2: decisions under uncertainty: payoff tables, EMV and decision trees.
 import { n, s, p, ps } from '../../core.js';
-import { firm, person, table } from '../../lectures/h.js';
-import { K, S, B, choose, pick, quiz, topic, tree } from '../kit.js';
+import { person, table } from '../../lectures/h.js';
+import { K, S, B, choose, pick, quiz, topic, tree, firm } from '../kit.js';
 
 const recap = `
 <h3>When you do not know what will happen</h3>

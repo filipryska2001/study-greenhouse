@@ -19,8 +19,11 @@ import { solveSheet } from '../solver.js';
 export const K = (k, v) => ({ k, v });
 export const S = (key, name, f, text = '', fmt = 'num') => ({ key, name, f, text, fmt });
 export const B = (key, count, name, f, text = '', fmt = 'num', along = null, own = false) => ({ key, count, name, f, text, fmt, along, own });
+// invented names without a trade, so they fit a shop, a factory and a hotel alike
+export const firm = (r) => r.pick(['Nordby & Co', 'Solhøj', 'Bakkely', 'Strandvig', 'Lillebæk & Co', 'Møllebro', 'Egevang', 'Klintby', 'Fyrlund', 'Havnely']);
 const COL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export const FMT = { money: (v) => n(v, 2), int: (v) => n(v, 0), num: (v) => s(v, 4), pct: (v) => p(v, 2), p4: (v) => v.toFixed(4), n2: (v) => n(v, 2) };
+const plain = (v) => s(v, Math.abs(v) < 1 ? 4 : 2);
 const dollar = (c) => c.replace(/^([A-Z])(\d+)$/, '$$$1$$$2');
 
 export function build(def, r) {
@@ -60,8 +63,8 @@ export function build(def, r) {
   const shown = (st, v) => (typeof v === 'number' ? (FMT[st.fmt] || FMT.num)(v) : String(v && v.error ? v.error : v));
   if (best) {
     const q = e.solver, sg = best.set;
-    steps.push({ key: '_model', t: `<b>Write the model with formulas.</b> The decisions are in ${sg.changing} (${q.names.join(', ')}). Start them at 0. All other cells below are formulas that use them.` });
-    var solverStep = { key: '_solve', t: `<b>Run Solver</b> (the Solver button, or Data &gt; Solver). Set objective: <b>${sg.objective}</b>, ${sg.sense === 'max' ? 'Max' : 'Min'}. By changing: <b>${sg.changing}</b>. Constraints: ${best.rules.map((x) => (x.op === 'int' ? `${x.l} whole numbers` : x.op === 'bin' ? `${x.l} yes or no (0 or 1)` : `${x.l} ${{ '<=': '≤', '>=': '≥', '=': '=' }[x.op]} ${x.r}`)).join('; ') || 'none'}. Changing cells cannot be negative. Method: ${{ lp: 'Simplex LP', grg: 'GRG Nonlinear', evo: 'Evolutionary' }[sg.method]}.<br>Best plan: ${q.names.map((x, i) => `${esc(x)} = <b>${s(best.x[i], 2)}</b>`).join(', ')}.` };
+    steps.push({ key: '_model', t: `<b>Write the model with formulas.</b> The decisions are in ${sg.changing} (${q.names.join(', ')}). ${best.cells.every((c) => +raw[c] === 0) ? 'Start them at 0.' : 'Start with the numbers that stand there now.'} All other cells below are formulas that use them.` });
+    var solverStep = { key: '_solve', t: `<b>Run Solver</b> (the Solver button, or Data &gt; Solver). Set objective: <b>${sg.objective}</b>, ${sg.sense === 'max' ? 'Max' : 'Min'}. By changing: <b>${sg.changing}</b>. Constraints: ${best.rules.map((x) => (x.op === 'int' ? `${x.l} whole numbers` : x.op === 'bin' ? `${x.l} yes or no (0 or 1)` : `${x.l} ${{ '<=': '≤', '>=': '≥', '=': '=' }[x.op]} ${x.r}`)).join('; ') || 'none'}. Changing cells cannot be negative. Method: ${{ lp: 'Simplex LP', grg: 'GRG Nonlinear', evo: 'Evolutionary' }[sg.method]}.<br>Best plan: ${q.names.map((x, i) => `${esc(x)} = <b>${plain(best.x[i])}</b>`).join(', ')}.` };
   }
   (e.steps || []).forEach((st) => {
     const c = st.count ? at[`${st.key}.1`] : at[st.key], last = st.count ? at[`${st.key}.${st.count}`] : c;
@@ -108,7 +111,7 @@ function planCheck(ex, best, e, base, at) {
     const x = idx.map((i, k) => { if (i >= 0) return vals[i]; const v = cell(best.cells[k]); return v === '' ? NaN : v; }), own = idx.some((i) => i < 0);
     if (x.some((v) => typeof v !== 'number' || !isFinite(v))) return own ? null : ai === goalI ? null : '<p>Fill in all the decisions first. Then I can test your whole plan.</p>';
     if (own && x.every((v) => v === 0)) return `<h4>Your plan is still empty</h4><p>The decision cells ${best.set.changing} on your sheet are all 0. Open <b>Solver</b>, let it change these cells, and press Solve. Then use the new total as your answer.</p>`;
-    const M = new SheetModel({ ...base, ...Object.fromEntries(best.cells.map((c, i) => [c, String(x[i])])) }), out = [], plan = q.names.map((k, i) => `${esc(k)} = ${s(x[i], 2)}`).join(', ');
+    const M = new SheetModel({ ...base, ...Object.fromEntries(best.cells.map((c, i) => [c, String(x[i])])) }), out = [], plan = q.names.map((k, i) => `${esc(k)} = ${plain(x[i])}`).join(', ');
     if (x.some((v) => v < 0)) out.push('A decision cannot be negative here. Tick <b>Changing cells cannot be negative</b> in the Solver window.');
     best.rules.forEach((rl) => {
       if (rl.op === 'int' || rl.op === 'bin') { const cs = list(rl.l); if (cs.some((c) => { const v = M.value(c); return Math.abs(v - Math.round(v)) > 1e-3 || (rl.op === 'bin' && (v < -1e-3 || v > 1.001)); })) out.push(rl.op === 'int' ? 'These decisions must be <b>whole numbers</b>. Add a constraint of the type “whole number” for the changing cells.' : 'These decisions must be <b>0 or 1</b> (no or yes). Add a constraint of the type “yes or no”.'); return; }
@@ -149,7 +152,13 @@ export const choose = (label, options, right, extra = {}) => ({ label, kind: 'ch
 // a last hint for a "pick one" question: one wrong answer less
 const crossOut = (q) => { if (q.options.length < 3) return 'Compare the numbers you worked out above. Which answer do they support?'; const i = q.options.findIndex((_, j) => j !== q.value - 1); return `You can cross out this one: <i>${esc(q.options[i])}</i>. ${q.why[i]}`; };
 // say it in your own words, then compare with the points a good answer has
-export const talk = (label, points, model) => ({ label, kind: 'talk', points, model, value: 1 });
+export const talk = (label, points, model, extra = {}) => ({ label, kind: 'talk', points, model, value: 1, ...extra,
+  hints: ['Answer in this order: first the advice, then the number behind it, then one thing that could change it.', `A good answer has ${points.length} points. The first one: <i>${points[0]}</i>`, `All points of a good answer:<ul>${points.map((x) => `<li>${x}</li>`).join('')}</ul>Now say them in your own words.`] });
+// the oral trainer: a few questions from a bank, answered in your own words
+export const oral = (id, title, bank, count = 3) => ({ id, title, ch: 'Oral exam', done: true, gen(r) {
+  const qs = r.shuffle(bank).slice(0, count).map((q) => talk(...q));
+  return { text: `<p>${count} questions, like in the 20-minute talk after you hand in. Best way: say your answer <b>out loud</b> first, about one minute for each. Then write down the key words, press Check, and compare with the points of a good answer.</p>`, data: [], answers: qs, quiz: true, steps: qs.map((q) => ({ t: `<b>${esc(q.label)}</b><br>${q.model}` })) };
+} });
 
 export const wrap = (def) => ({ id: def.id, title: def.title, ch: def.ch, gen(r) {
   let why = ''; for (let i = 0; i < 400; i++) { const x = build(def, r); if (!x.retry) return x; why = x.retry; }

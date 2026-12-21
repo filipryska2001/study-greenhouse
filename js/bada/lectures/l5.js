@@ -1,7 +1,7 @@
 // Topic 5: Monte Carlo simulation. The random numbers are given, so everybody gets the same result.
 import { n, s, p, ps } from '../../core.js';
-import { firm, table } from '../../lectures/h.js';
-import { K, S, B, choose, pick, quiz, topic, chart } from '../kit.js';
+import { table } from '../../lectures/h.js';
+import { K, S, B, choose, pick, quiz, topic, chart, firm } from '../kit.js';
 
 const bell = Array.from({ length: 61 }, (_, i) => { const x = -300 + i * 20; return [x, Math.exp(-(((x - 260) / 230) ** 2) / 2)]; });
 const recap = `

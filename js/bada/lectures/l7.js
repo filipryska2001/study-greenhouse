@@ -1,8 +1,8 @@
 // Topic 7: linear programming with Solver.
 import { n, s } from '../../core.js';
-import { firm, table } from '../../lectures/h.js';
+import { table } from '../../lectures/h.js';
 import { lp } from '../../solver.js';
-import { K, S, B, choose, quiz, topic } from '../kit.js';
+import { K, S, B, choose, quiz, topic, firm } from '../kit.js';
 
 const picture = `<svg class="ldraw" viewBox="0 0 420 230" role="img" aria-label="The allowed plans form an area. The best plan is in a corner."><path class="ax" d="M46 14V194H406"/><path class="ar" d="M46 194V74L166 74L256 134L286 194Z"/><path class="ln thin" d="M46 74H300M106 34L326 181M226 74L300 222"/><path class="ln clay" d="M66 24L346 164" stroke-dasharray="5 4"/><circle cx="166" cy="74" r="5"/><text x="176" y="66">best corner</text><text x="100" y="150">allowed plans</text><text class="clay" x="350" y="160">same profit</text><text class="mu" x="406" y="216" text-anchor="end">product 1</text><text class="mu" x="6" y="12">product 2</text></svg>`;
 const recap = `

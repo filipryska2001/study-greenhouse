@@ -1,7 +1,7 @@
 // Topic 8: bigger plans and yes/no decisions with Solver.
 import { n, s } from '../../core.js';
-import { firm, table } from '../../lectures/h.js';
-import { K, S, B, choose, quiz, topic } from '../kit.js';
+import { table } from '../../lectures/h.js';
+import { K, S, B, choose, quiz, topic, firm } from '../kit.js';
 
 const recap = `
 <h3>The same three parts, bigger tables</h3>
