@@ -1,5 +1,5 @@
 // Lecture 3: bond valuation (Ch 6) and equity valuation (Ch 7).
-import { n, s, p, ps } from '../core.js';
+import { n, s, p, ps, an } from '../core.js';
 import * as F from '../fin.js';
 import { bond, sum, withHints } from './h.js';
 import REFS from '../refs/l3.js';
@@ -41,7 +41,7 @@ const bondAnnual = {
     const y2 = +(y + r.pick(y > 0.025 ? [-0.015, -0.01, 0.01, 0.015, 0.02, 0.03] : [0.01, 0.015, 0.02, 0.03])).toFixed(4);
     const C = c * 1000, P = bond(c, y, T), P2 = bond(c, y2, T), ch = P2 / P - 1;
     return {
-      text: `<p>A company has issued a ${T}-year bond with a face value of 1,000 and an annual coupon of ${ps(c)}. Investors require a yield to maturity of ${ps(y)} on similar bonds.</p>
+      text: `<p>A company has issued ${an(T)}-year bond with a face value of 1,000 and an annual coupon of ${ps(c)}. Investors require a yield to maturity of ${ps(y)} on similar bonds.</p>
 <p>(a) What is the price of the bond? Is it at a premium or a discount?<br>(b) The market yield changes to ${ps(y2)}. What is the new price, and by how many percent did the price change?</p>`,
       how: `A bond pays the same coupon (interest) every year and the face value at the end. Its price is what those payments are worth today: the present value of the coupons (an annuity, because they are equal) plus the present value of the face value (one single amount). The <b>coupon rate</b> only tells you how big the payment is. The <b>yield</b> (the return investors want) is the rate you discount with.`,
       vars: `C (payment) = ${ps(c)} × 1,000 = ${n(C, 0)} · F (face value) = 1,000 · T = ${T} · r (discount rate) = the yield, ${ps(y)}, then ${ps(y2)}`,
@@ -130,8 +130,8 @@ const rateRisk = {
     const d = r.pick([-0.02, -0.01, 0.01, 0.02]), y2 = +(c + d).toFixed(4);
     const Ps = bond(c, y2, Ts, 1000, 2), Pl = bond(c, y2, Tl, 1000, 2);
     return {
-      text: `<p>Two bonds both pay a ${ps(c)} coupon semi-annually and both sell at par (1,000) today. Bond S has ${Ts} years to maturity and bond L has ${Tl} years.</p>
-<p>Market yields suddenly ${d > 0 ? 'rise' : 'fall'} by ${ps(Math.abs(d))} to ${ps(y2)}. By how many percent does the price of each bond change?</p>`,
+      text: `<p>Two bonds both pay ${an(ps(c))} coupon semi-annually and both sell at par (1,000) today. Bond S has ${Ts} years to maturity and bond L has ${Tl} years.</p>
+<p>Market yields suddenly ${d > 0 ? 'rise' : 'fall'} by ${Math.abs(d) === 0.01 ? '1 percentage point' : '2 percentage points'}, to ${ps(y2)}. By how many percent does the price of each bond change?</p>`,
       how: `"Sells at par" means the price today is 1,000, and then the yield today equals the coupon rate. So you only need the new prices. Price each bond at the new yield (count in half-years, because coupons are paid twice a year). Then compare each new price with 1,000.`,
       vars: `C per half-year = ${n(c * 500)} · new r per half-year = ${ps(y2)} / 2 · periods = 2 × years (${2 * Ts} and ${2 * Tl}) · old price = 1,000`,
       data: [['Coupon rate', ps(c)], ['Old yield', ps(c)], ['New yield', ps(y2)], ['Years, bond S', Ts], ['Years, bond L', Tl], ['Face value', 1000]],
@@ -159,7 +159,7 @@ const ytm = {
     const P = +(Math.round(bond(c, c + r.step(-0.02, 0.025, 0.0025), T, 1000, m) * 100) / 100 + (r.chance(0.5) ? 1.5 : 0)).toFixed(2);
     const per = F.rate(T * m, c * 1000 / m, -P, 1000), y = per * m, cy = c * 1000 / P;
     return {
-      text: `<p>A bond with a face value of 1,000 and a ${ps(c)} coupon paid ${semi ? 'semi-annually' : 'annually'} has ${T} years to maturity and sells for ${n(P)}.</p>
+      text: `<p>A bond with a face value of 1,000 and ${an(ps(c))} coupon paid ${semi ? 'semi-annually' : 'annually'} has ${T} years to maturity and sells for ${n(P)}.</p>
 <p>What is the yield to maturity (quoted per year) and the current yield?</p>`,
       how: `Here you know the price and look for the rate. The rate that makes the bond's payments worth exactly the price is the yield to maturity. You cannot solve the bond formula for the rate by hand, so let the spreadsheet search for it with RATE. The current yield is much simpler: yearly coupon divided by price.`,
       vars: `PV = the price, ${n(P)} (negative in RATE) · payment = ${n(c * 1000 / m)} per period · FV = 1,000 · periods = ${T * m}`,
@@ -189,7 +189,7 @@ const zeros = {
     const P1 = 1000 / Math.pow(1 + y / 2, 2 * T - 2), save = N * (P1 - P) * t;
     return {
       text: `<p>A company needs to raise ${n(X, 0)} and will issue ${T}-year zero-coupon bonds with a face value of 1,000. The required return is ${ps(y)} per year (semi-annual compounding, as in the course). The tax rate is ${ps(t)}.</p>
-<p>(a) What is the price of one zero today? (b) How many zeros must be issued? (c) What is the total repayment at maturity? (d) What is the tax saving in the first year from the imputed interest?</p>`,
+<p>(a) What is the price of one zero today? (b) How many zeros must be issued? (Use the price with all its decimals.) (c) What is the total repayment at maturity? (d) What is the tax saving in the first year from the imputed interest?</p>`,
       how: `A zero-coupon bond pays no interest along the way. It only pays the face value at the end. So its price is the present value of one single amount (this course counts in half-years for zeros). The company gets only the price per bond, so number of bonds = money needed / price. The price goes up each year, and that rise counts as interest that lowers the tax bill.`,
       vars: `F = 1,000 · r per half-year = ${ps(y)} / 2 · periods = ${2 * T} · amount needed = ${n(X, 0)} · tax rate = ${ps(t)}`,
       data: [['Amount to raise', X], ['Years', T], ['Required return', ps(y)], ['Tax rate', ps(t)], ['Face value', 1000]],
@@ -203,10 +203,10 @@ const zeros = {
       ],
       steps: [
         { t: `A zero only pays 1,000 at the end. Discount it in half-years: 1,000 / (1 + ${y}/2)^${2 * T}`, v: n(P) },
-        { t: `Each zero brings in only its price today. Number of zeros = money needed / price = ${n(X, 0)} / ${n(P)}`, v: n(N, 0) },
+        { t: `Each zero brings in only its price today. Number of zeros = money needed / price = ${n(X, 0)} / ${n(P, 6)}`, v: n(N, 0) },
         { t: 'At the end the company pays 1,000 for every zero: number × 1,000', v: n(rep, 0) },
-        { t: `After one year there are two half-years fewer left: price = 1,000 / (1 + ${y}/2)^${2 * T - 2} = ${n(P1)}. The rise in price is the interest for the year (imputed interest): ${n(P1)} − ${n(P)} = ${n(P1 - P)} per bond` },
-        { t: `The company can deduct this interest, so it saves tax: number of zeros × ${n(P1 - P)} × ${ps(t)}`, v: n(save) },
+        { t: `After one year there are two half-years fewer left: price = 1,000 / (1 + ${y}/2)^${2 * T - 2} = ${n(P1, 4)}. The rise in price is the interest for the year (imputed interest): ${n(P1, 4)} − ${n(P, 4)} = ${n(P1 - P, 4)} per bond` },
+        { t: `The company can deduct this interest, so it saves tax: number of zeros × ${n(P1 - P, 4)} × ${ps(t)}. With all decimals this is the same as ${n(X, 0)} × ((1 + ${y}/2)^2 − 1) × ${t}`, v: n(save) },
       ],
     };
   },
@@ -233,7 +233,7 @@ const fisher = {
       ],
       steps: [
         { t: `First take inflation out of the return (Fisher). Real rate = (1 + ${R}) / (1 + ${h}) − 1`, v: p(rr, 4) },
-        { t: `Now find the yearly saving that grows to the target. Use the real rate, because the target is in today's money: FV × r / [(1 + r)^T − 1]`, x: `=PMT(${+rr.toFixed(6)}, ${T}, 0, -${X})`, v: n(c) },
+        { t: `Now find the yearly saving that grows to the target. Use the real rate, because the target is in today's money: FV × r / [(1 + r)^T − 1]`, x: `=PMT((1+${R})/(1+${h})-1, ${T}, 0, -${X})`, v: n(c) },
       ],
     };
   },
@@ -294,7 +294,7 @@ const backOut = {
             { value: P * (Rt + gt) / (1 + gt), msg: 'The formula uses R minus g, not R plus g: D1 = P0 × (R − g).' },
             { value: P * Rt, msg: 'You left out the growth. Use D1 = P0 × (R − g), then D0 = D1 / (1 + g).' },
             { value: P * Rt / (1 + gt), msg: 'You left out the growth in the first step. Use D1 = P0 × (R − g), then D0 = D1 / (1 + g).' },
-            { value: D0 * 100, msg: 'Use the rates as decimals: 9% is 0.09, not 9.' }] }],
+            { value: D0 * 100, msg: `Use the rates as decimals in R − g: ${dec(Rt)}, not ${ps(Rt).replace('%', '')}.` }] }],
         steps: [
           { t: `Rearrange the formula P0 = D1 / (R − g) to get next year's dividend: D1 = P0 × (R − g) = ${n(P)} × (${Rt} − ${gt})`, v: n(D1, 4) },
           { t: `The question asks for the dividend just paid, one year earlier. Divide by (1 + g): D0 = D1 / (1 + g) = ${n(D1, 4)} / ${+(1 + gt).toFixed(4)}`, v: n(D0) }],
@@ -328,7 +328,7 @@ const backOut = {
         mistakes: [
           { value: Rt - D0t / P, msg: 'Not quite. Either you used D0 as if it were next year\'s dividend, or you forgot to add D0 in the bottom of the formula. The dividend was just paid, so the formula is g = (P0 × R − D0) / (P0 + D0).' },
           { value: (P * Rt - D0t) / (P - D0t), msg: 'Check the bottom of the formula: it is P0 + D0, not P0 − D0.' },
-          { value: D0t / P, msg: 'That is the dividend yield, not the growth rate. Use g = (P0 × R − D0) / (P0 + D0).' }] }],
+          { value: D0t / P, msg: 'That is the dividend just paid divided by the price (D0 / P0), not the growth rate. Use g = (P0 × R − D0) / (P0 + D0).' }] }],
       steps: [
         { t: 'Start from P0 = D0 × (1 + g) / (R − g). Multiply both sides by (R − g): P0·R − P0·g = D0 + D0·g. Move all g terms to one side: P0·R − D0 = P0·g + D0·g = g × (P0 + D0). Divide by (P0 + D0): g = (P0·R − D0) / (P0 + D0)' },
         { t: `Put in the numbers: g = (${n(P)} × ${Rt} − ${n(D0t)}) / (${n(P)} + ${n(D0t)})`, v: p(g) },
@@ -364,7 +364,7 @@ const twoStage = {
         { t: `Write down the dividend of each fast year (each one is the one before × (1 + ${g1})): ${divs.map((d, i) => `D${i + 1} = ${n(d, 4)}`).join(', ')}` },
         { t: `From year ${T + 1} growth is constant, so Gordon works at year ${T}. It needs the dividend one year later: D${T + 1} = ${n(divs[T - 1], 4)} × (1 + ${g2}) = ${n(DT1, 4)}. Price at year ${T}: P${T} = ${n(DT1, 4)} / (${R} − ${g2})`, v: n(PT) },
         { t: `Discount the dividends of years 1 to ${T} to today at ${ps(R)}`, x: `=NPV(${R}, ${divs.map((d) => +d.toFixed(4)).join(', ')})`, v: n(pvd) },
-        { t: `Price today = present value of the dividends + the year-${T} price discounted ${T} years: ${n(pvd)} + ${n(PT)} / (1 + ${R})^${T}`, v: n(P0) },
+        { t: `Price today = present value of the dividends + the year-${T} price discounted ${T} years: ${n(pvd, 4)} + ${n(PT, 4)} / (1 + ${R})^${T}`, v: n(P0) },
       ],
     };
   },

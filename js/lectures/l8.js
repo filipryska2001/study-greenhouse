@@ -8,12 +8,12 @@ const recap = `
 <div class="formulas">
   <div><b>Hedging</b> means protecting yourself against a price that may move the wrong way.</div>
   <div><b>S<sub>T</sub></b> is the market price on the future date. <b>F</b> is a price that was agreed today for that date. <b>E</b> is the strike price of an option (the fixed price in the option).</div>
-  <div>The <b>payoff</b> is the money a contract gives you at the end. <b>Long</b> means you have agreed to buy. <b>Short</b> means you have agreed to sell.</div>
+  <div>The <b>payoff</b> is the money a contract gives you at the end. For a forward or a future, <b>long</b> means you have agreed to buy and <b>short</b> means you have agreed to sell. For an option, long means you have <b>bought</b> the option and short means you have <b>sold</b> (written) it.</div>
 </div>
 <h3>Forwards and futures</h3>
 <div class="formulas">
   <div>A <b>forward</b> is an agreement made today to trade at a fixed price F on a later date. Payoff to the buyer (long) = S<sub>T</sub> − F per unit. Payoff to the seller (short) = F − S<sub>T</sub>.</div>
-  <div>With a forward you always end up paying (or getting) F. What you pay in the market plus the payoff on the forward adds up to F. The hedge takes away bad surprises, but also good ones.</div>
+  <div>With a forward you always end up paying (or getting) F. If you buy: the market price you pay minus the payoff on the forward = F. If you sell: the market price you get plus the payoff on the forward = F. The hedge takes away bad surprises, but also good ones.</div>
   <div><b>Futures</b> are forwards with standard sizes that are settled every day. This is called marking to market. Daily gain to the buyer = (today's price − yesterday's price) × contract size × number of contracts.</div>
 </div>
 <h3>Options as insurance</h3>
@@ -81,7 +81,7 @@ const optionProfit = {
           { value: ((call ? ST - K : K - ST) - prem) * 100 * c, msg: 'You let the payoff go below zero. An option is a right, not a duty. If using it would lose money, the buyer does not use it. Then the payoff is 0 and the buyer only loses the premium.' },
           { value: (pay - prem) * c, msg: 'You forgot the size of a contract. Each contract is for 100 shares, so multiply by 100 too.' },
           { value: ((call ? Math.max(K - ST, 0) : Math.max(ST - K, 0)) - prem) * 100 * c, msg: `You used the payoff of a ${call ? 'put' : 'call'}. This is a ${call ? 'call' : 'put'}. A ${call ? 'call pays when the share price is above' : 'put pays when the share price is below'} the strike price.` }] },
-        { label: 'Writer\'s total profit', value: -prof, kind: 'money', mistakes: [{ value: prem * 100 * c, msg: 'That is only the premium the seller received. If the buyer uses the option, the seller must also pay the payoff. The seller\'s profit is the opposite of the buyer\'s.' }] },
+        { label: 'Writer\'s total profit', value: -prof, kind: 'money', mistakes: pay > 0 ? [{ value: prem * 100 * c, msg: 'That is only the premium the seller received. If the buyer uses the option, the seller must also pay the payoff. The seller\'s profit is the opposite of the buyer\'s.' }] : [{ value: prof, msg: 'The size is right, but the sign is wrong. The buyer did not use the option, so the seller pays nothing and keeps the whole premium. For the seller this is a profit.' }] },
         { label: 'Break-even share price', value: be, kind: 'money', mistakes: [{ value: call ? K - prem : K + prem, msg: call ? 'You went the wrong way. A call earns money when the price is above the strike. To win back the premium, the price must be E + premium.' : 'You went the wrong way. A put earns money when the price is below the strike. To win back the premium, the price must be E − premium.' }, { value: K, msg: 'At the strike price the payoff is zero, but the buyer has still paid the premium. The price must move further to cover it.' }] },
       ],
       steps: [
@@ -197,22 +197,22 @@ const swap = {
     return {
       text: `<p>Two firms can borrow at these interest rates. A fixed rate stays the same. A floating rate moves with a market rate called EURIBOR.</p>${table(['', 'Fixed rate', 'Floating rate'], [[fa, pp(fixA), 'EURIBOR + ' + pp(flA)], [fb, pp(fixB), 'EURIBOR + ' + pp(flB)]])}
 <p>${fa} wants a loan with a floating rate. ${fb} wants a loan with a fixed rate. A bank offers to set up a swap (an exchange of interest payments) and wants ${pp(dealer)} for itself. The two firms share the rest of the gain equally.</p>
-<p>(a) What is the total gain from the swap? (b) How much does each firm save? (c) What fixed rate does ${fb} pay in the end, with everything included? (d) How much above EURIBOR does ${fa} pay in the end?</p>`,
-      how: `Compare the two firms in each market. ${fa} borrows cheaper in both markets, but it is not cheaper by the same amount in both. The difference between the two gaps is the total gain: |gap in fixed rates − gap in floating rates|. Each firm borrows where it is relatively best, and then they swap payments so each gets the kind of loan it wants. In the end each firm pays the rate it could get on its own, minus its share of the gain.`,
+<p>(a) What is the total gain from the swap? (b) How much does each firm save? (c) What fixed rate does ${fb} pay in the end, with everything included? (d) What margin over EURIBOR does ${fa} pay in the end? (Use a minus sign if it pays less than EURIBOR.)</p>`,
+      how: `Compare the two firms in each market. ${dFl ? `${fa} borrows cheaper in both markets, but it is not cheaper by the same amount in both.` : `${fa} borrows cheaper in the fixed market. In the floating market both firms pay the same, so that gap is 0.`} The difference between the two gaps is the total gain: |gap in fixed rates − gap in floating rates|. Each firm borrows where it is relatively best, and then they swap payments so each gets the kind of loan it wants. In the end each firm pays the rate it could get on its own, minus its share of the gain.`,
       vars: `Gap in fixed rates = ${pp(fixB)} − ${pp(fixA)} = ${pp(dFix)} · gap in floating rates = ${pp(flB)} − ${pp(flA)} = ${pp(dFl)} · the bank takes ${pp(dealer)} · EURIBOR is the same for both firms, so it drops out · on its own, ${fb} would pay a fixed ${pp(fixB)} and ${fa} would pay EURIBOR + ${pp(flA)}`,
       data: [['Firm', 'Fixed', 'Floating margin'], [fa, pp(fixA), pp(flA)], [fb, pp(fixB), pp(flB)], ['Bank fee', pp(dealer)]],
       answers: [
         { label: 'Total gain', value: total, kind: 'pct', mistakes: [{ value: dFix, msg: 'That is only the gap between the two fixed rates. The gain is the difference between the two gaps. Subtract the gap between the floating rates.' }, { value: dFix + dFl, msg: 'You added the two gaps. The gain comes from the gaps being different, so subtract one from the other.' }] },
         { label: 'Saving for each firm', value: each, kind: 'pct', mistakes: [{ value: total / 2, msg: 'You forgot the bank. The bank takes its part of the gain first. The two firms share what is left.' }] },
         { label: `Fixed rate paid by ${fb}`, value: fixB - each, kind: 'pct', mistakes: [{ value: fixA, msg: `That is the fixed rate of ${fa}. ${fb} does not get that rate. It pays its own fixed rate minus its saving.` }, { value: fixB - total / 2, msg: 'You gave the firm half of the whole gain. The bank takes its part first, so the saving for each firm is smaller.' }] },
-        { label: `Margin over EURIBOR paid by ${fa}`, value: flA - each, kind: 'pct', mistakes: [{ value: flB - each, msg: `You started from the floating rate of ${fb}. Start from the rate ${fa} could get on its own, and take off its saving.` }] },
+        { label: `Margin over EURIBOR paid by ${fa}`, value: flA - each, kind: 'pct', mistakes: [{ value: flB - each, msg: `You started from the floating rate of ${fb}. Start from the rate ${fa} could get on its own, and take off its saving.` }, ...(flA - each < 0 ? [{ value: each - flA, msg: 'The size is right, but the sign is wrong. The firm pays less than EURIBOR, so the margin is negative.' }] : [])] },
       ],
       steps: [
-        { t: `First find the two gaps. In the fixed market ${fb} pays ${pp(dFix)} more. In the floating market it pays ${pp(dFl)} more. The gain is the difference between the gaps: ${pp(dFix)} − ${pp(dFl)}`, v: p(total, 3) },
+        { t: `First find the two gaps. In the fixed market ${fb} pays ${pp(dFix)} more. In the floating market it pays ${dFl ? `${pp(dFl)} more` : 'the same, so that gap is 0%'}. The gain is the difference between the gaps: ${pp(dFix)} − ${pp(dFl)}`, v: p(total, 3) },
         { t: `The bank takes its part first. The two firms share the rest equally: (${pp(total)} − ${pp(dealer)}) / 2`, v: p(each, 3) },
         { t: `${fb} wants a fixed rate. On its own it would pay ${pp(fixB)}. With the swap it saves its share: ${pp(fixB)} − ${pp(each)}`, v: p(fixB - each, 3) },
         { t: `${fa} wants a floating rate. On its own it would pay EURIBOR + ${pp(flA)}. With the swap it saves its share: EURIBOR + ${pp(flA)} − ${pp(each)}`, v: `${p(flA - each, 3)}, so it pays EURIBOR ${flA - each >= 0 ? '+' : '−'} ${pp(Math.abs(flA - each))}` },
-        { t: `How it is done: ${fa} is ${pp(dFix)} cheaper in the fixed market but only ${pp(dFl)} cheaper in the floating market. So ${fa} is relatively best at fixed loans (its comparative advantage). ${fa} borrows fixed, ${fb} borrows floating, and they swap the payments through the bank.` },
+        { t: `How it is done: ${fa} is ${pp(dFix)} cheaper in the fixed market but ${dFl ? `only ${pp(dFl)} cheaper` : 'not cheaper at all'} in the floating market. So ${fa} is relatively best at fixed loans (its comparative advantage). ${fa} borrows fixed, ${fb} borrows floating, and they swap the payments through the bank.` },
       ],
     };
   },

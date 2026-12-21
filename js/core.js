@@ -17,18 +17,22 @@ export function rng(seed) {
 
 export const newSeed = () => Math.floor(Math.random() * 2147483647) + 1;
 
+// 130.625 is often stored as 130.62499999999997. This tiny push makes such ties round up, as Excel does.
+const tie = (x) => x * (1 + 1e-12);
 // money / plain numbers with thousand separators
 export function n(x, d = 2) {
   if (!isFinite(x)) return String(x);
-  return x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  return tie(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 // short numbers: drop trailing zeros
 export function s(x, d = 4) {
   if (!isFinite(x)) return String(x);
-  return (+x.toFixed(d)).toLocaleString('en-US', { maximumFractionDigits: d });
+  return (+tie(x).toFixed(d)).toLocaleString('en-US', { maximumFractionDigits: d });
 }
 // percentage from a decimal
-export function p(x, d = 2) { return (x * 100).toFixed(d) + '%'; }
+export function p(x, d = 2) { return tie(x * 100).toFixed(d) + '%'; }
+// "a" or "an" in front of a number: an 8% coupon, an 18-year bond, a 7% coupon
+export const an = (x) => (/^(8|11(?!\d)|18(?!\d))/.test(String(x)) ? 'an ' : 'a ') + x;
 // percentage in short form (8%, 6.5%)
 export function ps(x) { return +(x * 100).toFixed(4) + '%'; }
 

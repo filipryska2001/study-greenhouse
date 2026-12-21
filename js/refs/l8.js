@@ -33,8 +33,8 @@ export default {
     },
     answers: ['D1', 'D2'],
     names: {
-      D1: 'Cash flow on day 2: the price change from day 1 to day 2, times the contract size and the number of contracts, with the sign for a buyer or seller',
-      D2: 'Total gain or loss after day 3: the price change from the start to day 3, times the contract size and the number of contracts, with the sign for a buyer or seller',
+      D1: `Cash flow on day 2: ${short ? 'the day 1 price minus the day 2 price (a seller gains when the price falls)' : 'the day 2 price minus the day 1 price (a buyer gains when the price rises)'}, times the contract size and the number of contracts`,
+      D2: `Total gain or loss after day 3: ${short ? 'the price at the start minus the day 3 price (a seller gains when the price falls)' : 'the day 3 price minus the price at the start (a buyer gains when the price rises)'}, times the contract size and the number of contracts`,
     },
   };
 },
@@ -54,9 +54,9 @@ export default {
       answers: ['D2', 'D4', 'D5'],
       names: {
         D1: 'Price used at the low price: the strike price if the market price is below it, otherwise the market price',
-        D2: 'Net price received at the low price: D1 minus the cost of one option',
+        D2: 'Net price received at the low price: the price used minus the cost of one option',
         D3: 'Price used at the high price: the strike price if the market price is below it, otherwise the market price',
-        D4: 'Net price received at the high price: D3 minus the cost of one option',
+        D4: 'Net price received at the high price: the price used minus the cost of one option',
         D5: 'Total net income in the low-price case: net price at the low price times the quantity sold',
       },
     };
@@ -72,9 +72,9 @@ export default {
     answers: ['D2', 'D4', 'D5'],
     names: {
       D1: 'Price used at the high price: the strike price if the market price is above it, otherwise the market price',
-      D2: 'Net price paid at the high price: D1 plus the cost of one option',
+      D2: 'Net price paid at the high price: the price used plus the cost of one option',
       D3: 'Price used at the low price: the strike price if the market price is above it, otherwise the market price',
-      D4: 'Net price paid at the low price: D3 plus the cost of one option',
+      D4: 'Net price paid at the low price: the price used plus the cost of one option',
       D5: 'Total cost in the high-price case: net price at the high price times the quantity bought',
     },
   };
@@ -146,10 +146,10 @@ export default {
     answers: ['D3', 'D6', 'D7'],
     names: {
       D1: 'Call payoff per unit at the low price: the price minus the strike price, zero if below it',
-      D2: 'Put payoff per unit at the low price: minus the strike price minus the price, zero if above it (the put you sold)',
+      D2: 'Put payoff per unit at the low price: the strike price minus the price (zero if the price is above the strike), with a minus sign because you sold the put',
       D3: 'Total payoff at the low price: both option payoffs per unit times the quantity',
       D4: 'Call payoff per unit at the high price: the price minus the strike price, zero if below it',
-      D5: 'Put payoff per unit at the high price: minus the strike price minus the price, zero if above it (the put you sold)',
+      D5: 'Put payoff per unit at the high price: the strike price minus the price (zero if the price is above the strike), with a minus sign because you sold the put',
       D6: 'Total payoff at the high price: both option payoffs per unit times the quantity',
       D7: 'Effective cost per unit at the low price: the low price minus the option payoffs per unit',
       D8: 'Effective cost per unit at the high price: the high price minus the option payoffs per unit',
