@@ -1,0 +1,109 @@
+// Unit 9: bootstrapping and formative measurement models
+import { mc, mcg, cal, read, order, table, f2, f3 } from '../kit.js';
+
+export default {
+  n: 9, id: 'formative', title: 'Bootstrapping and formative measures', blurb: 'How PLS-SEM finds p-values, and the three checks for formative constructs.',
+  lesson: [
+    { t: 'Bootstrapping: many small copies of your study', c: '9-boot', h: `
+      <p>PLS-SEM does not demand normal data. So the usual formulas for p-values do not work. The computer uses a trick called <b>bootstrapping</b>.</p>
+      <p>Say you have 200 answers. The computer draws a new sample of 200 from your own answers, <b>with putting back</b>. So one person can come two or three times, and another not at all. Then it runs the model. It does this again and again, <b>10,000 times</b>.</p>
+      <p>Now you see how much a number jumps around. This gives you the <b>standard error</b>, the t-value, the p-value and the confidence interval.</p>
+      <div class="imaex">Older books (also the 2nd edition of the PLS-SEM book) say 5,000 samples. The newer advice is 10,000.</div>` },
+    { t: 'Read the bootstrap result', c: '9-size', h: `
+      <p>t = value ÷ bootstrap standard error. The limits are the same as before (two-sided): <b>1.65</b> for 10%, <b>1.96</b> for 5% and <b>2.58</b> for 1%.</p>
+      <p>Or use the 95% interval: if zero is <b>not</b> inside, it is significant. The <b>percentile method</b> is the normal choice. It simply takes the middle 95% of all the bootstrap results.</p>
+      <p>Two easy rules: each bootstrap sample has the <b>same size</b> as your real sample. And the number of bootstrap samples must be bigger than the number of people.</p>` },
+    { t: 'Formative check 1: convergent validity', c: '9-redund', h: `
+      <p>For formative constructs you cannot use AVE or reliability. You use three other checks.</p>
+      <p><b>First: do the parts together really catch the construct?</b> You ask one extra question about the whole thing, like "Overall, how good is our service?". Then you check how strongly your formative construct is linked to this one question.</p>
+      <p>This is called <b>redundancy analysis</b>. The path should be <b>0.708 or higher</b>. (0.70 is also used.)</p>
+      <p>You must plan this <b>before</b> you send the survey, because you need the extra question in it.</p>` },
+    { t: 'Formative check 2: do the parts overlap?', c: '9-vif', h: `
+      <p>In a reflective construct you <i>want</i> high correlations. In a formative one you do <b>not</b>. If two parts say the same, the model cannot tell which one does the work.</p>
+      <p>Look at the <b>VIF</b> of every question:</p>
+      <ul><li>below <b>3</b>: fine</li><li>3 to 5: be careful</li><li><b>5</b> or more: a real problem</li></ul>
+      <p>What to do: drop a question, or join two into one, if the meaning allows it.</p>` },
+    { t: 'Formative check 3: does each part matter?', c: '9-weights', h: `
+      <p>Every formative question has a <b>weight</b>. It shows how much this part adds when all other parts are in the model. The <b>loading</b> shows how strong it is <b>alone</b>.</p>
+      <p>Go through these questions:</p>
+      <ol><li>Is the <b>weight significant</b>? Yes: keep the question.</li>
+      <li>If not: is the <b>loading 0.50 or higher</b>? Yes: keep it. Alone it is still important.</li>
+      <li>If the loading is below 0.50 and also not significant: think about deleting it. But first ask if you lose a part of the meaning.</li></ol>` },
+    { t: 'Do not mix up the two lists', c: '9-mix', h: `
+      <div class="imatw"><table class="data imat"><tr><th></th><th>Reflective</th><th>Formative</th></tr>
+      <tr><td>Questions should agree?</td><td>Yes</td><td>No need</td></tr>
+      <tr><td>Convergent validity</td><td>AVE</td><td>Redundancy analysis</td></tr>
+      <tr><td>Look at first</td><td>Loadings</td><td>Weights</td></tr>
+      <tr><td>High correlation of questions</td><td>Good</td><td>A problem (VIF)</td></tr>
+      <tr><td>Reliability (alpha, ρc)</td><td>Yes</td><td>Never</td></tr></table></div>
+      <p>This table is a classic for a multiple-choice test. Try to say it from memory.</p>` },
+  ],
+  items: [
+    mc('9-boot', 'What does bootstrapping do?', 'It draws many samples from your own data', [
+      ['It collects new answers from more people', 'No new people are asked. It only uses the answers you have.'],
+      ['It deletes the people with strange answers', 'This is data cleaning.'],
+      ['It makes the data follow a normal curve', 'It works <b>without</b> normal data. It does not change the data.']],
+      'It draws with putting back, runs the model each time, and looks at how much the numbers jump around.', 'Where do the new samples come from?'),
+    mc('9-whyboot', 'Why does PLS-SEM need bootstrapping?', 'It does not assume normal data', [
+      ['It has no path coefficients', 'It has. Bootstrapping tests if they are significant.'],
+      ['It only works with big samples', 'Bootstrapping is not about the size of the sample.'],
+      ['It cannot calculate an R²', 'PLS-SEM gives R² without bootstrapping.']],
+      'The usual formulas for p-values need normal data. Bootstrapping does not.', 'What do the usual p-value formulas need?'),
+    mcg('9-size', 'Size of a bootstrap sample', (r) => {
+      const n = r.pick([180, 240, 344, 412]);
+      return { q: `Your study has <b>${n}</b> people. How many people are in <b>each</b> bootstrap sample?`, right: String(n), wrong: [['10,000', 'This is the <b>number</b> of bootstrap samples, not their size.'], [String(n / 2), 'Each sample has the full size.'], [String(n - 1), 'n − 1 is used for the variance, not here.']], why: `Each bootstrap sample has the same size as your real sample. Some people come more than once.`, hint: 'There is the number of samples, and the size of each one.' }; }),
+    mc('9-10000', 'How many bootstrap samples should you use for the final results today?', '10,000', [['100', 'This is far too few. The p-values would jump around.'], ['300', 'This is the limit for the rounds of the PLS algorithm.'], ['1,000', 'This is OK for a quick first look, not for the final report.']],
+      'New advice: 10,000. In the 2nd edition of the book it was 5,000.', 'It is more than the older advice of 5,000.'),
+    cal('9-t', 't-value from the bootstrap', (r) => {
+      const w = r.step(0.15, 0.52, 0.001), s = r.step(0.055, 0.13, 0.001);
+      return { q: `A formative question has a weight of <b>${w}</b>. The bootstrap standard error is <b>${s}</b>. What is the t-value?`, label: 't-value', dp: 3, steps: [{ t: 'Divide the weight by its standard error', x: `${w} / ${s}` }], mist: [[s / w, 'You turned it around. The weight goes on top.'], [w * s, 'You multiplied. You must divide.']], hints: ['The t-value compares the number with how much it jumps around.', `Weight = ${w}. Standard error = ${s}.`] }; }),
+    mc('9-replace', 'In a bootstrap sample, the same person can appear three times. Is this a mistake?', 'No, people are drawn with putting back', [
+      ['Yes, each person may appear only once', 'Then every sample would be the same as your real one.'],
+      ['Yes, the sample has to be drawn again', 'Nothing is wrong with it.'],
+      ['No, the person answered three times', 'The person answered once. The computer copies the answer.']],
+      'Because people are put back, every sample is a bit different. This shows how much the results can jump.', 'What if nobody could appear twice?'),
+    mc('9-redund', 'How do you check the convergent validity of a formative construct?', 'Link it to one overall question on the same idea', [
+      ['Calculate the AVE and compare it with 0.50', 'AVE is only for reflective constructs.'],
+      ['Check that the composite reliability is above 0.70', 'Reliability is only for reflective constructs.'],
+      ['Compare the root of the AVE with its correlations', 'This is Fornell-Larcker, for reflective constructs.']],
+      'This is called redundancy analysis. The path should be 0.708 or higher.', 'You need an extra question like "Overall, how good is …?"'),
+    mcg('9-redval', 'Judge a redundancy analysis', (r) => {
+      const ok = r.chance(0.5), v = ok ? r.pick([0.74, 0.79, 0.83]) : r.pick([0.48, 0.55, 0.61]);
+      const Y = ['Convergent validity is OK', 'The path must be 0.708 or higher. This one is lower.'], N = ['Convergent validity is not OK', 'The path is above 0.708, so it passes.'];
+      return { q: `The redundancy analysis for the formative construct "service" gives a path of <b>${v}</b>. What do you say?`, right: (ok ? Y : N)[0], wrong: [ok ? N : Y, ['Discriminant validity is OK', 'Redundancy analysis is not about discriminant validity.'], ['The questions overlap too much', 'You would see this in the VIF.']], why: `${v} is ${ok ? 'above' : 'below'} 0.708. ${ok ? 'The parts catch at least half of the overall question.' : 'Some important part of the construct is probably missing.'}`, hint: 'The limit is 0.708.' }; }),
+    read('9-vif', 'VIF of formative questions', (r) => {
+      const n = r.shuffle(['Fast delivery', 'Easy returns', 'Kind staff', 'Clear prices']).slice(0, 3), v = r.shuffle([r.pick([1.3, 1.8, 2.4]), r.pick([3.4, 3.9, 4.4]), r.pick([5.6, 7.2, 8.1])]);
+      const k = (x) => (x < 3 ? 0 : x < 5 ? 1 : 2);
+      return { q: 'Do the parts of "service" overlap too much?', table: table(['Question', 'VIF'], n.map((x, i) => [x, v[i].toFixed(1)])), parts: n.map((x, i) => ({ label: `${x} (${v[i].toFixed(1)})`, o: ['Fine', 'Be careful', 'Real problem'], a: k(v[i]), why: ['Below 3.', 'Between 3 and 5.', '5 or more.'][k(v[i])] })), hint: 'The two limits are 3 and 5.' }; }),
+    mc('9-weights', 'What is the difference between a weight and a loading of a formative question?', 'The weight counts the other parts, the loading looks at it alone', [
+      ['The weight is for people, the loading is for the questions', 'Both are for questions.'],
+      ['The weight is always bigger than the loading of the question', 'Often it is smaller, because other parts take some of the work.'],
+      ['The weight is only for reflective constructs, not for formative', 'It is the other way: for formative constructs you look at weights first.']],
+      'Weight = what this part adds next to the others. Loading = how strong the link is when you look at this part alone.', 'One looks at the part together with the others, one looks at it alone.'),
+    read('9-keep', 'Keep or delete a formative question?', (r) => {
+      const n = r.shuffle(['Fast delivery', 'Easy returns', 'Kind staff', 'Clear prices']), rows = r.shuffle([[0.41, 0.002, 0.78, 0, 'The weight is significant (p = 0.002). Keep it.'], [0.09, 0.31, 0.66, 0, 'The weight is not significant, but the loading is 0.66 (0.50 or higher). Keep it.'], [0.04, 0.58, 0.21, 0.19, 'The weight is not significant, and the loading is low (0.21) and not significant. Think about deleting it.'], [0.28, 0.021, 0.44, 0.004, 'The weight is significant (p = 0.021). This is enough. Keep it.']]);
+      return { q: 'The level is 5%. What do the rules say?', table: table(['Question', 'Weight', 'p (weight)', 'Loading', 'p (loading)'], rows.map((x, i) => [n[i], f2(x[0]), f3(x[1]), f2(x[2]), x[3] === 0 ? '<0.001' : f3(x[3])])), parts: rows.map((x, i) => ({ label: n[i], o: ['Keep', 'Think about deleting'], a: x[2] === 0.21 ? 1 : 0, why: x[4] })), hint: 'First the weight: significant? If not, the loading: 0.50 or higher?' }; }),
+    mc('9-keepmc', 'A formative question has a weight that is not significant and a loading of 0.63. What do you do?', 'Keep it, because the loading is high enough', [
+      ['Delete it, because the weight is not significant', 'Not yet. Look at the loading first. It is 0.50 or higher.'],
+      ['Keep it, because every formative question must stay', 'You may delete one, if both weight and loading are weak.'],
+      ['Delete it, because the loading is below 0.708', '0.708 is the limit for reflective constructs. Here it is 0.50.']],
+      'With a loading of 0.50 or higher, the question is important alone. So it stays.', 'Second question: is the loading 0.50 or higher?'),
+    mc('9-content', 'Before you delete a weak formative question, what must you think about?', 'If you lose a part of the meaning', [
+      ['If the AVE of the construct goes up', 'AVE is not used for formative constructs.'],
+      ['If the alpha of the construct goes up', 'Alpha is not used for formative constructs.'],
+      ['If the sample gets bigger after that', 'Deleting a question does not change the number of people.']],
+      'The parts together build the construct. This is called content validity.', 'The parts build the construct.'),
+    read('9-mix', 'Reflective or formative check?', (r) => {
+      const all = r.shuffle([['AVE of 0.50 or more', 0, 'AVE asks if the questions agree. Only for reflective.'], ['Redundancy analysis', 1, 'The way to check convergent validity of a formative construct.'], ["Cronbach's alpha above 0.70", 0, 'Reliability is only for reflective.'], ['VIF of each question below 5', 1, 'Overlap between questions is a problem in formative constructs.'], ['Significant outer weights', 1, 'For formative you look at the weights.'], ['Loadings of 0.708 or more', 0, 'For reflective you look at the loadings.']]).slice(0, 5);
+      return { q: 'Which type of construct is this check mainly for?', parts: all.map(([label, a, why]) => ({ label, o: ['Reflective', 'Formative'], a, why })), hint: 'Reflective: the questions should agree. Formative: they should not overlap.' }; }),
+    order('9-order', 'Check a formative construct', 'Put the checks in the right order.', ['Redundancy analysis (convergent validity)', 'VIF of the questions (overlap)', 'Weights: are they significant?', 'Loadings of the questions with weak weights', 'Decide about deleting'], 'If questions overlap, the weights cannot be trusted. So VIF comes before the weights.', 'Weights can only be trusted when the parts do not overlap.'),
+  ],
+  cards: [
+    ['How many bootstrap samples?', '<b>10,000</b> (older books: 5,000)', 1],
+    ['How big is each bootstrap sample?', 'As big as your real sample.'],
+    ['Redundancy analysis: the limit', '<b>0.708</b> or more (0.70 is also used)', 1],
+    ['VIF: two limits', '<b>3</b> (be careful) and <b>5</b> (real problem)', 1],
+    ['Formative: the weight is not significant. What now?', 'Look at the loading. <b>0.50</b> or more: keep.', 1],
+    ['The three checks for formative constructs', 'Redundancy analysis, VIF, weights.'],
+  ],
+};
