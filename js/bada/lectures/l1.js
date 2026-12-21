@@ -158,7 +158,7 @@ const discount = {
 const whatIf = {
   id: 'price-table', title: 'What-if table: try five prices', ch: 'Models',
   gen(r) {
-    const f = firm(r), b = r.step(4, 12, 1), c = r.step(20, 60, 5), p0 = c + r.step(10, 20, 5), st = r.pick([5, 10]), top = p0 + 4 * st + r.step(2, 14, 1) * 5, a = b * top, fc = r.step(2, 9, 1) * 500;
+    const f = firm(r), b = r.step(4, 12, 1), c = r.step(20, 60, 5), p0 = c + r.step(10, 20, 5), st = r.pick([5, 10]), top = 2 * (p0 + r.pick([1, 2, 3]) * st) - c + r.pick([-2, 0, 2]), a = b * top, fc = r.step(2, 9, 1) * 500;
     const ps_ = [0, 1, 2, 3, 4].map((i) => p0 + i * st);
     return {
       text: `<p>${f} sells phone covers online. From old data the firm knows how the price moves the sales: <b>units sold per week = ${n(a, 0)} − ${b} × price</b>. One cover costs ${c} DKK to buy, and the web shop costs ${n(fc, 0)} DKK a week.</p><p>Make a table with the profit at the prices ${ps_.join(', ')}. What is the profit at the first price? Which of the five prices is best, and what profit does it give?</p>`,

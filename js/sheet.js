@@ -222,6 +222,7 @@ const FUNCS = {
   },
 };
 // one of + - * / ^ and the comparisons, cell by cell over a block
+const EACH = new Set(['ABS', 'SQRT', 'EXP', 'LN', 'LOG', 'LOG10', 'POWER', 'ROUND', 'ROUNDUP', 'ROUNDDOWN', 'INT', 'IF', 'NORM.INV', 'NORM.DIST', 'NORM.S.INV', 'NORM.S.DIST', 'NORMSDIST']);
 function blockOp(op, l, r) {
   const A = Array.isArray(l) ? l : null, B = Array.isArray(r) ? r : null;
   if (A && B && A.length !== B.length) err('#VALUE!');
@@ -424,7 +425,7 @@ export class SheetModel {
           }
         return out;
       }
-      case 'neg': return -num(this.evalAst(n.e, stack));
+      case 'neg': { const v = this.evalAst(n.e, stack); return Array.isArray(v) && v.length > 1 ? blockOp('*', v, -1) : -num(v); }
       case 'pct': return num(this.evalAst(n.e, stack)) / 100;
       case 'bin': {
         const L = this.evalAst(n.l, stack), Rr = this.evalAst(n.r, stack);
@@ -447,6 +448,10 @@ export class SheetModel {
         const f = FUNCS[n.name];
         if (!f) err('#NAME?');
         const args = n.args.map((a) => this.evalAst(a, stack));
+        // a block inside one of these works cell by cell, as in =SUMPRODUCT(B2:B5,1-EXP(-C2:C5/B9))
+        if (EACH.has(n.name) && Array.isArray(args[0]) && args[0].length > 1) {
+          const out = args[0].map((_, i) => f(args.map((q) => (Array.isArray(q) && q.length === args[0].length ? q[i] : q)))); out.w = args[0].w; return out;
+        }
         return f(args);
       }
     }

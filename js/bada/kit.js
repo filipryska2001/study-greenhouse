@@ -18,7 +18,7 @@ import { solveSheet } from '../solver.js';
 
 export const K = (k, v) => ({ k, v });
 export const S = (key, name, f, text = '', fmt = 'num') => ({ key, name, f, text, fmt });
-export const B = (key, count, name, f, text = '', fmt = 'num', along = null) => ({ key, count, name, f, text, fmt, along });
+export const B = (key, count, name, f, text = '', fmt = 'num', along = null, own = false) => ({ key, count, name, f, text, fmt, along, own });
 const COL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export const FMT = { money: (v) => n(v, 2), int: (v) => n(v, 0), num: (v) => s(v, 4), pct: (v) => p(v, 2), p4: (v) => v.toFixed(4), n2: (v) => n(v, 2) };
 const dollar = (c) => c.replace(/^([A-Z])(\d+)$/, '$$$1$$$2');
@@ -51,7 +51,8 @@ export function build(def, r) {
     if (!best.ok) return { retry: best.title };
     if (best.report && best.report.other) return { retry: 'more than one best plan' };
     best.cells.forEach((c, i) => { cells[c] = `=${+best.x[i].toFixed(6)}`; names[c] = `${q.names[i]}: the best number, found with Solver`; });
-    best.set = set; best.rules = rules;
+    best.set = set; best.rules = rules; best.goal = { objective: at[q.goal], raw: { ...raw, ...cells } };
+    if (tied(best, q)) return { retry: 'more than one best plan' };
   }
   const base = { ...raw, ...cells }, M = new SheetModel(base), val = (k) => M.value(where(k));
   if (e.check && !e.check(val, best)) return { retry: 'numbers not wanted' };
@@ -60,12 +61,12 @@ export function build(def, r) {
   if (best) {
     const q = e.solver, sg = best.set;
     steps.push({ key: '_model', t: `<b>Write the model with formulas.</b> The decisions are in ${sg.changing} (${q.names.join(', ')}). Start them at 0. All other cells below are formulas that use them.` });
-    var solverStep = { key: '_solve', t: `<b>Run Solver</b> (the Solver button, or Data &gt; Solver). Set objective: <b>${sg.objective}</b>, ${sg.sense === 'max' ? 'Max' : 'Min'}. By changing: <b>${sg.changing}</b>. Constraints: ${best.rules.map((x) => (x.op === 'int' ? `${x.l} whole numbers` : x.op === 'bin' ? `${x.l} yes or no (0 or 1)` : `${x.l} ${x.op} ${x.r}`)).join('; ') || 'none'}. Changing cells cannot be negative. Method: ${{ lp: 'Simplex LP', grg: 'GRG Nonlinear', evo: 'Evolutionary' }[sg.method]}.<br>Best plan: ${q.names.map((x, i) => `${esc(x)} = <b>${s(best.x[i], 2)}</b>`).join(', ')}.` };
+    var solverStep = { key: '_solve', t: `<b>Run Solver</b> (the Solver button, or Data &gt; Solver). Set objective: <b>${sg.objective}</b>, ${sg.sense === 'max' ? 'Max' : 'Min'}. By changing: <b>${sg.changing}</b>. Constraints: ${best.rules.map((x) => (x.op === 'int' ? `${x.l} whole numbers` : x.op === 'bin' ? `${x.l} yes or no (0 or 1)` : `${x.l} ${{ '<=': '≤', '>=': '≥', '=': '=' }[x.op]} ${x.r}`)).join('; ') || 'none'}. Changing cells cannot be negative. Method: ${{ lp: 'Simplex LP', grg: 'GRG Nonlinear', evo: 'Evolutionary' }[sg.method]}.<br>Best plan: ${q.names.map((x, i) => `${esc(x)} = <b>${s(best.x[i], 2)}</b>`).join(', ')}.` };
   }
   (e.steps || []).forEach((st) => {
     const c = st.count ? at[`${st.key}.1`] : at[st.key], last = st.count ? at[`${st.key}.${st.count}`] : c;
     const v = st.count ? Array.from({ length: st.count }, (_, i) => M.value(at[`${st.key}.${i + 1}`])) : [M.value(c)];
-    steps.push({ key: st.key, t: `<b>${esc(st.name)}</b> (${st.count ? `cells ${c} to ${last}` : `cell ${c}`})${st.text ? `: ${st.text}${/[.!?]$/.test(st.text) ? '' : '.'}` : '.'}${st.count ? ` Write it once in ${c} and fill it down to ${last}.` : ''}`, x: cells[c].startsWith('=') ? withDollar(st.count ? st.f(1) : st.f, fill) : cells[c], v: v.length > 8 ? `${v.slice(0, 3).map((x) => shown(st, x)).join(', ')}, … , ${shown(st, v[v.length - 1])}` : v.map((x) => shown(st, x)).join(', '), cells: st.count ? list(`${c}:${last}`) : [c], label: st.name });
+    steps.push({ key: st.key, t: `<b>${esc(st.name)}</b> (${st.count ? `cells ${c} to ${last}` : `cell ${c}`})${st.text ? `: ${st.text}${/[.!?]$/.test(st.text) ? '' : '.'}` : '.'}${!st.count ? '' : st.own ? ' Every row needs its own cells here, so do not fill it down. The first one is:' : ` Write it once in ${c} and fill it down to ${last}.`}`, x: cells[c].startsWith('=') ? withDollar(st.count ? st.f(1) : st.f, fill) : cells[c], v: v.length > 8 ? `${v.slice(0, 3).map((x) => shown(st, x)).join(', ')}, … , ${shown(st, v[v.length - 1])}` : v.map((x) => shown(st, x)).join(', '), cells: st.count ? list(`${c}:${last}`) : [c], label: st.name });
   });
   if (best) steps.push(solverStep);
   if (e.meaning) steps.push({ t: `<b>What it means.</b> ${typeof e.meaning === 'function' ? e.meaning(val, FMT) : e.meaning}` });
@@ -102,17 +103,18 @@ function wrongValue(base, o, c) { try { return new SheetModel({ ...base, ...o.ov
 // or how much better the best plan is
 function planCheck(ex, best, e, base, at) {
   const idx = best.cells.map((c) => ex.answers.findIndex((a) => a.cell === c)), q = e.solver, goalI = ex.answers.findIndex((a) => a.cell === at[q.goal]);
-  if (idx.some((i) => i < 0)) return null;
-  return (vals, ai) => {
-    const x = idx.map((i) => vals[i]);
-    if (x.some((v) => typeof v !== 'number' || !isFinite(v))) return ai === goalI ? null : '<p>Fill in all the decisions first. Then I can test your whole plan.</p>';
+  // a decision that is not asked for as an answer is read from the student's sheet (cell(name) gives its value)
+  return (vals, ai, cell = () => NaN) => {
+    const x = idx.map((i, k) => { if (i >= 0) return vals[i]; const v = cell(best.cells[k]); return v === '' ? NaN : v; }), own = idx.some((i) => i < 0);
+    if (x.some((v) => typeof v !== 'number' || !isFinite(v))) return own ? null : ai === goalI ? null : '<p>Fill in all the decisions first. Then I can test your whole plan.</p>';
+    if (own && x.every((v) => v === 0)) return `<h4>Your plan is still empty</h4><p>The decision cells ${best.set.changing} on your sheet are all 0. Open <b>Solver</b>, let it change these cells, and press Solve. Then use the new total as your answer.</p>`;
     const M = new SheetModel({ ...base, ...Object.fromEntries(best.cells.map((c, i) => [c, String(x[i])])) }), out = [], plan = q.names.map((k, i) => `${esc(k)} = ${s(x[i], 2)}`).join(', ');
     if (x.some((v) => v < 0)) out.push('A decision cannot be negative here. Tick <b>Changing cells cannot be negative</b> in the Solver window.');
     best.rules.forEach((rl) => {
       if (rl.op === 'int' || rl.op === 'bin') { const cs = list(rl.l); if (cs.some((c) => { const v = M.value(c); return Math.abs(v - Math.round(v)) > 1e-3 || (rl.op === 'bin' && (v < -1e-3 || v > 1.001)); })) out.push(rl.op === 'int' ? 'These decisions must be <b>whole numbers</b>. Add a constraint of the type “whole number” for the changing cells.' : 'These decisions must be <b>0 or 1</b> (no or yes). Add a constraint of the type “yes or no”.'); return; }
       const L = list(rl.l), R = list(rl.r);
       L.forEach((c, i) => { const v = M.value(c), lim = R.length ? M.value(R.length === 1 ? R[0] : R[i]) : +rl.r, tol = 0.003 * Math.max(1, Math.abs(lim)); const nm = Array.isArray(rl.name) ? rl.name[i] : rl.name, u = rl.unit ? ` ${rl.unit}` : '';
-        if (rl.op === '<=' && v > lim + tol) out.push(`<b>${esc(nm)}</b>: your plan needs ${s(v, 2)}${u}, but only ${s(lim, 2)}${u} is allowed.`);
+        if (rl.op === '<=' && v > lim + tol) out.push(`<b>${esc(nm)}</b>: your plan has ${s(v, 2)}${u}, but only ${s(lim, 2)}${u} is allowed.`);
         else if (rl.op === '>=' && v < lim - tol) out.push(`<b>${esc(nm)}</b>: your plan gives ${s(v, 2)}${u}, but at least ${s(lim, 2)}${u} is needed.`);
         else if (rl.op === '=' && Math.abs(v - lim) > tol) out.push(`<b>${esc(nm)}</b>: your plan gives ${s(v, 2)}${u}, but it must be exactly ${s(lim, 2)}${u}.`); });
     });
@@ -123,6 +125,17 @@ function planCheck(ex, best, e, base, at) {
     if (ai === goalI) return `<h4>Your plan is right, the total is not</h4><p>Your plan (${plan}) is the best one. Look at the formula for the total. It must multiply each decision by its own number and add them up:</p><p><code>${esc(base[at[q.goal]])}</code></p>`;
     return null;
   };
+}
+
+// two yes/no plans that are equally good would make the answer unfair, so such numbers are thrown away
+function tied(best, q) {
+  if (best.cells.length > 6 || !best.rules.some((x) => x.op === 'bin' && list(x.l).length === best.cells.length)) return false;
+  const { raw, objective } = best.goal, k = best.cells.length, vals = [];
+  for (let m = 0; m < 2 ** k; m++) {
+    const M = new SheetModel({ ...raw, ...Object.fromEntries(best.cells.map((c, i) => [c, String((m >> i) & 1)])) });
+    if (best.rules.every((rl) => rl.op === 'bin' || list(rl.l).every((c, i) => { const R = list(rl.r), v = M.value(c), lim = R.length ? M.value(R.length === 1 ? R[0] : R[i]) : +rl.r; return rl.op === '<=' ? v <= lim + 1e-9 : rl.op === '>=' ? v >= lim - 1e-9 : Math.abs(v - lim) < 1e-9; }))) vals.push(M.value(objective) * (q.max === false ? -1 : 1));
+  }
+  vals.sort((a, b) => b - a); return vals.length > 1 && vals[0] - vals[1] < 1e-6;
 }
 
 // ---- questions without a number ----
@@ -139,7 +152,7 @@ const crossOut = (q) => { if (q.options.length < 3) return 'Compare the numbers 
 export const talk = (label, points, model) => ({ label, kind: 'talk', points, model, value: 1 });
 
 export const wrap = (def) => ({ id: def.id, title: def.title, ch: def.ch, gen(r) {
-  let why = ''; for (let i = 0; i < 60; i++) { const x = build(def, r); if (!x.retry) return x; why = x.retry; }
+  let why = ''; for (let i = 0; i < 400; i++) { const x = build(def, r); if (!x.retry) return x; why = x.retry; }
   throw new Error(`${def.id}: ${why}`);
 } });
 // a quiz: some questions picked from a bank. bank = [[question, [[option, why], ...]], ...], right option first
