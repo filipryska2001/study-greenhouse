@@ -113,7 +113,7 @@ export default {
       D1: 'Dividend yield: dividend per share divided by the purchase price',
       D2: 'Capital-gains yield: the price change divided by the purchase price',
       D3: 'Total return: dividend yield plus capital-gains yield',
-      D4: 'Total gain in money: number of shares times the price change plus the dividend',
+      D4: 'Total gain in money: number of shares × (price change + dividend per share)',
     },
   };
 },
@@ -193,7 +193,7 @@ export default {
   cells.G2 = '=' + states.map((r) => `B${r}*F${r}`).join('+');
   names.G2 = 'Expected portfolio return: the portfolio return in each state times its probability, added up';
   cells.G3 = '=' + states.map((r) => `B${r}*(F${r}-G2)^2`).join('+');
-  names.G3 = 'Variance: each state squared distance from the expected return, times its probability, added up';
+  names.G3 = 'Variance: for each state take the distance from the expected return, square it and multiply by the probability, added up';
   cells.G4 = '=SQRT(G3)';
   names.G4 = 'Portfolio standard deviation: the square root of the variance';
   return { cells, answers: [`F${states[0]}`, 'G2', 'G4'], names };
@@ -229,7 +229,7 @@ export default {
     answers: ['D1', 'D2', 'D3'],
     names: {
       D1: 'Expected return: each return times its probability, all added up',
-      D2: 'Variance: each state squared distance from the expected return, times its probability, all added up',
+      D2: 'Variance: for each state take the distance from the expected return, square it and multiply by the probability, all added up',
       D3: 'Standard deviation: the square root of the variance',
     },
   };

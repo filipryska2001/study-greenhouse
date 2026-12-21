@@ -18,7 +18,7 @@ const recap = `
 <div class="formulas">
   <div><b>Can the firm pay its short-term bills?</b> Current = CA/CL; Quick = (CA − Inventory)/CL; Cash ratio = Cash/CL</div>
   <div><b>How hard do the assets work?</b> Total asset turnover = Sales/TA; Inventory turnover = COGS/Inventory; Receivables turnover = Sales/Receivables</div>
-  <div><b>How much debt does the firm use?</b> Total debt ratio = (TA − TE)/TA; D/E = TD/TE; Equity multiplier = TA/TE = 1 + D/E; Times interest earned = EBIT/Interest</div>
+  <div><b>How much debt does the firm use?</b> Total debt (TD) = TA − TE, so it includes the current liabilities. Total debt ratio = TD/TA; D/E = TD/TE; Equity multiplier = TA/TE = 1 + D/E; Times interest earned = EBIT/Interest</div>
   <div><b>How profitable is it?</b> Profit margin = NI/Sales; ROA = NI/TA; ROE = NI/TE</div>
   <div><b>Du Pont</b>: ROE = Profit margin × Total asset turnover × Equity multiplier</div>
   <div><b>Tobin's Q</b> = (Market value of equity + Book value of debt) / Book value of total assets. Market value of equity = number of shares × share price.</div>
@@ -105,7 +105,7 @@ const cfIdentity = {
           { value: ocf + capex - dnwc, msg: 'You added the spending on fixed assets. That is money going out of the firm, so subtract it from OCF.' }] },
         { label: 'Net new borrowing', value: B, kind: 'money', mistakes: [
           { value: -B, msg: 'The number is right but the sign is wrong. CF to creditors = interest − net new borrowing. Turn it around: net new borrowing = interest − CF to creditors.' },
-          { value: int + div - ocf, msg: 'You used OCF where you need the cash flow from assets. First subtract the spending on fixed assets and the change in net working capital from OCF.' }] },
+          { value: int + div - neq - ocf, msg: 'You used OCF where you need the cash flow from assets. First subtract the spending on fixed assets and the change in net working capital from OCF.' }] },
       ],
       steps: [
         { t: `First find the cash the assets produced. Start with the cash from operations. Subtract what was spent on fixed assets and what was tied up in working capital. CF from assets = OCF − Net capital spending − ΔNWC = ${n(ocf, 0)} − ${n(capex, 0)} − (${n(dnwc, 0)})`, v: n(cfa) },
@@ -149,7 +149,7 @@ const twoYear = {
         { label: "Owners' equity, year 2", value: e2, kind: 'money', mistakes: [{ value: ca2 + nfa2 - cl2, msg: 'You only subtracted the current liabilities. Long-term debt is also money the firm owes. Subtract it too.' }] },
         { label: 'Change in NWC', value: dnwc, kind: 'money', mistakes: [{ value: -dnwc, msg: 'You took year 1 minus year 2. A change is always the new year minus the old year: NWC year 2 − NWC year 1.' }] },
         { label: 'Net capital spending', value: ncs, kind: 'money', mistakes: [{ value: nfa2 - nfa1, msg: 'You forgot depreciation. Depreciation made the fixed assets smaller on paper. So the firm must have spent more than the change you see. Add depreciation: NFA year 2 − NFA year 1 + depreciation.' }, { value: nfa2 - nfa1 - dep, msg: 'You subtracted depreciation. It must be added. Depreciation lowered the fixed assets, so the firm spent that much more to end where it did.' }] },
-        { label: 'Long-term debt retired', value: retired, kind: 'money', mistakes: [{ value: nnb, msg: 'That is the net new borrowing (new loans minus repayments). The question asks for the repayments. Debt repaid = new loans taken − net new borrowing.' }] },
+        { label: 'Long-term debt repaid', value: retired, kind: 'money', mistakes: [{ value: nnb, msg: 'That is the net new borrowing (new loans minus repayments). The question asks for the repayments. Debt repaid = new loans taken − net new borrowing.' }] },
         { label: 'Cash flow to creditors', value: cfc, kind: 'money', mistakes: [{ value: int + nnb, msg: 'You added the new borrowing. When the firm borrows, cash comes <i>from</i> the lenders to the firm. So you subtract it: CF to creditors = interest − net new borrowing.' }] },
       ],
       steps: [
@@ -350,7 +350,7 @@ const solveT = {
     const fv0 = dbl ? pv0 * 2 : Math.round(pv0 * r.step(1.3, 6, 0.1) / 100) * 100;
     const t = Math.log(fv0 / pv0) / Math.log(1 + rr);
     return {
-      text: dbl ? `<p>${person(r)} has ${n(pv0, 0)} in a fund that grows by ${ps(rr)} per year. How many years does it take before the money has doubled? Compare your answer with the Rule of 72.</p>` : `<p>${person(r)} has saved ${n(pv0, 0)} and dreams of a sailing boat that costs ${n(fv0, 0)}. The savings earn ${ps(rr)} per year and nothing more is added. How many years will it take before the money is enough?</p>`,
+      text: dbl ? `<p>${person(r)} has ${n(pv0, 0)} in a fund that grows by ${ps(rr)} per year. How many years does it take before the money has doubled (2 decimals)? Compare your answer with the Rule of 72.</p>` : `<p>${person(r)} has saved ${n(pv0, 0)} and dreams of a sailing boat that costs ${n(fv0, 0)}. The savings earn ${ps(rr)} per year and nothing more is added. How many years will it take before the money is enough? Give the exact number of years with 2 decimals (part of a year is fine).</p>`,
       how: `You know the amount today, the amount wanted and the yearly return. The <b>number of years</b> is missing. Use the single-sum formula FV = PV × (1 + r)<sup>t</sup> and solve it for t. Because t is an exponent, you need the logarithm (LN in Excel): t = ln(FV/PV) / ln(1 + r). In Excel, NPER does this for you.`,
       vars: `PV (the amount today) = ${n(pv0, 0)} · FV (the amount wanted) = ${n(fv0, 0)}${dbl ? ', which is double the start' : ''} · r (the yearly return) = ${ps(rr)} · unknown: t (number of years)`,
       data: [['Amount today', pv0], ['Amount wanted', fv0], ['Return per year', ps(rr)]],
@@ -371,7 +371,7 @@ const simpleCompound = {
     const pv0 = r.step(1000, 20000, 500), rr = r.step(0.03, 0.12, 0.005), t = r.int(5, 40);
     const fc = pv0 * Math.pow(1 + rr, t), fs = pv0 * (1 + rr * t);
     return {
-      text: `<p>${person(r)} lends ${n(pv0, 0)} for ${t} years at ${ps(rr)} per year and compares two contracts. In contract A the interest is added to the loan every year and earns interest itself. In contract B interest is only ever calculated on the original amount.</p><p>What is the final amount under contract A (compound interest) and under contract B (simple interest)? How much of the difference is interest on interest?</p>`,
+      text: `<p>${person(r)} lends ${n(pv0, 0)} for ${t} years at ${ps(rr)} per year and compares two contracts. In contract A the interest is added to the loan every year and earns interest itself. In contract B interest is only ever calculated on the original amount.</p><p>What is the final amount under contract A (compound interest) and under contract B (simple interest)? How much interest on interest does contract A earn (the difference between the two amounts)?</p>`,
       how: `The same amount grows in two ways. With compound interest the interest is added each year and then earns interest too. So you multiply by (1 + r) every year: PV × (1 + r)<sup>t</sup>. With simple interest you get the same interest every year, r × PV. So the end amount is PV × (1 + r × t). The gap between the two is the interest earned on earlier interest.`,
       vars: `PV (the amount lent today) = ${n(pv0, 0)} · r (the yearly interest) = ${ps(rr)} · t (number of years) = ${t} · contract A = compound interest · contract B = simple interest`,
       data: [['Amount lent', pv0], ['Interest per year', ps(rr)], ['Years', t]],

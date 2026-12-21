@@ -82,10 +82,10 @@ export default {
     H1: 'Number of years T: the number of cash flows minus one (year 0 is not a year)',
     H2: 'MIRR, discounting approach: the normal IRR of the new cash flows',
     H3: 'Reinvestment approach, sum: all the cash flows of years 1 to T moved forward to the last year',
-    H4: 'MIRR, reinvestment approach: the sum moved forward, divided by the cost, to the power 1 over T, minus 1',
+    H4: 'MIRR, reinvestment approach: the sum of ALL cash flows after year 0 moved forward to the last year, divided by the cost, to the power 1 over T, minus 1',
     H5: 'Combination approach, PV of the negative cash flows moved back to year 0 (a negative number)',
     H6: 'Combination approach, FV of the positive cash flows moved forward to the last year',
-    H7: 'MIRR, combination approach: the forward amount divided by the backward amount, to the power 1 over T, minus 1',
+    H7: 'MIRR, combination approach: the money received (moved forward) divided by the money paid (moved back), to the power 1 over T, minus 1',
   });
   return { cells, answers: ['H2', 'H4', 'H7'], names };
 },

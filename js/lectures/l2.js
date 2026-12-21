@@ -1,5 +1,5 @@
 // Lecture 2: discounted cash flow valuation (Ch 5).
-import { n, s, p, ps } from '../core.js';
+import { n, s, p, ps, an } from '../core.js';
 import * as F from '../fin.js';
 import { firm, person, withHints } from './h.js';
 import REFS from '../refs/l2.js';
@@ -14,7 +14,7 @@ const recap = `
   <div><b>FV of an annuity</b> (what the payments have grown to at the end): FV = C × [(1 + r)<sup>t</sup> − 1] / r &nbsp; Excel: <code>=FV(r, t, -C)</code></div>
   <div><b>Payment</b> on a loan: C = PV × r / [1 − 1/(1 + r)<sup>t</sup>] &nbsp; Excel: <code>=PMT(r, t, -PV)</code></div>
   <div><b>Ordinary annuity</b>: payments at the <b>end</b> of each period (the normal case). <b>Annuity due</b>: payments at the <b>start</b> of each period. Annuity due = ordinary annuity × (1 + r). In Excel: put 1 as the last argument (type).</div>
-  <div><b>Perpetuity</b>: PV = C / r. <b>Growing perpetuity</b>: PV = C<sub>1</sub> / (r − g)</div>
+  <div><b>Perpetuity</b>: PV = C / r. <b>Growing perpetuity</b>: PV = C<sub>1</sub> / (r − g). C<sub>1</sub> is the payment one year from now. If you know the payment made today (C<sub>0</sub>), then C<sub>1</sub> = C<sub>0</sub> × (1 + g). It only works when r is larger than g.</div>
   <div><b>Growing annuity</b>: PV = C<sub>1</sub> / (r − g) × [1 − ((1 + g)/(1 + r))<sup>t</sup>]</div>
   <div><b>Payments that start later</b>: the formulas give the value one period <i>before</i> the first payment. If the first payment comes in year k, the formula gives a value in year k − 1. Move it back to today: divide by (1 + r)<sup>k−1</sup>.</div>
 </div>
@@ -61,7 +61,7 @@ const loanPmt = {
       ],
       steps: [
         { t: `Payments are monthly, so first make everything monthly. Monthly rate = ${ps(q)} / 12 = ${s(rm, 6)}. Number of payments = ${yrs} × 12 = ${nm}` },
-        { t: `Now find the monthly payment that pays back the loan with interest over ${nm} months. Payment C = PV × r / [1 − 1/(1 + r)^n] = ${n(L, 0)} × ${s(rm, 6)} / [1 − 1/(1 + ${s(rm, 6)})^${nm}]`, x: `=PMT(${xl(rm, 8)}, ${nm}, -${L})`, v: n(c) },
+        { t: `Now find the monthly payment that pays back the loan with interest over ${nm} months. Payment C = PV × r / [1 − 1/(1 + r)^n] = ${n(L, 0)} × (${q}/12) / [1 − 1/(1 + ${q}/12)^${nm}]`, x: `=PMT(${q}/12, ${nm}, -${L})`, v: n(c) },
         { t: `Add up all the payments and subtract what was borrowed. The rest is interest. Total interest = ${nm} × ${n(c)} − ${n(L, 0)}`, v: n(total) },
       ],
     };
@@ -135,6 +135,7 @@ const ear = {
     const e = (q, m) => (m === Infinity ? Math.exp(q) - 1 : Math.pow(1 + q / m, m) - 1);
     const ea = e(qa, a[1]), eb = e(qb, b[1]);
     const howF = (q, m) => (m === Infinity ? `e^${q} − 1` : `(1 + ${q}/${m})^${m} − 1`);
+    const quoted = (q, m) => `That is the advertised rate. Interest is added ${m === Infinity ? 'all the time' : 'several times a year'}, and it earns interest too. So the real yearly rate (EAR) is a little higher. Use ${howF(q, m)}.`;
     const xl = (q, m) => (m === Infinity ? `=EXP(${q})-1` : `=EFFECT(${q}, ${m})`);
     return {
       text: `<p>${person(r)} has savings to place and compares two accounts. Bank A advertises ${ps(qa)} per year, compounded ${a[0]}. Bank B advertises ${ps(qb)} per year, compounded ${b[0]}.</p><p>What does each account really pay over a full year (the effective annual rate)? Which one is the better place for the savings?</p>`,
@@ -142,8 +143,8 @@ const ear = {
       vars: `q = the advertised yearly rate · m = times per year interest is added · Bank A: q = ${ps(qa)}, m = ${a[1] === Infinity ? 'continuous (use e^q)' : a[1] + ' (' + a[0] + ')'} · Bank B: q = ${ps(qb)}, m = ${b[1] === Infinity ? 'continuous (use e^q)' : b[1] + ' (' + b[0] + ')'}`,
       data: [['Bank A quoted rate', ps(qa)], ['Bank A compounding per year', a[1] === Infinity ? 'continuous' : a[1]], ['Bank B quoted rate', ps(qb)], ['Bank B compounding per year', b[1] === Infinity ? 'continuous' : b[1]]],
       answers: [
-        { label: 'EAR Bank A (%)', value: ea, kind: 'pct', mistakes: [{ value: qa, msg: 'That is the advertised rate. Interest is added several times a year, and it earns interest too. So the real yearly rate (EAR) is a little higher. Use (1 + q/m)^m − 1.' }] },
-        { label: 'EAR Bank B (%)', value: eb, kind: 'pct', mistakes: [{ value: qb, msg: 'That is the advertised rate. Interest is added several times a year, and it earns interest too. So the real yearly rate (EAR) is a little higher. Use (1 + q/m)^m − 1.' }] },
+        { label: 'EAR Bank A (%)', value: ea, kind: 'pct', mistakes: [{ value: qa, msg: quoted(qa, a[1]) }] },
+        { label: 'EAR Bank B (%)', value: eb, kind: 'pct', mistakes: [{ value: qb, msg: quoted(qb, b[1]) }] },
       ],
       steps: [
         { t: `Turn Bank A's rate into what you really earn in a full year. EAR A = ${howF(qa, a[1])}`, x: xl(qa, a[1]), v: p(ea, 4) },
@@ -163,7 +164,7 @@ const growing = {
       const v = C / (rr - g) * (1 - Math.pow((1 + g) / (1 + rr), t));
       const plain = -F.pv(rr, t, C);
       return {
-        text: `<p>${firm(r)} signs a ${t}-year service contract with a customer. The customer pays ${n(C, 0)} at the end of the first year, and the contract says the yearly amount rises by ${ps(g)} each year after that. The firm discounts such contracts at ${ps(rr)}.</p><p>What is the contract worth today?</p>`,
+        text: `<p>${firm(r)} signs ${an(t)}-year service contract with a customer. The customer pays ${n(C, 0)} at the end of the first year, and the contract says the yearly amount rises by ${ps(g)} each year after that. The firm discounts such contracts at ${ps(rr)}.</p><p>What is the contract worth today?</p>`,
         how: `The payments grow by the same percentage every year and then <b>stop</b> after a fixed number of years. That is a <b>growing annuity</b>. Its value today is PV = C<sub>1</sub>/(r − g) × [1 − ((1 + g)/(1 + r))<sup>t</sup>]. Excel has no function for this. Type the formula yourself, or list all the payments and use NPV.`,
         vars: `C<sub>1</sub> (the <b>first</b> payment, one year from now) = ${n(C, 0)}. Do not grow it again · g (yearly growth of the payment) = ${ps(g)} · r (the discount rate) = ${ps(rr)} · t (number of payments) = ${t}`,
         data: [['First-year payment', C], ['Yearly increase', ps(g)], ['Discount rate', ps(rr)], ['Contract years', t]],
@@ -264,9 +265,9 @@ const changingRate = {
         { value: pvA + pvB_at, msg: `You added the second block as it is. But its value is at year ${y1}, not today. Move it back to today first.` },
         { value: -F.pv(m1, n1 + n2, C), msg: 'You used the first rate for all the years. The rate changes after ' + y1 + ' years. Split the payments in two blocks.' }] }],
       steps: [
-        { t: `Block 1: the first ${n1} monthly payments. Find their value today with the monthly rate ${ps(r1)}/12. PV = ${n(C, 0)} × [1 − 1/(1 + ${s(m1, 6)})^${n1}] / ${s(m1, 6)}`, x: `=PV(${r1}/12, ${n1}, -${C})`, v: n(pvA) },
+        { t: `Block 1: the first ${n1} monthly payments. Find their value today with the monthly rate ${ps(r1)}/12. PV = ${n(C, 0)} × [1 − 1/(1 + ${r1}/12)^${n1}] / (${r1}/12)`, x: `=PV(${r1}/12, ${n1}, -${C})`, v: n(pvA) },
         { t: `Block 2: the last ${n2} monthly payments. Find their value at the moment they start (year ${y1}), with the monthly rate ${ps(r2)}/12`, x: `=PV(${r2}/12, ${n2}, -${C})`, v: n(pvB_at) },
-        { t: `That value is ${n1} months in the future. Move it back to today with the first rate, ${ps(r1)}/12: ${n(pvB_at)} / (1 + ${s(m1, 6)})^${n1}`, x: `=PV(${r1}/12, ${n1}, 0, -${xl(pvB_at, 2)})`, v: n(pvB) },
+        { t: `That value is ${n1} months in the future. Move it back to today with the first rate, ${ps(r1)}/12: ${n(pvB_at)} / (1 + ${r1}/12)^${n1}`, x: `=PV(${r1}/12, ${n1}, 0, -${xl(pvB_at, 6)})`, v: n(pvB) },
         { t: `Add the two blocks. Both are now in today's money. Total PV = ${n(pvA)} + ${n(pvB)}`, v: n(total) },
       ],
     };
@@ -310,7 +311,7 @@ const balloon = {
     const c = -F.pmt(rm, am, L);
     const bal = -F.pv(rm, am - bm, c), f = firm(r);
     return {
-      text: `<p>${f} finances a new storage hall with a ${n(L, 0)} bank loan at ${ps(rm)} interest <b>per month</b>. The monthly instalments are set as if the loan ran for ${am} months, but the agreement ends after ${by} years: at that point the firm must pay off everything it still owes in one go.</p><p>What is the monthly instalment, and how large is the final pay-off (the balloon payment)?</p>`,
+      text: `<p>${f} finances a new storage hall with a ${n(L, 0)} bank loan at ${ps(rm)} interest <b>per month</b>. The monthly instalments are set as if the loan ran for ${am} months, but the agreement ends after ${by} years: right after the last instalment of year ${by}, the firm must pay off everything it still owes in one go.</p><p>What is the monthly instalment, and how large is the final pay-off (the balloon payment)?</p>`,
       how: `The instalment is a normal loan payment, worked out over the <b>long</b> schedule. For the final pay-off, use this rule: what you still owe at any time is the <b>value of the payments you have not made yet</b>. So the balloon (the big final payment) is the present value (PV) of the remaining instalments, at the date the agreement ends.`,
       vars: `PV (the loan today) = ${n(L, 0)} · r = ${ps(rm)} per month. It is already monthly, so do not divide by 12 · schedule = ${am} months · payments made before the balloon = ${by} × 12 = ${bm} · payments left = ${am} − ${bm} = ${am - bm}`,
       data: [['Loan', L], ['Interest per month', ps(rm)], ['Months in the payment schedule', am], ['Agreement ends after (years)', by]],
@@ -318,11 +319,11 @@ const balloon = {
         { label: 'Monthly payment', value: c, kind: 'money' },
         { label: 'Balloon payment', value: bal, kind: 'money', mistakes: [
           { value: L - c * bm, msg: 'You subtracted all the payments from the loan. But part of each payment is interest, so the debt falls more slowly. What is still owed is the present value of the payments that are left.' },
-          { value: bal + c, msg: 'You counted one payment too many. The balloon is what is owed right after payment ' + bm + '.' }] },
+          { value: bal + c, msg: 'You added the normal monthly instalment to the balloon. Payment ' + bm + ' is already paid as usual. The balloon is only what is still owed right after it.' }] },
       ],
       steps: [
         { t: `First the monthly instalment. It is set as if the loan ran for ${am} months. Use the loan payment formula`, x: `=PMT(${rm}, ${am}, -${L})`, v: n(c) },
-        { t: `After ${by} years, ${bm} payments are made and ${am - bm} are left. What the firm still owes is the value of those ${am - bm} payments at that date. Balloon = PV of the remaining payments at ${ps(rm)} per month`, x: `=PV(${rm}, ${am - bm}, -${xl(c, 2)})`, v: n(bal) },
+        { t: `After ${by} years, ${bm} payments are made and ${am - bm} are left. What the firm still owes is the value of those ${am - bm} payments at that date. Balloon = PV of the remaining payments at ${ps(rm)} per month`, x: `=PV(${rm}, ${am - bm}, PMT(${rm}, ${am}, ${L}))`, v: n(bal) },
       ],
     };
   },

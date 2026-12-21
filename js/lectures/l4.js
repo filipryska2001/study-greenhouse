@@ -18,10 +18,10 @@ const recap = `
 <h3>IRR and its problems</h3>
 <div class="formulas">
   <div><b>IRR</b> (internal rate of return): the discount rate that makes the NPV exactly 0. You can read it as the yearly return the project itself gives. Say yes if the IRR is above the required return. Excel: <code>=IRR(CF0:CFn)</code></div>
-  <div><b>Mutually exclusive projects</b> means you can only pick one. Then the IRR can point to the wrong one, because it does not see how big a project is or when the money comes. <b>Pick the one with the highest NPV.</b></div>
+  <div><b>Mutually exclusive projects</b> means you can only pick one. Then the IRR can point to the wrong one. It is a percentage, so it does not show how much money a project creates. And when one project pays early and the other pays late, the best choice depends on the discount rate, which the IRR does not use. <b>Pick the one with the highest NPV.</b></div>
   <div><b>Crossover rate</b>: the discount rate at which two projects have the same NPV. Find it like this: subtract the cash flows of one project from the other, year by year, and take the IRR of those <i>differences</i>.</div>
   <div><b>Non-conventional cash flows</b>: the sign changes more than once (for example minus, plus, minus). Then there can be several IRRs or none, and the IRR rule cannot be trusted. Try IRR with different guesses: <code>=IRR(range, 0.5)</code>.</div>
-  <div><b>MIRR</b> (modified IRR) fixes this. First tidy the cash flows so that money goes out only at the start and comes in only at the end. Then MIRR = (FV / PV)<sup>1/T</sup> − 1.<br><b>Discounting approach</b>: move every negative cash flow back to year 0 with the discount rate. Then take the normal IRR.<br><b>Reinvestment approach</b>: move every cash flow after year 0 forward to the last year with the reinvestment rate (the rate the firm earns on cash it gets early).<br><b>Combination approach</b>: negatives back to year 0 with the discount rate, positives forward to the last year with the reinvestment rate.</div>
+  <div><b>MIRR</b> (modified IRR) fixes this. First move some of the cash flows, so that the sign changes only once. There are three ways to do it. In the first way you then take the normal IRR. In the other two only a start amount (PV) and an end amount (FV) are left, so MIRR = (FV / PV)<sup>1/T</sup> − 1.<br><b>Discounting approach</b>: move every negative cash flow back to year 0 with the discount rate. Then take the normal IRR.<br><b>Reinvestment approach</b>: move every cash flow after year 0 forward to the last year with the reinvestment rate (the rate the firm earns on cash it gets early).<br><b>Combination approach</b>: negatives back to year 0 with the discount rate, positives forward to the last year with the reinvestment rate.</div>
 </div>
 <h3>Other rules</h3>
 <div class="formulas">
@@ -153,7 +153,7 @@ ${cfTable(['Machine A', 'Machine B'], [A, B])}<p>Calculate the NPV and IRR of ea
         { t: 'NPV of machine B in the same way', x: `=NPV(${k}, C4:C${T + 3}) + C3`, v: n(vb) },
         { t: 'IRR of machine A: the rate that makes its NPV zero. Include year 0 in the range', x: `=IRR(B3:B${T + 3})`, v: p(ia) },
         { t: 'IRR of machine B, the same way', x: `=IRR(C3:C${T + 3})`, v: p(ib) },
-        { t: `${conflict ? 'The two rules disagree: ' + (ia > ib ? 'A' : 'B') + ' has the higher IRR, but ' + (va > vb ? 'A' : 'B') + ' has the higher NPV. ' : 'Both rules point to the same machine. '}Choose <b>${va > vb ? 'A' : 'B'}</b>, because it has the higher NPV: it adds ${n(best)} of value. The IRR can point to the wrong project, because it does not look at how much money is involved or when it comes.` },
+        { t: `${conflict ? 'The two rules disagree: ' + (ia > ib ? 'A' : 'B') + ' has the higher IRR, but ' + (va > vb ? 'A' : 'B') + ' has the higher NPV. ' : 'Both rules point to the same machine. '}Choose <b>${va > vb ? 'A' : 'B'}</b>, because it has the higher NPV: it adds ${n(best)} of value. The IRR can point to the wrong project when one project pays early and the other pays late. Then the best choice depends on the discount rate, and the IRR ranking does not use your discount rate. The NPV does.` },
       ],
     };
   },
@@ -180,8 +180,8 @@ ${cfTable(['Plan A', 'Plan B'], [A, B])}<p>At which discount rate is the firm in
       steps: [
         { t: `Subtract plan B from plan A, year by year: ${A.map((a, i) => n(a - B[i], 0)).join(', ')}` },
         { t: 'Put these differences in column D. The crossover rate is their IRR, because at that rate A and B have the same NPV', x: `=IRR(D2:D${T + 2})`, v: p(x) },
-        { t: `Check: calculate the NPV of plan A with ${p(x)} as the discount rate. Plan B gives the same number`, v: n(v) },
-        { t: `If the discount rate is below ${p(x)}, plan B has the higher NPV, because its late cash flows lose little value at low rates. If the rate is above ${p(x)}, plan A is better.` },
+        { t: `Check: calculate the NPV of plan A with the crossover rate as the discount rate. Link to the cell with the IRR, so you use all its decimals (${p(x, 6)}). Plan B gives the same number`, v: n(v) },
+        { t: `If the discount rate is below ${p(x)}, plan B has the higher NPV, because its late cash flows lose little value at low rates. If the rate is above ${p(x)}, ${v < 0 ? 'plan A has the higher NPV. But both NPVs are negative there, so the firm should say no to both plans' : 'plan A is better'}.` },
       ],
     };
   },
@@ -264,7 +264,7 @@ const mirr = {
     return {
       text: `<p>${f} can open a gravel pit for ${n(I, 0)}. It gives cash flows for ${T - 1} years, and in year ${T} the site must be restored, which costs money. The discount rate is ${ps(k)} and cash can be reinvested at ${ps(re)}.</p>
 ${cfTable(['Cash flow'], [cfs])}<p>Because the last cash flow is negative, calculate the MIRR with all three methods.</p>`,
-      how: `The last cash flow is negative, so the normal IRR cannot be trusted. Tidy the cash flows first. Money the firm pays is moved <b>back</b> to year 0 with the <b>discount</b> rate. Money the firm receives is moved <b>forward</b> to the last year with the <b>reinvestment</b> rate. Then you have one amount at the start (PV) and one at the end (FV), and MIRR = (FV / PV)<sup>1/T</sup> − 1. The three methods differ only in which cash flows they move.`,
+      how: `The last cash flow is negative, so the normal IRR cannot be trusted. So first you move some cash flows. Moving money <b>back</b> to year 0 uses the <b>discount</b> rate. Moving money <b>forward</b> to the last year uses the <b>reinvestment</b> rate. The three methods differ in what they move.<br><b>Discounting</b>: only the negative last cash flow goes back to year 0. Then take the normal IRR.<br><b>Reinvestment</b>: <b>all</b> cash flows after year 0 go forward to the last year, also the negative one. Then MIRR = (sum at the end / cost)<sup>1/T</sup> − 1.<br><b>Combination</b>: negatives go back, positives go forward. Then MIRR = (FV / PV)<sup>1/T</sup> − 1.`,
       vars: `Discount rate = ${ps(k)} (for moving money back) · reinvestment rate = ${ps(re)} (for moving money forward) · T = ${T} · negatives: year 0 and year ${T}`,
       data: [['Discount rate', ps(k)], ['Reinvestment rate', ps(re)], ...rows1(cfs)],
       answers: [

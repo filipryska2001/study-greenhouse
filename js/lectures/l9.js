@@ -7,7 +7,7 @@ import REFS from '../refs/l9.js';
 const recap = `
 <h3>Option basics</h3>
 <div class="formulas">
-  <div>An <b>option</b> is a right, not a duty. You pay a price for it today (the premium). Later you choose if you want to use it.</div>
+  <div>An <b>option</b> is a right, not a duty. You pay a price for it today (the premium). Later you choose if you want to use it. A <b>European</b> option can only be used on the last day (expiry). An <b>American</b> option can be used on any day before it too. The formulas in this lecture are for European options on shares that pay no dividend before expiry. All exercises assume this.</div>
   <div><b>Call</b>: the right to <b>buy</b> a share at a fixed price E (the exercise price, also called the strike). Value at expiry = max(S − E, 0). You use it only if the share price S is above E.</div>
   <div><b>Put</b>: the right to <b>sell</b> a share at the fixed price E. Value at expiry = max(E − S, 0). You use it only if the share price S is below E.</div>
   <div><b>Intrinsic value</b> = what the option would pay if you used it right now. It is never below 0. <b>Time value</b> = option price − intrinsic value. It is what people pay for the chance that things get better before expiry.</div>
@@ -176,8 +176,8 @@ const binomial = {
       steps: [
         { t: `First find what the call pays in each case. High price: max(${n(Su, 0)} − ${n(E, 0)}, 0) = ${n(Cu, 0)}. Low price: max(${n(Sd, 0)} − ${n(E, 0)}, 0) = ${n(Cd, 0)}` },
         { t: `Find how many shares copy one call. Divide the gap between the two call payoffs by the gap between the two share prices: Δ = (${n(Cu, 0)} − ${n(Cd, 0)}) / (${n(Su, 0)} − ${n(Sd, 0)})`, v: s(delta, 4) },
-        { t: `Find the loan. In the low case the shares are worth Δ × S<sub>d</sub>, but the call only pays C<sub>d</sub>. The loan payback must take away the rest, and you divide by (1 + R<sub>f</sub>) to get the amount today: B = (${s(delta, 4)} × ${n(Sd, 0)} − ${n(Cd, 0)}) / ${1 + rf}`, v: n(B) },
-        { t: `The call costs the same as the package of shares minus the loan: C<sub>0</sub> = Δ × S<sub>0</sub> − B = ${s(delta, 4)} × ${n(S, 0)} − ${n(B)}`, v: n(C0) },
+        { t: `Find the loan. In the low case the shares are worth Δ × S<sub>d</sub>, but the call only pays C<sub>d</sub>. The loan payback must take away the rest, and you divide by (1 + R<sub>f</sub>) to get the amount today: B = (${s(delta, 6)} × ${n(Sd, 0)} − ${n(Cd, 0)}) / ${1 + rf}`, v: n(B) },
+        { t: `The call costs the same as the package of shares minus the loan: C<sub>0</sub> = Δ × S<sub>0</sub> − B = ${s(delta, 6)} × ${n(S, 0)} − ${n(B, 4)}`, v: n(C0) },
       ],
     };
   },
@@ -185,12 +185,12 @@ const binomial = {
 
 // Tx and sigx: how T and σ are written in the Excel formula (for example 90/365 or SQRT(0.09)).
 const xn = (v) => String(+(+v).toFixed(8));
-function bsSteps(S, E, rf, sig, T, b, Stxt = n(S, S % 1 ? 2 : 0), Etxt = n(E, E % 1 ? 2 : 0), Tx = xn(T), sigx = xn(sig)) {
+function bsSteps(S, E, rf, sig, T, b, Stxt = n(S, S % 1 ? 2 : 0), Etxt = n(E, E % 1 ? 2 : 0), Tx = xn(T), sigx = xn(sig), dp = 2) {
   return [
     { t: `Step 1, find d1. Put S, E, r, σ and T (in years) into the formula: d1 = [ln(${Stxt}/${Etxt}) + (${rf} + ${s(sig, 4)}²/2) × ${s(T, 4)}] / (${s(sig, 4)} × √${s(T, 4)})`, x: `=(LN(${xn(S)}/${xn(E)})+(${xn(rf)}+${sigx}^2/2)*${Tx})/(${sigx}*SQRT(${Tx}))`, v: s(b.d1, 4) },
-    { t: `Step 2, find d2. Take d1 and subtract σ × √T: d2 = ${s(b.d1, 4)} − ${s(sig * Math.sqrt(T), 4)}`, v: s(b.d2, 4) },
+    { t: `Step 2, find d2. Take d1 and subtract σ × √T: d2 = ${s(b.d1, 6)} − ${s(sig * Math.sqrt(T), 6)}`, v: s(b.d2, 4) },
     { t: `Step 3, turn d1 and d2 into N(d1) and N(d2) with the normal distribution function: N(d1) = ${s(b.n1, 4)} and N(d2) = ${s(b.n2, 4)}. For N(d2) type <code>=NORMSDIST(${s(b.d2, 4)})</code>. For N(d1)`, x: `=NORMSDIST(${s(b.d1, 4)})` },
-    { t: `Step 4, the call value. Here e^(−rT) = ${s(Math.exp(-rf * T), 4)} moves the exercise price back to today: C = S × N(d1) − E × e^(−rT) × N(d2) = ${Stxt} × ${s(b.n1, 4)} − ${Etxt} × ${s(Math.exp(-rf * T), 4)} × ${s(b.n2, 4)}`, v: n(b.call) },
+    { t: `Step 4, the call value. Here e^(−rT) = ${s(Math.exp(-rf * T), 4)} moves the exercise price back to today: C = S × N(d1) − E × e^(−rT) × N(d2) = ${Stxt} × ${s(b.n1, 6)} − ${Etxt} × ${s(Math.exp(-rf * T), 6)} × ${s(b.n2, 6)}`, v: n(b.call, dp) },
   ];
 }
 
@@ -217,7 +217,7 @@ const blackScholes = {
           { value: wrongT.call, msg: `You used the number of ${days ? 'days' : 'months'} as T. T must be in years: ${days ? 'days / 365' : 'months / 12'}.` }] },
         { label: 'Put value', value: b.put, kind: 'money', mistakes: [{ value: b.call + E - S, msg: 'You used the exercise price E as it is. Put–call parity needs what E is worth today: P = C + E × e^(−rT) − S.' }] },
       ],
-      steps: [...bsSteps(S, E, rf, sig, T, b, undefined, undefined, days ? `${d}/365` : `${m}/12`), { t: `Step 5, the put. Use put–call parity with the call you just found: P = C + E × e^(−rT) − S = ${n(b.call)} + ${n(E * Math.exp(-rf * T), 4)} − ${n(S)}`, v: n(b.put) }],
+      steps: [...bsSteps(S, E, rf, sig, T, b, undefined, undefined, days ? `${d}/365` : `${m}/12`), { t: `Step 5, the put. Use put–call parity with the call you just found: P = C + E × e^(−rT) − S = ${n(b.call, 4)} + ${n(E * Math.exp(-rf * T), 4)} − ${n(S)}`, v: n(b.put) }],
     };
   },
 };
@@ -230,7 +230,7 @@ const realOption = {
     const b = bs(S, E, rf, sig, T), wrong = bs(S, E, gr, sig, T), ST = +(S * r.pick([0.7, 0.8, 1.3, 1.5])).toFixed(2), payoff = Math.max(ST - E, 0);
     return {
       text: `<p>${who} is offered an option to buy ${thing}. The property is worth ${s(S, 2)} million today. The option gives the right to buy it for ${s(E, 2)} million in exactly ${T === 1 ? 'one year' : T + ' years'}. Property values in the area have risen by ${ps(gr)} a year on average, with a standard deviation of ${ps(sig)} per year. The risk-free rate is ${ps(rf)}, continuously compounded.</p>
-<p>(a) What is the option worth today (in millions)? (b) If the property turns out to be worth ${s(ST, 2)} million at expiry and ${who} paid the price from (a), what is the profit or loss (in millions)?</p>`,
+<p>(a) What is the option worth today (in millions)? (b) If the property turns out to be worth ${s(ST, 2)} million at expiry and ${who} paid the price from (a), what is the profit or loss (in millions)? Type a loss as a negative number.</p>`,
       how: `The right to buy something at a fixed price on a later date is a <b>call option</b>. It does not matter that it is a property and not a share. So use the Black–Scholes formula. The value of the property today plays the role of S, and the agreed price plays the role of E. The text also tells you how fast prices have grown. You do not need that number: Black–Scholes only uses S, E, T, r and σ.`,
       vars: `S = ${s(S, 2)} (what the property is worth today) · E = ${s(E, 2)} (the price agreed in the option) · T = ${T} (years until the option can be used) · r = ${ps(rf)} (risk-free rate) · σ = ${ps(sig)} (standard deviation) · the ${ps(gr)} average growth is <b>not used</b>`,
       data: [['Value today (m)', S], ['Purchase price in the option (m)', E], ['Years', T], ['Average yearly growth', ps(gr)], ['Standard deviation', ps(sig)], ['Risk-free rate', ps(rf)], ['Value at expiry (m)', ST]],
@@ -241,9 +241,10 @@ const realOption = {
           { value: b.put, msg: 'That is the value of a put (a right to sell). Here the option is a right to buy, so it is a call.' }] },
         { label: 'Profit or loss at expiry (millions)', value: payoff - b.call, kind: 'num', mistakes: [
           { value: ST - E - b.call, msg: 'The property ends up worth less than the agreed price. Then nobody would use the option, because it is a right and not a duty. So the payoff is 0, and the loss is only the price paid for the option.' },
-          { value: payoff, msg: 'That is what the option pays at expiry. To get the profit, subtract the price that was paid for the option at the start.' }] },
+          { value: payoff, msg: 'That is what the option pays at expiry. To get the profit, subtract the price that was paid for the option at the start.' },
+          ...(payoff < b.call ? [{ value: b.call - payoff, msg: 'The size is right, but this is a loss. Type it with a minus sign.' }] : [])] },
       ],
-      steps: [...bsSteps(S, E, rf, sig, T, b, s(S, 2), s(E, 2)),
+      steps: [...bsSteps(S, E, rf, sig, T, b, s(S, 2), s(E, 2), undefined, undefined, 4),
         { t: `At expiry, compare the value of the property with the agreed price. The option pays max(${s(ST, 2)} − ${s(E, 2)}, 0) = ${s(payoff, 2)}${payoff === 0 ? ' (the option is not used)' : ''}. Profit = what it pays minus what it cost = ${s(payoff, 2)} − ${s(b.call, 4)}`, v: s(payoff - b.call, 4) }],
     };
   },
@@ -264,7 +265,7 @@ const execOptions = {
         { label: 'Value of one option', value: b.call, kind: 'money', mistakes: [{ value: wrong.call, msg: 'You used the variance as if it was σ. First take the square root of the variance to get the standard deviation σ. Then use σ in d1 and d2.' }, { value: 0, msg: 'It is true that the option would pay nothing if it was used today, because E = S. But the share price can rise over the years, so the option is still worth something. Use the Black–Scholes formula.' }] },
         { label: 'Total value of the grant', value: b.call * N, kind: 'money', mistakes: [] },
       ],
-      steps: [{ t: `The text gives the variance. The formula needs the standard deviation, so take the square root first: σ = √${vr}`, v: s(sig, 4) }, ...bsSteps(S, S, rf, sig, T, b, undefined, undefined, undefined, `SQRT(${vr})`), { t: `That was the value of one option. Multiply by the number of options to get the whole grant: ${n(b.call)} × ${n(N, 0)}`, v: n(b.call * N) }],
+      steps: [{ t: `The text gives the variance. The formula needs the standard deviation, so take the square root first: σ = √${vr}`, v: s(sig, 4) }, ...bsSteps(S, S, rf, sig, T, b, undefined, undefined, undefined, `SQRT(${vr})`), { t: `That was the value of one option. Multiply by the number of options to get the whole grant. Keep all the decimals of the option value: ${n(b.call, 8)} × ${n(N, 0)}`, v: n(b.call * N) }],
     };
   },
 };
@@ -284,7 +285,7 @@ const intrinsic = {
       answers: [
         { label: 'Intrinsic value of the call', value: ic, kind: 'money', mistakes: [{ value: S - Ec, msg: 'The intrinsic value can never be below 0. If using the option now would lose money, you just do not use it, and the value is 0.' }, { value: Math.max(Ec - S, 0), msg: 'You used the rule for a put. A call is the right to buy at E, so it pays when the share price is above E: max(S − E, 0).' }] },
         { label: 'Time value of the call', value: C - ic, kind: 'money', mistakes: [{ value: C - (S - Ec), msg: 'You subtracted a negative intrinsic value. When the call is out of the money (S below E), its intrinsic value is 0, so the whole price is time value.' }] },
-        { label: 'Intrinsic value of the put', value: ip, kind: 'money', mistakes: [{ value: Ep - S, msg: 'The intrinsic value can never be below 0. If using the option now would lose money, you just do not use it, and the value is 0.' }, { value: Math.max(S - Ep, 0), msg: 'You used the rule for a call. A put is the right to sell at E, so it pays when the share price is below E: max(E − S, 0).' }] },
+        { label: 'Intrinsic value of the put', value: ip, kind: 'money', mistakes: [{ value: Ep - S, msg: 'The intrinsic value can never be below 0. If using the option now would lose money, you just do not use it, and the value is 0.' }, ...(Ep > S ? [{ value: S - Ep, msg: 'You subtracted the wrong way round. A put is the right to sell at E, so it pays E − S when the share price is below E: max(E − S, 0).' }] : []), { value: Math.max(S - Ep, 0), msg: 'You used the rule for a call. A put is the right to sell at E, so it pays when the share price is below E: max(E − S, 0).' }] },
         { label: 'Time value of the put', value: P - ip, kind: 'money', mistakes: [] },
       ],
       steps: [

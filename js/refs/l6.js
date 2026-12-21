@@ -83,9 +83,9 @@ export default {
   }
   const first = rows.W, last = rows.Z, sumRow = ex.data.length + 2;
   cells[`E${sumRow}`] = `=SUM(E${first}:E${last})`;
-  names[`E${sumRow}`] = 'Projects accepted with CAPM rates: how many of the projects are accepted (add up the 1s)';
+  names[`E${sumRow}`] = 'Projects accepted with CAPM rates: count the projects whose expected return is higher than their own CAPM return';
   cells[`F${sumRow}`] = `=SUM(F${first}:F${last})`;
-  names[`F${sumRow}`] = 'Projects accepted with the firm WACC: how many of the projects are accepted (add up the 1s)';
+  names[`F${sumRow}`] = 'Projects accepted with the firm WACC: count the projects whose expected return is higher than the WACC';
   return { cells, answers: [`D${rows.W}`, `D${rows.Z}`, `E${sumRow}`, `F${sumRow}`], names };
 },
   'risk-adjusted': function ref(ex, d) {
@@ -145,7 +145,7 @@ export default {
       D10: 'Coupon per half-year: yearly coupon rate times face value, divided by 2',
       D11: 'Number of half-year periods: years to maturity times 2',
       D12: 'Half-year yield of the bond: RATE with the coupon, the price and the face value',
-      D13: 'Pre-tax cost of debt: half-year yield times 2 to get a yearly rate',
+      D13: 'Pre-tax cost of debt: 2 times the half-year yield of the bond, and RATE finds that yield from the bond price today',
       D14: 'Cost of preference shares: yearly dividend divided by the price',
       D15: 'WACC: each cost times its weight, debt cost after tax (times 1 minus tax rate), added together',
     },

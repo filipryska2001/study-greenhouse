@@ -2,6 +2,7 @@
 // buildExam(seed) always gives the same exam for the same seed.
 import { rng, n, s, p, ps, esc } from './core.js';
 import * as F from './fin.js';
+import { noteRounding } from './arith.js';
 import { bond, bs, npv0, sum, table, cfTable, cfData, firm, person, firms2 } from './lectures/h.js';
 import L1 from './lectures/l1.js';
 import L2 from './lectures/l2.js';
@@ -25,11 +26,14 @@ function allot(parts, total) {
   return parts;
 }
 const xl = (v, d = 2) => +Number(v).toFixed(d);
+// A number in a solution step that is the answer to an earlier part. The page shows the number; hint 3 shows its name instead.
+const known = (label, text) => `<span data-ans="${esc(label)}">${text}</span>`;
 const stepList = (steps) => `<ol>${steps.map((st) => `<li>${st.t}${st.x ? ` <code>${esc(st.x)}</code>` : ''}</li>`).join('')}</ol>`;
 // Turn a problem's H list into three hints per part. H[i] = [which formula, what is what, steps to show or own text].
 // For an explanation part H[i] is simply a list of up to three prompts.
 // Hint 3 shows how to set up the calculation. Results of earlier questions are replaced by their names, so a hint never gives away an answer.
-function mask(html, answers) {
+function mask(src, answers) {
+  const html = src.replace(/<span data-ans="([^"]*)">.*?<\/span>/g, '[your result: $1]');
   const names = new Map();
   answers.forEach((a) => {
     const v = a.value, f = a.kind === 'pct' ? [p(v), p(v, 4), String(xl(v, 8)), String(xl(v, 6)), String(xl(v, 4))] : [n(v), n(v, 4), v.toFixed(2), s(v, 4), n(v, 0)];
@@ -41,13 +45,14 @@ function mask(html, answers) {
 }
 function hinted(pr) {
   const H = pr.H; delete pr.H;
+  if (pr.steps) pr.steps = pr.steps.map(noteRounding);
   if (!H) return pr;
   pr.parts.forEach((part, i) => {
     const h = H[i];
     if (part.explain) { part.hints = h.slice(0, 3); return; }
-    const third = typeof h[2] === 'string' ? h[2] : stepList(h[2].map((j) => pr.steps[j]));
-    const known = [...pr.parts.slice(0, i).flatMap((x) => x.answers || []), ...part.answers.slice(0, -1)];
-    part.hints = [h[0], h[1], `Set it up like this and do the calculation yourself:${mask(third, known)}`];
+    const third = typeof h[2] === 'string' ? h[2] : stepList(h[2].map((j) => (pr.steps[j].hx ? { ...pr.steps[j], x: pr.steps[j].hx } : pr.steps[j])));
+    const before = [...pr.parts.slice(0, i).flatMap((x) => x.answers || []), ...part.answers.slice(0, -1)];
+    part.hints = [h[0], h[1], `Set it up like this and do the calculation yourself:${mask(third, before)}`];
   });
   return pr;
 }
@@ -171,7 +176,7 @@ MC.forEach((q, i) => { q.lec = MCX[i][0]; q.hints = MCX[i].slice(1); });
 
 // Questions in the style of the spring 2026 paper (own wording).
 [
-  [1, 'What is the best way to describe the difference between net income and the cash flow from assets?', ['Net income follows accounting rules and can include costs that are not paid in cash; cash flow from assets counts the money that really comes in and goes out', 'They are the same number as long as the firm pays no dividends', 'Cash flow from assets leaves out money spent on new machines and buildings', 'Net income is only used by banks, cash flow only by other firms'], 'Net income is built on accrual accounting: depreciation and sales on credit count even when no cash moves. Cash flow from assets = operating cash flow − net capital spending − change in net working capital. It is the cash left for lenders and owners.',
+  [1, 'What is the best way to describe the difference between net income and the cash flow from assets?', ['Net income follows accounting rules and can include costs that are not paid in cash; cash flow from assets counts the money that really comes in and goes out', 'They are the same number as long as the firm pays no dividends', 'Cash flow from assets ignores money spent on new machines and buildings, so buying a machine does not change it', 'Net income is only used by banks, cash flow only by other firms'], 'Net income is built on accrual accounting: depreciation and sales on credit count even when no cash moves. Cash flow from assets = operating cash flow − net capital spending − change in net working capital. It is the cash left for lenders and owners.',
     [`Think of depreciation and of a sale where the customer pays later. Do they change net income? Do they move cash?`, `Rule out the options that call the two numbers the same, or that tie them to one kind of firm.`]],
   [2, 'You will receive one payment in 8 years. Which change, on its own, makes it worth MORE today?', ['A lower discount rate', 'A higher discount rate', 'Receiving the money 2 years later', 'Higher inflation that pushes up the discount rate'], 'PV = FV / (1 + r)^t. A smaller r or a smaller t makes the bottom of the fraction smaller and the value today bigger.',
     [`Write PV = FV / (1 + r)^t and look at what is on the bottom of the fraction.`, `What makes (1 + r)^t smaller: a lower r or a higher r?`]],
@@ -203,7 +208,9 @@ function mcProblem(r, points, covered = []) {
 // ---------------------------------------------------------------- A: time value of money
 function retirement(r) {
   const who = person(r), age = r.int(24, 36), ret = r.pick([60, 62, 65, 67]), N = r.pick([20, 25, 30]), W = r.step(90, 300, 10) * 1000;
-  const r1 = r.pick([0.04, 0.05, 0.06, 0.07]), r2 = +(r1 + r.pick([-0.02, -0.01, 0.01, 0.02])).toFixed(2), S0 = r.step(20, 200, 10) * 1000, T = ret - age;
+  const r1 = r.pick([0.04, 0.05, 0.06, 0.07]), r2 = +(r1 + r.pick([-0.02, -0.01, 0.01, 0.02])).toFixed(2), T = ret - age;
+  // The savings of today must not reach the target on their own, or the yearly contribution would be negative.
+  const most = Math.min(...[r1, r2].map((k) => -F.pv(k, N, W) / Math.pow(1 + k, T))), S0 = Math.max(10, Math.min(r.step(20, 200, 10), Math.floor(0.7 * most / 10000) * 10)) * 1000;
   const need = (k) => -F.pv(k, N, W), contrib = (k) => -F.pmt(k, T, -S0, need(k));
   const n1 = need(r1), c1 = contrib(r1), n2 = need(r2), c2 = contrib(r2), job = r.pick(['a nurse', 'an engineer', 'a teacher', 'a graphic designer', 'an accountant']);
   return {
@@ -217,7 +224,7 @@ function retirement(r) {
         `Only the rate changes, to ${ps(r2)}. The ${N} withdrawals of ${n(W, 0)}, the ${T} contributions and the ${n(S0, 0)} saved today stay the same.`, [2, 3]],
       [`Think about the money that waits in the account. If it earns more while it waits, do you need to start with more or with less?`, `Compare one krone paid in at ${age} with one krone paid in ten years later. For how many years does each of them earn interest?`, `Use the words "interest on interest" (compounding) and say what it does over ${T} years.`],
     ],
-    intro: `<p>${who} is ${age} years old, works as ${job} and wants to stop working at ${ret}. From then on ${who} would like to take out ${n(W, 0)} DKK at the end of every year for ${N} years. ${who} already has ${n(S0, 0)} DKK, which is invested today, and will add the same amount at the end of every year until retirement (${T} payments). The investments are expected to return ${ps(r1)} per year. Ignore taxes and inflation.</p>`,
+    intro: `<p>${who} is ${age} years old, works as ${job} and wants to stop working at ${ret}. From then on ${who} would like to take out ${n(W, 0)} DKK at the end of every year for ${N} years. ${who} already has ${n(S0, 0)} DKK, which is invested today. ${who} will also pay in a fixed amount at the end of every year until retirement (${T} equal payments). You will calculate this yearly amount below. The investments are expected to return ${ps(r1)} per year. Ignore taxes and inflation.</p>`,
     data: [['Age now', age], ['Retirement age', ret], ['Yearly withdrawal', W], ['Years of withdrawals', N], ['Savings today', S0], ['Expected return', ps(r1)], ['Alternative return', ps(r2)]],
     parts: [
       { w: 6, text: `How much must ${who} have in the account at age ${ret}?`, answers: [{ label: `Amount needed at ${ret}`, value: n1, kind: 'money', mistakes: [
@@ -231,7 +238,7 @@ function retirement(r) {
         { label: `Amount needed at ${ret} with ${ps(r2)}`, value: n2, kind: 'money', mistakes: [] },
         { label: `Yearly contribution with ${ps(r2)}`, value: c2, kind: 'money', mistakes: [{ value: -F.pmt(r2, T, -S0, n1), msg: 'The amount needed at retirement also changes with the new return. Use the new target.' }] }] },
       explain(5, `Explain in your own words why both numbers move the way they do when the return changes, and why starting at ${age} instead of ten years later matters so much.`, [
-        `A ${r2 > r1 ? 'higher' : 'lower'} return means the money left in the account during retirement earns ${r2 > r1 ? 'more' : 'less'}, so a ${r2 > r1 ? 'smaller' : 'larger'} pot is enough.`,
+        `A ${r2 > r1 ? 'higher' : 'lower'} return means the money left in the account during retirement earns ${r2 > r1 ? 'more' : 'less'}, so a ${r2 > r1 ? 'smaller pot is enough' : 'larger pot is needed'}.`,
         `Before retirement both the existing savings and each contribution grow ${r2 > r1 ? 'faster' : 'more slowly'}, so the yearly contribution ${r2 > r1 ? 'falls' : 'rises'}.`,
         'Compounding means you earn interest on your interest. Early contributions do that for many years, so one krone saved early is worth several saved late.',
         'Waiting ten years means fewer payments and less time to grow. The money you did not invest also misses the return it would have earned (the opportunity cost).']),
@@ -248,7 +255,7 @@ function retirement(r) {
 function loan(r) {
   const who = person(r), L = r.step(50, 600, 10) * 1000, q = r.step(0.03, 0.09, 0.005), nm = r.pick([12, 24, 36, 48, 60]), eff = r.chance(0.5), k = r.pick([6, 12, 18, 24].filter((x) => x < nm));
   const rm = eff ? Math.pow(1 + q, 1 / 12) - 1 : q / 12, rmWrong = eff ? q / 12 : Math.pow(1 + q, 1 / 12) - 1;
-  const c = -F.pmt(rm, nm, L), total = c * nm - L, bal = -F.pv(rm, nm - k, c), what = r.pick(['a car', 'a boat', 'a kitchen renovation', 'solar panels for the house']);
+  const c = -F.pmt(rm, nm, L), total = c * nm - L, bal = -F.pv(rm, nm - k, c), rmx = eff ? `(1+${q})^(1/12)-1` : `${q}/12`, what = r.pick(['a car', 'a boat', 'a kitchen renovation', 'solar panels for the house']);
   return {
     title: 'A loan with monthly payments', pool: 'loan', lectures: [2],
     H: [
@@ -265,7 +272,7 @@ function loan(r) {
     intro: `<p>${who} borrows ${n(L, 0)} DKK for ${what}. The bank charges ${eff ? `an <b>effective</b> interest rate of ${ps(q)} per year` : `${ps(q)} per year, <b>compounded monthly</b>`}. The loan is repaid with ${nm} equal monthly payments, the first one a month from now.</p>`,
     data: [['Loan', L], [eff ? 'Effective annual rate' : 'Annual rate, compounded monthly', ps(q)], ['Number of monthly payments', nm], ['Payments made before pay-off', k]],
     parts: [
-      { w: 4, text: 'What is the interest rate per month?', answers: [{ label: 'Monthly interest rate', value: rm, kind: 'pct', mistakes: [{ value: rmWrong, msg: eff ? 'The rate is an effective annual rate, so the monthly rate is (1 + rate)^(1/12) − 1, not rate / 12.' : '"Compounded monthly" means the monthly rate is simply the quoted rate / 12.' }] }] },
+      { w: 4, text: 'What is the interest rate per month? Keep all its decimals in your sheet. The next parts need them.', answers: [{ label: 'Monthly interest rate', value: rm, kind: 'pct', mistakes: [{ value: rmWrong, msg: eff ? 'The rate is an effective annual rate, so the monthly rate is (1 + rate)^(1/12) − 1, not rate / 12.' : '"Compounded monthly" means the monthly rate is simply the quoted rate / 12.' }] }] },
       { w: 7, text: 'What is the monthly payment?', answers: [{ label: 'Monthly payment', value: c, kind: 'money', mistakes: [
         { value: -F.pmt(rmWrong, nm, L), msg: eff ? 'You used rate / 12. With an effective annual rate the monthly rate is (1 + rate)^(1/12) − 1.' : 'You used the effective-rate conversion. "Compounded monthly" means rate / 12.' },
         { value: -F.pmt(q, nm / 12, L) / 12, msg: 'Do not compute a yearly payment and divide by 12. Use the monthly rate and the number of months.' }] }] },
@@ -276,15 +283,15 @@ function loan(r) {
         { value: -F.pv(rm, k, c), msg: `Use the payments that remain (${nm - k}), not the ones already made.` }] }] },
       explain(4, 'Explain in your own words the difference between a rate "compounded monthly" and an "effective annual" rate, and which of the two makes a loan more expensive at the same stated percentage.', [
         'Compounded monthly: the stated rate is divided by 12 and charged every month, so interest is charged on interest during the year.',
-        'The effective annual rate is what is really paid over a year: (1 + q/12)^12 − 1, which is higher than q.',
+        'The effective annual rate is what is really paid over a year: (1 + stated rate / 12)^12 − 1, which is higher than the stated rate.',
         'So at the same stated percentage, the "compounded monthly" loan is the more expensive one.',
         'To compare loans, always convert to effective annual rates.']),
     ],
     steps: [
       { t: eff ? `The rate is an effective annual rate (what you really pay over a year), so the monthly rate = (1 + ${q})^(1/12) − 1` : `"Compounded monthly" means the yearly rate is split into 12 equal parts, so the monthly rate = ${ps(q)} / 12`, v: p(rm, 4) },
-      { t: 'The loan is paid back in equal monthly payments (an annuity). The loan amount is the present value, so solve for the payment', x: `=-PMT(${rm.toFixed(8)}, ${nm}, ${L})`, v: n(c) },
+      { t: 'The loan is paid back in equal monthly payments (an annuity). The loan amount is the present value, so solve for the payment', x: `=-PMT(${rmx}, ${nm}, ${L})`, v: n(c) },
       { t: `Total interest is everything you pay minus what you borrowed = ${nm} × ${n(c)} − ${n(L, 0)}`, v: n(total) },
-      { t: `What you still owe after ${k} payments is the value today (PV) of the ${nm - k} payments that remain`, x: `=-PV(${rm.toFixed(8)}, ${nm - k}, ${c.toFixed(2)})`, v: n(bal) },
+      { t: `What you still owe after ${k} payments is the value today (PV) of the ${nm - k} payments that remain`, x: `=-PV(${rmx}, ${nm - k}, -PMT(${rmx}, ${nm}, ${L}))`, v: n(bal) },
     ],
   };
 }
@@ -296,7 +303,7 @@ function capbud(r) {
   const A = [-I, ...front.map((x) => rd(I * (x + r.step(-0.04, 0.04, 0.01))))], B = [-I, ...back.map((x) => rd(I * (x + r.step(-0.04, 0.04, 0.01))))];
   const capm = r.chance(0.4), rf = r.step(0.01, 0.04, 0.005), mrp = r.step(0.04, 0.07, 0.005), beta = r.step(0.6, 1.6, 0.1);
   const k = capm ? rf + beta * mrp : r.step(0.04, 0.12, 0.01);
-  const va = npv0(k, A), vb = npv0(k, B), ia = F.irr(A), ib = F.irr(B), best = Math.max(va, vb), names = r.pick([['Alfa', 'Beta'], ['North', 'South'], ['Red', 'Green']]);
+  const va = npv0(k, A), vb = npv0(k, B), ia = F.irr(A), ib = F.irr(B), best = Math.max(va, vb), names = r.pick([['North', 'South'], ['Red', 'Green'], ['East', 'West']]);
   const doMirr = r.chance(0.45), clean = rd(I * r.step(0.1, 0.25, 0.05)), A2 = [...A.slice(0, T), A[T] + 0, -clean], m = doMirr ? mirr3(A2, k, k) : null;
   const parts = [];
   if (capm) parts.push({ w: 4, text: 'The firm has no debt. Which discount rate should it use for these projects?', answers: [{ label: 'Discount rate', value: k, kind: 'pct', mistakes: [{ value: rf + beta * (mrp - rf), msg: 'The market risk premium already is Rm − Rf. Do not subtract the risk-free rate again.' }, { value: beta * mrp, msg: 'Add the risk-free rate: R = Rf + β × premium.' }] }] });
@@ -338,7 +345,7 @@ function capbud(r) {
       { t: `Do the same for the other project. NPV of ${names[1]} = −${n(I, 0)} + ${B.slice(1).map((c, i) => `${n(c, 0)}/${s(1 + k, 4)}^${i + 1}`).join(' + ')}`, v: n(vb) },
       { t: `The IRR of each project is the discount rate that makes its NPV exactly zero. With the data pasted into the sheet, use the column of ${names[0]} (and C${(capm ? 3 : 1) + 2}:C${(capm ? 3 : 1) + 2 + T} for ${names[1]})`, x: `=IRR(B${(capm ? 3 : 1) + 2}:B${(capm ? 3 : 1) + 2 + T})`, v: `${p(ia)} and ${p(ib)}` },
       { t: `Choose ${va > vb ? names[0] : names[1]}. It has the higher NPV, so it adds the most value in money`, v: n(best) },
-      ...(doMirr ? [{ t: `Revised ${names[0]}. Move the negative last cash flow back to today: ${n(-clean, 0)} / (1 + ${s(k, 4)})^${T + 1} = ${n(-clean / Math.pow(1 + k, T + 1))}; new year 0 = ${n(m.d[0])}; IRR of the adjusted cash flows`, v: p(m.disc) }] : []),
+      ...(doMirr ? [{ t: `Revised ${names[0]}. Move the negative last cash flow back to today: ${n(-clean, 0)} / (1 + ${s(k, 4)})^${T + 1} = ${n(-clean / Math.pow(1 + k, T + 1))}; new year 0 = ${n(m.d[0])}. The new cash flows are ${m.d.slice(0, T + 1).map((v) => n(v, v % 1 ? 2 : 0)).join('; ')}. Put them in cells and use <code>=IRR(...)</code> on them. (Excel's MIRR function moves the other cash flows too, so it gives another number.)`, v: p(m.disc) }] : []),
     ],
   };
 }
@@ -378,7 +385,7 @@ function valuation(r) {
           ? { value: Dg * (1 + g) / (R - g), msg: 'The dividend given is already next year\'s (D1). Do not grow it again.' }
           : { value: Dg / (R - g), msg: '"Just paid" is D0. The formula needs next year\'s dividend: D0 × (1 + g).' }] },
         { label: 'Value minus market price', value: V - mkt, kind: 'money', mistakes: [{ value: mkt - V, msg: 'You took the market price minus your value. The question asks for your value minus the market price.' }] }] },
-      { w: 5, text: `You think the growth forecast is too optimistic. In your view dividends grow by ${ps(g)} only for the first ${k} years after the next dividend, and by ${ps(g2)} per year after that. More precisely: the dividends of years 1 to ${k} are D<sub>1</sub>${k === 2 ? ' and D<sub>1</sub>(1 + g)' : ', D<sub>1</sub>(1 + g) and D<sub>1</sub>(1 + g)²'}, and from year ${k + 1} they grow by ${ps(g2)}. What is the share worth?`, answers: [{ label: 'Share value with two growth stages', value: V2, kind: 'money', mistakes: [
+      { w: 5, text: `You think the growth forecast is too optimistic. In your view the dividends of years 1 to ${k} are still as before: D<sub>1</sub>${k === 2 ? ' and D<sub>1</sub>(1 + g)' : ', D<sub>1</sub>(1 + g) and D<sub>1</sub>(1 + g)²'}, with g = ${ps(g)}. But from year ${k + 1} on they grow by only ${ps(g2)} per year. What is the share worth?`, answers: [{ label: 'Share value with two growth stages', value: V2, kind: 'money', mistakes: [
         { value: D1 / (R - g2), msg: 'That uses the low growth from the start. The first dividends still grow at the higher rate; value them one by one and add the discounted terminal price.' },
         { value: sum(divs.map((d, i) => d / Math.pow(1 + R, i + 1))) + Pk, msg: `The terminal price is a year-${k} value. Discount it ${k} years.` }] }] },
       explain(3, 'Explain in your own words why the bond price moved in that direction when the yield changed, and whether the size of the change depends on the bond\'s maturity. How do growth and required return affect a share\'s value compared with a bond\'s?', [
@@ -390,7 +397,7 @@ function valuation(r) {
     steps: [
       { t: `The bond price is the value today of all its payments: a coupon of ${n(c * 1000)} for ${T} years plus 1,000 at the end, discounted at the yield of ${ps(y)}`, x: `=-PV(${y}, ${T}, ${c * 1000}, 1000)`, v: `${n(P1)} (${P1 < 1000 ? 'discount' : 'premium'})` },
       { t: `Same payments, but now discounted at the new yield of ${ps(y2)}`, x: `=-PV(${y2}, ${T}, ${c * 1000}, 1000)`, v: n(P2) },
-      { t: `Share: first find next year's dividend, D1 = ${next ? n(Dg) : `${n(Dg)} × (1 + ${g}) = ${n(D1, 4)}`}; value = D1 / (R − g) = ${n(D1, 4)} / (${R} − ${g})`, v: n(V) },
+      { t: `Share: ${next ? `next year's dividend is given, so D1 = ${n(Dg)} (do not let it grow again)` : `first find next year's dividend, D1 = ${n(Dg)} × (1 + ${g}) = ${n(D1, 4)}`}; value = D1 / (R − g) = ${n(D1, 4)} / (${R} − ${g})`, v: n(V) },
       { t: `Your value minus the market price = ${n(V)} − ${n(mkt, 0)}`, v: `${n(V - mkt)} (${V > mkt ? 'undervalued' : 'overvalued'})` },
       { t: `Two stages. First list the dividends in the fast-growth years: ${divs.map((d, i) => `D${i + 1} = ${n(d, 4)}`).join(', ')}; D${k + 1} = ${n(divs[k - 1] * (1 + g2), 4)}; P${k} = D${k + 1} / (${R} − ${g2}) = ${n(Pk)}` },
       { t: `Discount each dividend and the year-${k} price back to today. Value = ${divs.map((d, i) => `${n(d, 4)}/${s(1 + R, 4)}^${i + 1}`).join(' + ')} + ${n(Pk)}/${s(1 + R, 4)}^${k}`, v: n(V2) },
@@ -518,7 +525,7 @@ function mmSwap(r) {
         { label: 'Firm value, no taxes', value: V, kind: 'money', mistakes: [{ value: V + D, msg: 'The borrowed money is paid out to shareholders. Without taxes the firm value does not change.' }] },
         { label: 'Equity value, no taxes', value: V - D, kind: 'money', mistakes: [] },
         { label: 'Cost of equity, no taxes', value: re0, kind: 'pct', mistakes: [{ value: ru, msg: 'That is the return with no debt. Debt makes the shares riskier, so Re = Ru + (Ru − Rd) × D/E.' }, { value: ru + (ru - rd) * D / V, msg: 'Use D/E (debt over the new equity), not D/V.' }] }] },
-      { w: 10, text: `Now assume a corporate tax rate of <b>${ps(t)}</b>. After the buy-back, what is the value of the company, the value of the equity and the cost of equity?`, answers: [
+      { w: 10, text: `Now assume a corporate tax rate of <b>${ps(t)}</b>. Without debt the company is still worth ${n(V, 0)} million DKK (this is the value after tax) and its cost of equity is still ${ps(ru)}. After the buy-back, what is the value of the company, the value of the equity and the cost of equity?`, answers: [
         { label: 'Firm value with taxes', value: vl, kind: 'money', mistakes: [{ value: V, msg: 'That is the value with no taxes. With taxes, add the tax shield (the value of the tax saved on interest), t × D.' }, { value: V + D, msg: 'You added the whole debt. Add only the tax shield, t × D.' }] },
         { label: 'Equity value with taxes', value: E, kind: 'money', mistakes: [{ value: V - D, msg: 'You used the firm value without the tax shield. Equity = VL − D, and VL includes the tax shield.' }] },
         { label: 'Cost of equity with taxes', value: re1, kind: 'pct', mistakes: [{ value: ru + (ru - rd) * (D / E), msg: 'You left out the tax factor. With taxes, multiply the last part by (1 − t).' }, { value: re0, msg: 'That is the no-tax answer. Use the new equity value and the (1 − t) factor.' }] }] },
@@ -541,6 +548,7 @@ function mmSwap(r) {
 function betaWacc(r) {
   const f = firm(r), be = r.step(0.9, 2, 0.1), de = r.pick([0.2, 0.25, 0.4, 0.5]), de2 = r.pick([0.75, 1, 1.25]), t = r.pick(TAX), rf = r.step(0.01, 0.04, 0.005), mrp = r.step(0.04, 0.07, 0.005), rd = +(rf + r.step(0.01, 0.03, 0.005)).toFixed(4);
   const fcf = r.step(2, 40, 1), bu = be / (1 + (1 - t) * de), b2 = bu * (1 + (1 - t) * de2), re = rf + b2 * mrp, wacc = re / (1 + de2) + rd * (1 - t) * de2 / (1 + de2), V = fcf / wacc;
+  const wOld = (rf + be * mrp) / (1 + de) + rd * (1 - t) * de / (1 + de);
   return {
     title: 'A new target capital structure', pool: 'beta-wacc', lectures: [7, 6],
     H: [
@@ -566,14 +574,14 @@ function betaWacc(r) {
         'A measured equity beta contains two things: the risk of the business itself and the extra risk from the debt the firm had at that time.',
         'To change the debt level you first take out the old debt risk (unlever). Then you add the risk of the new debt level (relever).',
         'More debt gives a higher equity beta, so the cost of equity rises.',
-        'The WACC still falls with taxes, because more weight is put on cheap, tax-deductible debt (until distress costs become important).']),
+        wacc < wOld ? `Here the WACC still falls, from ${p(wOld)} to ${p(wacc)}, because more weight is put on cheap, tax-deductible debt (until distress costs become important).` : `Usually the WACC falls with taxes, because more weight is put on tax-deductible debt. Here it goes from ${p(wOld)} to ${p(wacc)}, because the company borrows at a rate well above the risk-free rate.`]),
     ],
     steps: [
       { t: `Take the effect of the old debt out of the beta (unlever). βu = ${be} / (1 + (1 − ${t}) × ${de})`, v: s(bu, 4) },
-      { t: `Add the effect of the new debt level (relever). New βe = ${s(bu, 4)} × (1 + (1 − ${t}) × ${de2})`, v: s(b2, 4) },
-      { t: `Put the new beta into the CAPM to get the cost of equity. Re = ${ps(rf)} + ${s(b2, 4)} × ${ps(mrp)}`, v: p(re) },
+      { t: `Add the effect of the new debt level (relever). New βe = ${known('Unlevered beta', s(bu, 4))} × (1 + (1 − ${t}) × ${de2})`, v: s(b2, 4) },
+      { t: `Put the new beta into the CAPM to get the cost of equity. Re = ${ps(rf)} + ${known('Equity beta at the target', s(b2, 4))} × ${ps(mrp)}`, v: p(re) },
       { t: `Turn D/E into weights, then average the two costs. E/V = 1/(1 + ${de2}) = ${s(1 / (1 + de2), 4)}; D/V = ${s(de2 / (1 + de2), 4)}; WACC = ${s(1 / (1 + de2), 4)} × ${p(re)} + ${s(de2 / (1 + de2), 4)} × ${ps(rd)} × (1 − ${t})`, v: p(wacc) },
-      { t: `The cash flow comes every year forever, so divide it by the WACC. Value = ${n(fcf, 0)} / ${s(wacc, 5)}`, v: n(V) },
+      { t: `The cash flow comes every year forever, so divide it by the WACC. Value = ${n(fcf, 0)} / ${known('WACC', s(wacc, 8))}`, v: n(V) },
     ],
   };
 }
@@ -601,14 +609,15 @@ function optionProblem(r) {
     parts: [
       { w: 8, text: 'Calculate d<sub>1</sub> and d<sub>2</sub>.', answers: [
         { label: 'd1', value: b.d1, kind: 'num', mistakes: [{ value: (Math.log(S / E) + (gr + sig * sig / 2) * T) / (sig * Math.sqrt(T)), msg: 'Use the risk-free rate. The historical growth of the property is not an input in Black–Scholes.' }, { value: (Math.log(S / E) + (rf + sig / 2) * T) / (sig * Math.sqrt(T)), msg: 'Square the standard deviation: (r + σ²/2).' }] },
-        { label: 'd2', value: b.d2, kind: 'num', mistakes: [{ value: b.d1 - sig, msg: 'You left out √T. The formula is d2 = d1 − σ × √T.' }] }] },
+        { label: 'd2', value: b.d2, kind: 'num', mistakes: [...(T === 1 ? [] : [{ value: b.d1 - sig, msg: 'You left out √T. The formula is d2 = d1 − σ × √T.' }]), { value: b.d1 + sig * Math.sqrt(T), msg: 'You added σ × √T. Subtract it: d2 = d1 − σ × √T.' }] }] },
       { w: 8, text: 'What is the option worth today?', answers: [{ label: 'Value of the option (m)', value: b.call, kind: 'num', mistakes: [
         { value: S * b.n1 - E * b.n2, msg: 'You did not discount the exercise price. It is paid later, so use E × e^(−rT) × N(d2).' },
         { value: bs(S, E, gr, sig, T).call, msg: 'You used the historical growth rate. Black–Scholes uses the risk-free rate instead.' },
         { value: b.put, msg: 'That is the value of a put (a right to sell). A right to buy is a call.' }] }] },
-      { w: 4, text: 'What would a put option with the same terms (the right to sell the property at the same price) be worth?', answers: [{ label: 'Value of the put (m)', value: b.put, kind: 'num', mistakes: [{ value: b.call + E - S, msg: 'Parity uses the present value of the exercise price: P = C + E × e^(−rT) − S.' }] }] },
-      { w: 5, text: `Suppose ${who} buys the call for the value you found, and the property is worth ${s(ST, 1)} million DKK at expiry. What is the profit or loss?`, answers: [{ label: 'Profit or loss (m)', value: payoff - b.call, kind: 'num', mistakes: [
-        { value: ST - E - b.call, msg: 'An option is a right, not a duty. If exercising would lose money it is left unused, and the loss is only the price paid.' },
+      { w: 4, text: 'What would a put option with the same terms (the right to sell the property at the same price) be worth?', answers: [{ label: 'Value of the put (m)', value: b.put, kind: 'num', mistakes: [{ value: b.call + E - S, msg: S === E ? 'This is the value of the call. The put is worth less here: P = C + E × e^(−rT) − S, with the exercise price moved back to today.' : 'Parity uses the present value of the exercise price: P = C + E × e^(−rT) − S.' }] }] },
+      { w: 5, text: `Suppose ${who} buys the call for the value you found, and the property is worth ${s(ST, 1)} million DKK at expiry. What is the profit or loss? Type a loss as a negative number.`, answers: [{ label: 'Profit or loss (m)', value: payoff - b.call, kind: 'num', mistakes: [
+        ST < E ? { value: ST - E - b.call, msg: 'An option is a right, not a duty. If using it would lose money, it is left unused, and the loss is only the price paid.' } : { value: -b.call, msg: 'The property is worth more than the exercise price, so the option is used. Profit = payoff − price paid.' },
+        { value: b.call - payoff, msg: 'The size is right, but the sign is wrong. Profit = payoff − price paid, and a loss is a negative number.' },
         { value: payoff, msg: 'That is the payoff at expiry. To get the profit, subtract the price paid for the option.' }] }] },
       explain(5, 'Explain in your own words which of the given numbers you did not use and why, and what happens to the value of the option if the uncertainty about the property\'s future value increases.', [
         `The ${ps(gr)} historical growth is not used. Black–Scholes prices the option by copying it with the asset and a risk-free loan, so only S, E, T, r and σ matter.`,
@@ -619,7 +628,7 @@ function optionProblem(r) {
       { t: `Start with d1. Use the risk-free rate, not the growth rate. d1 = [ln(${s(S, 1)}/${s(E, 1)}) + (${rf} + ${sig}²/2) × ${T}] / (${sig} × √${T})`, v: s(b.d1, 4) },
       { t: `d2 is d1 minus the volatility over the whole period. d2 = d1 − ${sig} × √${T}`, v: s(b.d2, 4) },
       { t: `Look up the normal probabilities. N(d1) = ${s(b.n1, 4)} and N(d2) = ${s(b.n2, 4)}. For N(d2) type <code>=NORMSDIST(${s(b.d2, 4)})</code>. For N(d1)`, x: `=NORMSDIST(${s(b.d1, 4)})` },
-      { t: `Put everything into the call formula. C = ${s(S, 1)} × ${s(b.n1, 4)} − ${s(E, 1)} × e^(−${rf} × ${T}) × ${s(b.n2, 4)}`, v: s(b.call, 4) },
+      { t: `Put everything into the call formula. C = ${s(S, 1)} × ${s(b.n1, 6)} − ${s(E, 1)} × e^(−${rf} × ${T}) × ${s(b.n2, 6)}`, v: s(b.call, 4) },
       { t: `The put follows from put-call parity (the fixed link between call and put). P = C + E × e^(−rT) − S = ${s(b.call, 4)} + ${s(E * Math.exp(-rf * T), 4)} − ${s(S, 1)}`, v: s(b.put, 4) },
       { t: `At expiry the option pays the property value minus the exercise price, or nothing. Payoff = max(${s(ST, 1)} − ${s(E, 1)}, 0) = ${s(payoff, 2)}; profit = ${s(payoff, 2)} − ${s(b.call, 4)}`, v: s(payoff - b.call, 4) },
     ],
@@ -659,18 +668,18 @@ function pensionMonthly(r) {
       { w: 6, text: `New information: at the age of ${ga}, ${who} expects to receive ${n(G, 0)} DKK ${source}. The money goes into the pension account on the same day. (i) What will this amount have grown to at ${ret}? (ii) What is the new monthly payment, paid from today until retirement?`, answers: [
         { label: `Value of the extra amount at ${ret}`, value: gfv, kind: 'money', mistakes: [{ value: G * Math.pow(1 + q, ret - ga), msg: 'You compounded once a year. The account adds interest every month, so use the monthly rate and the number of months.' }, { value: G * Math.pow(1 + rm, n1), msg: `The money arrives at ${ga}, not today. It only grows from ${ga} to ${ret}.` }] },
         { label: 'New monthly payment', value: c2, kind: 'money', mistakes: [{ value: -F.pmt(rm, n1, 0, need - G), msg: 'The extra amount grows in the account before retirement. Subtract what it has grown to, not the amount itself.' }, { value: c, msg: 'That is the payment without the extra amount. The extra amount covers part of the target, so less has to be saved.' }] }] },
-      explain(4, `Explain in your own words what compound interest does in this plan. How much of the money in the account at ${ret} has ${who} paid in, and where does the rest come from? Why does the extra amount at ${ga} lower the monthly payment so much?`, [
-        `Without the extra amount ${who} pays in ${n1} × ${n(c)} = ${n(c * n1, 0)} DKK in total. The account holds ${n(need, 0)} DKK at ${ret}. The other ${n(need - c * n1, 0)} DKK is interest and interest on interest.`,
+      explain(4, `Explain in your own words what compound interest does in this plan. Look at the plan without the extra amount: how much of the money in the account at ${ret} has ${who} paid in, and where does the rest come from? Why does the extra amount at ${ga} lower the monthly payment so much?`, [
+        `Without the extra amount ${who} pays in ${n1} × ${n(c, 4)} = ${n(c * n1, 0)} DKK in total. The account holds ${n(need, 0)} DKK at ${ret}. The other ${n(need - c * n1, 0)} DKK is interest and interest on interest.`,
         'Time value of money: a krone today is worth more than a krone later, because it can be invested in the meantime.',
         `The extra ${n(G, 0)} DKK is invested for ${ret - ga} years and grows to ${n(gfv, 0)} DKK without any new payments.`,
         `That covers part of the target, so the monthly payment falls from ${n(c)} to ${n(c2)} DKK.`]),
     ],
     steps: [
       { t: `"Compounded monthly" means the yearly rate is split into 12 equal parts. Monthly rate = ${ps(q)} / 12`, v: p(rm, 4) },
-      { t: `The money needed at ${ret} is the value on that day of ${n2} monthly withdrawals of ${n(M, 0)}`, x: `=-PV(${xl(rm, 8)}, ${n2}, ${M})`, v: n(need) },
-      { t: `That amount is the target. Find the monthly payment that reaches it in ${n1} months, starting from 0`, x: `=-PMT(${xl(rm, 8)}, ${n1}, 0, ${xl(need)})`, v: n(c) },
-      { t: `The extra amount grows for ${gm} months: ${n(G, 0)} × (1 + monthly rate)^${gm}`, x: `=FV(${xl(rm, 8)}, ${gm}, 0, -${G})`, v: n(gfv) },
-      { t: `Now the monthly payments only have to reach the target minus what the extra amount has grown to`, x: `=-PMT(${xl(rm, 8)}, ${n1}, 0, ${xl(need)}-${xl(gfv)})`, v: n(c2) },
+      { t: `The money needed at ${ret} is the value on that day of ${n2} monthly withdrawals of ${n(M, 0)}`, x: `=-PV(${q}/12, ${n2}, ${M})`, v: n(need) },
+      { t: `That amount is the target. Find the monthly payment that reaches it in ${n1} months, starting from 0`, x: `=-PMT(${q}/12, ${n1}, 0, ${xl(need)})`, v: n(c) },
+      { t: `The extra amount grows for ${gm} months: ${n(G, 0)} × (1 + monthly rate)^${gm}`, x: `=FV(${q}/12, ${gm}, 0, -${G})`, v: n(gfv) },
+      { t: `Now the monthly payments only have to reach the target minus what the extra amount has grown to`, x: `=-PMT(${q}/12, ${n1}, 0, ${xl(need)}-${xl(gfv)})`, v: n(c2) },
     ],
   };
 }
@@ -693,29 +702,29 @@ function uncertainProject(r) {
       [`An <b>NPV</b> with only one future cash flow: discount the expected cash flow one year and subtract the cost that is paid today.`, `Cash flow in year 1 = the expected cash flow from the first part · discount rate = the WACC of ${ps(k)} · cost today = ${n(I, 0)}.`, [2]],
       [`The cost has already been paid. It is gone whatever happens (a sunk cost). The buyer gets a part of the cash flow that is still to come. So value that future cash flow today and take the part that is sold.`, `Part sold = ${ps(x)} · expected cash flow in one year = your answer from the first part · discount rate = ${ps(k)}. Do not subtract the cost again.`, [3]],
       [`A discount rate that fits the risk of one project comes from the <b>CAPM</b> with the beta of the project: R = Rf + β × market risk premium. Then calculate the NPV again with that rate.`, `β of the project = ${beta} · Rf = ${ps(rf)} · market risk premium = ${ps(mrp)} (it already is Rm − Rf) · expected cash flow and cost as before.`, [4, 5]],
-      [`The WACC fits the average risk of the firm. Compare the beta of this project with a beta of 1.`, `Put your two NPVs next to each other. What happened when the rate went up?`, `What kind of projects does a firm end up choosing if it uses one rate for everything?`],
+      [`The WACC fits the average risk of the firm. The analyst says this project is riskier than the firm's normal business. Compare the CAPM rate for the project with the WACC.`, `Put your two NPVs next to each other. What happened when the rate went up?`, `What kind of projects does a firm end up choosing if it uses one rate for everything?`],
     ],
     parts: [
       { w: 4, text: 'Calculate the expected cash flow in one year.', answers: [{ label: 'Expected cash flow (m)', value: ecf, kind: 'money', mistakes: [{ value: sum(cf) / 3, msg: 'You took a plain average of the three cash flows. The states are not equally likely, so weigh each cash flow with its probability.' }, { value: cf[1], msg: 'That is the cash flow in the normal state. The expected cash flow uses all three states, each weighed with its probability.' }] }] },
       { w: 5, text: 'How uncertain is the cash flow? Calculate its standard deviation.', answers: [{ label: 'Standard deviation of the cash flow (m)', value: sd, kind: 'money', mistakes: [{ value: vr, msg: 'That is the variance. Take the square root to get the standard deviation.' }, { value: Math.sqrt(sum(cf.map((v) => (v - ecf) ** 2)) / 3), msg: 'You gave every state the same weight. Weigh each squared difference with the probability of its state.' }] }] },
       { w: 5, text: 'Calculate the NPV of the project. Use the WACC as the discount rate.', answers: [{ label: 'NPV at the WACC (m)', value: npv, kind: 'money', mistakes: [{ value: ecf - I, msg: 'The cash flow comes in one year. Discount it one year before you subtract the cost.' }, { value: pvv, msg: 'That is the value today of the cash flow. Subtract the cost to get the NPV.' }, { value: (ecf - I) / (1 + k), msg: 'The cost is paid today, so it is not discounted. Only the cash flow in one year is.' }] }] },
-      { w: 4, text: `Right after the firm has paid the ${n(I, 0)} million and started the project, ${buyer} offers to buy ${ps(x)} of it. What is the lowest price the firm should accept?`, answers: [{ label: `Lowest price for ${ps(x)} of the project (m)`, value: x * pvv, kind: 'money', mistakes: [{ value: x * npv, msg: 'You used the NPV. The cost has already been paid and does not come back. What is sold is a part of the future cash flow, so use its value today.' }, { value: x * ecf, msg: 'The cash flow comes in one year. Discount it to today first.' }] }] },
+      { w: 4, text: `Right after the firm has paid the ${n(I, 0)} million and started the project, ${buyer} offers to buy ${ps(x)} of it. What is the lowest price the firm should accept? Still use the WACC as the discount rate.`, answers: [{ label: `Lowest price for ${ps(x)} of the project (m)`, value: x * pvv, kind: 'money', mistakes: [{ value: x * npv, msg: 'You used the NPV. The cost has already been paid and does not come back. What is sold is a part of the future cash flow, so use its value today.' }, { value: x * ecf, msg: 'The cash flow comes in one year. Discount it to today first.' }] }] },
       { w: 5, text: `An analyst says the project is riskier than the firm's normal business. She estimates the beta of the project at ${beta}. The risk-free rate is ${ps(rf)} and the market risk premium is ${ps(mrp)}. Calculate the discount rate that fits the project, and the NPV at that rate.`, answers: [
         { label: 'Discount rate for the project', value: kp, kind: 'pct', mistakes: [{ value: rf + beta * (mrp - rf), msg: 'The market risk premium already is Rm − Rf. Do not subtract the risk-free rate again.' }, { value: beta * mrp, msg: 'Add the risk-free rate: R = Rf + β × premium.' }] },
         { label: 'NPV at the project rate (m)', value: npv2, kind: 'money', mistakes: [{ value: npv, msg: 'That is the NPV at the WACC. Use the new, higher rate.' }] }] },
       explain(5, 'Is it a good idea to use the firm\'s overall WACC for this project? Explain in your own words, and say what your numbers show.', [
         'The WACC is the return investors require for the average risk of the whole firm. It only fits projects with that same risk.',
-        `This project has a beta of ${beta}, so it carries much more market risk than an average investment. Investors require ${p(kp)} for it, not ${ps(k)}.`,
+        `This project has a beta of ${beta} and is riskier than the firm's normal business, so it carries more market risk than the WACC is meant for. Investors require ${p(kp)} for it, not ${ps(k)}.`,
         `With the WACC the NPV is ${n(npv)} million. With the rate that fits the risk it is ${n(npv2)} million${(npv > 0) !== (npv2 > 0) ? ', so the decision changes' : ', so the project looks less good but the decision is the same'}.`,
         'A firm that uses one rate for everything accepts too many risky projects and rejects too many safe ones. Over time it becomes riskier.']),
     ],
     steps: [
       { t: `Weigh each cash flow with its probability and add up: ${pr.map((q, i) => `${q} × ${neg(cf[i])}`).join(' + ')}`, v: n(ecf) },
       { t: `Take each cash flow minus the expected cash flow, square it, weigh it with its probability, add up and take the square root: √[${pr.map((q, i) => `${q} × (${cf[i] < 0 ? '−' + n(-cf[i], 0) : n(cf[i], 0)} − ${n(ecf)})²`).join(' + ')}]`, v: n(sd) },
-      { t: `The expected cash flow comes in one year. Discount it one year and subtract the cost: ${n(ecf)} / (1 + ${k}) − ${n(I, 0)}`, x: `=${xl(ecf, 4)}/(1+${k})-${I}`, v: n(npv) },
+      { t: `The expected cash flow comes in one year. Discount it one year and subtract the cost: ${n(ecf)} / (1 + ${k}) − ${n(I, 0)}`, x: `=${xl(ecf, 4)}/(1+${k})-${I}`, hx: `=[your result: Expected cash flow (m)]/(1+${k})-${I}`, v: n(npv) },
       { t: `The cost is already paid. The buyer gets ${ps(x)} of the future cash flow, which is worth ${n(ecf)} / (1 + ${k}) = ${n(pvv)} today. Lowest price = ${x} × ${n(pvv)}`, v: n(x * pvv) },
       { t: `Rate for the project from the CAPM = ${ps(rf)} + ${beta} × ${ps(mrp)}`, v: p(kp) },
-      { t: `NPV with the project rate = ${n(ecf)} / (1 + ${xl(kp, 4)}) − ${n(I, 0)}`, x: `=${xl(ecf, 4)}/(1+${xl(kp, 4)})-${I}`, v: n(npv2) },
+      { t: `NPV with the project rate = ${n(ecf)} / (1 + ${known('Discount rate for the project', xl(kp, 4))}) − ${n(I, 0)}`, x: `=${xl(ecf, 4)}/(1+${xl(kp, 4)})-${I}`, hx: `=[your result: Expected cash flow (m)]/(1+[your result: Discount rate for the project])-${I}`, v: n(npv2) },
     ],
   };
 }
@@ -759,11 +768,11 @@ function capmGordon(r) {
     steps: [
       { t: `Required return of ${fa} from the CAPM = ${ps(rf)} + ${ba} × ${ps(mrp)}`, v: p(Ra) },
       { t: `Required return of ${fb} from the CAPM = ${ps(rf)} + ${bb} × ${ps(mrp)}`, v: p(Rb) },
-      { t: `${fa} pays the same dividend for ever (a perpetuity), so P = D / R = ${n(Da)} / ${xl(Ra, 4)}`, v: n(Pa) },
-      { t: `${fb}: next year's dividend is D1 = ${n(Db)} × (1 + ${gb}) = ${n(Db * (1 + gb), 4)}. P = D1 / (R − g) = ${n(Db * (1 + gb), 4)} / (${xl(Rb, 4)} − ${gb})`, v: n(Pb) },
+      { t: `${fa} pays the same dividend for ever (a perpetuity), so P = D / R = ${n(Da)} / ${known(`Required return, ${fa}`, xl(Ra, 4))}`, v: n(Pa) },
+      { t: `${fb}: next year's dividend is D1 = ${n(Db)} × (1 + ${gb}) = ${n(Db * (1 + gb), 4)}. P = D1 / (R − g) = ${n(Db * (1 + gb), 4)} / (${known(`Required return, ${fb}`, xl(Rb, 4))} − ${gb})`, v: n(Pb) },
       { t: `Fair price minus market price: ${n(Pa)} − ${n(ma, 0)} for ${fa} and ${n(Pb)} − ${n(mb, 0)} for ${fb}`, v: `${n(Pa - ma)} and ${n(Pb - mb)}` },
-      { t: `Two growth rates. First list the dividends of the fast years: ${divs.map((d, i) => `D${i + 1} = ${n(d, 4)}`).join(', ')}. Then D${k + 1} = ${n(divs[k - 1] * (1 + gb), 4)} and the share price at the end of year ${k} is P${k} = D${k + 1} / (${xl(Rb, 4)} − ${gb}) = ${n(Pk)}` },
-      { t: `Discount each dividend and the year-${k} price back to today: ${divs.map((d, i) => `${n(d, 4)}/${xl(1 + Rb, 4)}^${i + 1}`).join(' + ')} + ${n(Pk)}/${xl(1 + Rb, 4)}^${k}`, v: n(V2) },
+      { t: `Two growth rates. First list the dividends of the fast years: ${divs.map((d, i) => `D${i + 1} = ${n(d, 4)}`).join(', ')}. Then D${k + 1} = ${n(divs[k - 1] * (1 + gb), 4)} and the share price at the end of year ${k} is P${k} = D${k + 1} / (${known(`Required return, ${fb}`, xl(Rb, 4))} − ${gb}) = ${n(Pk)}` },
+      { t: `Discount each dividend and the year-${k} price back to today: ${divs.map((d, i) => `${n(d, 4)}/(1 + ${known(`Required return, ${fb}`, xl(Rb, 4))})^${i + 1}`).join(' + ')} + ${n(Pk)}/(1 + ${known(`Required return, ${fb}`, xl(Rb, 4))})^${k}`, v: n(V2) },
     ],
   };
 }
@@ -861,7 +870,8 @@ function familyPlan(r) {
   const pv = G / Math.pow(1 + r1, Y), grown = F0 * Math.pow(1 + r1, Y), c = -F.pmt(r1, Y, -F0, G), P = -F.pmt(mr, N, M);
   // What the extra payments do: the debt left after k years, then how many more regular payments it takes.
   let bal = M; for (let t = 0; t < k; t++) bal = bal * (1 + mr) - P - X;
-  const rest = F.nper(mr, -P, bal), yearsX = k + rest, intX = k * (P + X) + P * rest - M, int0 = P * N - M;
+  let yearsX = k, paidX = k * (P + X); for (let left = bal; left > 0.005; yearsX++) { const pay = Math.min(P, left * (1 + mr)); left = left * (1 + mr) - pay; paidX += pay; }
+  const intX = paidX - M, int0 = P * N - M;
   // Waiting five years: the fund still grows, but there are only Y − 5 contributions.
   const late = -F.pmt(r1, Y - 5, -F0 * Math.pow(1 + r1, 5), G);
   return {
@@ -897,7 +907,7 @@ function familyPlan(r) {
         'Interest is charged every year on the debt that is left. An extra payment makes the debt smaller at once, so every later year has less interest.',
         'Because interest is "interest on a balance", the saving grows over time: a krone paid back early saves interest in every remaining year (compounding works for you instead of against you).',
         `(i) Total interest falls. (ii) The normal payment stays the same, but more of it now pays off debt, so the loan ends earlier.`,
-        `For example, with these numbers: without extra payments the interest is about ${n(int0, 0)} DKK over ${N} years. With them the loan is paid off after about ${s(yearsX, 1)} years and the interest is about ${n(intX, 0)} DKK.`,
+        `For example, with these numbers: without extra payments the interest is about ${n(int0, 0)} DKK over ${N} years. With them the last payment is smaller and comes in year ${yearsX}, and the interest is about ${n(intX, 0)} DKK.`,
         `Time value of money: paying ${n(X, 0)} DKK now "earns" the mortgage rate of ${ps(mr)} without risk, because it removes debt that would cost that rate.`]),
       explain(4, `Explain in a short paragraph why it is better to start the study savings now than in 5 years, even if their income will probably be higher later. Use compounding and the opportunity cost of capital.`, [
         'Money paid in early earns a return for more years, and the return itself earns a return (compounding). So each early krone grows into much more than a late krone.',
@@ -987,7 +997,7 @@ function callOption(r) {
     ],
     intro: `<p>${who} has followed ${f} for some time and thinks the share price may rise during the next year because of ${what}. ${who} does not want to put a large amount into the shares directly. A broker suggests buying call options instead.</p>
 <p>Use Black–Scholes with continuous compounding. The share pays no dividend before the option expires.</p>
-<ul><li>Share price today: S = ${n(S, 0)} DKK.</li><li>European call with exercise price K = ${n(K, 0)} DKK.</li><li>Time to expiry: T = ${s(T, 2)} years (${months} months).</li><li>Risk-free rate, continuously compounded: r = ${ps(rf)} per year.</li><li>Volatility of the share: σ = ${ps(sig)} per year.</li><li>For these inputs: d1 = ${s(d1, 2)} and d2 = ${s(d2, 2)}, so N(d1) = ${s(N1, 4)} and N(d2) = ${s(N2, 4)}.</li></ul>`,
+<ul><li>Share price today: S = ${n(S, 0)} DKK.</li><li>European call with exercise price K = ${n(K, 0)} DKK.</li><li>Time to expiry: T = ${s(T, 2)} years (${months} months).</li><li>Risk-free rate, continuously compounded: r = ${ps(rf)} per year.</li><li>Volatility of the share: σ = ${ps(sig)} per year.</li><li>For these inputs, rounded to 2 decimals: d1 = ${s(d1, 2)} and d2 = ${s(d2, 2)}, so N(d1) = ${s(N1, 4)} and N(d2) = ${s(N2, 4)}. Use these numbers as they are, so that your answer matches.</li></ul>`,
     data: [['Share price (S)', S], ['Exercise price (K)', K], ['Years to expiry (T)', T], ['Risk-free rate (r)', ps(rf)], ['Volatility (σ)', ps(sig)], ['d1', d1], ['d2', d2], ['N(d1)', N1], ['N(d2)', N2]],
     parts: [
       { w: 8, text: 'Use the Black–Scholes formula to find the price of one call option. Show the formula with the numbers put in.', answers: [{ label: 'Call price', value: C, kind: 'money', mistakes: [
@@ -996,7 +1006,7 @@ function callOption(r) {
         { value: S * d1 - K * disc * d2, msg: 'Use the probabilities N(d1) and N(d2), not d1 and d2 themselves.' },
         { value: C + K * disc - S, msg: 'That is the value of a put (from put–call parity). The question asks for a call.' }] }] },
       { w: 6, text: `Is the call in the money, at the money or out of the money? If it expired today, what would it pay per option? How much of the price is more than that payoff, and why does the option cost more?`, answers: [
-        { label: 'Payoff if it expired today', value: pay, kind: 'money', mistakes: [{ value: K - S, msg: 'A call pays share price minus exercise price (S − K), and never less than 0.' }, { value: S - K, msg: 'A call is a right, not a duty. If S − K is negative it is not used, so the payoff is 0.' }] },
+        { label: 'Payoff if it expired today', value: pay, kind: 'money', mistakes: [{ value: K - S, msg: 'A call pays share price minus exercise price (S − K), and never less than 0.' }, ...(S < K ? [{ value: S - K, msg: 'A call is a right, not a duty. If S − K is negative it is not used, so the payoff is 0.' }] : [])] },
         { label: 'Option price minus that payoff', value: C - pay, kind: 'money', mistakes: [{ value: pay - C, msg: 'Take the option price minus the payoff.' }] }] },
       { w: 3, text: `${who} compares (i) buying 100 shares today with (ii) buying 100 call options. How much money does each strategy need today?`, answers: [
         { label: 'Cost of 100 shares', value: 100 * S, kind: 'money', mistakes: [] },
@@ -1021,7 +1031,7 @@ function callOption(r) {
       { t: `Put the numbers into C = S × N(d1) − K × e^(−rT) × N(d2) = ${n(S, 0)} × ${s(N1, 4)} − ${n(K, 0)} × ${s(disc, 4)} × ${s(N2, 4)}`, x: `=${S}*${N1}-${K}*EXP(-${rf}*${T})*${N2}`, v: n(C) },
       { t: `S = ${n(S, 0)} and K = ${n(K, 0)}, so the call is ${where}. Payoff if it expired today = max(${n(S, 0)} − ${n(K, 0)}, 0)`, x: `=MAX(${S}-${K},0)`, v: n(pay) },
       { t: `The rest of the price is time value: the chance that the share rises further before expiry. Option price − payoff today = ${n(C)} − ${n(pay)}`, v: n(C - pay) },
-      { t: `Money needed today: 100 shares × ${n(S, 0)} = ${n(100 * S, 0)}; 100 calls × ${n(C)}`, x: `=100*${xl(C)}`, v: n(100 * C) },
+      { t: `Money needed today: 100 shares × ${n(S, 0)} = ${n(100 * S, 0)}; 100 calls × ${n(C, 4)}`, x: `=100*${xl(C, 6)}`, v: n(100 * C) },
     ],
   };
 }

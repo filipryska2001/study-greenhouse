@@ -1,6 +1,7 @@
 // Small helpers shared by the lecture and exam generators.
 import { n } from '../core.js';
 import * as F from '../fin.js';
+import { noteRounding } from '../arith.js';
 import { helper } from '../refs/helper.js';
 
 // Price of a coupon bond. c = coupon rate, y = yield (both per year), t = years, m = coupons per year.
@@ -118,6 +119,7 @@ export function refHints(ex, ref) {
 export function withHints(e, refs) {
   return { ...e, gen(rng) {
     const ex = e.gen(rng);
+    ex.steps = ex.steps.map(noteRounding);
     const how = ex.how || 'Decide what is being asked for: a value today, a value in the future, a payment, a rate or a number of periods. The <b>Formulas</b> button lists the formulas of this lecture.';
     const vars = ex.vars || `The given numbers: ${ex.data.filter((d) => d[1] !== '' && d[1] != null).map((d) => `${esc(d[0])} = ${esc(d[1])}`).join(' · ')}`;
     const calc = ex.steps.filter((st) => st.x || st.v);
@@ -133,7 +135,7 @@ export function withHints(e, refs) {
       if (idx >= 0) from = idx + 1;
       const setup = a.setup || (model && model[ai].setup) || (mine.length ? stepList(mine) : stepList(calc));
       const many = ex.answers.length > 1, m = model && model[ai];
-      const h1 = !many ? how : a.how || (ai === 0 ? how : m ? `${m.what}<br>The idea behind the whole exercise: ${how}` : `The idea behind the whole exercise: ${how}`);
+      const h1 = !many ? how : a.how || (ai === 0 ? (m ? `${how}<br>First you need: ${m.what}` : how) : m ? `${m.what}<br>The idea behind the whole exercise: ${how}` : `The idea behind the whole exercise: ${how}`);
       const need = many && m && m.needs.length && m.needs.length <= 10 ? `<b>For this answer you need:</b> ${m.needs.join(' · ')}` : '';
       const h2 = a.vars || (need ? `${need}<br><b>The whole exercise:</b> ${vars}` : vars);
       a.hints = [h1, h2, `Set it up like this and do the calculation yourself:${setup}`];
