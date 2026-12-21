@@ -40,11 +40,17 @@ export const COURSES = [
   {
     id: 'ima',
     name: 'International Market Analytics',
-    module: 'Course',
-    blurb: 'Exercises for this course are being planted. Check back soon.',
+    short: 'Market Analytics',
+    module: 'SDU · 10 ECTS',
+    blurb: 'Surveys, regression, factor analysis, PLS-SEM and NCA in easy steps, with training for the multiple-choice test.',
     home: '#/ima',
-    status: 'soon',
+    exam: '#/ima/exam',
+    status: 'live',
     sprout: 'fern',
+    page: () => import('./ima/page.js'),
+    storeKeys: ['rfl-ima-v1'],
+    // the page saves its own counts, so the start card does not have to load the questions; update total when questions are added
+    stats: () => { let s = {}; try { s = JSON.parse(localStorage.getItem('rfl-ima-v1')) || {}; } catch (_) { /* nothing saved */ } return { done: +s.done || 0, total: 217, line: '14 lessons · mock exam' }; },
   },
   {
     id: 'bada',

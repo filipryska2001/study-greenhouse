@@ -1,0 +1,64 @@
+// Small drawings for the lessons: path models, scatter plots, a scree plot, moderation lines. Plain SVG in the site's colours.
+import { esc } from '../core.js';
+
+const fig = (w, h, body, label, cap = '') => `<figure class="imafig"><svg viewBox="0 0 ${w} ${h}" style="max-width:${w}px" role="img" aria-label="${esc(label)}">${body}</svg>${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
+let n = 0;
+const R = (x) => +x.toFixed(1);
+const arrowDef = (id) => `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fi"/></marker></defs>`;
+
+// nodes: { key: [x, y, 'line one|line two'] }, arrows: [from, to, text?]. A target written "a>b" is the middle of that arrow (a moderator).
+export function pathModel(nodes, arrows, { w = 560, h = 220, cap = '', label = 'Path model' } = {}) {
+  const id = 'ima-a' + (++n), rx = 58, ry = 28;
+  const edge = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], k = 1 / Math.sqrt((dx / rx) ** 2 + (dy / ry) ** 2); return [a[0] + dx * k, a[1] + dy * k]; };
+  const mid = (s) => { const [p, q] = s.split('>').map((k) => nodes[k]); return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
+  const lines = arrows.map(([f, t, txt]) => {
+    const a = nodes[f], toMid = t.includes('>'), b = toMid ? mid(t) : nodes[t], s = edge(a, b), e = toMid ? b : edge(b, a);
+    const level = Math.abs(e[1] - s[1]) < 12, up = e[1] < s[1];
+    const mx = (s[0] + e[0]) / 2 + (level ? 0 : up ? -8 : 8), my = (s[1] + e[1]) / 2 - 8;
+    return `<line x1="${R(s[0])}" y1="${R(s[1])}" x2="${R(e[0])}" y2="${R(e[1])}" class="ln" marker-end="url(#${id})"/>${txt ? `<text x="${R(mx)}" y="${R(my)}" class="tx s" text-anchor="${level ? 'middle' : up ? 'end' : 'start'}">${esc(txt)}</text>` : ''}`;
+  }).join('');
+  const circles = Object.values(nodes).map(([x, y, t]) => { const ls = t.split('|'); return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" class="nd"/>${ls.map((l, i) => `<text x="${x}" y="${y + 4.5 + (i - (ls.length - 1) / 2) * 15}" class="tx" text-anchor="middle">${esc(l)}</text>`).join('')}`; }).join('');
+  return fig(w, h, arrowDef(id) + lines + circles, label, cap);
+}
+
+// reflective (arrows from the circle to the boxes) next to formative (arrows from the boxes to the circle)
+export function measureFig() {
+  const id = 'ima-a' + (++n);
+  const one = (ox, form, name, boxes, sub) => {
+    const rows = boxes.map((b, i) => {
+      const y = 40 + i * 60, cx = ox + 120, cy = 100 + (i - 1) * 10, ex = ox + 172;
+      const ends = form ? `x1="${ex}" y1="${y}" x2="${cx}" y2="${cy}"` : `x1="${cx}" y1="${cy}" x2="${ex}" y2="${y}"`;
+      return `<rect x="${ex}" y="${y - 17}" width="98" height="34" rx="7" class="bx"/><text x="${ex + 49}" y="${y + 4.5}" class="tx s" text-anchor="middle">${b}</text><line ${ends} class="ln" marker-end="url(#${id})"/>`;
+    }).join('');
+    return `<ellipse cx="${ox + 62}" cy="100" rx="60" ry="30" class="nd"/><text x="${ox + 62}" y="104.5" class="tx" text-anchor="middle">${name}</text>${rows}<text x="${ox + 135}" y="208" class="tx b" text-anchor="middle">${sub}</text>`;
+  };
+  return fig(600, 220, arrowDef(id) + one(10, false, 'Satisfaction', ['I am happy', 'I enjoy it', 'Good choice'], 'Reflective: arrows go out') + one(320, true, 'Service', ['Fast delivery', 'Easy returns', 'Kind staff'], 'Formative: arrows go in'), 'Left: arrows go from the construct Satisfaction to three questions. Right: arrows go from three parts to the construct Service.');
+}
+
+const frame = (w, h, xl, yl) => `<path d="M44 14V${h - 40}H${w - 14}" class="ax"/><text x="${(w + 30) / 2}" y="${h - 10}" class="tx s" text-anchor="middle">${esc(xl)}</text><text transform="translate(24 ${(h - 26) / 2}) rotate(-90)" class="tx s" text-anchor="middle">${esc(yl)}</text>`;
+
+// scatter plot with the empty corner (NCA) or a trend line (regression). Made-up points, 0 to 1 on both axes, all under y = 0.12 + 0.95x.
+const PTS = [[.06, .1], [.1, .2], [.14, .08], [.18, .27], [.22, .16], [.26, .34], [.3, .22], [.33, .42], [.36, .12], [.4, .49], [.43, .3], [.47, .55], [.5, .44], [.53, .2], [.56, .63], [.6, .52], [.62, .35], [.66, .73], [.7, .6], [.73, .42], [.77, .82], [.8, .7], [.84, .55], [.87, .92], [.91, .78], [.95, .98], [.97, .66]];
+export function scatter(mode, cap = 'Every dot is one customer. Made-up data.') {
+  const w = 420, h = 290, X = (x) => 44 + x * (w - 66), Y = (y) => h - 40 - y * (h - 62), top = (1 - .12) / .95;
+  let b = frame(w, h, 'Trust (the condition)', 'Loyalty (the outcome)');
+  if (mode === 'nca') b += `<path d="M${X(0)} ${Y(.12)}L${X(top)} ${Y(1)}H${X(0)}Z" class="zone"/><line x1="${X(0)}" y1="${Y(.12)}" x2="${X(top)}" y2="${Y(1)}" class="ln2"/><text x="${X(.05)}" y="${Y(.86)}" class="tx b">Empty corner</text><text x="${X(.05)}" y="${Y(.79)}" class="tx s">nobody is here</text>`;
+  if (mode === 'line') b += `<line x1="${X(.02)}" y1="${Y(.1)}" x2="${X(.99)}" y2="${Y(.78)}" class="ln2"/>`;
+  b += PTS.map(([x, y]) => `<circle cx="${X(x)}" cy="${Y(y)}" r="4.5" class="pt"/>`).join('');
+  return fig(w, h, b, mode === 'nca' ? 'Scatter plot with an empty top left corner above the ceiling line' : 'Scatter plot with a regression line through the middle of the dots', cap);
+}
+
+export function scree(vals, cap = '') {
+  const w = 420, h = 260, mx = Math.ceil(Math.max(...vals)), X = (i) => 80 + i * ((w - 120) / (vals.length - 1)), Y = (v) => h - 52 - (v / mx) * (h - 80);
+  const b = `<path d="M44 14V${h - 52}H${w - 14}" class="ax"/><text x="${(w + 30) / 2}" y="${h - 10}" class="tx s" text-anchor="middle">Factor number</text><text transform="translate(24 ${(h - 26) / 2}) rotate(-90)" class="tx s" text-anchor="middle">Eigenvalue</text>`
+    + `<line x1="44" x2="${w - 14}" y1="${Y(1)}" y2="${Y(1)}" class="dash"/><path d="M${vals.map((v, i) => `${X(i)} ${Y(v)}`).join('L')}" class="ln2"/>`
+    + vals.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="5" class="pt"/><text x="${X(i) + 7}" y="${Y(v) - 9}" class="tx s">${v.toFixed(1)}</text><text x="${X(i)}" y="${h - 34}" class="tx s" text-anchor="middle">${i + 1}</text>`).join('');
+  return fig(w, h, b, `Scree plot with the eigenvalues ${vals.map((v) => v.toFixed(1)).join(', ')} and a dashed line at 1`, cap);
+}
+
+// two lines: the effect for customers with a low and a high value of the moderator
+export function slopes(lo, hi, cap = '') {
+  const w = 440, h = 250, X = (x) => 70 + x * (w - 200), Y = (y) => h - 40 - y * (h - 62);
+  const line = (a, c, t1, t2) => `<line x1="${X(0)}" y1="${Y(a[0])}" x2="${X(1)}" y2="${Y(a[1])}" class="${c}"/><text x="${X(1) + 8}" y="${Y(a[1])}" class="tx s">${t1}</text><text x="${X(1) + 8}" y="${Y(a[1]) + 15}" class="tx s">${t2}</text>`;
+  return fig(w, h, frame(w, h, 'Satisfaction, from low to high', 'Loyalty') + line(lo, 'ln2 alt', 'Low switching', 'costs') + line(hi, 'ln2', 'High switching', 'costs'), 'Two lines with different slopes', cap);
+}

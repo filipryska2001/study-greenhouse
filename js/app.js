@@ -113,8 +113,9 @@ function recordSolve(times = 1) {
 const safeHash = (h) => (typeof h === 'string' && /^#\/[A-Za-z0-9/_-]*$/.test(h) ? h : '');
 // the last page is remembered for the whole site (activity.last) and for each course (activity.lastBy)
 function setLast(title, sub, hash = location.hash) {
-  hash = safeHash(hash) || course.home; activity.last = { hash, title, sub };
-  activity.lastBy = { ...lastBy(), [(placeOf(hash)?.course || course).id]: activity.last };
+  hash = safeHash(hash) || course.home; const before = lastBy(); // read first: without a saved list it is made from the old activity.last
+  activity.last = { hash, title, sub };
+  activity.lastBy = { ...before, [(placeOf(hash)?.course || course).id]: activity.last };
   save(AKEY, activity);
 }
 function lastBy() {
