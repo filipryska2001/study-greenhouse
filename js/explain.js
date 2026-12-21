@@ -375,7 +375,9 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
     if (fits && sturdy({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: step ? cell : ansCell.ref, set, step }) === false) return null;
     return fits ? { ref: g.ref, set, kind: g.kind, cost: g.cost, say: g.say() } : null;
   };
-  let rcMemo; const rootOf = () => { if (rcMemo !== undefined) return rcMemo; rcMemo = null; if (refSheet && ansCell && !hit(ansCell.v, myCp) && globalThis.__XP_ROOT !== 0) { try { rcMemo = rootCause({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref }); } catch (er) { if (globalThis.__XP_DEBUG) throw er; }
+  // a big model sheet (a simulation with many rows) makes this search too slow; the other searches still run there
+  const heavy = () => Object.keys(refSheet.cells).length + Object.keys(dataRaw).length > 48;
+  let rcMemo; const rootOf = () => { if (rcMemo !== undefined) return rcMemo; rcMemo = null; if (refSheet && ansCell && !hit(ansCell.v, myCp) && globalThis.__XP_ROOT !== 0 && !heavy()) { try { rcMemo = rootCause({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref }); } catch (er) { if (globalThis.__XP_DEBUG) throw er; }
     if (rcMemo && !rcMemo.group && rcMemo.fixes.length === 1) { const f = rcMemo.fixes[0], up = moveUp({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref, cell: f.cell, good: f.raw, isStep: rcMemo.isStep }); if (up) rcMemo = { ...rcMemo, fixes: [{ cell: up.cell, step: up.step, raw: up.raw }], set: { [up.cell]: up.raw }, moved: true }; }
   } return rcMemo; };
   const refName = (R) => { const x = String((refSheet && refSheet.names && refSheet.names[R]) || ''), i = x.indexOf(':'); return (i > 0 && i < 70 ? x.slice(0, i) : x).replace(/^[A-Z](?=[a-z])/, (q) => q.toLowerCase()); };

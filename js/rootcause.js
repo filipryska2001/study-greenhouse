@@ -183,7 +183,9 @@ export function moveUp({ raw, data, ref, ai, ansRef, cell, good, isStep }) {
   refsIn(raw[cell], cells); refsIn(good, inNew);
   const parts = new Set(); walk(n, (q) => { if (q.k !== 'num') { if (q !== n) parts.add(ser(q)); if (q.k === 'neg' && q.e.k === 'bin') parts.add(ser({ k: 'neg', e: q.e.l })); if (q.k === 'fn') parts.add(ser({ k: 'neg', e: q })); } });
   let best = null;
+  const t0 = Date.now();
   for (const h of cells) {
+    if (Date.now() - t0 > 300) break;
     if (data[h] !== undefined || inNew.has(h) || String(raw[h] || '')[0] !== '=') continue;
     for (const p of parts) {
       const f = `=${p}`; if (f.replace(/\$/g, '') === String(raw[h]).replace(/[\s$]/g, '')) continue;
