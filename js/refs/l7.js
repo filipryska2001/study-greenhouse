@@ -139,7 +139,7 @@ export default {
       D2: 'Value with no debt: the profit after tax divided by the required return',
       D3: 'Value with debt: the value with no debt plus the tax rate times the new debt (tax saving)',
       D4: 'Equity after the buy-back: the value with debt minus the new debt',
-      D5: 'New cost of equity: the required return plus the gap to the interest rate, times debt over equity, times (1 minus the tax rate)',
+      D5: 'New cost of equity: old cost of equity + (old cost of equity − interest rate) × D/E × (1 − tax rate)',
       D6: 'Equity weight: equity divided by the firm value',
       D7: 'Debt weight: the new debt divided by the firm value',
       D8: 'New WACC: equity weight times cost of equity, plus debt weight times interest rate times (1 minus the tax rate)',
@@ -182,10 +182,10 @@ export default {
     names: {
       D1: '(a) Firm value with no taxes: the same as the firm value before the buy-back',
       D2: '(a) Equity value with no taxes: the firm value minus the new debt',
-      D3: '(a) Cost of equity with no taxes: the old cost of equity plus the risk gap times debt divided by equity',
+      D3: '(a) Cost of equity with no taxes: old cost of equity + (old cost of equity − interest rate) × D/E',
       D4: '(b) Firm value with taxes: the firm value plus the tax rate times the new debt (the tax saving)',
       D5: '(b) Equity value with taxes: the firm value with taxes minus the new debt',
-      D6: '(b) Cost of equity with taxes: the old cost of equity plus the risk gap times debt divided by the new equity, times (1 minus tax rate)',
+      D6: '(b) Cost of equity with taxes: old cost of equity + (old cost of equity − interest rate) × D/E × (1 − tax rate), with the new equity',
     },
   };
 },

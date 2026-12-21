@@ -55,8 +55,8 @@ const history = {
       ],
       steps: [
         { t: `First find the mean (the plain average). Add the returns and divide by the number of years: (${a.map(pct).join(' + ')}) / ${k}`, x: `=AVERAGE(B1:B${k})`, v: p(m) },
-        { t: `Next see how far each year is from the mean. Take each return minus the mean and square it: ${a.map((x) => s((x - m) ** 2, 5)).join(', ')}. Added together this is ${s(v * (k - 1), 5)}` },
-        { t: `The variance is that sum divided by T − 1, because these are past returns (a sample): ${s(v * (k - 1), 5)} / (${k} − 1)`, x: `=VAR(B1:B${k})`, v: s(v, 5) },
+        { t: `Next see how far each year is from the mean. Take each return minus the mean and square it: ${a.map((x) => s((x - m) ** 2, 6)).join(', ')}. Added together this is ${s(v * (k - 1), 6)}` },
+        { t: `The variance is that sum divided by T − 1, because these are past returns (a sample): ${s(v * (k - 1), 6)} / (${k} − 1)`, x: `=VAR(B1:B${k})`, v: s(v, 6) },
         { t: 'The standard deviation is the square root of the variance. It shows the risk in the same unit as the returns (percent).', x: `=STDEV(B1:B${k})`, v: p(sd) },
       ],
     };
@@ -85,7 +85,7 @@ const geo = {
         { t: `The arithmetic average is the plain average. Add the returns and divide by the number of years: (${a.map(pct).join(' + ')}) / ${k}`, v: p(m) },
         { t: `Now see how the money really grew. Each year it is multiplied by (1 + R). Multiply all the factors: ${a.map((x) => s(1 + x, 2)).join(' × ')} = ${s(prod, 4)}` },
         { t: `The geometric average is the steady yearly rate that gives the same total growth. Take the ${k}th root and subtract 1: ${s(prod, 4)}^(1/${k}) − 1`, v: p(g) },
-        { t: `The value today is the starting amount times the total growth factor: ${n(V, 0)} × ${s(prod, 4)}`, v: n(V * prod) },
+        { t: `The value today is the starting amount times the total growth factor. Keep all its decimals: ${n(V, 0)} × ${s(prod, 8)}`, v: n(V * prod) },
       ],
     };
   },
@@ -99,7 +99,7 @@ const realPremium = {
     return {
       text: `<p>Over the last ${k} years a share index returned ${a.map(pct).join(', ')}. In the same years, prices in the shops rose by ${pct(h)} per year on average (inflation). Treasury bills, which are safe government paper, returned ${pct(tb)} per year on average.</p>
 <p>What was the average nominal return? What was the average real return? What was the average risk premium on shares?</p>`,
-      how: `You compare the share return with three different things. The nominal return is the plain average, as it is. The real return shows how much more you can <b>buy</b>, so it removes <b>inflation</b>. Use the Fisher formula: you divide, you do not subtract. The risk premium is the extra return compared with a <b>safe</b> investment (Treasury bills). That one is a simple subtraction.`,
+      how: `You look at the share return in three ways. The nominal return is the plain average, as it is. The real return shows how much more you can <b>buy</b>, so it removes <b>inflation</b>. Use the Fisher formula: you divide, you do not subtract. The risk premium is the extra return compared with a <b>safe</b> investment (Treasury bills). That one is a simple subtraction.`,
       vars: `R = the average of the ${k} returns (the nominal return) · h = inflation = ${pct(h)} · the risk-free return = Treasury bills = ${pct(tb)}`,
       data: [...a.map((x, i) => [`Return year ${i + 1}`, pct(x)]), ['Inflation', pct(h)], ['Treasury bill return', pct(tb)]],
       answers: [
@@ -148,7 +148,7 @@ const holding = {
 };
 
 function states(r, k) {
-  const sets = k === 2 ? [[0.3, 0.7], [0.4, 0.6], [0.5, 0.5], [0.25, 0.75]] : k === 3 ? [[0.25, 0.5, 0.25], [0.2, 0.5, 0.3], [0.3, 0.4, 0.3], [0.15, 0.6, 0.25], [0.1, 0.6, 0.3]] : [[0.1, 0.4, 0.35, 0.15], [0.05, 0.45, 0.35, 0.15], [0.2, 0.3, 0.3, 0.2]];
+  const sets = k === 2 ? [[0.3, 0.7], [0.4, 0.6], [0.55, 0.45], [0.25, 0.75]] : k === 3 ? [[0.25, 0.5, 0.25], [0.2, 0.5, 0.3], [0.3, 0.4, 0.3], [0.15, 0.6, 0.25], [0.1, 0.6, 0.3]] : [[0.1, 0.4, 0.35, 0.15], [0.05, 0.45, 0.35, 0.15], [0.2, 0.3, 0.3, 0.2]];
   const names = k === 2 ? ['Boom', 'Recession'] : k === 3 ? ['Boom', 'Normal', 'Recession'] : ['Boom', 'Good', 'Weak', 'Recession'];
   return { pr: r.pick(sets), names };
 }
@@ -171,8 +171,10 @@ const scenario = {
       answers: [
         { label: 'Expected return', value: m, kind: 'pct', mistakes: [{ value: eq, msg: 'You took the plain average, as if all states were equally likely. Multiply each return by its probability and add them up.' }] },
         { label: 'Variance (as a decimal, 4 decimals)', value: v, kind: 'num', dp: 4, mistakes: [
-          { value: svar(x), msg: 'You divided by T − 1. That is the formula for past returns. With scenarios, multiply each squared distance by its probability and add them up.' },
-          { value: pvar(x), msg: 'You gave every state the same weight. Multiply each squared distance by the probability of that state.' },
+          { value: sum(x.map((y) => (y - m) ** 2)) / (k - 1), msg: 'You divided by T − 1. That is the formula for past returns. With scenarios, multiply each squared distance by its probability and add them up.' },
+          { value: sum(x.map((y) => (y - m) ** 2)) / k, msg: 'You gave every state the same weight. Multiply each squared distance by the probability of that state.' },
+          { value: svar(x), msg: 'You used VAR, the formula for past returns. It uses the plain average and ignores the probabilities. Take the distance from the expected return, square it, multiply by the probability and add them up.' },
+          { value: pvar(x), msg: 'You used VARP. It uses the plain average and gives every state the same weight. Take the distance from the expected return, square it, multiply by the probability and add them up.' },
           { value: v * 10000, msg: 'You used whole percentages (8 instead of 0.08). That makes the variance 10,000 times too big. Use decimals.' }] },
         { label: 'Standard deviation', value: sd, kind: 'pct', mistakes: [{ value: v, msg: 'This is the variance. Take the square root to get the standard deviation.' }, { value: Math.sqrt(svar(x)), msg: 'Do not use STDEV here, because it ignores the probabilities. Multiply each squared distance by its probability, add them up, and then take the square root.' }] },
       ],
@@ -205,7 +207,7 @@ ${table(['State', 'Probability', 'A', 'B', 'C'], names.map((nm, i) => [nm, pr[i]
         { label: `Portfolio return in a ${names[0].toLowerCase()}`, value: rp[0], kind: 'pct', mistakes: [{ value: mean([R[0][0], R[1][0], R[2][0]]), msg: 'You took the plain average of the three returns. The money is not split equally, so multiply each return by its portfolio weight.' }] },
         { label: 'Expected portfolio return', value: m, kind: 'pct', mistakes: [{ value: mean(rp), msg: 'You took the plain average over the states. Multiply the portfolio return in each state by the probability of that state.' }] },
         { label: 'Portfolio standard deviation', value: sd, kind: 'pct', mistakes: [
-          { value: wsd, msg: 'You took the weighted average of the three standard deviations. That is too high, because the shares do not all move the same way (diversification). First find the portfolio return in each state. Then find the variance of those returns.' },
+          { value: wsd, msg: 'You took the weighted average of the three standard deviations. That is not the standard deviation of the portfolio, except when all shares move together perfectly. First find the portfolio return in each state. Then find the variance of those returns.' },
           { value: v, msg: 'This is the variance. Take the square root to get the standard deviation.' },
           { value: Math.sqrt(svar(rp)), msg: 'You divided by T − 1. With scenarios you multiply each squared distance by its probability instead.' }] },
       ],
@@ -289,7 +291,7 @@ const mixRf = {
   id: 'mix-riskfree', title: 'Mixing a share with the risk-free asset', ch: 'Ch 12',
   gen(r) {
     const rf = r.step(0.02, 0.05, 0.005), beta = r.step(1.1, 1.8, 0.05), mrp = r.step(0.05, 0.08, 0.005), er = +(rf + beta * mrp).toFixed(4);
-    const target = r.pick([0.5, 0.75, 1, 1.5, 2]), w = target / beta, f = firm(r), slope = (er - rf) / beta;
+    const target = r.pick([0.5, 0.75, 1, 1.5, 2].filter((x) => x !== beta)), w = target / beta, f = firm(r), slope = (er - rf) / beta;
     return {
       text: `<p>Shares in ${f} have an expected return of ${pct(er)} and a beta of ${beta}. The risk-free rate is ${pct(rf)}. You build a portfolio from this share and the risk-free asset (a safe investment).</p>
 <p>(a) What part of the portfolio must be in ${f} to get a portfolio beta of ${target}? (b) What is the expected return of that portfolio? (c) What is the slope of the security market line (SML) that this share implies?</p>`,
@@ -330,7 +332,7 @@ const backOutRf = {
       ],
       steps: [
         { t: `The premium is the slope of the line. Divide the difference in returns by the difference in betas: (${pct(e1)} − ${pct(e2)}) / (${b1} − ${b2})`, v: p(prem) },
-        { t: `Now use the CAPM for share 1 and solve for the risk-free rate: R<sub>f</sub> = E(R<sub>1</sub>) − β<sub>1</sub> × premium = ${pct(e1)} − ${b1} × ${p(prem)}`, v: p(rf2) },
+        { t: `Now use the CAPM for share 1 and solve for the risk-free rate: R<sub>f</sub> = E(R<sub>1</sub>) − β<sub>1</sub> × premium = ${pct(e1)} − ${b1} × ${p(prem, 4)}`, v: p(rf2) },
         { t: `The market has beta 1, so the market return is the risk-free rate plus the premium.`, v: p(rf2 + prem) },
       ],
     };

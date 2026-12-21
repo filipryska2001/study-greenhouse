@@ -1,6 +1,7 @@
 // Small helpers shared by the lecture and exam generators.
 import { n } from '../core.js';
 import * as F from '../fin.js';
+import { noteRounding } from '../arith.js';
 import { helper } from '../refs/helper.js';
 
 // Price of a coupon bond. c = coupon rate, y = yield (both per year), t = years, m = coupons per year.
@@ -64,43 +65,61 @@ function dataLabels(ex) {
     return row && col ? (leftNum ? `${col}, ${row}` : `${row}, ${col}`) : row || col; };
   return { raw, label };
 }
-// one hint 3 per answer: the model steps on the way to that answer that earlier answers did not need yet
+// Per answer: the model steps on the way to it, the numbers it needs, and what it is in words.
+// Every hint stands on its own: only earlier ANSWERS are taken as known. Other cells from an earlier part are listed
+// again, or (when there are many) named after their step.
 export function refHints(ex, ref) {
   if (!ref || !ref.cells || !Array.isArray(ref.answers) || ref.answers.length !== ex.answers.length) return null;
-  const { raw, label } = dataLabels(ex), order = Object.keys(ref.cells);
-  const chain = (c0) => { const seen = new Set(), go = (c) => { if (seen.has(c) || ref.cells[c] === undefined) return; seen.add(c); cellsIn(ref.cells[c]).forEach(go); }; go(c0); return seen; };
-  const done = new Map(); // cell -> how to name it in a later part
-  const out = ref.answers.map((ans, ai) => {
-    const mine = [...chain(ans)].filter((c) => !done.has(c)).sort((a, b) => order.indexOf(a) - order.indexOf(b));
-    if (!mine.length) return null;
-    const num = new Map(mine.map((c, i) => [c, i + 1])), told = new Set();
+  const { raw, label } = dataLabels(ex), order = Object.keys(ref.cells), names = ref.names || {};
+  const nameOf = (c) => { const nm = String(names[c] || ''), k = nm.indexOf(':'); return k > 0 ? [nm.slice(0, k), nm.slice(k + 1).trim()] : [nm, '']; };
+  const low = (t) => (/^[A-Z][a-z]/.test(t) || /^[A-Z] /.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+  const shown = (v) => (typeof v === 'number' && Math.abs(v) >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: 4 }) : String(v).replace(/^-/, '−'));
+  const known = new Map(); // answer cell -> how a later part calls it
+  const seenBefore = new Set(); // helper cells of earlier parts
+  return ref.answers.map((ans, ai) => {
+    // the cells this answer needs, each one after the cells it is built from
+    const walk = (stop) => { const out = [], seen = new Set(), go = (c) => { if (seen.has(c) || ref.cells[c] === undefined || (c !== ans && stop(c))) return; seen.add(c); [...new Set(cellsIn(ref.cells[c]))].sort((x, y) => order.indexOf(x) - order.indexOf(y)).forEach(go); out.push(c); }; go(ans); return out; };
+    let mine = walk((c) => known.has(c));
+    const again = mine.filter((c) => seenBefore.has(c)).length;
+    if (again > 3) mine = walk((c) => known.has(c) || seenBefore.has(c));
+    const num = new Map(mine.map((c, i) => [c, i + 1])), told = new Set(), needs = [], needsOld = [];
+    const callIt = (q) => (known.has(q) ? known.get(q) : low(nameOf(q)[0]));
     const items = mine.map((c) => {
-      const nm = String((ref.names || {})[c] || ''), k = nm.indexOf(':');
-      const title = k > 0 ? `<b>${esc(nm.slice(0, k))}</b>:${esc(nm.slice(k + 1))}` : `<b>${esc(nm)}</b>`;
-      const legend = [];
+      const [title, rest] = nameOf(c), legend = [];
+      const one = (q) => { if (num.has(q)) return `[step ${num.get(q)}]`; if (!needsOld.includes(callIt(q))) needsOld.push(callIt(q)); return `[${callIt(q)}]`; };
       const f = String(ref.cells[c]).replace(CELL, (m, c1, r1, c2) => {
-        if (c2) { const all = cellsIn(m); if (all.every((q) => num.has(q))) return `[steps ${num.get(all[0])} to ${num.get(all[all.length - 1])}]`; if (all.every((q) => done.has(q) || num.has(q))) return `[${done.get(all[0]) || 'step ' + num.get(all[0])} … ${done.get(all[all.length - 1]) || 'step ' + num.get(all[all.length - 1])}]`; const a = all.filter((q) => raw[q] !== undefined && !told.has(q)); if (a.length) { a.forEach((q) => told.add(q)); const l1 = label(a[0]), l2 = label(a[a.length - 1]); if (l1) legend.push(`${m} = ${esc(l1)}${a.length > 1 && l2 ? ' … ' + esc(l2) : ''}`); } return m; }
-        const q = c1 + r1;
-        if (num.has(q)) return `[step ${num.get(q)}]`;
-        if (done.has(q)) return `[${done.get(q)}]`;
-        if (raw[q] !== undefined && !told.has(q)) { told.add(q); const l = label(q); if (l) legend.push(`${q} = ${esc(l)}`); }
+        const all = cellsIn(m).filter((q) => ref.cells[q] !== undefined || raw[q] !== undefined);
+        const own = all.filter((q) => ref.cells[q] !== undefined);
+        if (own.length) {
+          if (all.length === 1) return one(all[0]);
+          const ks = all.map((q) => num.get(q));
+          if (ks.every((k, i) => k && k === ks[0] + i)) return `[steps ${ks[0]} to ${ks[ks.length - 1]}]`;
+          if (ks.every((k) => !k) && !all.some((q) => known.has(q))) { const t = `${callIt(all[0])} … ${callIt(all[all.length - 1])}`; if (!needsOld.includes(t)) needsOld.push(t); return `[${t}]`; }
+          return all.map(one).join(',');
+        }
+        const fresh = all.filter((q) => !told.has(q));
+        if (fresh.length) {
+          all.forEach((q) => told.add(q));
+          const l1 = label(all[0]), l2 = label(all[all.length - 1]);
+          if (l1) legend.push(`${m} = ${esc(l1)}${c2 && l2 && l2 !== l1 ? ' … ' + esc(l2) : ''}`);
+          needs.push(c2 ? `${esc(l1)}${l2 && l2 !== l1 ? ' … ' + esc(l2) : ''} (cells ${m})` : `${esc(l1)}${l1 ? ' ' : ''}(cell ${m}) = ${esc(shown(raw[m.replace(/\$/g, '')]))}`);
+        }
         return m;
       });
-      return `<li>${title} <code>${esc(f)}</code>${legend.length ? `<br><span class="muted small">${legend.join(' · ')}</span>` : ''}</li>`;
+      const f12 = f.replace(/\((?:3\*4|2\*6)\)/g, '12');
+      return `<li><b>${esc(title)}</b>${rest ? `: ${esc(rest)}` : ''} <code>${esc(f12)}</code>${legend.length ? `<br><span class="muted small">${legend.join(' · ')}</span>` : ''}</li>`;
     });
-    const lab = String(ex.answers[ai].label || `answer ${ai + 1}`).replace(/<[^>]+>/g, '');
-    const short = lab.length > 40 ? `your answer ${ai + 1}` : `your ${lab.charAt(0).toLowerCase() + lab.slice(1)}`;
-    mine.forEach((c) => { const nm = String((ref.names || {})[c] || ''), k = nm.indexOf(':'); done.set(c, c === ans ? short : (k > 0 ? nm.slice(0, k) : nm).slice(0, 50).toLowerCase()); });
-    done.set(ans, short);
-    return `<ol>${items.join('')}</ol>`;
+    const lab = String(ex.answers[ai].label || `answer ${ai + 1}`).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim();
+    known.set(ans, lab.length > 60 ? `your answer ${ai + 1}` : `your ${low(lab)}`);
+    mine.forEach((c) => seenBefore.add(c));
+    const [title, rest] = nameOf(ans);
+    return { setup: `<ol>${items.join('')}</ol>`, needs: [...needs, ...needsOld.map((t) => `${esc(t)} (from an earlier part)`)], what: `<b>${esc(title)}</b>${rest ? `: ${esc(rest)}` : ''}.` };
   });
-  return out;
 }
-// answers where Opus judges found the hand-written hint 3 better than the model-sheet one (19 Dec)
-const OLD3 = new Set(["arbitrage:0", "binomial:1", "black-scholes:0", "bond-price:1", "changing-r:1", "changing-r:2", "ear:1", "futures:0", "futures:1", "hedge-with-options:0", "hedge-with-options:1", "mirr:0", "mirr:1", "mirr:2", "npv-operating:1", "parity-put:0", "parity-solve:0", "payback:0", "payback:1", "pi:2", "portfolio-beta:0", "synthetic-forward:0", "synthetic-forward:1", "two-year:4", "wacc-solve:0"]);
 export function withHints(e, refs) {
   return { ...e, gen(rng) {
     const ex = e.gen(rng);
+    ex.steps = ex.steps.map(noteRounding);
     const how = ex.how || 'Decide what is being asked for: a value today, a value in the future, a payment, a rate or a number of periods. The <b>Formulas</b> button lists the formulas of this lecture.';
     const vars = ex.vars || `The given numbers: ${ex.data.filter((d) => d[1] !== '' && d[1] != null).map((d) => `${esc(d[0])} = ${esc(d[1])}`).join(' · ')}`;
     const calc = ex.steps.filter((st) => st.x || st.v);
@@ -114,10 +133,15 @@ export function withHints(e, refs) {
       if (idx < 0) idx = calc.findIndex((st, i) => i >= from && f.some((x) => st.t.includes(x)));
       const mine = idx < 0 ? calc.slice(from) : calc.slice(from, idx + 1);
       if (idx >= 0) from = idx + 1;
-      const setup = a.setup || (!OLD3.has(`${e.id}:${ai}`) && model && model[ai]) || (mine.length ? stepList(mine) : stepList(calc));
-      a.hints = [ai === 0 || ex.answers.length === 1 ? how : (a.how || `Build on the parts you already have. The idea behind the whole exercise: ${how}`), vars, `Set it up like this and do the calculation yourself:${setup}`];
+      const setup = a.setup || (model && model[ai].setup) || (mine.length ? stepList(mine) : stepList(calc));
+      const many = ex.answers.length > 1, m = model && model[ai];
+      const h1 = !many ? how : a.how || (ai === 0 ? (m ? `${how}<br>First you need: ${m.what}` : how) : m ? `${m.what}<br>The idea behind the whole exercise: ${how}` : `The idea behind the whole exercise: ${how}`);
+      const need = many && m && m.needs.length && m.needs.length <= 10 ? `<b>For this answer you need:</b> ${m.needs.join(' · ')}` : '';
+      const h2 = a.vars || (need ? `${need}<br><b>The whole exercise:</b> ${vars}` : vars);
+      a.hints = [h1, h2, `Set it up like this and do the calculation yourself:${setup}`];
     });
     ex.hints = ex.answers[0].hints;
+    ex.plain = [how, vars]; // the first two hints without cell addresses: the exam's short cases move the data to other rows
     return ex;
   } };
 }
