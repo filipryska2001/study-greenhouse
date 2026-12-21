@@ -57,7 +57,7 @@ export default {
     },
     answers: ['D2', 'D3', 'D7', 'D8'],
     names: {
-      D1: 'Time to expiry in years: the days divided by 365, or the months divided by 12 (3 times 4)',
+      D1: `Time to expiry in years: ${d.has(/Days to expiry/) ? 'the days divided by 365' : 'the months divided by 12'}`,
       D2: 'd1: the natural log of share price over exercise price, plus the rate and half the variance, times time; divided by the standard deviation times the square root of time',
       D3: 'd2: d1 minus the standard deviation times the square root of time',
       D4: 'N(d1): the normal distribution of d1 (NORMSDIST)',

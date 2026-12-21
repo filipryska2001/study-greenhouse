@@ -28,7 +28,7 @@ const recap = `
   <div>Equity after borrowing: E = V<sub>L</sub> − D</div>
   <div><b>Proposition II</b>: R<sub>E</sub> = R<sub>U</sub> + (R<sub>U</sub> − R<sub>D</sub>) × (D/E) × (1 − t)</div>
   <div><b>WACC</b> = (E/V) × R<sub>E</sub> + (D/V) × R<sub>D</sub> × (1 − t). It falls when debt rises. Check: V<sub>L</sub> = EBIT(1 − t)/WACC.</div>
-  <div><b>Beta</b>: β<sub>E</sub> = β<sub>U</sub> × [1 + (1 − t) × D/E]. To move to a new debt level, first take the old debt out with the old D/E (unlever). Then put the new debt in with the new D/E (relever).</div>
+  <div><b>Beta</b>: β<sub>E</sub> = β<sub>U</sub> × [1 + (1 − t) × D/E]. This formula assumes that the debt itself has a beta of zero. To move to a new debt level, first take the old debt out with the old D/E (unlever). Then put the new debt in with the new D/E (relever).</div>
 </div>
 <p class="tip">R<sub>U</sub> is the cost of capital of the firm <i>with no debt</i>. If the text says "the firm has no debt and its cost of equity is 12%", that 12% is R<sub>U</sub>. After the firm borrows, the cost of equity is a new and higher number.</p>
 `;
@@ -44,7 +44,7 @@ const homemade = {
     return {
       text: `<p>${fu} and ${fl} are the same in every way, except for how they are financed. ${fu} has no debt. Its shares are worth ${n(V, 0)} in total. ${fl} has shares worth ${n(E, 0)} and debt worth ${n(D, 0)}. The interest rate on the debt is ${ps(rd)}. Both firms expect an EBIT (profit before interest and tax) of ${n(ebit, 0)} every year. They pay out all profit to the shareholders, and there are no taxes.</p>
 <p>${who} owns shares in ${fl} worth ${n(X, 0)}.</p>
-<p>(a) How much cash does ${who} get each year, and what rate of return is that? (b) ${who} could buy shares in ${fu} instead. How much would ${who} have to borrow privately (at ${ps(rd)}) to get exactly the same yearly cash? (c) What is the cost of equity of ${fu}?</p>`,
+<p>(a) How much cash does ${who} get each year, and what rate of return is that? (b) ${who} could sell these shares and put the ${n(X, 0)}, plus some borrowed money, into shares in ${fu}. How much would ${who} have to borrow privately (at ${ps(rd)}) to get exactly the same yearly cash? (c) What is the cost of equity of ${fu}?</p>`,
       how: `This is homemade leverage. An investor can copy a firm that has debt: borrow money privately and buy shares in the firm that has no debt. To copy it exactly, you must borrow in the same proportion as the firm, so your own debt divided by your own money equals the firm's D/E (debt divided by equity). A shareholder gets a share of what is left after the firm has paid interest.`,
       vars: `EBIT = ${n(ebit, 0)} (profit before interest) · interest of the firm with debt = ${ps(rd)} × ${n(D, 0)} · the investor owns ${n(X, 0)} / ${n(E, 0)} of that firm's equity · the firm's D/E = ${n(D, 0)} / ${n(E, 0)} = ${s(D / E, 3)} · there are no taxes`,
       data: [['Value of unlevered firm', V], ['Equity of levered firm', E], ['Debt of levered firm', D], ['Interest rate', ps(rd)], ['EBIT', ebit], ['Investor\'s holding', X]],
@@ -54,13 +54,13 @@ const homemade = {
           { value: (ebit - rd * D) * X / V, msg: 'You divided by the value of the whole firm. The investor owns a part of the equity (the shares) only, so divide the holding by the equity value.' }] },
         { label: 'Rate of return', value: ret, kind: 'pct', mistakes: [{ value: reU, msg: 'That is the return on the firm without debt. The investor owns shares in the firm with debt. Those shares earn (EBIT − interest) / equity.' }] },
         { label: 'Amount to borrow', value: borrow, kind: 'money', mistakes: [
-          { value: X * D / V, msg: 'You used debt divided by the whole firm value. To copy the firm you need its debt–equity ratio (D/E). Borrow your own money × D/E.' },
+          { value: X * D / V, msg: 'You used debt divided by the whole firm value. To copy the firm you need its debt–equity ratio (D/E). The amount to borrow = your own money × D/E.' },
           { value: D, msg: 'That is the debt of the whole firm. The investor is much smaller. Copy the firm\'s ratio instead: own money × D/E.' }] },
         { label: `Cost of equity of ${fu}`, value: reU, kind: 'pct', mistakes: [{ value: ret, msg: 'That is the cost of equity of the firm with debt. The firm without debt pays no interest, so its shareholders earn EBIT / firm value.' }] },
       ],
       steps: [
         { t: `First find what is left for the shareholders of ${fl} after interest. Net income = ${n(ebit, 0)} − ${ps(rd)} × ${n(D, 0)} = ${n(ebit - rd * D, 0)}` },
-        { t: `The investor owns ${n(X, 0)} out of ${n(E, 0)} of the shares, so the investor gets that share of the net income: ${n(ebit - rd * D, 0)} × ${s(X / E, 4)}`, v: n(cash) },
+        { t: `The investor owns shares worth ${n(X, 0)} out of ${n(E, 0)}, so the investor gets that part of the net income: ${n(ebit - rd * D, 0)} × ${n(X, 0)} / ${n(E, 0)}`, v: n(cash) },
         { t: `The return is the cash received divided by the money invested: ${n(cash)} / ${n(X, 0)}`, v: p(ret) },
         { t: `To copy the firm, borrow in the same proportion as the firm. Its D/E is ${s(D / E, 3)}, so borrow ${n(X, 0)} × ${s(D / E, 3)}`, v: n(borrow) },
         { t: `Check that it works: buy ${n(X + borrow, 0)} of shares in ${fu}. They earn ${n((X + borrow) * reU)}. Pay interest of ${n(borrow * rd)} on your loan. You keep ${n((X + borrow) * reU - borrow * rd)}, the same cash as before.` },
@@ -174,7 +174,7 @@ const taxShield = {
       ],
       steps: [
         { t: `First find the interest: ${ps(rd)} × ${n(D, 0)} = ${n(rd * D)}. The firm does not pay tax on this amount, so the tax saved is ${t} × ${n(rd * D)}`, v: n(t * rd * D) },
-        { t: `The saving comes every year for ever. Its value today (present value, PV) is the saving divided by the interest rate: ${n(t * rd * D)} / ${rd}. This is the same as t × D = ${t} × ${n(D, 0)}`, v: n(t * D) },
+        { t: `The saving comes every year for ever. Its value today (present value, PV) is the saving divided by the interest rate: ${s(t * rd * D, 6)} / ${rd}. This is the same as t × D = ${t} × ${n(D, 0)}`, v: n(t * D) },
         { t: `Shareholders get the net income: (${n(ebit, 0)} − ${n(rd * D)}) × (1 − ${t}) = ${n(niL)}. Lenders get the interest of ${n(rd * D)}. Add the two`, v: n(toAllL) },
         { t: `Without debt the investors would only get ${n(toAllU)}. The difference is the yearly tax saving of ${n(t * rd * D)}.` },
       ],
@@ -217,7 +217,7 @@ const recap2 = {
     return {
       text: `<p>${f} has never had any debt. It expects an EBIT (profit before interest and tax) of ${n(ebit, 0)} million a year, for ever. The corporate tax rate is ${ps(t)}. Today its shareholders require a return of ${ps(ru)}. The CEO now plans to borrow ${n(D, 0)} million at ${ps(rd)} interest, keep this debt for ever, and use the money to buy back shares. Assume Modigliani–Miller with corporate taxes.</p>
 <p>What is the firm worth before the change and after it? What is the equity worth afterwards? What are the new cost of equity and the new WACC? (Values in millions.)</p>`,
-      how: `This is the standard Modigliani–Miller problem with taxes. Go through five steps in this order. (1) Value with no debt: the profit after tax every year for ever, divided by the required return. (2) Add the tax shield t × D, which is what the tax savings from the debt are worth. (3) Equity = firm value − debt. (4) M&amp;M II gives the new cost of equity. It is higher, because debt makes the shares riskier. (5) The WACC, using the new values of equity and debt as weights.`,
+      how: `This is the standard Modigliani–Miller problem with taxes. Go through five steps in this order. (1) Value with no debt: the profit after tax every year for ever, divided by the required return. (2) Add the tax shield t × D, which is what the tax savings from the debt are worth. (3) Equity = firm value − debt. (4) M&amp;M II gives the new cost of equity: R<sub>E</sub> = R<sub>U</sub> + (R<sub>U</sub> − R<sub>D</sub>) × (D/E) × (1 − t). It is higher, because debt makes the shares riskier. (5) The WACC, using the new values of equity and debt as weights.`,
       vars: `EBIT = ${n(ebit, 0)} · t (tax rate) = ${ps(t)} · R<sub>U</sub> = ${ps(ru)} (what shareholders require <b>now</b>, while there is no debt) · D (new debt) = ${n(D, 0)} · R<sub>D</sub> (interest rate) = ${ps(rd)} · in D/E you must use the <b>new</b> equity value`,
       data: [['EBIT (m)', ebit], ['Tax rate', ps(t)], ['Required return with no debt', ps(ru)], ['New debt (m)', D], ['Interest rate on debt', ps(rd)]],
       answers: [
@@ -236,7 +236,7 @@ const recap2 = {
         { t: `The firm is owned by lenders and shareholders together. Take the lenders' part away to get the equity: E = ${n(vl)} − ${n(D, 0)}`, v: n(E) },
         { t: `Debt makes the shares riskier, so shareholders now require more. Use M&amp;M II with taxes: R<sub>E</sub> = ${ps(ru)} + (${ps(ru)} − ${ps(rd)}) × (${n(D, 0)} / ${n(E)}) × (1 − ${t})`, v: p(re) },
         { t: `The WACC is the average cost of equity and debt, weighted by their shares of the firm value. Debt costs less after tax: WACC = ${s(E / vl, 4)} × ${p(re)} + ${s(D / vl, 4)} × ${ps(rd)} × (1 − ${t})`, v: p(wacc) },
-        { t: `Check your work: EBIT × (1 − t) / WACC = ${n(ebit * (1 - t))} / ${s(wacc, 4)} = ${n(ebit * (1 - t) / wacc)}. This equals V<sub>L</sub>, so the numbers fit together.` },
+        { t: `Check your work with the WACC not rounded: EBIT × (1 − t) / WACC = ${n(ebit * (1 - t))} / ${s(wacc, 8)} = ${n(ebit * (1 - t) / wacc)}. This equals V<sub>L</sub>, so the numbers fit together.` },
       ],
     };
   },
@@ -279,7 +279,7 @@ const betaRelever = {
     const be = r.step(0.9, 2, 0.05), de = r.pick([0.2, 0.25, 0.4, 0.5, 0.6]), de2 = r.pick([0.8, 1, 1.25, 1.5]), t = r.pick(TAX), rf = r.step(0.01, 0.04, 0.005), mrp = r.step(0.04, 0.07, 0.005), rd = +(rf + r.step(0.01, 0.03, 0.005)).toFixed(4), f = firm(r);
     const bu = be / (1 + (1 - t) * de), b2 = bu * (1 + (1 - t) * de2), re = rf + b2 * mrp, wacc = re / (1 + de2) + rd * (1 - t) * de2 / (1 + de2);
     return {
-      text: `<p>The shares of ${f} have a beta of ${be}. Beta shows how much a share moves with the market. This beta was measured while the firm had a debt–equity ratio of ${de}. The managers now want a debt–equity ratio of ${de2}. The tax rate is ${ps(t)}, the risk-free rate is ${ps(rf)}, the market risk premium is ${ps(mrp)}, and the firm borrows at ${ps(rd)}.</p>
+      text: `<p>The shares of ${f} have a beta of ${be}. Beta shows how much a share moves with the market. This beta was measured while the firm had a debt–equity ratio of ${de}. The managers now want a debt–equity ratio of ${de2}. The tax rate is ${ps(t)}, the risk-free rate is ${ps(rf)}, the market risk premium is ${ps(mrp)}, and the firm borrows at ${ps(rd)}. Assume that the beta of the debt is zero, and use the CAPM for the cost of equity.</p>
 <p>What is the firm's beta with no debt (the asset beta)? What is the equity beta at the new debt level? What are the new cost of equity and the new WACC?</p>`,
       how: `A measured share beta includes the extra risk from the debt the firm had <b>at that time</b>. To move to a new debt level, do it in four steps. First take the old debt out of the beta (unlever). Then put the new debt in (relever). Then use the CAPM, R<sub>E</sub> = R<sub>f</sub> + β × market risk premium, to get the cost of equity. Last, use the WACC formula with the new weights.`,
       vars: `β<sub>E</sub> = ${be}, measured at the old D/E = ${de} · new D/E = ${de2} · t (tax rate) = ${ps(t)} · R<sub>f</sub> (risk-free rate) = ${ps(rf)} · market risk premium = ${ps(mrp)} (the extra return of the market over the risk-free rate) · R<sub>D</sub> = ${ps(rd)} before tax`,

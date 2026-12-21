@@ -138,7 +138,7 @@ export default {
     answers: ['D1', 'D2', 'D3'],
     names: {
       D1: 'Final amount with compound interest: the amount lent grows by the yearly rate every year, so use FV with the rate and the years',
-      D2: 'Final amount with simple interest: the amount lent plus the same interest every year, times the number of years',
+      D2: 'Final amount with simple interest: the amount lent × (1 + rate × number of years), because the interest is the same every year',
       D3: 'Interest on interest: the compound final amount minus the simple final amount',
     },
   };

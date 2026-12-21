@@ -74,8 +74,15 @@ export function solve(f, guess = 0.1) {
 }
 
 export function normsdist(z) {
-  // Abramowitz–Stegun 7.1.26 based erf, accurate to ~1e-7
-  const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2);
-  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z / 2);
-  return z >= 0 ? (1 + y) / 2 : (1 - y) / 2;
+  // Hart's algorithm as published by G. West (2005), accurate to about 1e-15
+  const x = Math.abs(z);
+  if (x > 37) return z > 0 ? 1 : 0;
+  const e = Math.exp(-x * x / 2);
+  let c;
+  if (x < 7.07106781186547) {
+    const a = ((((((0.0352624965998911 * x + 0.700383064443688) * x + 6.37396220353165) * x + 33.912866078383) * x + 112.079291497871) * x + 221.213596169931) * x + 220.206867912376);
+    const b = (((((((0.0883883476483184 * x + 1.75566716318264) * x + 16.064177579207) * x + 86.7807322029461) * x + 296.564248779674) * x + 637.333633378831) * x + 793.826512519948) * x + 440.413735824752);
+    c = e * a / b;
+  } else c = e / (x + 1 / (x + 2 / (x + 3 / (x + 4 / (x + 0.65))))) / 2.506628274631;
+  return z > 0 ? 1 - c : c;
 }

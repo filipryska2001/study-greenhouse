@@ -1,5 +1,5 @@
 // Lecture 6: cost of capital (Ch 13).
-import { n, s, p, ps } from '../core.js';
+import { n, s, p, ps, an } from '../core.js';
 import * as F from '../fin.js';
 import { table, firm, sum, withHints } from './h.js';
 import REFS from '../refs/l6.js';
@@ -132,7 +132,7 @@ const debtPref = {
     const dp = r.step(3, 8, 0.5), pp = r.step(60, 120, 1);
     return {
       text: `<p>Some years ago ${f} issued bonds with a coupon rate of ${ps(c)}, paid twice a year (semi-annually), and a face value of 1,000. The bonds now have ${T} years left and trade at ${q}% of face value. The firm also has preference shares. They pay a fixed dividend of ${n(dp)} per year and trade at ${n(pp)}. The tax rate is ${ps(t)}.</p>
-<p>What is the cost of debt before tax? What is the cost of debt after tax? What is the cost of preference shares?</p>`,
+<p>What is the cost of debt before tax, per year (2 × the half-year yield)? What is the cost of debt after tax? What is the cost of preference shares?</p>`,
       how: `The cost of debt is the return lenders require <b>today</b>. That is the yield to maturity of the firm's bonds (the return you get if you buy the bond at today's price and keep it to the end). Find it with RATE and today's price. Do not use the coupon rate, because it was fixed when the bond was issued. A preference share pays the same dividend for ever (a perpetuity), so its cost is dividend / price.`,
       vars: `Bond: price today = ${q}% × 1,000 = ${n(q * 10, 0)} · coupon each half-year = ${n(c * 500)} · number of half-years = ${2 * T} · face value = 1,000 · the yearly yield = 2 × the half-year rate · Preference share: dividend D = ${n(dp)}, price P = ${n(pp)}`,
       data: [['Coupon rate', ps(c)], ['Years left', T], ['Bond price (% of face)', q], ['Face value', 1000], ['Tax rate', ps(t)], ['Preference dividend', dp], ['Preference share price', pp]],
@@ -232,7 +232,7 @@ const riskAdj = {
     const C = r.step(0.5, 5, 0.1), g = r.step(0.02, 0.05, 0.005), de = r.step(0.4, 1.2, 0.1), re = r.step(0.11, 0.16, 0.005), rda = r.step(0.03, 0.06, 0.002), adj = r.pick([0.01, 0.02, 0.03]), f = firm(r);
     const wacc = re / (1 + de) + rda * de / (1 + de), k = wacc + adj, pv = C / (k - g);
     return {
-      text: `<p>${f} is thinking about a project. It would save ${s(C, 1)} million after tax in its first year. After that the savings would grow by ${ps(g)} a year for ever. The firm has a debt–equity ratio of ${s(de, 1)}, a cost of equity of ${ps(re)} and an <b>after-tax</b> cost of debt of ${ps(rda)}. The project is riskier than the firm's normal business, so management adds ${ps(adj)} to the WACC.</p>
+      text: `<p>${f} is thinking about a project. It would save ${s(C, 1)} million after tax in its first year. After that the savings would grow by ${ps(g)} a year for ever. The firm has a debt–equity ratio of ${s(de, 1)}, a cost of equity of ${ps(re)} and an <b>after-tax</b> cost of debt of ${ps(rda)}. The project is riskier than the firm's normal business, so management adds ${adj === 0.01 ? '1 percentage point' : `${Math.round(adj * 100)} percentage points`} to the WACC.</p>
 <p>What is the WACC? What discount rate should be used for the project? What is the most the firm should pay for the project (in millions)?</p>`,
       how: `There are two parts. First the rate: find the WACC from the weights, then add the extra for risk. Then the value: savings that grow by the same percent every year for ever are a <b>growing perpetuity</b>. Its value today is PV = C<sub>1</sub> / (r − g), where C<sub>1</sub> is the first year's saving, r is the discount rate and g is the growth. The project is worth doing as long as it costs less than this value.`,
       vars: `C<sub>1</sub> = the saving in the first year = ${s(C, 1)} million (already after tax) · g = the growth = ${ps(g)} · D/E = ${s(de, 1)} · R<sub>E</sub> = the cost of equity = ${ps(re)} · cost of debt after tax = ${ps(rda)} (do not take tax off again) · extra for risk = ${ps(adj)}`,
@@ -249,7 +249,7 @@ const riskAdj = {
         { t: `First turn D/E into weights. Think of E as 1 and D as ${s(de, 1)}: E/V = 1/(1 + ${s(de, 1)}) = ${s(1 / (1 + de), 4)}; D/V = ${s(de / (1 + de), 4)}` },
         { t: `Multiply each cost by its weight and add. The cost of debt is already after tax: WACC = ${s(1 / (1 + de), 4)} × ${ps(re)} + ${s(de / (1 + de), 4)} × ${ps(rda)}`, v: p(wacc) },
         { t: `The project is riskier than the firm, so add the extra for risk: ${p(wacc)} + ${ps(adj)}`, v: p(k) },
-        { t: `The savings grow for ever, so use the growing perpetuity formula. Divide the first saving by (rate − growth): PV = ${s(C, 1)} / (${s(k, 4)} − ${g})`, v: n(pv) + ' million' },
+        { t: `The savings grow for ever, so use the growing perpetuity formula. Divide the first saving by (rate − growth): PV = ${s(C, 1)} / (${s(k, 6)} − ${g})`, v: n(pv) + ' million' },
       ],
     };
   },
@@ -263,7 +263,7 @@ const flotation = {
     const we = 1 / (1 + de), wd = 1 - we, fa = we * fe + wd * fd, cost = I / (1 - fa), wacc = we * re + wd * rd * (1 - t);
     const cf = +(I * wacc * r.step(0.95, 1.4, 0.05)).toFixed(1), v = cf / wacc - cost;
     return {
-      text: `<p>${f} needs ${n(I, 0)} million for a new plant. It will raise the money from outside investors and keep its debt–equity ratio at ${s(de, 1)}. Issuing new shares costs ${ps(fe)} of the amount raised in fees. Issuing new bonds costs ${ps(fd)}. The cost of equity is ${ps(re)}. New bonds would be issued at par (at face value) with a ${ps(rd)} coupon. The tax rate is ${ps(t)}. The plant is expected to give an after-tax cash flow of ${s(cf, 1)} million a year for ever.</p>
+      text: `<p>${f} needs ${n(I, 0)} million for a new plant. It will raise the money from outside investors and keep its debt–equity ratio at ${s(de, 1)}. Issuing new shares costs ${ps(fe)} of the amount raised in fees. Issuing new bonds costs ${ps(fd)}. The cost of equity is ${ps(re)}. New bonds would be issued at par (at face value) with ${an(ps(rd))} coupon. The tax rate is ${ps(t)}. The plant is expected to give an after-tax cash flow of ${s(cf, 1)} million a year for ever.</p>
 <p>What is the weighted average flotation cost? How much money must be raised? What is the WACC? What is the NPV (in millions)?</p>`,
       how: `Flotation costs are the fees for issuing new shares and bonds. Because of the fees, the firm must raise <b>more</b> money than it needs. First find the average fee: weight the two fee percentages by the shares of equity and debt. Then find the amount to raise: need / (1 − f<sub>A</sub>). The discount rate is the normal WACC. The fees go into the cost, not into the rate. The same cash flow every year for ever is a perpetuity, so its value today is C / r.`,
       vars: `Money needed = ${n(I, 0)} · D/E = ${s(de, 1)}, so E/V = ${p(we)} and D/V = ${p(wd)} · fee for shares f<sub>E</sub> = ${ps(fe)}, fee for bonds f<sub>D</sub> = ${ps(fd)} · R<sub>E</sub> = the cost of equity = ${ps(re)} · R<sub>D</sub> = the cost of debt = ${ps(rd)} (bonds at par, so the coupon rate is also the yield; this is before tax) · C = the yearly cash flow = ${s(cf, 1)}`,
@@ -276,9 +276,9 @@ const flotation = {
       ],
       steps: [
         { t: `First find the average fee. Weight the share fee by the equity weight and the bond fee by the debt weight: f<sub>A</sub> = ${s(we, 4)} × ${ps(fe)} + ${s(wd, 4)} × ${ps(fd)}`, v: p(fa) },
-        { t: `The fee is taken out of the money raised. So the firm must raise more than it needs: ${n(I, 0)} / (1 − ${s(fa, 4)})`, v: n(cost) },
+        { t: `The fee is taken out of the money raised. So the firm must raise more than it needs: ${n(I, 0)} / (1 − ${s(fa, 6)})`, v: n(cost) },
         { t: `Find the WACC. Multiply each cost by its weight, and give debt the (1 − t): WACC = ${s(we, 4)} × ${ps(re)} + ${s(wd, 4)} × ${ps(rd)} × (1 − ${t})`, v: p(wacc) },
-        { t: `The cash flow comes every year for ever, so its value today is cash flow / WACC. Then subtract the amount raised: NPV = ${s(cf, 1)} / ${s(wacc, 4)} − ${n(cost)}`, v: n(v) },
+        { t: `The cash flow comes every year for ever, so its value today is cash flow / WACC. Then subtract the amount raised: NPV = ${s(cf, 1)} / ${s(wacc, 7)} − ${n(cost, 4)}`, v: n(v) },
       ],
     };
   },
