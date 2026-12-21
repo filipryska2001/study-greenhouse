@@ -38,6 +38,7 @@ const ico = {
   sort: '<svg viewBox="0 0 20 20"><path d="M3 5h8M3 10h6M3 15h4M15 4v12M12.5 13.5 15 16l2.5-2.5"/></svg>',
   find: '<svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.3 12.3 4.7 4.7"/></svg>',
   fx: '<svg viewBox="0 0 20 20"><path d="M9 4c-2 0-2.5 1.5-2.8 3.5L5 17M4 9h5M11 9l5 7M16 9l-5 7"/></svg>',
+  solver: '<svg viewBox="0 0 20 20"><path d="M2.5 16.5h15M4 14l4-6 3 3.5 5-8M12.5 3.5H16V7"/><circle cx="8" cy="8" r="1.2"/></svg>',
   picture: '<svg viewBox="0 0 20 20"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><circle cx="7" cy="8" r="1.6"/><path d="M3 15l4.5-4.5 3 3 2.5-2.5 4.5 4.5"/></svg>',
   importF: '<svg viewBox="0 0 20 20"><path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M12 2.5V6h3.5M10 8.5v6M7.5 12l2.5 2.5 2.5-2.5"/></svg>',
   formulas: '<svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M6 8h3M7.5 6.5v3M11 7.5h3M6 13.5l3-2M6 11.5l3 2M11 12h3M11 14h3"/></svg>',
@@ -56,7 +57,7 @@ const h = (html) => { const t = document.createElement('template'); t.innerHTML 
 
 export function buildRibbon(view, FUNC_HELP) {
   const rb = h(`<div class="ribbon" role="toolbar" aria-label="Spreadsheet tools">
-    <div class="rbtabs" role="group" aria-label="Ribbon tabs"><button type="button" class="on" data-tab="home" aria-pressed="true">Home</button><button type="button" data-tab="insert" aria-pressed="false">Insert</button><button type="button" data-tab="draw" aria-pressed="false">Draw</button><button type="button" data-tab="formulas" aria-pressed="false">Formulas</button><button type="button" class="rbundo" data-act="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button type="button" class="rbundo" data-act="redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button><button type="button" class="rbkeys" data-act="keys" title="Keyboard shortcuts">⌨<span> Shortcuts</span></button><button type="button" class="rbfold" data-act="fold" title="Show or hide the ribbon" aria-label="Show or hide the ribbon">⌃</button></div>
+    <div class="rbtabs" role="group" aria-label="Ribbon tabs"><button type="button" class="on" data-tab="home" aria-pressed="true">Home</button><button type="button" data-tab="insert" aria-pressed="false">Insert</button><button type="button" data-tab="draw" aria-pressed="false">Draw</button><button type="button" data-tab="formulas" aria-pressed="false">Formulas</button><button type="button" data-tab="data" aria-pressed="false">Data</button><button type="button" class="rbundo" data-act="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button type="button" class="rbundo" data-act="redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button><button type="button" class="rbkeys" data-act="keys" title="Keyboard shortcuts">⌨<span> Shortcuts</span></button><button type="button" class="rbfold" data-act="fold" title="Show or hide the ribbon" aria-label="Show or hide the ribbon">⌃</button></div>
     <div class="rbpane" data-pane="home">
       <div class="rbg"><div class="rbrow">
         <button type="button" class="big" data-act="paste" title="Paste (Ctrl+V)">${ico.paste}<span>Paste</span></button>
@@ -121,6 +122,14 @@ export function buildRibbon(view, FUNC_HELP) {
       <div class="rbg"><div class="rbrow">
         <button type="button" class="big" data-tog-view="showF" title="Show formulas in the cells instead of results (Ctrl+\`)">${ico.formulas}<span>Show<br>formulas</span></button>
       </div><div class="rbl">Formula auditing</div></div>
+    </div>
+    <div class="rbpane hidden" data-pane="data">
+      <div class="rbg"><div class="rbrow">
+        <button type="button" class="big" data-menu="sort" title="Sort a list by the column of the selected cell">${ico.sort}<span>Sort ▾</span></button>
+      </div><div class="rbl">Sort</div></div>
+      <div class="rbg"><div class="rbrow">
+        <button type="button" class="big" data-act="solver" title="Solver: finds the best numbers for your decision cells, within the limits you set">${ico.solver}<span>Solver</span></button>
+      </div><div class="rbl">Analyze</div></div>
     </div>
     <div class="rbmenu hidden" role="menu"></div>
   </div>`);
@@ -187,6 +196,7 @@ export function buildRibbon(view, FUNC_HELP) {
     if (a === 'decUp' || a === 'decDown') { view.stepDecimals(a === 'decUp' ? 1 : -1); return sync(); }
     if (a === 'autosum') return view.autoSum('SUM');
     if (a === 'fx') return fxDialog();
+    if (a === 'solver') return view.showSolver();
     if (a === 'inkclear') return view.clearInk();
   });
 
