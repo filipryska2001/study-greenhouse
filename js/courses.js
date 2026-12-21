@@ -1,5 +1,21 @@
-// The courses on the start page. To add a course: add an entry here.
+// The courses on the start page and how each one plugs in. To add a course: add an entry here.
 // status 'live' = the card opens `home`; status 'soon' = a "Coming soon" card that does not open.
+//
+// There are two ways to build a course:
+//
+// A) Lecture course (Finance, Business Analytics): exercises solved in the spreadsheet. app.js draws all the pages.
+//    lectures: how many lecture files; file(n): loads one of them (same format as js/lectures/l1.js);
+//    dir: folder with refs/l<n>.js and mistakes/l<n>.js; base: address in front of the lecture number;
+//    unit: what a lecture is called on screen; store: matches this course's keys in the saved progress.
+//    The `id` of every lecture must be unique on the whole site (it is part of the saved progress), e.g. 'bada1'.
+//
+// B) Own pages: page() loads a module that exports render(app, rest, ctx). Every address under `home`
+//    (#/id, #/id/anything/else) is handed to it, with rest = ['anything', 'else']. ctx = helpers from app.js (see courseCtx).
+//    The module may also export search() -> [{ title, sub, href }] and calm(rest) -> true for pages where the
+//    greenhouse should be quiet. storeKeys: its own localStorage keys (each must hold a JSON object), so that
+//    backup and reset include them. stats(): { done, total, line } for the start card, read without loading the module.
+//
+// Both: exam = address of the course's exam page (shown as a tab in the top bar), or leave it out.
 // Finance keeps its old links (#/l/…, #/exam), only its course home moved from #/ to #/finance.
 export const COURSES = [
   {
@@ -8,8 +24,15 @@ export const COURSES = [
     module: 'Subject module 4/5',
     blurb: 'Time value of money, bonds and shares, NPV and IRR, risk and return, WACC, capital structure and options.',
     home: '#/finance',
+    base: '#/l',
+    exam: '#/exam',
     status: 'live',
     sprout: 'monstera',
+    unit: 'Lecture',
+    dir: '',
+    file: (n) => import(`./lectures/l${n}.js`),
+    store: /^l\d+\//,
+    line: 'mock exam',
     // shown on the start page before the lectures have loaded; update when a lecture or exercise type is added
     lectures: 9,
     types: 84,
@@ -26,6 +49,7 @@ export const COURSES = [
   {
     id: 'bada',
     name: 'Business Analytics: Data Driven Decision Making',
+    short: 'Business Analytics',
     module: 'Course',
     blurb: 'Exercises for this course are being planted. Check back soon.',
     home: '#/bada',
@@ -33,3 +57,18 @@ export const COURSES = [
     sprout: 'calathea',
   },
 ];
+export const courseById = (id) => COURSES.find((c) => c.id === id) || null;
+
+// Which course and which page an address belongs to: { course, page, rest }, or null for pages outside the courses.
+//   #/finance -> home · #/l/3 and #/l/3/npv -> lecture (rest ['3', 'npv']) · #/exam/study -> exam (rest ['study'])
+//   #/bada -> home · #/bada/3/lp-mix -> lecture · #/ima/quiz/2 -> own (rest ['quiz', '2'])
+export function placeOf(hash) {
+  const p = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
+  const fin = COURSES[0];
+  if (p[0] === 'l') return { course: fin, page: 'lecture', rest: p.slice(1) };
+  if (p[0] === 'exam') return { course: fin, page: 'exam', rest: p.slice(1) };
+  const course = COURSES.find((c) => c.status === 'live' && c.id === p[0]);
+  if (!course) return null;
+  const rest = p.slice(1);
+  return { course, page: course.page ? 'own' : rest.length && course !== fin ? 'lecture' : 'home', rest };
+}

@@ -10,11 +10,12 @@ import { helper } from './refs/helper.js';
 import { libMatch, mapFormula } from './libcheck.js';
 
 // the model solution sheet of an exercise (refs/l<n>.js), or null
-export async function loadRef(lec, id, ex) {
+// dir: the folder of a course other than Finance, e.g. 'bada/'
+export async function loadRef(lec, id, ex, dir = '') {
   let ref = null;
-  try { const m = await import(`./refs/l${lec}.js`); const f = m.default[id]; ref = f ? f(ex, helper(ex)) : null; } catch (_) { return null; }
+  try { const m = await (dir ? import(`./${dir}refs/l${lec}.js`) : import(`./refs/l${lec}.js`)); const f = m.default[id]; ref = f ? f(ex, helper(ex)) : null; } catch (_) { return null; }
   // the library of typical mistakes for this exercise (js/mistakes/l<n>.js), if there is one
-  if (ref) try { const m = await import(`./mistakes/l${lec}.js`); const f = m.default[id]; ref.lib = f ? f(ex, helper(ex), ref) || [] : []; } catch (_) { ref.lib = []; }
+  if (ref) try { const m = await (dir ? import(`./${dir}mistakes/l${lec}.js`) : import(`./mistakes/l${lec}.js`)); const f = m.default[id]; ref.lib = f ? f(ex, helper(ex), ref) || [] : []; } catch (_) { ref.lib = []; }
   return ref;
 }
 
