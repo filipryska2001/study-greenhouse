@@ -550,7 +550,8 @@ export class SheetView {
     const saveFmt = opts.onFmt || (() => {});
     this.images = cleanPics(opts.fmt?._img); // pictures floating on the sheet
     this.ink = cleanInk(opts.fmt?._ink); // drawings from the Draw tab
-    this.saveFmt = () => saveFmt({ ...this.fmt, _m: this.merges, _img: this.images.map((p) => ({ ...p })), _ink: this.ink.map((k) => ({ ...k, p: k.p.slice() })) });
+    this.solver = opts.fmt?._solver && typeof opts.fmt._solver === 'object' ? opts.fmt._solver : null; // what was typed in the Solver window (checked there)
+    this.saveFmt = () => saveFmt({ ...this.fmt, ...(this.solver ? { _solver: this.solver } : {}), _m: this.merges, _img: this.images.map((p) => ({ ...p })), _ink: this.ink.map((k) => ({ ...k, p: k.p.slice() })) });
     this.onFmt = () => { this.saveFmt(); this.record(); };
     // undo / redo: a list of snapshots of the cells, formats and merged cells
     this.hist = [this.snapshot()]; this.histAt = 0;
@@ -1494,7 +1495,7 @@ export class SheetView {
     if (mode !== 'content') { refs.forEach((ref) => delete this.fmt[ref]); this.onFmt(); }
     this.refresh(); this.showStats(); this.refocus();
   }
-  resetFmt() { this.fmt = {}; this.merges = []; this.images = []; this.ink = []; this.renderPics?.(); this.drawInk?.(); this.onFmt(); this.refresh(); }
+  resetFmt() { this.fmt = {}; this.solver = null; this.merges = []; this.images = []; this.ink = []; this.renderPics?.(); this.drawInk?.(); this.onFmt(); this.refresh(); }
   toggleShowFormulas() { this.showF = !this.showF; this.el.classList.toggle('showf', this.showF); this.refresh(); this.refocus(); this.onSelect?.(); }
 
   // AutoSum: adds up the numbers right above the cell (or to its left), like Excel. With a block selected, the result goes under it.
@@ -1637,6 +1638,7 @@ export class SheetView {
     return refName(c, r);
   }
   showFind(tab) { showFind(this, tab); }
+  showSolver() { import('./solverui.js').then((m) => m.showSolver(this)); } // loaded when it is first used
   sort(desc) { sortBlock(this, desc); }
 
   goTo(ref) {
