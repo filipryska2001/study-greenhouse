@@ -54,9 +54,9 @@ export default {
       answers: ['D2', 'D4', 'D5'],
       names: {
         D1: 'Price used at the low price: the strike price if the market price is below it, otherwise the market price',
-        D2: 'Net price received at the low price: the price used minus the cost of one option',
+        D2: 'Net price received at the low price: the price the firm trades at (strike or market price) minus the premium for one unit',
         D3: 'Price used at the high price: the strike price if the market price is below it, otherwise the market price',
-        D4: 'Net price received at the high price: the price used minus the cost of one option',
+        D4: 'Net price received at the high price: the price the firm trades at (strike or market price) minus the premium for one unit',
         D5: 'Total net income in the low-price case: net price at the low price times the quantity sold',
       },
     };
@@ -72,9 +72,9 @@ export default {
     answers: ['D2', 'D4', 'D5'],
     names: {
       D1: 'Price used at the high price: the strike price if the market price is above it, otherwise the market price',
-      D2: 'Net price paid at the high price: the price used plus the cost of one option',
+      D2: 'Net price paid at the high price: the price the firm trades at (strike or market price) plus the premium for one unit',
       D3: 'Price used at the low price: the strike price if the market price is above it, otherwise the market price',
-      D4: 'Net price paid at the low price: the price used plus the cost of one option',
+      D4: 'Net price paid at the low price: the price the firm trades at (strike or market price) plus the premium for one unit',
       D5: 'Total cost in the high-price case: net price at the high price times the quantity bought',
     },
   };

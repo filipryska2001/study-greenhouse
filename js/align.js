@@ -553,6 +553,6 @@ export function stepPath(raw, data, ref, ai, ansRef = null) {
       const v = M.num(q), mine = (mineChain.find(ok) || (mineChain.length ? null : Object.keys(raw).find(ok)));
       if (mine) used.add(mine);
       return { ref: q, name: ref.names && ref.names[q], formula: ref.cells[q], value: v, cell: mine || null };
-    });
+    }).filter((p) => p.cell || !(p.value === 0 && /^=(0$|IF\([^,]*,\s*IF\()/i.test(String(p.formula).trim())));
   } catch (_) { return []; }
 }
