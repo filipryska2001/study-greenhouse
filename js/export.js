@@ -3,6 +3,7 @@
 // with their own spreadsheet cells (formulas kept live), their answers, the correct answers and the solution.
 import { SITE } from './site.js';
 import { rng, parseAnswer, candidates, close, fmtAnswer } from './core.js';
+import { withNotes } from './plain.js';
 import { SheetModel, parseLiteral, parse, closeBrackets, cleanFmt, FUNC_HELP } from './sheet.js';
 import { cleanPics, getPic } from './sheetpics.js';
 
@@ -308,9 +309,10 @@ function exerciseSheet(name, title, ex, st, extra, notes) {
   });
   r++;
   ws.set(J, r++, 'Step-by-step solution', S.section);
-  ex.steps.forEach((s, i) => {
+  withNotes(ex.steps).forEach((s, i) => {
     ws.set(J, r++, `${i + 1}. ${plain(s.t)}`);
     if (s.x) ws.set(J, r++, `   Excel: ${s.x}`, S.muted);
+    if (s.w) ws.set(J, r++, `   ${plain(s.w)}`, S.muted);
     if (s.v) ws.set(J, r++, `   = ${plain(s.v)}`, S.bold);
   });
   if (Array.isArray(ex.hints) && ex.hints.length) {

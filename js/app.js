@@ -24,6 +24,7 @@ const LAZY = { exam: () => import('./exam.js'), explain: () => import('./explain
 const lazyDone = {};
 const lazy = (k) => (lazyDone[k] ||= LAZY[k]().catch((e) => { delete lazyDone[k]; throw e; }));
 import { SITE } from './site.js';
+import { namesIn, namesHTML, askText, withNotes, noteHTML, hintNotes } from './plain.js';
 import { mountGreenhouse, syncCritters, animalAt, playWithAnimal, animalsMoving } from './greenhouse.js';
 import { lbEnabled, lbAward, lbFlush, lbSettingsHTML, wireLbSettings, renderLeaderboard, renderLbPreview } from './leaderboard.js';
 import { renderPrivacy } from './privacy.js';
@@ -252,7 +253,7 @@ function questionHTML(ex, inputs, extra = '') {
   return `
     <div class="exgrid ${ex.quiz ? 'quizgrid' : ''}">
       <div class="left">
-        <div class="panel problem"><span class="qtag">Problem</span>${ex.text}</div>
+        <div class="panel problem"><span class="qtag">Problem</span>${ex.text}${namesHTML(namesIn(course.id, askText(ex)))}</div>
         <div class="panel answers">
           <h3>Your answers</h3>
           ${ex.answers.map((a, i) => `
@@ -271,7 +272,8 @@ function questionHTML(ex, inputs, extra = '') {
         <div class="panel hints" id="hints"></div>
         <div class="panel solution hidden" id="solution">
           <h3>Step-by-step solution</h3>
-          <ol>${ex.steps.map((s) => `<li><div>${s.t}</div>${s.x ? `<code class="xl">${esc(s.x)}</code>` : ''}${s.v ? `<div class="sv">= <b>${s.v}</b></div>` : ''}</li>`).join('')}</ol>
+          <ol>${withNotes(ex.steps).map((s) => `<li><div>${s.t}</div>${s.x ? `<code class="xl">${esc(s.x)}</code>${noteHTML(s.w)}` : ''}${s.v ? `<div class="sv">= <b>${s.v}</b></div>` : ''}</li>`).join('')}</ol>
+          ${namesHTML(namesIn(course.id, ex.steps.map((s) => s.t).join(' ; '), askText(ex)))}
           <div class="final">${ex.answers.map((a) => `<div>${esc(a.label)}${a.kind === 'talk' ? '' : ':'} <b>${a.kind === 'choice' ? esc(a.options[a.value - 1]) : a.kind === 'talk' ? '' : fmtAnswer(a.value, a.kind)}</b>${a.kind === 'talk' ? `<p>${esc(a.model)}</p>` : ''}</div>`).join('')}</div>
         </div>
       </div>
@@ -394,7 +396,7 @@ function wireQuestion(ex, st, persist, where = null) {
       ${list.map((t, i) => i < open
         ? (hid.includes(i)
           ? `<button type="button" class="hint reopen" data-i="${i}"><span class="hn">${i + 1}</span><span>Hint ${i + 1} is closed</span><span class="hk">Show it again</span></button>`
-          : `<div class="hint open"><span class="hn">${i + 1}</span><div>${t}</div><button type="button" class="hintx" data-i="${i}" aria-label="Close hint ${i + 1}" title="Close this hint">×</button></div>`)
+          : `<div class="hint open"><span class="hn">${i + 1}</span><div>${hintNotes(t)}${namesHTML(namesIn(course.id, t, askText(ex)))}</div><button type="button" class="hintx" data-i="${i}" aria-label="Close hint ${i + 1}" title="Close this hint">×</button></div>`)
         : `<button class="hint closed" data-i="${i}" ${i === open ? '' : 'disabled'}><span class="hn">${i + 1}</span><span>${i === open ? `Show hint ${i + 1}` : `Hint ${i + 1}`}</span><span class="hk">${['Where to start', 'How to set it up', 'The last step'][i] || ''}</span></button>`).join('')}`;
     const b = hintsEl.querySelector('.hint.closed:not([disabled])');
     if (b) b.onclick = () => { st.hintsOpen[hk] = open + 1; persist(); renderHints(); };
