@@ -2,12 +2,20 @@ import { openReport, reportButton } from './report.js';
 import { rng, newSeed, parseAnswer, close as closeTo, candidates, fmtAnswer, esc } from './core.js';
 // The start page ("Choose your course") does not need the lectures or the spreadsheet, so they are not part of the first download.
 // loadCourse() fetches them: at once when the page opens inside the course, otherwise in the background right after the start page shows.
-let LECTURES = [], SheetModel, SheetView, courseLoaded = false, coursePromise = null;
-const LECTURE_FILES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-const loadCourse = () => (coursePromise ||= Promise.all([import('./sheet.js'), ...LECTURE_FILES.map((n) => import(`./lectures/l${n}.js`))])
-  .then(([sheet, ...ls]) => { ({ SheetModel, SheetView } = sheet); LECTURES = ls.map((m) => m.default); courseLoaded = true; })
-  .catch((e) => { coursePromise = null; throw e; }));
-const needsCourse = (hash) => /^#\/?(l|exam|finance)(\/|$)/.test(hash || '');
+// The site holds several courses (js/courses.js). `course` is the one the student is in, LECTURES are its lectures.
+import { COURSES, courseById, placeOf } from './courses.js';
+let course = COURSES[0], LECTURES = [], SheetModel, SheetView;
+const loaded = {}, loading = {}; // course id -> its lectures (or its own page module)
+const loadCourse = (c = course) => (loading[c.id] ||= (c.page ? c.page()
+  : Promise.all([import('./sheet.js'), ...Array.from({ length: c.lectures }, (_, i) => c.file(i + 1))])
+    .then(([sheet, ...ls]) => { ({ SheetModel, SheetView } = sheet); return ls.map((m) => Object.assign(m.default, { course: c })); }))
+  .then((x) => { loaded[c.id] = x; if (c === course) useCourse(c); return x; })
+  .catch((e) => { delete loading[c.id]; throw e; }));
+function useCourse(c) { course = c; LECTURES = c.page ? [] : loaded[c.id] || []; }
+const ready = (hash) => { const p = placeOf(hash); return !p || !!loaded[p.course.id]; };
+const lecHref = (l, sub = '') => `${l.course.base}/${l.n}${sub ? '/' + sub : ''}`;
+const unit = (l) => l.course.unit || 'Lecture';
+const courseName = (c = course) => c.short || c.name;
 // Big parts that most visits never need (mock exam, "Explain my mistake", Excel download) load only when used,
 // so the first page has less to download. lazy() keeps one copy of each, and warmUp() fetches them in the background later.
 const LAZY = { exam: () => import('./exam.js'), explain: () => import('./explain.js'), export: () => import('./export.js'), xlsximport: () => import('./xlsximport.js') };
@@ -17,7 +25,6 @@ import { SITE } from './site.js';
 import { mountGreenhouse, syncCritters, animalAt, playWithAnimal, animalsMoving } from './greenhouse.js';
 import { lbEnabled, lbAward, lbFlush, lbSettingsHTML, wireLbSettings, renderLeaderboard, renderLbPreview } from './leaderboard.js';
 import { renderPrivacy } from './privacy.js';
-import { COURSES } from './courses.js';
 import { wireLayout } from './layout.js';
 import { wireAnswer, answerFrom } from './ansfield.js';
 
@@ -104,7 +111,17 @@ function recordSolve(times = 1) {
 }
 // only an in-site link like #/l/3/npv is ever saved or shown (a crafted link or backup file cannot add code)
 const safeHash = (h) => (typeof h === 'string' && /^#\/[A-Za-z0-9/_-]*$/.test(h) ? h : '');
-function setLast(title, sub, hash = location.hash) { hash = safeHash(hash) || '#/finance'; activity.last = { hash, title, sub }; save(AKEY, activity); }
+// the last page is remembered for the whole site (activity.last) and for each course (activity.lastBy)
+function setLast(title, sub, hash = location.hash) {
+  hash = safeHash(hash) || course.home; activity.last = { hash, title, sub };
+  activity.lastBy = { ...lastBy(), [(placeOf(hash)?.course || course).id]: activity.last };
+  save(AKEY, activity);
+}
+function lastBy() {
+  if (activity.lastBy && typeof activity.lastBy === 'object') return activity.lastBy;
+  return activity.last ? { finance: activity.last } : {}; // saved before there were several courses
+}
+const lastIn = (c) => { const x = lastBy()[c.id]; return x && safeHash(x.hash) ? x : null; };
 
 // mastery level of one exercise type, like a skill level: new, tried, practised (solved once), mastered (solved 3 times)
 const MASTER_AT = 3;
@@ -178,9 +195,17 @@ const app = document.getElementById('app');
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; };
 const setTitle = (t) => { document.title = t ? `${t} · ${SITE.name}` : SITE.name; };
 const pad = (n) => String(n).padStart(2, '0');
+const reportCourse = (l) => (l.course.id === 'finance' ? '' : `${courseName(l.course)} · `);
 
 // ---------- grading ----------
 function gradeOne(a, parsed) {
+  // "pick one" answers: a.options = texts, a.value = number of the right one (1, 2, …), a.why = a short reason for each option
+  if (a.kind === 'choice') {
+    const v = parsed && !parsed.error ? parsed.v : 0;
+    if (!a.options[v - 1]) return { ok: false, empty: true, msg: 'Pick one of the answers.' };
+    const why = (a.why && a.why[v - 1]) || '';
+    return v === a.value ? { ok: true, msg: `Correct. ${why}` } : { ok: false, msg: why || 'Not this one. Read the question again and try another answer.' };
+  }
   if (!parsed || parsed.error) return { ok: false, empty: true, cellErr: !!parsed?.cellErr, msg: parsed?.error || 'Enter a number (or a cell reference like C5).' };
   const cands = candidates(parsed, a.kind);
   const close = (u, c, k) => closeTo(u, c, k, a.dp);
@@ -226,12 +251,14 @@ function questionHTML(ex, inputs, extra = '') {
         <div class="panel answers">
           <h3>Your answers</h3>
           ${ex.answers.map((a, i) => `
-            <div class="arow" data-i="${i}">
-              <label for="ans${i}">${esc(a.label)}</label>
+            <div class="arow ${a.kind === 'choice' ? 'pick' : ''}" data-i="${i}">
+              ${a.kind === 'choice' ? `<div class="picklabel" id="lab${i}">${esc(a.label)}</div>
+              <div class="picks" role="radiogroup" aria-labelledby="lab${i}">${a.options.map((o, j) => `<label class="pickopt"><input type="radio" name="pick${i}" value="${j + 1}" ${String(inputs?.[i] ?? '') === String(j + 1) ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>
+              <input type="hidden" id="ans${i}" value="${esc(inputs?.[i] ?? '')}">` : `<label for="ans${i}">${esc(a.label)}</label>
               <div class="ainput">
                 <input id="ans${i}" inputmode="decimal" autocomplete="off" placeholder="${a.kind === 'pct' ? 'e.g. 7.12%' : 'number or cell, e.g. C5'}" value="${esc(inputs?.[i] ?? '')}">
                 <button class="btn small ghost cellbtn" data-i="${i}" title="Use the selected spreadsheet cell">← cell</button>
-              </div>
+              </div>`}
               <div class="fb" id="fb${i}"></div>
             </div>`).join('')}
         </div>
@@ -239,7 +266,7 @@ function questionHTML(ex, inputs, extra = '') {
         <div class="panel solution hidden" id="solution">
           <h3>Step-by-step solution</h3>
           <ol>${ex.steps.map((s) => `<li><div>${s.t}</div>${s.x ? `<code class="xl">${esc(s.x)}</code>` : ''}${s.v ? `<div class="sv">= <b>${s.v}</b></div>` : ''}</li>`).join('')}</ol>
-          <div class="final">${ex.answers.map((a) => `<div>${esc(a.label)}: <b>${fmtAnswer(a.value, a.kind)}</b></div>`).join('')}</div>
+          <div class="final">${ex.answers.map((a) => `<div>${esc(a.label)}: <b>${a.kind === 'choice' ? esc(a.options[a.value - 1]) : fmtAnswer(a.value, a.kind)}</b></div>`).join('')}</div>
         </div>
       </div>
       <div class="rightcol">
@@ -280,6 +307,9 @@ function wireQuestion(ex, st, persist, where = null) {
 
   const inputs = ex.answers.map((_, i) => document.getElementById('ans' + i));
   inputs.forEach((inp, i) => inp.addEventListener('input', () => { st.inputs = st.inputs || {}; st.inputs[i] = inp.value; persist(); }));
+  // a picked option goes into the hidden answer box, so it is saved, checked and downloaded like any other answer
+  app.querySelectorAll('.pickopt input').forEach((r) => r.addEventListener('change', () => { const box = inputs[+r.closest('.arow').dataset.i]; box.value = r.value; box.dispatchEvent(new Event('input', { bubbles: true })); }));
+  app.querySelectorAll('.pickopt input').forEach((r) => r.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.repeat) { ev.preventDefault(); inputs[+r.closest('.arow').dataset.i].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); } }));
   st.links = st.links || {};
   const fields = inputs.map((inp, i) => wireAnswer(inp, i, { view, links: st.links, save: persist }));
   refreshFields = () => fields.forEach((f) => f.refresh());
@@ -310,7 +340,7 @@ function wireQuestion(ex, st, persist, where = null) {
     fb.innerHTML = r.msg;
     // "Explain my mistake": reads the spreadsheet and shows where the work goes wrong
     row.querySelectorAll('.xpbtn, .xpbox').forEach((el) => el.remove());
-    if (!r.ok && (!r.empty || r.cellErr)) {
+    if (!r.ok && a.kind !== 'choice' && (!r.empty || r.cellErr)) {
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'btn small ghost xpbtn'; btn.textContent = 'Explain my mistake';
       btn.onclick = async () => {
@@ -318,7 +348,7 @@ function wireQuestion(ex, st, persist, where = null) {
         if (old) { old.remove(); btn.textContent = 'Explain my mistake'; return; }
         const box = document.createElement('div');
         box.className = 'xpbox';
-        try { const { explain, loadRef, linkCells } = await lazy('explain'); const refSheet = where ? await loadRef(where.lec, where.id, ex) : null; box.innerHTML = explain(ex, i, model, (st.links[i] && st.links[i].ref && inputs[i].value.trim() === st.links[i].txt) ? st.links[i].ref : inputs[i].value, dataRaw(), refSheet); try { linkCells(box, view); } catch (_) {} } catch (_) { box.innerHTML = '<p>Sorry, I could not read this spreadsheet. Compare your steps with the solution.</p>'; }
+        try { const { explain, loadRef, linkCells } = await lazy('explain'); const refSheet = where ? await loadRef(where.lec, where.id, ex, where.dir) : null; box.innerHTML = explain(ex, i, model, (st.links[i] && st.links[i].ref && inputs[i].value.trim() === st.links[i].txt) ? st.links[i].ref : inputs[i].value, dataRaw(), refSheet); try { linkCells(box, view); } catch (_) {} } catch (_) { box.innerHTML = '<p>Sorry, I could not read this spreadsheet. Compare your steps with the solution.</p>'; }
         const x = document.createElement('button'); x.type = 'button'; x.className = 'hintx'; x.textContent = '×'; x.title = 'Close the explanation'; x.setAttribute('aria-label', 'Close the explanation'); x.onclick = () => btn.click(); box.prepend(x);
         row.appendChild(box); btn.textContent = 'Hide explanation';
       };
@@ -449,40 +479,41 @@ function wireHomeMotion() {
 let lbObs = null;
 
 function renderHome() {
-  setTitle('');
+  setTitle(course.id === 'finance' ? '' : courseName());
   const totalDone = LECTURES.reduce((a, l) => a + (lectureStats(l)?.done || 0), 0);
   const total = LECTURES.reduce((a, l) => a + (lectureStats(l)?.total || 0), 0);
   const mastered = LECTURES.reduce((a, l) => a + lectureMastery(l).filter((v) => v === 3).length, 0);
   const next = LECTURES.find((l) => { const s = lectureStats(l); return s && s.done < s.total; }) || LECTURES[0];
   const s = streak(), t = todayCount(), g = GOAL();
-  const last = activity.last;
+  const last = lastIn(course), hasExam = !!course.exam, fin = course.id === 'finance';
   const review = reviewQueue();
   const examStore = load('rfl-exam-v1');
   const examStats = { n: (examStore.history || []).length, best: Math.round(Math.max(0, ...(examStore.history || []).map((x) => +x.score || 0))), cur: !!examStore.cur && !examStore.cur.done, study: !!examStore.study && !examStore.study.done };
   // last 7 days for the streak strip
   const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { on: !!activity.days[dayKey(d)], today: i === 6, l: 'SMTWTFS'[d.getDay()] }; });
   const firstNew = (l) => l.exercises.find((e) => !progress[key(l, e)]?.solved) || l.exercises[0];
-  const cont = last && safeHash(last.hash) ? { href: safeHash(last.hash), title: last.title, sub: last.sub } : { href: `#/l/${next.n}/${firstNew(next).id}`, title: firstNew(next).title, sub: `Lecture ${next.n} · start here` };
+  const cont = last && safeHash(last.hash) ? { href: safeHash(last.hash), title: last.title, sub: last.sub } : { href: `${lecHref(next, firstNew(next).id)}`, title: firstNew(next).title, sub: `${unit(next)} ${next.n} · start here` };
+  const gallery = hasExam ? GALLERY : GALLERY.filter((g) => g.k !== 'Mock exam');
   app.innerHTML = '';
   app.appendChild(h(`
     <section class="homehero">
       <div class="hero">
-        <p class="eyebrow">Finance · Subject module 4/5</p>
-        <h1>A student project</h1>
-        <p class="lead">Practise every calculation from the course, lecture by lecture. Each exercise gets new numbers every time. Work it out in the built-in spreadsheet, check your answer, and see exactly where it went wrong.</p>
+        <p class="eyebrow">${esc(fin ? 'Finance' : 'Study Greenhouse')} · ${esc(course.module)}</p>
+        <h1>${fin ? 'A student project' : esc(courseName())}</h1>
+        <p class="lead">${course.lead ? esc(course.lead) : 'Practise every calculation from the course, lecture by lecture.'} Each exercise gets new numbers every time. Work it out in the built-in spreadsheet, check your answer, and see exactly where it went wrong.</p>
         <div class="herobtns">
           <a class="btn primary big" href="${esc(cont.href)}">${last ? 'Continue' : 'Start practising'} →</a>
-          <a class="btn mockbtn big" href="#/exam"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17M8.5 12l2 2 4-4M8.5 17h7"/></svg>Try a mock exam</a>
+          ${hasExam ? `<a class="btn mockbtn big" href="#/exam"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17M8.5 12l2 2 4-4M8.5 17h7"/></svg>Try a mock exam</a>
           <span class="studywrap">
             <a class="btn mockbtn studybtn big" href="#/exam/study"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>${examStats.study ? 'Continue study exam' : 'Try a study exam'}</a>
             <button type="button" class="qmark" id="examDiffBtn" aria-expanded="false" aria-controls="examDiff" title="What is the difference?" aria-label="What is the difference between the mock exam and the study exam?">?</button>
-          </span>
+          </span>` : ''}
         </div>
-        <div class="panel examdiff" id="examDiff" hidden>
+        ${hasExam ? `<div class="panel examdiff" id="examDiff" hidden>
           <button type="button" class="examdiffx" id="examDiffX" aria-label="Close">×</button>
           <div><b>Mock exam</b><p>Like the real exam. A clock runs, and you get no help until you hand in. Then you see your score and all the solutions.</p></div>
           <div><b>Study exam</b><p>The same kind of exam, but no clock. You can check each problem, open hints and formulas, see where you went wrong, look at the solution and write notes. Ideal for studying.</p></div>
-        </div>
+        </div>` : ''}
         <p class="muted small">Progress is saved in this browser only. No account needed.</p>
       </div>
       <aside class="panel today">
@@ -504,10 +535,10 @@ function renderHome() {
     ${review.length ? `<section class="review">
       <div class="sechead"><h2>Review</h2><a class="btn ghost small" href="${surprise()}">Surprise me ↻</a></div>
       <p class="muted small">Exercises worth another go: ones you have not solved yet, missed in a test, or not practised for a while. Coming back to them later is what makes it stick.</p>
-      <div class="revlist">${review.slice(0, 6).map((x) => `<a class="revitem" href="#/l/${x.l.n}/${x.e.id}"><span class="revwhy">${x.why}</span><b>${esc(x.e.title)}</b><span class="muted small">Lecture ${x.l.n} · ${esc(x.e.ch)}</span></a>`).join('')}</div>
+      <div class="revlist">${review.slice(0, 6).map((x) => `<a class="revitem" href="${lecHref(x.l, x.e.id)}"><span class="revwhy">${x.why}</span><b>${esc(x.e.title)}</b><span class="muted small">${unit(x.l)} ${x.l.n} · ${esc(x.e.ch)}</span></a>`).join('')}</div>
     </section>` : ''}
     <div class="sechead reveal"><h2>Your path</h2><span class="legend"><i class="lv1"></i>Tried <i class="lv2"></i>Practised <i class="lv3"></i>Mastered (solved ${MASTER_AT}×)</span></div>
-    <a class="examhero zoomin" href="#/exam">
+    ${hasExam ? `<a class="examhero zoomin" href="#/exam">
       <div class="examtext">
         <p class="eyebrow">Ready to test yourself?</p>
         <h2>Mock exam</h2>
@@ -515,14 +546,14 @@ function renderHome() {
         <div class="examfacts"><span>4 problems</span><span>100 points</span><span>4 hours, open book</span>${examStats.n ? `<span>Best so far: <b>${examStats.best} / 100</b></span>` : ''}</div>
       </div>
       <span class="btn big examstart">${examStats.cur ? 'Continue your exam' : 'Start a mock exam'} →</span>
-    </a>
+    </a>` : ''}
     <section class="cards lecgrid">
       ${LECTURES.map((l) => {
         const st = lectureStats(l);
         const best = tests[l.id]?.best;
         const bestTxt = best && Object.keys(best).length ? `Best test ${Math.max(...Object.values(best))}%` : '';
         const isNext = l === next && st.done < st.total;
-        return `<a class="card ${isNext ? 'next' : ''} ${st.done === st.total ? 'complete' : ''}" href="#/l/${l.n}">
+        return `<a class="card ${isNext ? 'next' : ''} ${st.done === st.total ? 'complete' : ''}" href="${lecHref(l)}">
           <div class="cardtop"><span class="cardnum">${pad(l.n)}</span>${isNext ? '<span class="pill">Up next</span>' : st.done === st.total ? '<span class="pill okpill">✓ Complete</span>' : ''}${ring(st.done / st.total, { size: 40, w: 4 })}</div>
           <div class="cardtitle">${esc(l.title)}</div>
           <div class="cardmeta">${esc(l.chapters)}</div>
@@ -543,10 +574,10 @@ function renderHome() {
 
     <section class="gallery reveal" aria-label="What you get">
       <div class="sechead"><h2>What you get</h2><span class="muted small">Swipe, drag or use the arrows</span></div>
-      <div class="gtrack" tabindex="0">${GALLERY.map((g, i) => `<article class="gcard g${i}" aria-roledescription="slide" aria-label="${i + 1} of ${GALLERY.length}">
+      <div class="gtrack" tabindex="0">${gallery.map((g, i) => `<article class="gcard g${i}" aria-roledescription="slide" aria-label="${i + 1} of ${gallery.length}">
         <p class="eyebrow">${g.k}</p><h3>${g.t}</h3><p class="gtext">${g.p}</p><div class="gvis" aria-hidden="true">${g.v}</div>
       </article>`).join('')}</div>
-      <div class="gnav"><button class="gbtn gprev" aria-label="Previous">‹</button><div class="gdots">${GALLERY.map((_, i) => `<button aria-label="Show ${i + 1}"${i ? '' : ' class="on"'}></button>`).join('')}</div><button class="gbtn gnext" aria-label="Next">›</button></div>
+      <div class="gnav"><button class="gbtn gprev" aria-label="Previous">‹</button><div class="gdots">${gallery.map((_, i) => `<button aria-label="Show ${i + 1}"${i ? '' : ' class="on"'}></button>`).join('')}</div><button class="gbtn gnext" aria-label="Next">›</button></div>
     </section>
 
     <section class="lbhome reveal" aria-label="Leaderboard"><div class="lbin"></div></section>
@@ -554,8 +585,10 @@ function renderHome() {
   // the ? next to the study exam button opens a short note on mock exam vs study exam
   const diff = document.getElementById('examDiff'), diffBtn = document.getElementById('examDiffBtn');
   const setDiff = (on) => { diff.hidden = !on; diffBtn.setAttribute('aria-expanded', String(on)); diffBtn.classList.toggle('on', on); };
-  diffBtn.onclick = () => setDiff(diff.hidden);
-  document.getElementById('examDiffX').onclick = () => { setDiff(false); diffBtn.focus(); };
+  if (diffBtn) {
+    diffBtn.onclick = () => setDiff(diff.hidden);
+    document.getElementById('examDiffX').onclick = () => { setDiff(false); diffBtn.focus(); };
+  }
   const dlAll = document.getElementById('dlAllBtn');
   dlAll.onclick = async () => {
     dlAll.disabled = true;
@@ -572,14 +605,14 @@ function renderHome() {
 // ---------- start page: choose a course ----------
 function renderCourses() {
   setTitle('');
-  // Before the lectures have loaded, the card uses the counts saved in courses.js and the solved marks saved in this browser.
-  const fin = COURSES.find((c) => c.id === 'finance');
-  const total = courseLoaded ? LECTURES.reduce((a, l) => a + (lectureStats(l)?.total || 0), 0) : fin.types;
-  const done = courseLoaded ? LECTURES.reduce((a, l) => a + (lectureStats(l)?.done || 0), 0) : Math.min(total, Object.values(progress).filter((v) => v && v.solved).length);
-  const last = activity.last;
-  const stats = {
-    finance: { frac: done / total, line: `${courseLoaded ? LECTURES.length : fin.lectures} lectures · ${total} exercise types · mock exam`, prog: done ? `${done} of ${total} solved` : '', cont: last && safeHash(last.hash) ? last : null },
+  // The cards use the counts saved in courses.js and the solved marks saved in this browser, so no course has to load first.
+  const statsOf = (c) => {
+    if (c.stats) { try { const x = c.stats() || {}, total = +x.total || 0, done = Math.min(total, +x.done || 0); return { frac: total ? done / total : 0, line: String(x.line || ''), prog: done ? `${done} of ${total} done` : '' }; } catch (_) { return { frac: 0, line: '', prog: '' }; } }
+    const total = c.types, done = Math.min(total, Object.keys(progress).filter((k) => c.store.test(k) && progress[k]?.solved).length);
+    return { frac: done / total, line: `${c.lectures} ${c.unit.toLowerCase()}s · ${total} exercise types${c.line ? ` · ${c.line}` : ''}`, prog: done ? `${done} of ${total} solved` : '' };
   };
+  const stats = Object.fromEntries(COURSES.filter((c) => c.status === 'live').map((c) => [c.id, { ...statsOf(c), cont: lastIn(c) }]));
+  const last = activity.last && safeHash(activity.last.hash) ? activity.last : null, lastCourse = last && placeOf(last.hash)?.course;
   app.innerHTML = '';
   app.appendChild(h(`
     <section class="hero coursehero">
@@ -602,13 +635,13 @@ function renderCourses() {
           : `<a class="card course s-${esc(c.sprout)}" href="${c.home}">${inner}</a>`;
       }).join('')}
     </section>
-    ${stats.finance.cont ? `<a class="contcard coursecont" href="${esc(safeHash(stats.finance.cont.hash))}"><span class="muted small">Pick up where you left off in Finance</span><b>${esc(stats.finance.cont.title)}</b><span class="muted small">${esc(stats.finance.cont.sub || '')}</span><span class="arrow">→</span></a>` : ''}
+    ${lastCourse ? `<a class="contcard coursecont" href="${esc(safeHash(last.hash))}"><span class="muted small">Pick up where you left off in ${esc(courseName(lastCourse))}</span><b>${esc(last.title)}</b><span class="muted small">${esc(last.sub || '')}</span><span class="arrow">→</span></a>` : ''}
   `));
 }
 
 // ---------- lecture page ----------
 function renderLecture(l) {
-  setTitle(`Lecture ${l.n}`);
+  setTitle(`${unit(l)} ${l.n}`);
   const st = lectureStats(l);
   const t = tests[l.id] || {};
   const cur = t.current && !t.current.finished ? t.current : null;
@@ -616,10 +649,10 @@ function renderLecture(l) {
   const count = (v) => lvs.filter((x) => x === v).length;
   app.innerHTML = '';
   app.appendChild(h(`
-    <nav class="crumbs"><a href="#/finance">Finance</a> <span>/</span> Lecture ${l.n}</nav>
+    <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> ${unit(l)} ${l.n}</nav>
     <section class="lechead">
       <div>
-        <p class="eyebrow">Lecture ${pad(l.n)} · ${esc(l.chapters)}</p>
+        <p class="eyebrow">${unit(l)} ${pad(l.n)} · ${esc(l.chapters)}</p>
         <h1>${esc(l.title)}</h1>
         ${segsHTML(lvs)}
         <p class="muted small lecstats"><span><i class="dotlv lv3"></i>${count(3)} mastered</span><span><i class="dotlv lv2"></i>${count(2)} practised</span><span><i class="dotlv lv1"></i>${count(1)} tried</span><span><i class="dotlv lv0"></i>${count(0)} new</span></p>
@@ -630,13 +663,13 @@ function renderLecture(l) {
     <section class="panel testbox">
       <div class="testintro">
         <h2>Test yourself</h2>
-        <p class="muted">Random questions from the whole lecture, with new numbers every time. One try per question, and a score at the end.</p>
+        <p class="muted">Random questions from the whole ${unit(l).toLowerCase()}, with new numbers every time. One try per question, and a score at the end.</p>
         ${t.best && Object.keys(t.best).length ? `<p class="small">Best: ${TEST_SIZES.filter((n) => t.best[n] != null).map((n) => `${n} questions <b>${+t.best[n] || 0}%</b>`).join(' · ')}</p>` : ''}
       </div>
       <div class="testbtns">
         ${TEST_SIZES.map((n) => `<button class="testbtn" data-n="${n}"><span class="big">${n}</span><span class="lbl">${n === 3 ? 'Quick' : n === 5 ? 'Standard' : 'Long'}</span></button>`).join('')}
       </div>
-      ${cur ? `<a class="btn ghost resume" href="#/l/${l.n}/test">Resume your test (question ${(+cur.i || 0) + 1} of ${+cur.items?.length || 0})</a>` : ''}
+      ${cur ? `<a class="btn ghost resume" href="${lecHref(l, 'test')}">Resume your test (question ${(+cur.i || 0) + 1} of ${+cur.items?.length || 0})</a>` : ''}
     </section>
 
     <details class="panel recap"><summary>Formula recap</summary><div class="recapbody">${l.recap}</div></details>
@@ -646,7 +679,7 @@ function renderLecture(l) {
       ${l.exercises.map((e, i) => {
         const pr = progress[key(l, e)] || {};
         const m = mastery(pr);
-        return `<a class="exrow lvrow${m.lv}" href="#/l/${l.n}/${e.id}">
+        return `<a class="exrow lvrow${m.lv}" href="${lecHref(l, e.id)}">
           <span class="exnum">${m.lv >= 2 ? '✓' : i + 1}</span>
           <span class="extitle">${esc(e.title)}<span class="exch">${esc(e.ch)}</span></span>
           ${notes[key(l, e)] ? '<span class="exnote" title="You have notes here" aria-label="You have notes here">✎</span>' : ''}
@@ -659,7 +692,7 @@ function renderLecture(l) {
     <section class="panel dlbox">
       <div>
         <h2>Save your work</h2>
-        <p class="muted">Download an Excel file with a summary of this lecture: every exercise you worked on with your own spreadsheet and formulas, your answers, the correct answers and solutions, your test scores, and the formula recap.</p>
+        <p class="muted">Download an Excel file with a summary of this ${unit(l).toLowerCase()}: every exercise you worked on with your own spreadsheet and formulas, your answers, the correct answers and solutions, your test scores, and the formula recap.</p>
       </div>
       <button class="btn dlbtn">↓ Download Excel file</button>
     </section>
@@ -685,26 +718,26 @@ function startTest(l, size) {
   tests[l.id] = tests[l.id] || {};
   tests[l.id].current = { size, items, i: 0, started: Date.now(), finished: false };
   save(TKEY, tests);
-  if (location.hash === `#/l/${l.n}/test`) { route(); window.scrollTo(0, 0); } else location.hash = `#/l/${l.n}/test`;
+  if (location.hash === `${lecHref(l, 'test')}`) { route(); window.scrollTo(0, 0); } else location.hash = `${lecHref(l, 'test')}`;
 }
 
 const dotsHTML = (t) => `<div class="steps">${t.items.map((it, j) => `<span class="dot ${j === t.i ? 'cur' : ''} ${it.result ? (it.result.score === 1 ? 'good' : it.result.score > 0 ? 'part' : 'miss') : ''}"></span>`).join('')}</div>`;
 
 function renderTest(l) {
   const t = tests[l.id]?.current;
-  if (!t) { location.hash = `#/l/${l.n}`; return; }
+  if (!t) { location.hash = `${lecHref(l)}`; return; }
   if (t.finished) return renderTestResult(l, t);
   const item = t.items[t.i];
   const e = l.exercises.find((x) => x.id === item.id);
   const ex = e.gen(rng(item.seed));
   const persist = () => save(TKEY, tests);
-  setTitle(`Lecture ${l.n} test`);
-  setLast(`Lecture ${l.n} test`, `Question ${t.i + 1} of ${t.items.length}`);
+  setTitle(`${unit(l)} ${l.n} test`);
+  setLast(`${unit(l)} ${l.n} test`, `Question ${t.i + 1} of ${t.items.length}`);
   const last = t.i + 1 >= t.items.length;
 
   app.innerHTML = '';
   app.appendChild(h(`
-    <nav class="crumbs"><a href="#/finance">Finance</a> <span>/</span> <a href="#/l/${l.n}">Lecture ${l.n}</a> <span>/</span> Test</nav>
+    <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> <a href="${lecHref(l)}">${unit(l)} ${l.n}</a> <span>/</span> Test</nav>
     <div class="exhead">
       <div><p class="eyebrow">Test · question ${t.i + 1} of ${t.items.length}</p><h1>${esc(e.title)}</h1></div>
       <div class="exbtns"><button class="btn ghost" id="recapBtn">Formulas</button><button class="btn ghost" id="quitBtn">End test</button></div>
@@ -713,17 +746,18 @@ function renderTest(l) {
     ${questionHTML(ex, item.inputs)}
     <p class="reportrow">${reportButton()}</p>
     ${feedbackBar(`<button class="btn primary big" id="checkBtn">Submit answer</button><button class="btn primary big hidden" id="nextBtn">${last ? 'See my score →' : 'Next question →'}</button>`)}
-    <dialog id="recapDlg"><div class="dlghead"><b>Lecture ${l.n} formulas</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}</div></dialog>
+    <dialog id="recapDlg"><div class="dlghead"><b>${unit(l)} ${l.n} formulas</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}</div></dialog>
   `));
   document.body.classList.add('hasbar');
   setFeedback('', 'One try per question', '<span class="kbd">Enter ↵</span> submits. Hints are allowed, and counted.');
 
-  const q = wireQuestion(ex, item, persist, { lec: l.n, id: e.id });
-  document.getElementById('reportBtn').onclick = () => openReport(`Lecture ${l.n} test · ${e.title} (${e.id})`, item.seed);
+  const q = wireQuestion(ex, item, persist, { lec: l.n, id: e.id, dir: l.course.dir });
+  document.getElementById('reportBtn').onclick = () => openReport(`${reportCourse(l)}${unit(l)} ${l.n} test · ${e.title} (${e.id})`, item.seed);
   const checkBtn = document.getElementById('checkBtn');
   const nextBtn = document.getElementById('nextBtn');
   const lock = (fresh) => {
     q.inputs.forEach((i) => (i.disabled = true));
+    app.querySelectorAll('.pickopt input').forEach((r) => (r.disabled = true));
     app.querySelectorAll('.cellbtn').forEach((b) => (b.disabled = true));
     checkBtn.classList.add('hidden'); nextBtn.classList.remove('hidden');
     document.getElementById('solution').classList.remove('hidden');
@@ -782,20 +816,20 @@ function finishTest(l, t) {
 }
 
 function renderTestResult(l, t) {
-  setTitle(`Lecture ${l.n} test result`);
+  setTitle(`${unit(l)} ${l.n} test result`);
   // a saved test can come from a backup file: make sure its numbers are numbers before they are shown
   t.pct = +t.pct || 0; t.size = +t.size || 0; t.points = +t.points || 0;
   t.items.forEach((it) => { const r = it.result; if (r) { r.right = +r.right || 0; r.total = +r.total || 0; r.hints = +r.hints || 0; } });
   const full = t.items.filter((it) => it.result?.score === 1).length;
-  const msg = t.pct >= 90 ? 'You are ready for this lecture.' : t.pct >= 70 ? 'Practise the ones you missed, then try a longer test.' : t.pct >= 40 ? 'Go through the solutions and practise the weak types.' : 'Start with the formula recap and practise the types one by one.';
+  const msg = t.pct >= 90 ? 'You are ready for the next one.' : t.pct >= 70 ? 'Practise the ones you missed, then try a longer test.' : t.pct >= 40 ? 'Go through the solutions and practise the weak types.' : 'Start with the formula recap and practise the types one by one.';
   app.innerHTML = '';
   app.appendChild(h(`
-    <nav class="crumbs"><a href="#/finance">Finance</a> <span>/</span> <a href="#/l/${l.n}">Lecture ${l.n}</a> <span>/</span> Test result</nav>
+    <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> <a href="${lecHref(l)}">${unit(l)} ${l.n}</a> <span>/</span> Test result</nav>
     <section class="panel result">
       <div class="resulthead">
         ${ring(t.pct / 100, { size: 120, w: 10, label: `${t.pct}%`, cls: t.pct >= 70 ? 'done' : '' })}
         <div>
-          <p class="eyebrow">Lecture ${pad(l.n)} · ${t.size}-question test</p>
+          <p class="eyebrow">${unit(l)} ${pad(l.n)} · ${t.size}-question test</p>
           <h2>${t.pct >= 90 ? 'Excellent!' : t.pct >= 70 ? 'Good work!' : t.pct >= 40 ? 'Getting there.' : 'Keep practising.'}</h2>
           <p class="muted" style="margin:0">${+t.points.toFixed(2)} of ${t.items.length} points · ${full} fully correct${tests[l.id]?.best?.[t.size] === t.pct && t.pct > 0 ? ' · your best on this test size' : ''}</p>
         </div>
@@ -803,7 +837,7 @@ function renderTestResult(l, t) {
       <p>${msg}</p>
       <div class="checkrow">
         ${TEST_SIZES.map((n) => `<button class="btn ${n === t.size ? '' : 'ghost'} again" data-n="${n}">New ${n}-question test</button>`).join('')}
-        <a class="btn ghost" href="#/l/${l.n}">Back to lecture</a>
+        <a class="btn ghost" href="${lecHref(l)}">Back to ${unit(l).toLowerCase()}</a>
         <button class="btn ghost dlbtn">↓ Download Excel file</button>
       </div>
     </section>
@@ -813,7 +847,7 @@ function renderTestResult(l, t) {
         const e = l.exercises.find((x) => x.id === it.id);
         const r = it.result;
         const cls = !r ? 'miss' : r.score === 1 ? 'good' : r.score > 0 ? 'part' : 'miss';
-        return `<a class="exrow resrow ${cls}" href="#/l/${l.n}/${e.id}">
+        return `<a class="exrow resrow ${cls}" href="${lecHref(l, e.id)}">
           <span class="exnum">${j + 1}</span>
           <span class="extitle">${esc(e.title)}<span class="exch">${esc(e.ch)}</span></span>
           <span class="exstat">${r ? `${r.right} / ${r.total}${r.hints ? ` · ${r.hints} hint${r.hints > 1 ? 's' : ''}` : ''}` : 'not answered'} · practise →</span>
@@ -823,7 +857,7 @@ function renderTestResult(l, t) {
   `));
   app.querySelectorAll('.again').forEach((b) => b.onclick = () => startTest(l, +b.dataset.n));
   wireDownload(l);
-  setLast(`Lecture ${l.n}: ${l.title}`, `Test done: ${t.pct}%. Practise the ones you missed`, `#/l/${l.n}`);
+  setLast(`${unit(l)} ${l.n}: ${l.title}`, `Test done: ${t.pct}%. Practise the ones you missed`, `${lecHref(l)}`);
   if (t.pct >= 70 && !t.celebrated) { t.celebrated = Date.now(); save(TKEY, tests); celebrate(); }
 }
 
@@ -864,31 +898,31 @@ function renderExercise(l, e) {
   const idx = l.exercises.indexOf(e);
   const nextEx = l.exercises[idx + 1];
   const persist = () => save(SKEY, state);
-  setLast(e.title, `Lecture ${l.n} · exercise ${idx + 1} of ${l.exercises.length}`);
+  setLast(e.title, `${unit(l)} ${l.n} · exercise ${idx + 1} of ${l.exercises.length}`);
   const lvs = lectureMastery(l);
 
   app.innerHTML = '';
   app.appendChild(h(`
-    <nav class="crumbs"><a href="#/finance">Finance</a> <span>/</span> <a href="#/l/${l.n}">Lecture ${l.n}</a> <span>/</span> ${esc(e.title)}</nav>
+    <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> <a href="${lecHref(l)}">${unit(l)} ${l.n}</a> <span>/</span> ${esc(e.title)}</nav>
     <div class="exhead">
       <div><p class="eyebrow">${esc(e.ch)} · exercise ${idx + 1} of ${l.exercises.length} · <span class="lvchip lv${mastery(progress[k]).lv}">${mastery(progress[k]).name}</span></p><h1>${esc(e.title)}</h1></div>
       <div class="exbtns">
-        <a class="btn ghost iconish ${idx ? '' : 'off'}" ${idx ? `href="#/l/${l.n}/${l.exercises[idx - 1].id}"` : ''} title="Previous exercise ( [ )" aria-label="Previous exercise">←</a>
-        <a class="btn ghost iconish ${nextEx ? '' : 'off'}" ${nextEx ? `href="#/l/${l.n}/${nextEx.id}"` : ''} title="Next exercise ( ] )" aria-label="Next exercise">→</a>
+        <a class="btn ghost iconish ${idx ? '' : 'off'}" ${idx ? `href="${lecHref(l, l.exercises[idx - 1].id)}"` : ''} title="Previous exercise ( [ )" aria-label="Previous exercise">←</a>
+        <a class="btn ghost iconish ${nextEx ? '' : 'off'}" ${nextEx ? `href="${lecHref(l, nextEx.id)}"` : ''} title="Next exercise ( ] )" aria-label="Next exercise">→</a>
         <button class="btn ghost" id="recapBtn" title="Formulas (F)">Formulas</button>
         <button class="btn ghost" id="newBtn" title="New numbers (N)">↻ New numbers</button>
         <button class="btn ghost" id="dlBtn" title="Download this exercise as an Excel file: your spreadsheet with its formulas, the question, your answers, your notes and the solution">↓ Download</button>
       </div>
     </div>
-    <nav class="lecpath" aria-label="Exercises in this lecture">${l.exercises.map((x, i) => `<a href="#/l/${l.n}/${x.id}" class="lv${lvs[i]} ${x === e ? 'cur' : ''}" title="${esc(x.title)}"></a>`).join('')}</nav>
+    <nav class="lecpath" aria-label="Exercises in this ${unit(l).toLowerCase()}">${l.exercises.map((x, i) => `<a href="${lecHref(l, x.id)}" class="lv${lvs[i]} ${x === e ? 'cur' : ''}" title="${esc(x.title)}"></a>`).join('')}</nav>
     ${questionHTML(ex, st.inputs, notesHTML(k))}
     <p class="reportrow">${reportButton()}</p>
-    ${feedbackBar(`<button class="btn ghost big" id="solBtn" title="Show solution (S)">Show solution</button><button class="btn primary big" id="checkBtn">Check</button>${nextEx ? `<a class="btn primary big hidden" id="goNext" href="#/l/${l.n}/${nextEx.id}">Next exercise →</a>` : `<a class="btn primary big hidden" id="goNext" href="#/l/${l.n}">Back to lecture →</a>`}`)}
-    <dialog id="recapDlg"><div class="dlghead"><b>Lecture ${l.n} formulas</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}</div></dialog>
+    ${feedbackBar(`<button class="btn ghost big" id="solBtn" title="Show solution (S)">Show solution</button><button class="btn primary big" id="checkBtn">Check</button>${nextEx ? `<a class="btn primary big hidden" id="goNext" href="${lecHref(l, nextEx.id)}">Next exercise →</a>` : `<a class="btn primary big hidden" id="goNext" href="${lecHref(l)}">Back to ${unit(l).toLowerCase()} →</a>`}`)}
+    <dialog id="recapDlg"><div class="dlghead"><b>${unit(l)} ${l.n} formulas</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}</div></dialog>
   `));
   document.body.classList.add('hasbar');
 
-  const q = wireQuestion(ex, st, persist, { lec: l.n, id: e.id });
+  const q = wireQuestion(ex, st, persist, { lec: l.n, id: e.id, dir: l.course.dir });
   const goNext = document.getElementById('goNext'), checkBtn = document.getElementById('checkBtn'), solBtn = document.getElementById('solBtn');
   const check = () => {
     const res = q.grade();
@@ -912,7 +946,7 @@ function renderExercise(l, e) {
     } else {
       const right = res.filter((r) => r.ok).length, near = res.some((r) => r.near);
       setFeedback('bad', right ? `${right} of ${res.length} correct. ${pick(NUDGE)}` : near ? 'So close.' : pick(NUDGE), 'Fix the red answers above. Open a hint if you are stuck, or look at the solution.');
-      app.querySelector('.arow.bad input')?.focus();
+      app.querySelector('.arow.bad input:not([type=hidden])')?.focus();
     }
     save(PKEY, progress);
   };
@@ -930,7 +964,7 @@ function renderExercise(l, e) {
   };
   const newNumbers = () => { state[k] = { seed: newSeed() }; persist(); renderExercise(l, e); window.scrollTo(0, 0); };
   document.getElementById('newBtn').onclick = newNumbers;
-  document.getElementById('reportBtn').onclick = () => openReport(`Lecture ${l.n} · ${e.title} (${e.id})`, st.seed);
+  document.getElementById('reportBtn').onclick = () => openReport(`${reportCourse(l)}${unit(l)} ${l.n} · ${e.title} (${e.id})`, st.seed);
   wireNotes(k);
   document.getElementById('dlBtn').onclick = async () => {
     try {
@@ -947,8 +981,8 @@ function renderExercise(l, e) {
   pageKeys = {
     f: toggleF, n: newNumbers, s: () => solBtn.click(),
     h: () => { const b = document.querySelector('#hints .hint.closed:not([disabled])'); if (b) { b.click(); const op = document.querySelectorAll('#hints .hint.open'); (op[op.length - 1] || document.getElementById('hints')).scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } },
-    '[': () => { if (prevEx) location.hash = `#/l/${l.n}/${prevEx.id}`; },
-    ']': () => { if (nextEx) location.hash = `#/l/${l.n}/${nextEx.id}`; },
+    '[': () => { if (prevEx) location.hash = `${lecHref(l, prevEx.id)}`; },
+    ']': () => { if (nextEx) location.hash = `${lecHref(l, nextEx.id)}`; },
   };
 }
 
@@ -976,7 +1010,7 @@ function surprise() {
   const pool = q.length ? q : ALL().filter((x) => !progress[x.k]?.solved);
   const pickFrom = pool.length ? pool : ALL();
   const x = pickFrom[Math.floor(Math.random() * Math.min(pickFrom.length, q.length ? 5 : pickFrom.length))];
-  return `#/l/${x.l.n}/${x.e.id}`;
+  return `${lecHref(x.l, x.e.id)}`;
 }
 
 // ----- toast -----
@@ -992,15 +1026,25 @@ function toast(html, ms = 3200) {
 // ----- search palette (Ctrl+K or /) -----
 function openSearch() {
   if (document.getElementById('palette')) return;
-  if (!courseLoaded) { loadCourse().then(openSearch, () => toast('The course could not load. Check your internet.')); return; }
+  const live = COURSES.filter((c) => c.status === 'live');
+  if (live.some((c) => !loaded[c.id])) { Promise.all(live.map((c) => loadCourse(c))).then(openSearch, () => toast('The course could not load. Check your internet.')); return; }
+  if (!LECTURES.length && !course.page) useCourse(course);
   const items = [
-    { t: 'Mock exam', s: 'A full random exam with a score', href: '#/exam', g: 'Go to' },
-    { t: 'Study exam', s: 'A full exam with hints, formulas, Check and solutions', href: '#/exam/study', g: 'Go to' },
-    { t: 'Surprise me', s: 'A random exercise, weak spots first', href: null, act: () => { location.hash = surprise(); }, g: 'Go to' },
+    { t: 'Mock exam', s: 'Finance · a full random exam with a score', href: '#/exam', g: 'Go to' },
+    { t: 'Study exam', s: 'Finance · a full exam with hints, formulas, Check and solutions', href: '#/exam/study', g: 'Go to' },
+    ...(course.page ? [] : [{ t: 'Surprise me', s: 'A random exercise, weak spots first', href: null, act: () => { location.hash = surprise(); }, g: 'Go to' }]),
     { t: 'All courses', s: 'The start page: choose a course', href: '#/', g: 'Go to' },
-    { t: 'Finance home', s: 'Your path and today’s goal', href: '#/finance', g: 'Go to' },
-    ...LECTURES.map((l) => ({ t: `Lecture ${l.n}: ${l.title}`, s: l.chapters, href: `#/l/${l.n}`, g: 'Lectures' })),
-    ...ALL().map((x) => ({ t: x.e.title, s: `Lecture ${x.l.n} · ${x.e.ch} · ${mastery(progress[x.k]).name}`, href: `#/l/${x.l.n}/${x.e.id}`, g: 'Exercises' })),
+    ...live.map((c) => ({ t: `${courseName(c)} home`, s: 'Your path and today’s goal', href: c.home, g: 'Go to' })),
+    // the course you are in comes first
+    ...[course, ...live.filter((c) => c !== course)].filter((c) => loaded[c.id]).flatMap((c) => {
+      const tag = live.length > 1 ? `${courseName(c)} · ` : '';
+      if (c.page) { try { return (loaded[c.id].search?.() || []).filter((x) => safeHash(x.href)).map((x) => ({ t: String(x.title), s: tag + (x.sub || ''), href: x.href, g: courseName(c) })); } catch (_) { return []; } }
+      const ls = loaded[c.id];
+      return [
+        ...ls.map((l) => ({ t: `${unit(l)} ${l.n}: ${l.title}`, s: tag + l.chapters, href: lecHref(l), g: `${courseName(c)}: ${c.unit.toLowerCase()}s` })),
+        ...ls.flatMap((l) => l.exercises.map((e) => ({ t: e.title, s: `${tag}${unit(l)} ${l.n} · ${e.ch} · ${mastery(progress[key(l, e)]).name}`, href: lecHref(l, e.id), g: `${courseName(c)}: exercises` }))),
+      ];
+    }),
   ];
   const wrap = document.createElement('div');
   wrap.id = 'palette'; wrap.className = 'palette';
@@ -1066,7 +1110,7 @@ document.addEventListener('keydown', (ev) => {
   const k = ev.key;
   if (k === '/') { ev.preventDefault(); openSearch(); }
   else if (k === '?') showShortcuts();
-  else if (k === 'r' || k === 'R') loadCourse().then(() => { location.hash = surprise(); }, () => {});
+  else if ((k === 'r' || k === 'R') && !course.page) loadCourse().then(() => { location.hash = surprise(); }, () => {});
   else if (k === 'd' || k === 'D') document.getElementById('themeBtn')?.click();
   else if (pageKeys[k.toLowerCase()] || pageKeys[k]) { ev.preventDefault(); (pageKeys[k] || pageKeys[k.toLowerCase()])(); }
 });
@@ -1084,7 +1128,7 @@ function wireFormulas(l) {
 }
 
 // ----- settings: daily goal, backup and restore, reset -----
-const STORE_KEYS = ['rfl-progress-v1', 'rfl-state-v1', 'rfl-tests-v1', 'rfl-exam-v1', 'rfl-activity-v1', 'rfl-theme', 'rfl-lb-v1', 'rfl-notes-v1', 'rfl-done-v1'];
+const STORE_KEYS = ['rfl-progress-v1', 'rfl-state-v1', 'rfl-tests-v1', 'rfl-exam-v1', 'rfl-activity-v1', 'rfl-theme', 'rfl-lb-v1', 'rfl-notes-v1', 'rfl-done-v1', ...COURSES.flatMap((c) => c.storeKeys || [])];
 function openSettings() {
   const d = document.getElementById('setDlg') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'setDlg', className: 'smalldlg' }));
   const g = GOAL();
@@ -1106,7 +1150,7 @@ function openSettings() {
   d.onclick = (ev) => {
     const b = ev.target.closest('[data-goal],[data-x]');
     if (!b) return;
-    if (b.dataset.goal) { activity.goal = +b.dataset.goal; save(AKEY, activity); updateTopbar(); openSettings(); if (location.hash === '#/finance') renderHome(); toast(`Daily goal set to <b>${b.dataset.goal}</b> exercise${b.dataset.goal === '1' ? '' : 's'}.`); }
+    if (b.dataset.goal) { activity.goal = +b.dataset.goal; save(AKEY, activity); updateTopbar(); openSettings(); if (location.hash === course.home) route(); toast(`Daily goal set to <b>${b.dataset.goal}</b> exercise${b.dataset.goal === '1' ? '' : 's'}.`); }
     else if (b.dataset.x === 'close') d.close();
     else if (b.dataset.x === 'lbremove') return;
     else if (b.dataset.x === 'theme') document.getElementById('themeBtn')?.click();
@@ -1141,6 +1185,18 @@ function openSettings() {
 }
 
 // ---------- router ----------
+// what a course with its own pages (courses.js, kind B) gets from the site
+const courseCtx = (c) => ({
+  course: c, setTitle, setLast, toast, celebrate, openReport, reportButton, ring, esc, pageKeys, reduceMotion, feedbackBar, setFeedback,
+  recordSolve, // counts one solved task for the streak, the daily goal and the leaderboard; true when it completes the daily goal
+  isCurrent: () => placeOf(location.hash)?.course === c,
+});
+// the tab in the top bar an address belongs to
+function tabOf(hash) {
+  const p = (hash || '').replace(/^#\/?/, '').split('/')[0], at = placeOf(hash);
+  if (p === 'leaderboard' || p === 'privacy') return p;
+  return at?.course.exam && (hash === at.course.exam || hash.startsWith(at.course.exam + '/')) ? 'exam' : 'learn';
+}
 function route() {
   document.body.classList.remove('hasbar');
   document.documentElement.classList.remove('workview'); app.style.removeProperty('--workh'); app.style.removeProperty('--lw');
@@ -1150,30 +1206,44 @@ function route() {
   document.getElementById('palette')?.remove();
   updateTopbar();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  const at = placeOf(location.hash);
+  if (at) useCourse(at.course);
+  document.documentElement.dataset.course = at ? at.course.id : '';
   // the greenhouse is bright while browsing and calms down while you work on an exercise, a test or the exam
-  document.documentElement.classList.toggle('gh-calm', (parts[0] === 'l' && !!parts[2]) || parts[0] === 'exam');
+  document.documentElement.classList.toggle('gh-calm', !!at && ((at.page === 'lecture' && !!at.rest[1]) || at.page === 'exam' || (at.page === 'own' && !!loaded[at.course.id]?.calm?.(at.rest))));
   syncCritters();
-  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === ({ exam: 'exam', leaderboard: 'leaderboard' }[parts[0]] || 'learn')));
-  if (!courseLoaded && needsCourse(location.hash)) {
-    // the lectures are still on their way (first visit straight into the course): draw the page as soon as they arrive
+  // the Learn and Mock exam tabs belong to the course you are in (or were in last)
+  const tabs = document.querySelectorAll('.nav a'), tab = tabOf(location.hash);
+  tabs.forEach((a) => {
+    if (a.dataset.nav === 'learn') a.setAttribute('href', course.home);
+    if (a.dataset.nav === 'exam') { a.hidden = !course.exam; if (course.exam) a.setAttribute('href', course.exam); }
+    a.classList.toggle('on', a.dataset.nav === tab);
+  });
+  if (at && !loaded[at.course.id]) {
+    // the course is still on its way (first visit straight into it): draw the page as soon as it arrives
     const want = location.hash;
-    const slow = setTimeout(() => { if (!courseLoaded && location.hash === want) app.innerHTML = '<p class="muted">Loading the course…</p>'; }, 500);
-    loadCourse().then(() => { clearTimeout(slow); if (location.hash === want) { route(); moveNavPill(false); } })
+    const slow = setTimeout(() => { if (!loaded[at.course.id] && location.hash === want) app.innerHTML = '<p class="muted">Loading the course…</p>'; }, 500);
+    loadCourse(at.course).then(() => { clearTimeout(slow); if (location.hash === want) { route(); moveNavPill(false); } })
       .catch(() => { clearTimeout(slow); if (location.hash === want) app.innerHTML = '<p>Sorry, the course could not load. Check your internet and reload the page.</p>'; });
     return;
   }
-  if (parts[0] === 'l') {
-    const l = LECTURES.find((x) => String(x.n) === parts[1] && x.exercises);
+  if (at?.page === 'own') {
+    // a course with its own pages draws everything under its home address
+    try { return loaded[at.course.id].render(app, at.rest, courseCtx(at.course)); }
+    catch (e) { console.error(e); app.innerHTML = '<p>Sorry, this page could not open. Reload the page to try again.</p>'; return; }
+  }
+  if (at?.page === 'lecture') {
+    const l = LECTURES.find((x) => String(x.n) === at.rest[0] && x.exercises), sub = at.rest[1];
     if (l) {
-      if (parts[2] === 'test') return renderTest(l);
-      const e = parts[2] && l.exercises.find((x) => x.id === parts[2]);
+      if (sub === 'test') return renderTest(l);
+      const e = sub && l.exercises.find((x) => x.id === sub);
       if (e) return renderExercise(l, e);
       return renderLecture(l);
     }
   }
-  if (parts[0] === 'exam') {
+  if (at?.page === 'exam') {
     const want = location.hash;
-    const study = parts[1] === 'study';
+    const study = at.rest[0] === 'study';
     if (!lazyDone.exam) app.innerHTML = `<p>Loading the ${study ? 'study' : 'mock'} exam…</p>`;
     const recaps = Object.fromEntries(LECTURES.map((l) => [l.n, l.recap]));
     return lazy('exam').then(({ renderExam }) => { if (location.hash === want) renderExam(app, { gradeOne, setTitle, study, recaps, notesHTML, wireNotes }); })
@@ -1181,7 +1251,8 @@ function route() {
   }
   if (parts[0] === 'leaderboard') return renderLeaderboard(app, { setTitle, toast, openSettings });
   if (parts[0] === 'privacy') return renderPrivacy(app, { setTitle });
-  if (parts[0] === 'finance') return renderHome();
+  if (at && at.course.id !== 'finance' && at.page !== 'home') { location.replace(at.course.home); return; } // an old or mistyped link inside a course
+  if (at) return renderHome();
   renderCourses();
 }
 // light / dark theme (follows the system until the student picks one)
@@ -1253,10 +1324,9 @@ const reduceMotion = () => document.documentElement.classList.contains('nomotion
 const TAB_ORDER = { learn: 0, exam: 1, leaderboard: 2, privacy: 3 };
 // depth: start page 0, a course home 1, a lecture 2, an exercise 3 (pages slide forward as you go deeper)
 function place(hash) {
-  const p = (hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
-  const tab = { exam: 'exam', leaderboard: 'leaderboard', privacy: 'privacy' }[p[0]] || 'learn';
-  const depth = p[0] === 'l' ? (p[2] ? 3 : 2) : p[0] ? 1 : 0;
-  return { tab, depth };
+  const at = placeOf(hash);
+  const depth = !at ? (/^#\/\w/.test(hash || '') ? 1 : 0) : at.page === 'home' || at.page === 'exam' ? 1 : 1 + Math.min(2, at.rest.length);
+  return { tab: tabOf(hash), depth };
 }
 function moveNavPill(animate = true) {
   const nav = document.querySelector('.nav'); if (!nav) return;
@@ -1273,7 +1343,7 @@ function moveNavPill(animate = true) {
 let lastHash = location.hash;
 function navigate() {
   // a click into the course before its files have arrived: wait for them, then slide to the page as usual
-  if (!courseLoaded && needsCourse(location.hash)) { const want = location.hash; loadCourse().then(() => { if (location.hash === want) navigate(); }, () => { if (location.hash === want) route(); }); return; }
+  if (!ready(location.hash)) { const want = location.hash; loadCourse(placeOf(want).course).then(() => { if (location.hash === want) navigate(); }, () => { if (location.hash === want) route(); }); return; }
   const a = place(lastHash), b = place(location.hash);
   lastHash = location.hash;
   const dir = b.tab !== a.tab ? (TAB_ORDER[b.tab] > TAB_ORDER[a.tab] ? 'fwd' : 'back') : b.depth > a.depth ? 'fwd' : b.depth < a.depth ? 'back' : 'same';
@@ -1312,6 +1382,8 @@ window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // a different greenhouse behind the page on every load (?scene=N shows layout N)
 const sceneQ = new URLSearchParams(location.search).get('scene');
+// tabs and links start in the course used last
+if (activity.last) { const c = placeOf(activity.last.hash)?.course; if (c) useCourse(c); }
 // The page itself is drawn first; the greenhouse follows one frame later, so the text shows a bit sooner.
 route();
 moveNavPill(false);
@@ -1322,14 +1394,16 @@ requestAnimationFrame(() => { try { mountGreenhouse(document.getElementById('gre
 const SPROUTS = ['cactus', 'calathea', 'fern', 'ivy', 'monstera', 'moss', 'snake', 'sprout', 'succulent', 'trail', 'vine-corner'];
 const warmUp = () => {
   SPROUTS.forEach((n) => { const im = new Image(); im.decoding = 'async'; im.src = `img/sprouts/${n}.svg`; });
-  loadCourse().catch(() => {}).then(() => Object.keys(LAZY).forEach((k) => lazy(k).catch(() => {})));
+  // the course you are in first, then the extras, then the other courses
+  loadCourse().catch(() => {}).then(() => Promise.all(Object.keys(LAZY).map((k) => lazy(k).catch(() => {}))))
+    .then(() => COURSES.filter((c) => c.status === 'live').forEach((c) => loadCourse(c).catch(() => {})));
 };
 // Pointing at a link (mouse over it, finger down on it, or Tab onto it) starts loading that page's files right away,
 // so they are usually there before the click is over, even if the background loading above has not finished yet.
 const hint = (ev) => {
   const a = ev.target.closest?.('a[href^="#/"]'); if (!a) return;
   const to = a.getAttribute('href');
-  if (needsCourse(to)) loadCourse().catch(() => {});
+  const at = placeOf(to); if (at) loadCourse(at.course).catch(() => {});
   if (/^#\/exam/.test(to)) lazy('exam').catch(() => {});
 };
 ['pointerover', 'touchstart', 'focusin'].forEach((t) => document.addEventListener(t, hint, { passive: true }));

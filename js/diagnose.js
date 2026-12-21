@@ -8,10 +8,11 @@ import { SheetModel, parse, parseLiteral, FUNC_HELP } from './sheet.js';
 import { esc, close } from './core.js';
 
 // ---------- formula tree helpers ----------
-const PREC = { '<': 1, '>': 1, '=': 1, '<=': 1, '>=': 1, '<>': 1, '+': 2, '-': 2, '*': 3, '/': 3, '^': 4 };
+const PREC = { '<': 1, '>': 1, '=': 1, '<=': 1, '>=': 1, '<>': 1, '&': 1.5, '+': 2, '-': 2, '*': 3, '/': 3, '^': 4 };
 export function ser(n, pp = 0, right = false) {
   switch (n.k) {
     case 'num': return n.v < 0 ? `(${n.v})` : String(n.v);
+    case 'str': return `"${String(n.v).replace(/"/g, '""')}"`;
     case 'ref': return n.v;
     case 'range': return `${n.a}:${n.b}`;
     case 'empty': return '';
@@ -224,6 +225,7 @@ function sigOf(nn, orig, row) {
   if (orig.has(nn)) return '□';
   switch (nn.k) {
     case 'num': return String(nn.v);
+    case 'str': return JSON.stringify(nn.v);
     case 'ref': return row ? nn.v[0] + '[' + (+nn.v.slice(1) - row) + ']' : nn.v;
     case 'range': return nn.a + ':' + nn.b;
     case 'empty': return '';
@@ -234,7 +236,7 @@ function sigOf(nn, orig, row) {
   }
   return '?';
 }
-const shapeOf = (n) => (n.k === 'num' ? '#' : n.k === 'ref' ? '@' : n.k === 'range' ? '@:@' : n.k === 'empty' ? '' : n.k === 'neg' ? '-' + shapeOf(n.e) : n.k === 'pct' ? shapeOf(n.e) + '%' : n.k === 'fn' ? n.name + '(' + n.args.map(shapeOf).join(',') + ')' : '(' + shapeOf(n.l) + n.op + shapeOf(n.r) + ')');
+const shapeOf = (n) => (n.k === 'num' ? '#' : n.k === 'str' ? '""' : n.k === 'ref' ? '@' : n.k === 'range' ? '@:@' : n.k === 'empty' ? '' : n.k === 'neg' ? '-' + shapeOf(n.e) : n.k === 'pct' ? shapeOf(n.e) + '%' : n.k === 'fn' ? n.name + '(' + n.args.map(shapeOf).join(',') + ')' : '(' + shapeOf(n.l) + n.op + shapeOf(n.r) + ')');
 const MS = [12, 2, 4, 52, 365];
 const lookalike = (u, v) => {
   if (!isNum(u) || !isNum(v) || u === v || v === 0 || u === 0) return false;
