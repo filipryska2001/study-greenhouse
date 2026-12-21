@@ -31,7 +31,7 @@ export default {
       <p><b>NN</b> = not necessary at this level. For 80% loyalty, a customer needs at least 35% trust <b>and</b> at least 30% quality.</p>` },
     { t: 'NCA together with PLS-SEM', c: '13-combo', h: `
       <p>The two methods answer different questions. Together they tell more. You run PLS-SEM first, check the measures, save the <b>scores of the constructs</b> and use them in NCA.</p>
-      <div class="imatw"><table class="data imat"><tr><th></th><th>Necessary</th><th>Not necessary</th></tr>
+      <div class="imatw"><table class="data imat"><tr><td></td><th>Necessary</th><th>Not necessary</th></tr>
       <tr><td><b>Path significant</b></td><td>You must have a minimum. After that, more is better.</td><td>More is better, but you can do without it.</td></tr>
       <tr><td><b>Path not significant</b></td><td>You must have a minimum. More than this does not help.</td><td>It does not matter here.</td></tr></table></div>
       <p>The course responsible has published on exactly this combination, so expect it in the course.</p>` },

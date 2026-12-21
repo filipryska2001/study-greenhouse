@@ -30,7 +30,7 @@ export default {
       <li>If not: is the <b>loading 0.50 or higher</b>? Yes: keep it. Alone it is still important.</li>
       <li>If the loading is below 0.50 and also not significant: think about deleting it. But first ask if you lose a part of the meaning.</li></ol>` },
     { t: 'Do not mix up the two lists', c: '9-mix', h: `
-      <div class="imatw"><table class="data imat"><tr><th></th><th>Reflective</th><th>Formative</th></tr>
+      <div class="imatw"><table class="data imat"><tr><td></td><th>Reflective</th><th>Formative</th></tr>
       <tr><td>Questions should agree?</td><td>Yes</td><td>No need</td></tr>
       <tr><td>Convergent validity</td><td>AVE</td><td>Redundancy analysis</td></tr>
       <tr><td>Look at first</td><td>Loadings</td><td>Weights</td></tr>

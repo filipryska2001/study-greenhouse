@@ -66,7 +66,7 @@ export const order = (id, title, q, list, why, hint) => ({ id, kind: 'order', ti
   let mix = r.shuffle(list.map((_, i) => i)); if (mix.every((v, i) => v === i)) mix = mix.reverse();
   return { kind: 'order', q, list, mix, why, hint }; } });
 
-export const table = (head, rows) => `<div class="imatw"><table class="data"><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${minus(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+export const table = (head, rows) => `<div class="imatw"><table class="data"><tr>${head.map((h) => (h ? `<th>${h}</th>` : '<td></td>')).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${minus(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
 
 // ---- checking a typed number ----
 const whole = (q) => q.up || q.dp === 0;
