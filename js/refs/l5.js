@@ -188,7 +188,7 @@ export default {
   // one portfolio return per state, in column F
   for (const r of states) {
     cells[`F${r}`] = '=' + shares.map((c) => `${c}${wr}*${c}${r}`).join('+');
-    names[`F${r}`] = 'Portfolio return in this state: each share return times its portfolio weight, added up';
+    names[`F${r}`] = `Portfolio return, ${String(ex.data[r - 1][0]).toLowerCase()}: each share return times its portfolio weight, added up`;
   }
   cells.G2 = '=' + states.map((r) => `B${r}*F${r}`).join('+');
   names.G2 = 'Expected portfolio return: the portfolio return in each state times its probability, added up';

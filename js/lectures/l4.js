@@ -78,6 +78,13 @@ ${cfTable(['Cash flow'], [cfs])}<p>What is the NPV and the IRR? Should the firm 
   },
 };
 
+// hint 3 for the two payback answers: the rule in words, with the first cells as an example
+const payRule = (disc) => `<ol>${disc ? '<li><b>Discount each cash flow</b>: divide it by (1 + required return) to the power of its year. Year 1: <code>=B3/(1+B1)^1</code>, year 2: <code>=B4/(1+B1)^2</code>, and so on. The cost in year 0 stays as it is.</li>' : ''}
+<li><b>Make a running total</b>. Start with the cost in year 0 as a negative number: <code>=B2</code>. For each later year take the total of the year before and add this year's ${disc ? '<b>discounted</b> ' : ''}cash flow.${disc ? '' : ' Year 1: <code>=[total of year 0]+B3</code>, year 2: <code>=[total of year 1]+B4</code>, and so on.'}</li>
+<li><b>Count the full years</b>: find the last year where the running total is still negative. That year number is your number of full years.</li>
+<li><b>Amount still missing</b>: the running total of that year, without the minus sign.</li>
+<li><b>${disc ? 'Discounted payback' : 'Payback'}</b>: <code>=[full years]+[amount still missing]/[${disc ? 'discounted ' : ''}cash flow of the next year]</code></li></ol><span class="muted small">B1 = Required return · B2 = Year 0 · B3 = Year 1 · B4 = Year 2</span>`;
+
 const paybackEx = {
   id: 'payback', title: 'Payback and discounted payback', ch: 'Ch 8',
   gen(r) {
@@ -93,10 +100,10 @@ ${cfTable(['Cash flow'], [cfs])}<p>What is the payback period and the discounted
       vars: `Cost = ${n(-cfs[0], 0)} · r = ${ps(k)} (only used for the discounted version) · fraction of the final year = amount still missing / that year's cash flow`,
       data: [['Required return', ps(k)], ...rows1(cfs)],
       answers: [
-        { label: 'Payback (years)', value: pb, kind: 'years', mistakes: [
+        { label: 'Payback (years)', value: pb, kind: 'years', setup: payRule(false), mistakes: [
           { value: Math.ceil(pb), msg: 'You rounded up to a whole year. The money comes in evenly during the year, so count only the part of the last year you need: amount still missing / cash flow of that year.' },
           { value: dp, msg: 'That is the discounted payback. The normal payback uses the cash flows as they are, without discounting.' }] },
-        { label: 'Discounted payback (years)', value: dp, kind: 'years', mistakes: [
+        { label: 'Discounted payback (years)', value: dp, kind: 'years', setup: payRule(true), mistakes: [
           { value: pb, msg: 'That is the normal payback. For the discounted payback, first divide each cash flow by (1 + r)^year, then make the running total.' },
           { value: Math.ceil(dp), msg: 'You rounded up to a whole year. Count only the part of the last year you need: amount still missing / discounted cash flow of that year.' }] },
       ],
@@ -263,7 +270,10 @@ ${cfTable(['Cash flow'], [cfs])}<p>Because the last cash flow is negative, calcu
       answers: [
         { label: 'MIRR, discounting approach', value: m.disc, kind: 'pct', mistakes: [{ value: F.irr(cfs), msg: 'That is the normal IRR. For this method, first move the negative last cash flow back to year 0 (divide it by (1 + discount rate)^years). Then take the IRR of the new cash flows.' }] },
         { label: 'MIRR, reinvestment approach', value: m.reinv, kind: 'pct', mistakes: [{ value: m.comb, msg: 'That is the answer of the combination approach. In the reinvestment approach you move every cash flow after year 0 forward to the last year, also the negative one.' }] },
-        { label: 'MIRR, combination approach', value: m.comb, kind: 'pct', mistakes: [{ value: m.reinv, msg: 'That is the answer of the reinvestment approach. In the combination approach the negative last cash flow goes back to year 0 with the discount rate. Only the positive ones go forward.' }] },
+        { label: 'MIRR, combination approach', value: m.comb, kind: 'pct',
+          setup: `<ol><li><b>Money paid</b> goes back to year 0 with the discount rate. The cost is already in year 0. Only year ${T} must be moved. Add the two and drop the minus sign: <code>=-(B3+B${T + 3}/(1+B1)^${T})</code></li>
+<li><b>Money received</b> (years 1 to ${T - 1}) goes forward to year ${T} with the reinvestment rate. Each amount grows for the years that are left. Add them up: <code>=${cfs.slice(1, T).map((_, i) => `B${i + 4}*(1+B2)^${T - 1 - i}`).join('+')}</code></li>
+<li><b>MIRR</b>: money received divided by money paid, to the power 1/${T}, minus 1: <code>=([step 2]/[step 1])^(1/${T})-1</code></li></ol><span class="muted small">B1 = Discount rate · B2 = Reinvestment rate · B3 = Year 0 · B${T + 3} = Year ${T}</span>`, mistakes: [{ value: m.reinv, msg: 'That is the answer of the reinvestment approach. In the combination approach the negative last cash flow goes back to year 0 with the discount rate. Only the positive ones go forward.' }] },
       ],
       steps: [
         { t: `<b>Discounting approach</b>. Move the negative last cash flow back to year 0 with the discount rate: ${n(cfs[T], 0)} / (1 + ${k})^${T} = ${n(cfs[T] / Math.pow(1 + k, T))}. Add it to the cost: new year 0 = ${n(m.d[0])}. The last year becomes 0. Now take the normal IRR of the new cash flows`, v: p(m.disc) },

@@ -62,12 +62,12 @@ export default {
     const f = `F${t + 1}`, g = `G${t + 1}`;
     if (sign[t] < 0) {
       cells[f] = t === 0 ? `=${addr[0]}` : `=${addr[t]}/(1+${k})^${t}`;
-      names[f] = `Combination approach, year ${t}: the negative cash flow moved back to year 0 with the discount rate`;
-    } else { cells[f] = '=0'; names[f] = `Combination approach, year ${t}: no negative cash flow here, so 0`; }
+      names[f] = `Combination approach, money paid in year ${t}: the negative cash flow moved back to year 0 with the discount rate`;
+    } else { cells[f] = '=0'; names[f] = `Combination approach, money paid in year ${t}: no negative cash flow here, so 0`; }
     if (sign[t] > 0) {
       cells[g] = `=${addr[t]}*(1+${re})^(H1-${t})`;
-      names[g] = `Combination approach, year ${t}: the positive cash flow moved forward to the last year with the reinvestment rate`;
-    } else { cells[g] = '=0'; names[g] = `Combination approach, year ${t}: no positive cash flow here, so 0`; }
+      names[g] = `Combination approach, money received in year ${t}: the positive cash flow moved forward to the last year with the reinvestment rate`;
+    } else { cells[g] = '=0'; names[g] = `Combination approach, money received in year ${t}: no positive cash flow here, so 0`; }
   }
   Object.assign(cells, {
     H1: `=COUNT(${addr[0]}:${addr[T]})-1`,
@@ -80,7 +80,7 @@ export default {
   });
   Object.assign(names, {
     H1: 'Number of years T: the number of cash flows minus one (year 0 is not a year)',
-    H2: 'MIRR, discounting approach: the normal IRR of the new cash flows (column D)',
+    H2: 'MIRR, discounting approach: the normal IRR of the new cash flows',
     H3: 'Reinvestment approach, sum: all the cash flows of years 1 to T moved forward to the last year',
     H4: 'MIRR, reinvestment approach: the sum moved forward, divided by the cost, to the power 1 over T, minus 1',
     H5: 'Combination approach, PV of the negative cash flows moved back to year 0 (a negative number)',
@@ -199,7 +199,7 @@ export default {
   const cells = {}, names = {};
   for (let i = 0; i <= last; i++) {
     const r = row(i), p = r - 1, c = cf(i);
-    // undiscounted running total (column D)
+    // undiscounted running total
     cells['D' + r] = i === 0 ? `=${c}` : `=D${p}+${c}`;
     names['D' + r] = i === 0
       ? 'Running total at year 0: the cost of the investment, as a negative number'
@@ -222,9 +222,9 @@ export default {
   }
   const r1 = row(1), rN = row(last);
   cells.J2 = `=SUM(E${r1}:E${rN})`;
-  names.J2 = 'Payback in years: the sum of the payback help column, which holds the one year where the running total turns positive';
+  names.J2 = 'Payback in years: the full years while the running total is still negative, plus the part of the next year that is needed for the amount still missing';
   cells.J3 = `=SUM(H${r1}:H${rN})`;
-  names.J3 = 'Discounted payback in years: the sum of the discounted payback help column';
+  names.J3 = 'Discounted payback in years: the same as the payback, but with the discounted cash flows and the discounted running total';
   return { cells, answers: ['J2', 'J3'], names };
 },
   'pi': function ref(ex, d) {

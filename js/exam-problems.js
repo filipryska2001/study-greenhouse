@@ -1114,7 +1114,7 @@ function shortCases(r, g) {
     const calc = ex.steps.filter((st) => st.x || st.v);
     parts.push({ w: 3 + 1.5 * ex.answers.length, text: `<b>Case (${L}).</b> ${ask}`,
       answers: ex.answers.map((a) => ({ label: a.label, value: a.value, kind: a.kind, dp: a.dp, mistakes: (a.mistakes || []).filter((x) => isFinite(x.value)) })),
-      hints: [ex.answers[0].hints[0], ex.answers[0].hints[1], `Set it up like this and do the calculation yourself:${mask(stepList(calc.length ? calc : ex.steps), ex.answers.slice(0, -1))}`] });
+      hints: [(ex.plain || ex.answers[0].hints)[0], (ex.plain || ex.answers[0].hints)[1], `Set it up like this and do the calculation yourself:${mask(stepList(calc.length ? calc : ex.steps), ex.answers.slice(0, -1))}`] });
     data.push([`Case (${L})`], ...ex.data);
     ex.steps.forEach((st0, j) => {
       // A step result that is not a number (for example "EURIBOR + 0.5%") moves into the text, so every result starts with a number.

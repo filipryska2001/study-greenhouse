@@ -163,6 +163,9 @@ const twoYear = {
   },
 };
 
+// the short forms used in the solution lines, written out for the hints
+const WORDS = { NI: 'net income', TA: 'total assets', TE: 'total equity', CA: 'current assets', CL: 'current liabilities', COGS: 'COGS (cost of the goods)', EBIT: 'EBIT (operating profit)' };
+const inWords = (t) => t.replace(/\b(NI|TA|TE|CA|CL|COGS|EBIT)\b/g, (w) => WORDS[w]).replace(/\b(Sales|Inventory|Interest|Receivables|Cash|Total debt)\b/g, (w) => w.toLowerCase());
 const RATIOS = [
   { k: 'current', label: 'Current ratio', f: (d) => d.ca / d.cl, how: (d) => `CA / CL = ${n(d.ca, 0)} / ${n(d.cl, 0)}` },
   { k: 'quick', label: 'Quick ratio', f: (d) => (d.ca - d.inv) / d.cl, how: (d) => `(CA − Inventory) / CL = (${n(d.ca, 0)} − ${n(d.inv, 0)}) / ${n(d.cl, 0)}`, wrong: (d) => [{ value: d.ca / d.cl, msg: 'That is the current ratio. For the quick ratio, first subtract inventory from current assets. Inventory can be slow to turn into cash.' }] },
@@ -207,8 +210,8 @@ const ratios = {
 <tr><td></td><td></td><td>Current liabilities</td><td>${n(cl, 0)}</td></tr>
 <tr><td></td><td></td><td>Total equity</td><td>${n(te, 0)}</td></tr></table>
 <p>Calculate: ${chosen.map((x) => x.label.toLowerCase().replace('roa', 'ROA').replace('roe', 'ROE')).join(', ')}.</p>`,
-      how: `A ratio is one number divided by another. Each ratio answers one question about the firm. The name often tells you which two numbers to use. Can the firm pay its short-term bills? Compare current assets with current liabilities. How hard do the assets work? Divide sales (or COGS) by the asset. How much debt is there? Compare debt, equity and total assets. How profitable is the firm? Put net income on top. Total debt is not in the table. Find it as total assets − total equity.`,
-      vars: chosen.map((x) => `${x.label}: ${x.how(d).split(' = ')[0]}`).join(' · '),
+      how: `A ratio is one number divided by another. Each ratio answers one question about the firm. The name often tells you which two numbers to use. Can the firm pay its short-term bills? Compare current assets with current liabilities. How hard do the assets work? Divide sales (or COGS) by the asset. How much debt is there? Compare debt, equity and total assets. How profitable is the firm? Put net income on top.${chosen.some((x) => x.k === 'debt' || x.k === 'de') ? ' Total debt is not in the table. Find it as total assets − total equity.' : ''}`,
+      vars: chosen.map((x) => `${x.label} = ${inWords(x.how(d).split(' = ')[0])}`).join(' · '),
       data: [['Sales', sales], ['COGS', cogs], ['EBIT', ebit], ['Interest', int], ['Net income', ni], ['Total assets', ta], ['Current assets', ca], ['Inventory', inv], ['Receivables', rec], ['Cash', cash], ['Current liabilities', cl], ['Total equity', te]],
       answers: chosen.map((x) => ({ label: x.label + (x.kind === 'pct' ? ' (%)' : ' (times)'), value: x.f(d), kind: x.kind || 'num', mistakes: x.wrong ? x.wrong(d) : [] })),
       steps: chosen.map((x) => ({ t: `Divide the two numbers this ratio compares. ${x.label} = ${x.how(d)}`, v: x.kind === 'pct' ? p(x.f(d)) : s(x.f(d), 4) })),
@@ -225,7 +228,7 @@ const dupont = {
       return {
         text: `<p>${firm(r)} has sales of ${n(sales, 0)} and total assets of ${n(ta, 0)}. For every krone of equity the firm has ${s(de, 2)} kroner of debt, and the owners earn a return of ${ps(roe)} on their equity.</p><p>What is the equity multiplier, and what was the net income?</p>`,
         how: `You know the return on equity (ROE) and must find net income. ROE = net income / equity. So net income = ROE × equity. But the equity is not given. You can find it from the debt. The equity multiplier tells you how many kroner of assets there are per krone of equity: equity multiplier = total assets / equity = 1 + D/E. So equity = total assets / equity multiplier.`,
-        vars: `D/E (debt divided by equity) = ${s(de, 2)}, from "${s(de, 2)} kroner of debt per krone of equity" · total assets = ${n(ta, 0)} · ROE (return on equity) = ${ps(roe)} · sales = ${n(sales, 0)} (only used to check the answer) · unknown: net income`,
+        vars: `D/E (debt divided by equity) = ${s(de, 2)}, from "${s(de, 2)} kroner of debt per krone of equity" · total assets = ${n(ta, 0)} · ROE (return on equity) = ${ps(roe)} · sales = ${n(sales, 0)} (you do not need it) · unknown: net income`,
         data: [['Sales', sales], ['Total assets', ta], ['Debt per krone of equity', de], ['Return on equity', ps(roe)]],
         answers: [
           { label: 'Equity multiplier', value: em, kind: 'num', mistakes: [{ value: de, msg: 'That is D/E. The equity multiplier is total assets / equity. Assets are equity plus debt, so it is 1 + D/E. Add the 1.' }] },

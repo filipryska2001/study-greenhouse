@@ -198,7 +198,7 @@ const swap = {
       text: `<p>Two firms can borrow at these interest rates. A fixed rate stays the same. A floating rate moves with a market rate called EURIBOR.</p>${table(['', 'Fixed rate', 'Floating rate'], [[fa, pp(fixA), 'EURIBOR + ' + pp(flA)], [fb, pp(fixB), 'EURIBOR + ' + pp(flB)]])}
 <p>${fa} wants a loan with a floating rate. ${fb} wants a loan with a fixed rate. A bank offers to set up a swap (an exchange of interest payments) and wants ${pp(dealer)} for itself. The two firms share the rest of the gain equally.</p>
 <p>(a) What is the total gain from the swap? (b) How much does each firm save? (c) What fixed rate does ${fb} pay in the end, with everything included? (d) How much above EURIBOR does ${fa} pay in the end?</p>`,
-      how: `Compare the two firms in each market. ${fa} borrows cheaper in both markets, but it is not cheaper by the same amount in both. The difference between the two gaps is the total gain: |gap in fixed rates − gap in floating rates|. Each firm borrows where it is relatively best, and then they swap payments so each gets the kind of loan it wants. In the end each firm pays the rate it could get on its own, minus its share of the gain.`,
+      how: `Compare the two firms in each market. ${dFl ? `${fa} borrows cheaper in both markets, but it is not cheaper by the same amount in both.` : `${fa} borrows cheaper in the fixed market. In the floating market both firms pay the same, so that gap is 0.`} The difference between the two gaps is the total gain: |gap in fixed rates − gap in floating rates|. Each firm borrows where it is relatively best, and then they swap payments so each gets the kind of loan it wants. In the end each firm pays the rate it could get on its own, minus its share of the gain.`,
       vars: `Gap in fixed rates = ${pp(fixB)} − ${pp(fixA)} = ${pp(dFix)} · gap in floating rates = ${pp(flB)} − ${pp(flA)} = ${pp(dFl)} · the bank takes ${pp(dealer)} · EURIBOR is the same for both firms, so it drops out · on its own, ${fb} would pay a fixed ${pp(fixB)} and ${fa} would pay EURIBOR + ${pp(flA)}`,
       data: [['Firm', 'Fixed', 'Floating margin'], [fa, pp(fixA), pp(flA)], [fb, pp(fixB), pp(flB)], ['Bank fee', pp(dealer)]],
       answers: [
@@ -208,11 +208,11 @@ const swap = {
         { label: `Margin over EURIBOR paid by ${fa}`, value: flA - each, kind: 'pct', mistakes: [{ value: flB - each, msg: `You started from the floating rate of ${fb}. Start from the rate ${fa} could get on its own, and take off its saving.` }] },
       ],
       steps: [
-        { t: `First find the two gaps. In the fixed market ${fb} pays ${pp(dFix)} more. In the floating market it pays ${pp(dFl)} more. The gain is the difference between the gaps: ${pp(dFix)} − ${pp(dFl)}`, v: p(total, 3) },
+        { t: `First find the two gaps. In the fixed market ${fb} pays ${pp(dFix)} more. In the floating market it pays ${dFl ? `${pp(dFl)} more` : 'the same, so that gap is 0%'}. The gain is the difference between the gaps: ${pp(dFix)} − ${pp(dFl)}`, v: p(total, 3) },
         { t: `The bank takes its part first. The two firms share the rest equally: (${pp(total)} − ${pp(dealer)}) / 2`, v: p(each, 3) },
         { t: `${fb} wants a fixed rate. On its own it would pay ${pp(fixB)}. With the swap it saves its share: ${pp(fixB)} − ${pp(each)}`, v: p(fixB - each, 3) },
         { t: `${fa} wants a floating rate. On its own it would pay EURIBOR + ${pp(flA)}. With the swap it saves its share: EURIBOR + ${pp(flA)} − ${pp(each)}`, v: `${p(flA - each, 3)}, so it pays EURIBOR ${flA - each >= 0 ? '+' : '−'} ${pp(Math.abs(flA - each))}` },
-        { t: `How it is done: ${fa} is ${pp(dFix)} cheaper in the fixed market but only ${pp(dFl)} cheaper in the floating market. So ${fa} is relatively best at fixed loans (its comparative advantage). ${fa} borrows fixed, ${fb} borrows floating, and they swap the payments through the bank.` },
+        { t: `How it is done: ${fa} is ${pp(dFix)} cheaper in the fixed market but ${dFl ? `only ${pp(dFl)} cheaper` : 'not cheaper at all'} in the floating market. So ${fa} is relatively best at fixed loans (its comparative advantage). ${fa} borrows fixed, ${fb} borrows floating, and they swap the payments through the bank.` },
       ],
     };
   },

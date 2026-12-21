@@ -83,9 +83,9 @@ export default {
   }
   const first = rows.W, last = rows.Z, sumRow = ex.data.length + 2;
   cells[`E${sumRow}`] = `=SUM(E${first}:E${last})`;
-  names[`E${sumRow}`] = 'Projects accepted with CAPM rates: the number of 1s in the CAPM column';
+  names[`E${sumRow}`] = 'Projects accepted with CAPM rates: how many of the projects are accepted (add up the 1s)';
   cells[`F${sumRow}`] = `=SUM(F${first}:F${last})`;
-  names[`F${sumRow}`] = 'Projects accepted with the firm WACC: the number of 1s in the WACC column';
+  names[`F${sumRow}`] = 'Projects accepted with the firm WACC: how many of the projects are accepted (add up the 1s)';
   return { cells, answers: [`D${rows.W}`, `D${rows.Z}`, `E${sumRow}`, `F${sumRow}`], names };
 },
   'risk-adjusted': function ref(ex, d) {
@@ -187,7 +187,7 @@ export default {
     names: {
       D1: 'Equity weight E/V: 1 divided by (1 plus the debt-equity ratio)',
       D2: 'Debt weight D/V: the debt-equity ratio divided by (1 plus the debt-equity ratio)',
-      D3: 'After-tax cost of debt: the pre-tax cost of debt times (1 minus the tax rate), or the value given if it is already after tax',
+      D3: d.has(/After-tax cost of debt/) ? 'After-tax cost of debt: it is given and already after tax, so use it as it is' : 'After-tax cost of debt: the pre-tax cost of debt times (1 minus the tax rate)',
       D4: 'Cost of equity: the WACC minus the debt part (debt weight times after-tax cost of debt), divided by the equity weight',
     },
   };
