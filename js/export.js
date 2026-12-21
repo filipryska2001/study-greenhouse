@@ -288,6 +288,7 @@ function exerciseSheet(name, title, ex, st, extra, notes) {
   let right = 0;
   ex.answers.forEach((a, i) => {
     const typed = st?.inputs?.[i] ?? '';
+    if (a.kind === 'talk') { const said = String(typed).trim(); if (said) right++; ws.set(J, r, a.label).set(J + 1, r, said || 'no answer', said ? 0 : S.muted).set(J + 2, r, a.model).set(J + 3, r, said ? 'Compare' : 'Not answered', S.muted); r++; return; }
     const parsed = resolveAnswer(typed, model);
     const cands = candidates(parsed, a.kind);
     const hit = cands.find((c) => close(c, a.value, a.kind));
@@ -376,7 +377,7 @@ export async function downloadLectureWorkbook(l, { progress, state, tests }) {
   recap.width(0, 120);
   let rr = 0;
   recap.set(0, rr++, `${unit(l)} ${l.n} formula recap`, S.title); rr++;
-  const d = document.createElement('div'); d.innerHTML = l.recap || '';
+  const d = document.createElement('div'); d.innerHTML = l.recap || ''; d.querySelectorAll('svg').forEach((x) => x.remove());
   [...d.children].forEach((el) => {
     if (/^H\d$/.test(el.tagName)) { rr++; recap.set(0, rr++, el.textContent.trim(), S.section); }
     else htmlToLines(el.outerHTML).forEach((line) => recap.set(0, rr++, line));
@@ -408,7 +409,7 @@ export async function downloadExerciseWorkbook(l, e, ex, st, notes) {
   recap.width(0, 120);
   let rr = 0;
   recap.set(0, rr++, `${unit(l)} ${l.n} formula recap`, S.title); rr++;
-  const d = document.createElement('div'); d.innerHTML = l.recap || '';
+  const d = document.createElement('div'); d.innerHTML = l.recap || ''; d.querySelectorAll('svg').forEach((x) => x.remove());
   [...d.children].forEach((el) => {
     if (/^H\d$/.test(el.tagName)) { rr++; recap.set(0, rr++, el.textContent.trim(), S.section); }
     else htmlToLines(el.outerHTML).forEach((line) => recap.set(0, rr++, line));
@@ -431,7 +432,7 @@ function recapSheet(l, name) {
   recap.width(0, 120);
   let rr = 0;
   recap.set(0, rr++, `${unit(l)} ${l.n} formula recap · ${l.title}`, S.title); rr++;
-  const d = document.createElement('div'); d.innerHTML = l.recap || '';
+  const d = document.createElement('div'); d.innerHTML = l.recap || ''; d.querySelectorAll('svg').forEach((x) => x.remove());
   [...d.children].forEach((el) => {
     if (/^H\d$/.test(el.tagName)) { rr++; recap.set(0, rr++, el.textContent.trim(), S.section); }
     else htmlToLines(el.outerHTML).forEach((line) => recap.set(0, rr++, line));

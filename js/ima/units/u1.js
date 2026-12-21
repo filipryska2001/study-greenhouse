@@ -1,0 +1,127 @@
+// Unit 1: how research works in international business
+import { mc, mcg, read, order } from '../kit.js';
+
+export default {
+  n: 1, id: 'research', title: 'How research works', blurb: 'Questions, theory, hypotheses, and what is special when you study several countries.',
+  lesson: [
+    { t: 'Start with one clear question', c: '1-rq', h: `
+      <p>This course is about finding answers with data. Every study starts with a <b>research question</b>: one clear question that data can answer.</p>
+      <p>We follow one made-up firm through the whole course. <b>Solsikke Bikes</b> is a Danish e-bike firm. It sells in Denmark, Germany, Poland and Spain, and it wants to know why some customers stay and others leave.</p>
+      <div class="imaex"><b>Too wide:</b> "What do customers want?"<br><b>Good:</b> "Does trust in the brand make e-bike customers in Germany and Poland more loyal?"</div>
+      <p>The good question names <b>who</b> you study (e-bike customers in two countries) and <b>which things</b> you connect (trust and loyalty).</p>` },
+    { t: 'From theory to data, or from data to theory', c: '1-deductive', h: `
+      <p>A <b>theory</b> is an explanation of how things hang together. For example: people stay with a brand they trust, because changing feels risky.</p>
+      <ul><li><b>Deductive</b> research starts with a theory and tests it with data. This is the main way in this course.</li>
+      <li><b>Inductive</b> research starts with data (for example interviews) and builds a new theory from it.</li></ul>
+      <p>A <b>hypothesis</b> is a clear statement you can test: "The more customers trust the brand, the more loyal they are." The data can support it or not support it. Data never <i>proves</i> a hypothesis for all time.</p>` },
+    { t: 'Numbers or words, new data or old data', c: '1-secondary', h: `
+      <ul><li><b>Quantitative</b> research uses numbers from many people. It answers "how much" and "how strong".</li>
+      <li><b>Qualitative</b> research uses words, for example interviews with a few people. It answers "why" and "how".</li></ul>
+      <p>Your data can also be new or old:</p>
+      <ul><li><b>Primary data</b>: you collect it yourself for your own question, like your own survey.</li>
+      <li><b>Secondary data</b>: somebody else collected it for another reason, like Eurostat numbers or a firm's yearly report. It is fast and cheap, but it may not fit your question well.</li></ul>` },
+    { t: 'Three kinds of studies', c: '1-causal', h: `
+      <ul><li><b>Exploratory</b>: you know little and look around. Example: ten interviews about why people buy e-bikes.</li>
+      <li><b>Descriptive</b>: you describe how things are. Example: 42% of the customers are over 50.</li>
+      <li><b>Causal</b>: you want to know if X <i>makes</i> Y change. Example: does free service make people buy again?</li></ul>
+      <p>To say "X causes Y" you need three things: X and Y move together, X comes <b>before</b> Y, and no <b>third thing</b> explains both. An experiment is the best way to check this.</p>
+      <div class="imaex">Ice cream sales and drowning accidents go up together. Ice cream does not cause drowning. The third thing is hot weather.</div>` },
+    { t: 'Things you cannot see: constructs', c: '1-construct', h: `
+      <p>Trust and loyalty are real, but you cannot measure them with a ruler. Such a hidden thing is called a <b>construct</b> (or <b>latent variable</b>).</p>
+      <p>You measure it through questions you <i>can</i> see the answers to. These are called <b>indicators</b> or <b>items</b>. For trust: "This brand keeps its promises", rated from 1 to 7.</p>
+      <p>A good measure is two things:</p>
+      <ul><li><b>Reliable</b>: it gives a steady result when you measure again.</li><li><b>Valid</b>: it really measures the thing you want.</li></ul>
+      <div class="imaex">A scale that always shows 2 kg too much is reliable (steady) but not valid (wrong).</div>` },
+    { t: 'What is special with several countries', c: '1-equiv', h: `
+      <p>International research has one extra problem. A question can mean different things in different countries. If you compare the countries anyway, you compare apples with pears.</p>
+      <p>So you check for <b>equivalence</b>: does the idea exist in both places, and is it measured in the same way?</p>
+      <ul><li><b>Translation</b>: use <b>back-translation</b>. One person translates to Polish, another translates back to English, and you compare the two English texts.</li>
+      <li><b>Answer style</b>: in some countries people often pick the ends of a scale, in others they stay in the middle.</li>
+      <li><b>Etic</b> = one measure used in all countries. <b>Emic</b> = a measure made for one culture.</li></ul>` },
+  ],
+  items: [
+    mc('1-rq', 'Which one is the best research question for a survey study?', 'Does trust in the brand make German e-bike customers more loyal?', [
+      ['What do customers all over the world really want?', 'This is far too wide. It does not say who you study or what you connect.'],
+      ['Should our firm open a new shop in Berlin next year?', 'This is a decision for the manager. Research can help with it, but data cannot answer it directly.'],
+      ['Is customer loyalty a good thing for firms and for people?', 'This asks for an opinion. It cannot be tested with data.']],
+      'It names who you study (German e-bike customers) and which two things you connect (trust and loyalty). So you can collect data and test it.', 'A good question says who you study and which things you connect.'),
+    mc('1-deductive', 'You take a known theory, write hypotheses from it, and test them with a survey. What is this way of working called?', 'Deductive', [
+      ['Inductive', 'Inductive goes the other way: it starts with data and builds a theory from it.'],
+      ['Exploratory', 'Exploratory means you look around because you know little. Here you already have a theory to test.'],
+      ['Descriptive', 'Descriptive only tells how things are. Here you test a theory.']],
+      'Deductive goes from theory down to data. Memory trick: <b>D</b>eductive = <b>d</b>own from theory to data.', 'Ask yourself: what comes first, the theory or the data?'),
+    mc('1-inductive', 'A student does 12 open interviews with export managers. From the interviews they build a new model of how trust grows. Which approach is this?', 'Inductive', [
+      ['Deductive', 'Deductive would start with a finished model and test it. Here the model comes at the end.'],
+      ['Causal', 'A causal study tests if X makes Y change. Interviews alone cannot show that.'],
+      ['Quantitative', 'Quantitative research works with numbers from many people. This is 12 open interviews.']],
+      'The data comes first and the theory comes last. That is inductive.', 'What comes first here, the data or the theory?'),
+    mc('1-secondary', 'Which of these is secondary data?', 'Export numbers you download from Eurostat', [
+      ['Answers from your own online survey', 'You collected this yourself for your own question. That is primary data.'],
+      ['Notes from interviews you did last week', 'You did the interviews yourself, so this is primary data.'],
+      ['Results of an experiment you ran in a shop', 'You ran it yourself for your own question. That is primary data.']],
+      'Somebody else (Eurostat) collected the numbers, and for another reason than yours. That makes it secondary data.', 'Who collected the data first: you or somebody else?'),
+    mc('1-secondary-risk', 'What is the most common problem with secondary data?', 'It may not measure exactly what you need', [
+      ['It always takes longer to get than a survey', 'It is the other way round. Secondary data is normally faster and cheaper.'],
+      ['It can never be used in a scientific study', 'It is used a lot in research, for example in studies of firms and countries.'],
+      ['It only exists as text and never as numbers', 'A lot of it is numbers, like trade data and yearly reports.']],
+      'It was collected for another reason. So the definitions, the year or the group of people may not fit your question.', 'Think about why somebody else collected it.'),
+    mc('1-causal', 'Shops with more staff also sell more. Why can you <b>not</b> yet say that more staff causes higher sales?', 'Shop size could explain both', [
+      ['The two things do not move together', 'They do: shops with more staff also sell more.'],
+      ['Sales can never be measured with numbers', 'Sales are easy to measure with numbers.'],
+      ['A cause can only be found with interviews', 'Interviews can give ideas, but an experiment is the best way to check a cause.']],
+      'A third thing can be behind both. Big shops have more staff <b>and</b> more sales. You must rule this out before you say "causes".', 'Remember the ice cream example. Is there a third thing?'),
+    mc('1-cause3', 'Which of these is <b>not</b> needed to say that X causes Y?', 'X and Y have the same unit', [
+      ['X comes before Y in time', 'This is needed. A cause must come before its effect.'],
+      ['X and Y move together', 'This is needed. Without it there is no link at all.'],
+      ['No third thing explains both', 'This is needed. Otherwise the link can be false.']],
+      'Units do not matter. Money (kr) can cause a change in trust (1 to 7). You need: they move together, X comes first, and no third thing.', 'There are three rules for a cause. One option is not on the list.'),
+    mc('1-experiment', 'Which method is best for showing that free delivery <b>causes</b> more orders?', 'Give free delivery to a random half of the customers', [
+      ['Ask 500 customers if they like free delivery', 'This tells you what people like, not what makes them order.'],
+      ['Interview ten managers about free delivery', 'This gives ideas, but it cannot show a cause.'],
+      ['Compare orders with a firm that has free delivery', 'The two firms differ in many other ways, so a third thing can explain it.']],
+      'This is an experiment. Chance decides who gets free delivery, so the two halves are alike in everything else. A difference in orders then comes from the free delivery.', 'Look for the option where only one thing is different between two groups.'),
+    mc('1-construct', 'Which of these is a construct (a latent variable)?', 'Trust in a brand', [
+      ['Age in years', 'You can ask for age directly with one question.'],
+      ['Number of bikes sold', 'You can count this directly.'],
+      ['Price of a bike in euro', 'You can read this directly from the price tag.']],
+      'You cannot see or count trust directly. You need several questions to catch it.', 'Which one can you not see or count directly?'),
+    mc('1-relval', 'A survey question gives almost the same result every time, but it measures price feelings and not trust as planned. What is true?', 'It is reliable but not valid', [
+      ['It is valid but not reliable', 'It is the other way round. Steady = reliable. Measuring the wrong thing = not valid.'],
+      ['It is both reliable and valid', 'It measures the wrong thing, so it is not valid.'],
+      ['It is neither reliable nor valid', 'It gives steady results, so it is reliable.']],
+      'Steady results = reliable. But it does not measure the right thing, so it is not valid.', 'Reliable = steady. Valid = the right thing.'),
+    mc('1-equiv', 'You compare trust in Denmark and Spain. What must you check before you compare the numbers?', 'That the questions mean the same in both countries', [
+      ['That the average trust is the same in both countries', 'The averages may differ. That is what you want to find out.'],
+      ['That both countries have the same number of people', 'The size of the country does not matter for this.'],
+      ['That all people answer in English and not at home', 'People should answer in the language they know best. Then you need a good translation.']],
+      'This is called equivalence. If the questions mean different things, a difference in the numbers can come from the questions and not from trust.', 'Think of apples and pears.'),
+    mc('1-backtrans', 'What is back-translation used for?', 'To find mistakes in a translated survey', [
+      ['To make the survey shorter to answer', 'Translation does not make a survey shorter.'],
+      ['To turn text answers into numbers', 'That is called coding.'],
+      ['To get more people to answer it', 'It does not change how many answer. It makes the text right.']],
+      'One person translates the survey, and another translates it back. Where the two texts differ, the translation has a problem.', 'Compare the first text with the one that comes back.'),
+    mc('1-emic', 'A researcher uses the same trust questions in ten countries, so the results can be compared. What is this called?', 'An etic approach', [
+      ['An emic approach', 'Emic means a measure made for one culture from the inside.'],
+      ['An inductive approach', 'Inductive is about building theory from data.'],
+      ['A causal approach', 'Causal is about X making Y change.']],
+      'Etic = one shared measure for all cultures. Emic = made for one culture.', 'Etic is about all cultures. Emic is about one.'),
+    mcg('1-hyp', 'Is it a good hypothesis?', (r) => {
+      const [a, b] = r.pick([['trust', 'loyalty'], ['service quality', 'satisfaction'], ['a fair price', 'the wish to buy again'], ['export experience', 'export sales']]);
+      return { q: 'Which sentence is a good hypothesis?', right: `The higher the ${a.replace(/^a /, '')}, the higher ${b === 'loyalty' || b === 'satisfaction' ? 'the ' + b : b}.`.replace('the higher the wish', 'the stronger the wish').replace('the higher export sales', 'the higher the export sales'),
+        wrong: [[`How can firms work with ${a} and ${b}?`, 'This is a question. A hypothesis is a statement you can test.'], [`We should improve ${a} as soon as we can.`, 'This is advice. You cannot test it with data.'], [`${a[0].toUpperCase() + a.slice(1)} is important in many ways.`, 'This is too vague. It does not say what it is linked to or in which direction.']],
+        why: 'It is a statement, it links two things, and it says the direction (higher goes with higher). So data can support it or not.', hint: 'A hypothesis is a statement with two things and a direction.' }; }),
+    read('1-types', 'Name the type of study', (r) => {
+      const all = r.shuffle([['Ten open talks with customers to find out what bothers them', 0], ['Counting how many customers are over 50 years old', 1], ['Giving half of the shops a new sign and measuring if sales change', 2], ['Reading online reviews to get first ideas', 0], ['A report on the average price of e-bikes in four countries', 1], ['Testing if a longer guarantee makes more people buy', 2]]).slice(0, 4);
+      const y = ['You know little and look for ideas. That is exploratory.', 'It only describes how things are. That is descriptive.', 'It tests if one thing makes another thing change. That is causal.'];
+      return { q: 'What type of study is each of these?', parts: all.map(([t, a]) => ({ label: t, o: ['Exploratory', 'Descriptive', 'Causal'], a, why: y[a] })), hint: 'Looking for ideas = exploratory. Telling how things are = descriptive. Testing if X changes Y = causal.' }; }),
+    order('1-steps', 'The steps of a study', 'Put the steps of a deductive survey study in the right order. Tap the first step first.', ['Write the research question', 'Read theory and write hypotheses', 'Plan the design and the survey', 'Collect the data', 'Analyse the data', 'Report the results'],
+      'You must know the question before you read theory, and you need the hypotheses before you can write the survey questions.', 'Theory comes before data in a deductive study.'),
+  ],
+  cards: [
+    ['Deductive or inductive: which one starts with theory?', 'Deductive. It goes from theory to data. Inductive goes from data to theory.'],
+    ['Primary or secondary data: who collected it?', 'Primary: you did, for your own question. Secondary: somebody else did, for another reason.'],
+    ['Three things you need to say "X causes Y"', 'They move together, X comes first, and no third thing explains both.'],
+    ['Reliable or valid: what is the difference?', 'Reliable = steady results. Valid = it measures the right thing.'],
+    ['Etic or emic?', 'Etic = one measure for all cultures. Emic = made for one culture.'],
+  ],
+};

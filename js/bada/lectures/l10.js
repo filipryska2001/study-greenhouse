@@ -1,0 +1,173 @@
+// Topic 10: bundles, price skimming and revenue management.
+import { n, s, p, ps } from '../../core.js';
+import { table } from '../../lectures/h.js';
+import { K, S, B, choose, quiz, topic, firm } from '../kit.js';
+
+const recap = `
+<h3>Different customers, different prices</h3>
+<div class="formulas">
+  <div>The <b>reservation price</b> is the most a customer is willing to pay. The <b>surplus</b> is what is left for the customer: reservation price − price. A customer buys the option with the largest surplus, and buys nothing if every surplus is negative.</div>
+</div>
+<h3>Bundling: sell two things together</h3>
+${table(['', 'Film', 'Popcorn', 'Both'], [['Anna', 90, 30, 120], ['Bo', 50, 70, 120]])}
+<div class="formulas">
+  <div>The best separate prices are 50 for the film (both buy it) and 70 for the popcorn (only Bo buys it): you earn 100 + 70 = 170. One bundle for 120: both buy, and you earn <b>240</b>. The bundle works because Anna loves the film and Bo loves the popcorn. Their <b>totals</b> are more alike than their single values.</div>
+  <div>Bundling helps most when customers like <b>different</b> things. <b>Pure bundle</b> = only the package. <b>Mixed bundle</b> = package and single items.</div>
+</div>
+<h3>Price skimming: start high, then go down</h3>
+<div class="formulas">
+  <div>New phones are expensive first and cheaper later. The fans buy at once at the high price. The others wait for the lower one. With two periods you earn more than with one price.</div>
+</div>
+<h3>Revenue management: keep places for late, rich customers</h3>
+<div class="formulas">
+  <div>Hotels and airlines sell cheap places early. Business guests come late and pay more. How many rooms should you protect for them? Keep one more room as long as the chance to sell it at the high price is worth more than the low price now:</div>
+  <div class="fx">Protect rooms until P(high demand > rooms) = low price ÷ high price</div>
+  <div class="fx">=NORM.INV(1 − low ÷ high, mean, sd) &nbsp;·&nbsp; Rooms for the low price = all rooms − protected</div>
+</div>
+<h3>Overbooking</h3>
+<div class="formulas">
+  <div>Some guests never show up. So sell a few places too many. This is the newsvendor again:</div>
+  <div class="fx">Ratio = cost of an empty place ÷ (cost of an empty place + cost of a guest you must send away)</div>
+  <div class="fx">Extra bookings = NORM.INV(ratio, mean no-shows, sd)</div>
+</div>
+<p class="tip">People do not like to feel tricked. A price difference needs a fair reason that customers understand: early booking, no refund, student card.</p>`;
+
+const who = ['Students', 'Families', 'Couples', 'Tourists'];
+const bundle = {
+  id: 'bundle-choice', title: 'Who buys what? A mixed bundle', ch: 'Bundling',
+  gen(r) {
+    const f = firm(r), A = who.map(() => r.step(20, 120, 5)), C = who.map(() => r.step(20, 120, 5)), N = who.map(() => r.step(50, 300, 50)), pa = r.step(60, 95, 5) - 1, pc = r.step(60, 95, 5) - 1, pb = pa + pc - r.step(20, 50, 10) + 1, ca = r.step(5, 20, 5), cc = r.step(5, 20, 5);
+    return {
+      text: `<p>${f} runs a museum with a boat tour. The table shows the most each group would pay per person, and the size of the group:</p>${table(['', 'Museum', 'Boat tour', 'People'], who.map((q, i) => [q, A[i], C[i], N[i]]))}<p>The prices are: museum ${pa}, boat tour ${pc}, <b>both together ${pb}</b>. A museum visit costs the firm ${ca}, a boat tour ${cc}. Everybody takes the option with the largest surplus, or nothing if all are negative.</p><p>What is the largest surplus of the ${who[0].toLowerCase()}? What is the total profit? And how many people buy the bundle?</p>`,
+      how: 'Make one row for each group. Work out the surplus of the three options: what they would pay minus the price. The largest one wins, if it is not negative. Then profit per person × people.',
+      vars: `Prices: ${pa}, ${pc}, bundle ${pb} · unit costs: ${ca}, ${cc}, bundle ${ca + cc}`,
+      data: [['', 'Museum', 'Boat tour', 'Both'], ['Price', K('pa', pa), K('pc', pc), K('pb', pb)], ['Cost', K('ca', ca), K('cc', cc)], ['Group', 'Museum', 'Boat tour', 'People'], ...who.map((q, i) => [q, K(`a.${i + 1}`, A[i]), K(`c.${i + 1}`, C[i]), K(`n.${i + 1}`, N[i])])],
+      along: 'a',
+      steps: [
+        B('u', 4, 'Surplus museum', (i) => `{a.${i}}-{$pa}`, 'would pay minus price', 'num'), B('v', 4, 'Surplus boat tour', (i) => `{c.${i}}-{$pc}`, 'would pay minus price', 'num'), B('w', 4, 'Surplus of both', (i) => `{a.${i}}+{c.${i}}-{$pb}`, 'the two values added, minus the bundle price', 'num'),
+        B('m', 4, 'Largest surplus', (i) => `MAX({u.${i}},{v.${i}},{w.${i}},0)`, '0 means: buys nothing', 'num'),
+        B('g', 4, 'Profit per person', (i) => `IF({m.${i}}=0,0,IF({w.${i}}={m.${i}},{$pb}-{$ca}-{$cc},IF({u.${i}}={m.${i}},{$pa}-{$ca},{$pc}-{$cc})))`, 'price minus cost of the option they choose', 'num'),
+        S('z', 'Total profit', 'SUMPRODUCT({g},{n})', 'profit per person times people', 'num'),
+        S('nb', 'People who buy the bundle', 'SUMPRODUCT(({w}={m})*({m}>0)*{n})', 'groups where the bundle wins', 'num'),
+      ],
+      check: (v) => { let b = 0, one = 0; for (let i = 1; i <= 4; i++) { const t = [v(`u.${i}`), v(`v.${i}`), v(`w.${i}`), 0].sort((x, y) => y - x); if (t[0] - t[1] < 1) return false; if (v(`m.${i}`) > 0) { if (v(`w.${i}`) === v(`m.${i}`)) b++; else one++; } } return b >= 1 && one >= 1 && v('m.1') > 0; },
+      answers: [{ label: `Largest surplus of the ${who[0].toLowerCase()} (per person)`, of: 'm.1' }, { label: 'Total profit', of: 'z', kind: 'money', how: 'For each group: which option wins? Take its price minus its cost, times the people. A group with only negative numbers buys nothing.' }, { label: 'People who buy the bundle', of: 'nb', how: 'Look at the groups where the surplus of both is the largest and not negative. Add their people.' }],
+      slips: [
+        { at: 'g', wrong: (i) => `IF({m.${i}}=0,0,IF({w.${i}}={m.${i}},{$pb},IF({u.${i}}={m.${i}},{$pa},{$pc})))`, why: 'This is the revenue. You forgot the costs.', fix: 'Subtract the cost of what each group takes.' },
+        { at: 'm', wrong: (i) => `MAX({u.${i}},{v.${i}},0)`, why: 'You left out the bundle.', fix: 'The groups can also choose both together. Compare three options.' },
+        { at: 'nb', wrong: 'SUM({n})', why: 'You counted everybody.', fix: 'Only count the groups where the bundle has the largest surplus.' },
+      ],
+      meaning: 'With this table you can now try other prices. In your own model, let Solver change the three prices. Choose Evolutionary, because the IF formulas make jumps.',
+    };
+  },
+};
+
+const pure = {
+  id: 'bundle-pure', title: 'Separate prices or one package?', ch: 'Bundling',
+  gen(r) {
+    const f = firm(r), N = 5, tot = r.step(120, 200, 10), A = Array.from({ length: N }, () => r.step(20, tot - 40, 5)), C = A.map((x) => Math.max(10, tot - x + r.step(-20, 20, 5)));
+    return {
+      text: `<p>${f} sells two apps, Photo and Video. Extra downloads cost nothing. Five typical customers would pay at most:</p>${table(['Customer', 'Photo', 'Video'], A.map((x, i) => [i + 1, x, C[i]]))}<p>With one price for each app: what is the highest revenue from Photo, and from Video? If the firm sells <b>only the package</b> of both: what is the highest revenue?</p>`,
+      how: 'The best price is always equal to one of the reservation prices. (A bit higher would lose a customer, a bit lower would give money away.) So try each number in the list as the price, and count how many customers would pay it.',
+      vars: 'Revenue at a price = price × number of customers who would pay at least this price',
+      data: [['Customer', 'Photo', 'Video'], ...A.map((x, i) => [i + 1, K(`a.${i + 1}`, x), K(`c.${i + 1}`, C[i])])],
+      along: 'a',
+      steps: [
+        B('s', N, 'Both together', (i) => `{a.${i}}+{c.${i}}`, 'the most this customer pays for the package', 'num'),
+        B('ra', N, 'Revenue if this is the price of Photo', (i) => `{a.${i}}*COUNTIF({$a},">="&{a.${i}})`, 'price times customers who would pay it', 'num'), B('rc', N, 'Revenue if this is the price of Video', (i) => `{c.${i}}*COUNTIF({$c},">="&{c.${i}})`, 'the same for Video', 'num'), B('rs', N, 'Revenue if this is the price of the package', (i) => `{s.${i}}*COUNTIF({$s},">="&{s.${i}})`, 'the same for the package', 'num'),
+        S('A', 'Highest revenue from Photo', 'MAX({ra})', 'the best row', 'num'), S('C', 'Highest revenue from Video', 'MAX({rc})', 'the best row', 'num'), S('T', 'Highest revenue from the package', 'MAX({rs})', 'the best row', 'num'), S('d', 'The package brings more', '{T}-{A}-{C}', 'compared with separate prices', 'num'),
+      ],
+      check: (v) => Math.abs(v('d')) > 10 && new Set(A).size > 3,
+      answers: [{ label: 'Highest revenue from Photo', of: 'A' }, { label: 'Highest revenue from Video', of: 'C' }, { label: 'Highest revenue from the package', of: 'T', how: 'First add the two numbers of each customer. Then do the same search with these totals.' },
+        { kind: 'choice', make: (v) => { const y = v('d') > 0; return choose('What should the firm do?', [['Sell only the package', y ? `It brings ${s(v('d'), 0)} more. The totals are more alike than the single values.` : 'Compare again: the package brings less than the two apps together.'], ['Sell the apps separately', y ? 'Compare again: the two apps together bring less than the package.' : `It brings ${s(-v('d'), 0)} more than the package.`]], y ? 0 : 1); } }],
+      slips: [
+        { at: 'A', wrong: 'MAX({a})', why: 'This is the highest price somebody pays, with only one customer.', fix: 'Multiply each price by the number of customers who would pay it, and take the best.' },
+        { at: 'A', wrong: 'SUM({a})', why: 'You let every customer pay their own highest price.', fix: 'There is one price for all. Try each price and count the buyers.' },
+        { at: 'C', wrong: 'SUM({c})', why: 'You let every customer pay their own highest price.', fix: 'There is one price for all. Try each price and count the buyers.' },
+        { at: 'T', wrong: 'SUM({s})', why: 'You let every customer pay their own highest price.', fix: 'There is one price for all. Try each total as the price and count the buyers.' },
+        { at: 'T', wrong: 'MIN({s})', why: 'This is only the package price where everybody buys.', fix: 'Multiply by the number of buyers.' },
+      ],
+      meaning: 'Who loves photos does not care much about video here, and the other way round. This is when a package works best.',
+    };
+  },
+};
+
+const skim = {
+  id: 'price-skimming', title: 'Start high, then lower the price', ch: 'Skimming',
+  gen(r) {
+    const f = firm(r), c = r.step(100, 400, 50), V = c + r.step(300, 900, 60), N = r.step(1000, 8000, 500);
+    return {
+      text: `<p>${f} launches a smart lamp. ${n(N, 0)} people are interested. What they would pay is spread evenly between 0 and ${n(V, 0)}. A lamp costs ${c}. Each person buys at most one, as soon as the price is not above what they would pay.</p><p><b>One price:</b> what is the best price and profit? <b>Two periods:</b> the firm starts with a high price p₁ and later goes down to p₂. Which two prices give the highest total profit? Use Solver.</p>`,
+      how: 'The share of people who would pay at least p is (V − p) ÷ V, with V = the highest value. In period 1 these people buy at p₁. In period 2 the ones between p₂ and p₁ buy. Write both numbers as formulas, then the profit, and let Solver change the two prices.',
+      vars: `N = ${n(N, 0)} people · highest value V = ${n(V, 0)} · unit cost = ${c}`,
+      data: [['People', K('N', N)], ['Highest value V', K('V', V)], ['Unit cost', K('c', c)], ['', 'Period 1', 'Period 2'], ['Price', K('x.1', V), K('x.2', c)]],
+      steps: [
+        S('one', 'Best single price', '({V}+{c})/2', 'the middle between the highest value and the cost', 'n2'), S('g1', 'Profit with one price', '({one}-{c})*{N}*({V}-{one})/{V}', 'margin times buyers', 'n2'),
+        S('q1', 'Buyers in period 1', '{N}*({V}-{x.1})/{V}', 'everybody who would pay p₁ or more', 'n2'), S('q2', 'Buyers in period 2', '{N}*({x.1}-{x.2})/{V}', 'everybody between p₂ and p₁', 'n2'),
+        S('z', 'Profit with two prices', '({x.1}-{c})*{q1}+({x.2}-{c})*{q2}', 'margin times buyers in both periods', 'n2'),
+      ],
+      solver: { goal: 'z', vars: 'x', names: ['Price in period 1', 'Price in period 2'], rules: [{ l: '{x.2}', op: '<=', r: '{x.1}', name: 'Price in period 2 (not above period 1)' }], method: 'grg' },
+      answers: [{ label: 'Profit with one price', of: 'g1', kind: 'money' }, { label: 'Best price in period 1', of: 'x.1', kind: 'money' }, { label: 'Best price in period 2', of: 'x.2', kind: 'money' }, { label: 'Profit with two prices', of: 'z', kind: 'money', how: 'Read the profit cell after Solver has found the prices.' }],
+      slips: [
+        { at: 'q2', wrong: '{N}*({V}-{x.2})/{V}', why: 'You sold to the people from period 1 again.', fix: 'They already have a lamp. In period 2 only the people between p₂ and p₁ buy.' },
+        { at: 'g1', wrong: '{one}*{N}*({V}-{one})/{V}', why: 'You forgot the unit cost.', fix: 'Use price − cost as the margin.' },
+      ],
+      meaning: (v) => `Two prices bring ${p(v('z') / v('g1') - 1, 0)} more profit than one. But this only works if people do not wait. If they know that the price will fall, many fans wait too.`,
+    };
+  },
+};
+
+const protect = {
+  id: 'revenue-protection', title: 'How many rooms to keep for late guests?', ch: 'Revenue management',
+  gen(r) {
+    const f = firm(r), cap = r.step(100, 300, 20), lo = r.step(500, 900, 50), hi = lo + r.step(300, 1500, 100), mu = Math.round(cap * r.step(0.25, 0.5, 0.05)), sd = Math.max(5, Math.round(mu * r.step(0.2, 0.4, 0.05)));
+    return {
+      text: `<p>A hotel of ${f} has ${cap} rooms. Tourists book early and pay ${lo}. Business guests book late and pay ${n(hi, 0)}. The number of business guests per night is normal with a mean of ${mu} and a standard deviation of ${sd}. There are always enough tourists.</p><p>How many rooms should the hotel protect for business guests? How many can it sell to tourists? (Round to whole rooms.)</p>`,
+      how: 'Think about one room. Sell it now for the low price, or keep it for a chance at the high price? You keep it as long as (chance to sell it late) × (high price) is more than the low price.',
+      vars: `Rooms = ${cap} · low price = ${lo} · high price = ${n(hi, 0)} · business demand: mean ${mu}, sd ${sd}`,
+      data: [['Rooms', K('cap', cap)], ['Low price', K('lo', lo)], ['High price', K('hi', hi)], ['Mean business demand', K('m', mu)], ['Standard deviation', K('sd', sd)]],
+      steps: [S('k', 'Low price ÷ high price', '{lo}/{hi}', 'the chance at which both choices are equally good', 'p4'), S('y', 'Rooms to protect, exact', 'NORM.INV(1-{k},{m},{sd})', 'the demand that is passed with exactly this chance', 'n2'), S('P', 'Rooms to protect', 'ROUND({y},0)', 'whole rooms', 'int'), S('T', 'Rooms for tourists', '{cap}-{P}', 'all other rooms', 'int')],
+      answers: [{ label: 'Low price ÷ high price', of: 'k', dp: 3 }, { label: 'Rooms to protect', of: 'P', dp: 0.5, how: 'Business demand should be above this number with a chance of low ÷ high. So the chance to be below it is 1 − low ÷ high. Put this into NORM.INV.' }, { label: 'Rooms for tourists', of: 'T', dp: 0.5, how: 'All rooms minus the protected ones.' }],
+      check: (v) => Math.abs(v('k') - 0.5) > 0.03 && Math.abs(v('y') % 1 - 0.5) > 0.05 && v('P') > 3 && v('T') > 5,
+      slips: [
+        { at: 'y', wrong: 'NORM.INV({k},{m},{sd})', why: 'You used low ÷ high directly. NORM.INV needs the chance to be <b>below</b> the number.', fix: 'Use 1 − low ÷ high.' },
+        { at: 'y', wrong: '{m}', why: 'You protected the average demand.', fix: 'That is only right when the high price is exactly double the low price.' },
+        { at: 'T', wrong: '{P}', why: 'This is the number of protected rooms.', fix: 'Subtract it from all rooms.' },
+      ],
+      meaning: (v) => `The high price is ${s(hi / lo, 2)} times the low price. ${v('k') < 0.5 ? 'A late guest is worth more than two early ones, so the hotel keeps more rooms than the average business demand.' : 'A late guest is worth less than two early ones, so the hotel keeps fewer rooms than the average business demand.'}`,
+    };
+  },
+};
+
+const over = {
+  id: 'overbooking', title: 'How many extra tickets should you sell?', ch: 'Revenue management',
+  gen(r) {
+    const f = firm(r), cap = r.step(80, 240, 20), t = r.step(300, 900, 50), pay = r.step(800, 3000, 100), mu = r.step(6, 20, 1), sd = r.step(2, 5, 0.5);
+    return {
+      text: `<p>A ferry company of ${f} has ${cap} seats. A ticket costs ${t}. Some people never show up: on average ${mu}, with a standard deviation of ${sd} (normal). They get their money back, so an empty seat is a loss of ${t}. If too many people come, each one who must stay behind costs the firm ${n(pay, 0)}.</p><p>What is the critical ratio? How many tickets should the firm sell in total? (Round the extra tickets <b>down</b>, to be on the safe side.)</p>`,
+      how: 'This is the newsvendor in new clothes. The “demand” is the number of people who do not come. One extra ticket too few costs an empty seat. One too many costs a person left behind.',
+      vars: `Seats = ${cap} · empty seat = ${t} · person left behind = ${n(pay, 0)} · no-shows: mean ${mu}, sd ${sd}`,
+      data: [['Seats', K('cap', cap)], ['Cost of an empty seat', K('t', t)], ['Cost of a person left behind', K('b', pay)], ['Mean no-shows', K('m', mu)], ['Standard deviation', K('sd', sd)]],
+      steps: [S('k', 'Critical ratio', '{t}/({t}+{b})', 'cost of one too few ÷ both costs added', 'p4'), S('y', 'Extra tickets, exact', 'NORM.INV({k},{m},{sd})', 'the number of no-shows with this chance to its left', 'n2'), S('e', 'Extra tickets', 'ROUNDDOWN({y},0)', 'whole tickets, rounded down', 'int'), S('T', 'Tickets to sell', '{cap}+{e}', 'seats plus extra tickets', 'int')],
+      check: (v) => v('y') > 1.05 && Math.abs(v('y') - Math.round(v('y'))) > 0.03,
+      answers: [{ label: 'Critical ratio', of: 'k', dp: 3 }, { label: 'Extra tickets (whole number)', of: 'e', how: 'Put the ratio into NORM.INV with the mean and spread of the no-shows. Then round down.' }, { label: 'Tickets to sell in total', of: 'T', dp: 0.5, how: 'Seats plus extra tickets.' }],
+      slips: [
+        { at: 'k', wrong: '{b}/({t}+{b})', why: 'You put the wrong cost on top.', fix: 'The cost of selling one too few (an empty seat) goes on top.' },
+        { at: 'k', wrong: '{t}/{b}', why: 'You only divided the two costs.', fix: 'Divide by both costs added: empty ÷ (empty + left behind).' },
+        { at: 'e', wrong: '{m}', why: 'You used the average number of no-shows.', fix: 'Leaving a person behind costs more than an empty seat, so be more careful than the average.' },
+      ],
+      meaning: 'The costs of a person left behind are more than money: a bad review can cost many future trips. A higher cost means fewer extra tickets.',
+    };
+  },
+};
+
+const bank = [
+  ['When does a bundle help the most?', [['When customers like different things', 'Then the totals are alike, and one package price fits many.'], ['When all customers want the same thing', 'Then the totals differ just as much as the single values.'], ['When the products cost a lot to make', 'Then a bundle may sell things people value below their cost.'], ['When there is only one customer', 'Then you can simply charge what this customer would pay.']]],
+  ['A customer has a surplus of −5 for A, +10 for B and +8 for the bundle. What do they buy?', [['B', 'The largest positive surplus wins.'], ['The bundle', '8 is good, but 10 is better.'], ['A', 'The price is above what they would pay.'], ['Nothing', 'There are options with a positive surplus.']]],
+  ['Which Solver method fits bundle prices with IF formulas?', [['Evolutionary', 'It can handle jumps, because it tries many price sets.'], ['Simplex LP', 'It needs straight-line formulas.'], ['GRG, one single run', 'It gets stuck, because small changes often do nothing.'], ['None', 'It works, but run it more than once.']]],
+  ['The high price goes up, and the low price stays. How many rooms do you protect?', [['More', 'A late guest is now worth more.'], ['Fewer', 'It is the other way round.'], ['The same', 'The ratio low ÷ high has changed.'], ['All rooms', 'Only if the high price were almost endless.']]],
+  ['Why does price skimming fail sometimes?', [['Customers learn to wait for the lower price', 'Then few people buy in the first period.'], ['The cost per unit is too low', 'A low cost makes it easier.'], ['The product is new', 'New products are the typical case for skimming.'], ['The first price is above the cost', 'It should be.']]],
+  ['Why do airlines sell more tickets than seats?', [['Some passengers never show up', 'Empty seats cost money. A few extra tickets fill them.'], ['They cannot count', 'They count very well.'], ['The law asks for it', 'The law protects passengers who are left behind.'], ['To sell more cheap tickets early', 'That is a question of protection levels.']]],
+];
+
+export default topic(10, 'Bundles, skimming and full hotels', 'Bundling · two periods · protected rooms · overbooking', recap, [bundle, pure, skim, protect, over, quiz('quiz-revenue', 'Quick quiz: clever pricing', bank)]);

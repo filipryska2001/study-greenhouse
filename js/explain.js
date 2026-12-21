@@ -14,6 +14,7 @@ import { sumDiff, partText, ideaText } from './reasons.js';
 // the model solution sheet of an exercise (refs/l<n>.js), or null
 // dir: the folder of a course other than Finance, e.g. 'bada/'
 export async function loadRef(lec, id, ex, dir = '') {
+  if (ex.ref) return ex.ref; // exercises written with bada/kit.js bring their own model sheet
   let ref = null;
   try { const m = await (dir ? import(`./${dir}refs/l${lec}.js`) : import(`./refs/l${lec}.js`)); const f = m.default[id]; ref = f ? f(ex, helper(ex)) : null; } catch (_) { return null; }
   // the library of typical mistakes for this exercise (js/mistakes/l<n>.js), if there is one
