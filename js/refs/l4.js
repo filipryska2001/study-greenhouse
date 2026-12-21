@@ -215,9 +215,9 @@ export default {
     if (i >= 1) {
       // helper columns: only the year where the running total turns positive gives a number
       cells['E' + r] = `=IF(D${p}<0,IF(D${r}>=0,${i - 1}+(-D${p})/${c},0),0)`;
-      names['E' + r] = `Payback help for year ${i}: if the running total was negative after year ${i - 1} and is not negative after year ${i}, the full years before plus the amount still missing divided by that year's cash flow; otherwise 0`;
+      names['E' + r] = `Payback time: ${i - 1} full years, plus the amount still missing after year ${i - 1} divided by the cash flow of year ${i}`;
       cells['H' + r] = `=IF(G${p}<0,IF(G${r}>=0,${i - 1}+(-G${p})/F${r},0),0)`;
-      names['H' + r] = `Discounted payback help for year ${i}: the same as the payback help, but with the discounted running total and the discounted cash flow of that year; otherwise 0`;
+      names['H' + r] = `Discounted payback time: ${i - 1} full years, plus the discounted amount still missing after year ${i - 1} divided by the discounted cash flow of year ${i}`;
     }
   }
   const r1 = row(1), rN = row(last);

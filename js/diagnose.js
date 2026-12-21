@@ -674,7 +674,11 @@ export function tidy(raw) {
       if (n.op === '*' && isN(r, 1)) return l;
       if (n.op === '*' && isN(l, 1)) return r;
       if (n.op === '/' && isN(r, 1)) return l;
+      if (n.op === '^' && isN(r, 1)) return l;
+      if ((n.op === '*' || n.op === '/') && r.k === 'bin' && r.op === '^' && isN(r.r, 0)) return l; // x/(1+r)^0
+      if (n.op === '-' && isN(r, 1) && l.k === 'bin' && l.op === '+' && isN(l.l, 1)) return l.r; // 1+x-1
       if ((n.op === '+' || n.op === '-') && isN(r, 0)) return l;
+      if (n.op === '+' && r.k === 'bin' && (r.op === '/' || r.op === '*') && r.l.k === 'neg') return { k: 'bin', op: '-', l, r: { ...r, l: r.l.e } }; // 3+-F5/E6 -> 3-F5/E6
       if (n.op === '+' && isN(l, 0)) return r;
       // (x - a) + a, (x + a) - a, (x - 1) + 1
       if ((n.op === '+' || n.op === '-') && l.k === 'bin' && (l.op === '+' || l.op === '-') && l.op !== n.op && key(l.r) === key(r)) return l.l;
