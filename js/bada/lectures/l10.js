@@ -237,7 +237,7 @@ const skim = {
   gen(r) {
     const f = firm(r), c = r.step(100, 400, 50), V = c + r.step(300, 900, 60), N = r.step(1000, 8000, 500);
     return {
-      text: `<p>${f} launches a smart lamp. ${n(N, 0)} people are interested. What they would pay is spread evenly between 0 and ${n(V, 0)}. A lamp costs ${c}. Each person buys at most one, as soon as the price is not above what they would pay.</p><p><b>One price:</b> what is the best price and profit? <b>Two periods:</b> the firm starts with a high price p₁ and later goes down to p₂. Which two prices give the highest total profit? Use Solver.</p>`,
+      text: `<p>${f} launches a smart lamp. ${n(N, 0)} people are interested. What they would pay is spread evenly between 0 and ${n(V, 0)}. A lamp costs the firm ${c} to make. Each person buys at most one, as soon as the price is not above what they would pay.</p><p><b>One price:</b> how much can the firm earn at its best price? <b>Two periods:</b> the firm starts with a high price p₁ and later goes down to p₂. Which two prices give the highest total profit? Use Solver.</p>`,
       how: 'Start with one price. The share of people who would pay at least p is (V − p) ÷ V, with V = the highest value. This is a straight demand line, so the best price is the middle between V and the unit cost. Profit = (price − unit cost) × buyers. For this part you do not need Solver.',
       vars: `N = ${n(N, 0)} people · highest value V = ${n(V, 0)} · unit cost = ${c}`,
       data: [['People', K('N', N)], ['Highest value V', K('V', V)], ['Unit cost', K('c', c)], ['', 'Period 1', 'Period 2'], ['Price', K('x.1', V), K('x.2', c)]],
@@ -389,7 +389,7 @@ const over = {
   gen(r) {
     const f = firm(r), cap = r.step(80, 240, 20), t = r.step(300, 900, 50), pay = r.step(800, 3000, 100), mu = r.step(6, 20, 1), sd = r.step(2, 5, 0.5);
     return {
-      text: `<p>A ferry company of ${f} has ${cap} seats. A ticket costs ${t}. Some people never show up: on average ${mu}, with a standard deviation of ${sd} (normal). They get their money back, so an empty seat is a loss of ${t}. If too many people come, each one who must stay behind costs the firm ${n(pay, 0)}.</p><p>What is the critical ratio? How many tickets should the firm sell in total? (Round the extra tickets <b>down</b>, to be on the safe side.)</p>`,
+      text: `<p>A ferry company of ${f} has ${cap} seats. A passenger pays ${t} for a ticket. Some people never show up: on average ${mu}, with a standard deviation of ${sd} (normal). They get their money back, so an empty seat is a loss of ${t}. If too many people come, each one who must stay behind costs the firm ${n(pay, 0)}.</p><p>What is the critical ratio? How many tickets should the firm sell in total? (Round the extra tickets <b>down</b>, to be on the safe side.)</p>`,
       how: 'This is the newsvendor model (topic 6) again. There the unknown number was the demand. Here it is the number of people who do not come. One extra ticket too few costs an empty seat. One too many costs a person left behind. Critical ratio = cost of one too few ÷ (cost of one too few + cost of one too many).',
       vars: `Seats = ${cap} · empty seat = ${t} · person left behind = ${n(pay, 0)} · no-shows: mean ${mu}, sd ${sd}`,
       data: [['Seats', K('cap', cap)], ['Cost of an empty seat', K('t', t)], ['Cost of a person left behind', K('b', pay)], ['Mean no-shows', K('m', mu)], ['Standard deviation', K('sd', sd)]],
