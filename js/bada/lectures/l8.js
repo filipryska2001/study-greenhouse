@@ -98,7 +98,7 @@ const staff = {
       along: 'd',
       steps: [
         S('N', 'People hired', 'SUM({x})', 'everybody starts on exactly one day, so the starts added up are all people. This is the objective', 'num'),
-        B('a', 7, 'At work on this day', (i) => `SUM({$x})-{x.${(i % 7) + 1}}-{x.${((i + 1) % 7) + 1}}`, 'everybody, minus those who start tomorrow or the day after. After Sunday comes Monday again, so the last two days go back to the top of the list. The first part is the same in all 7 formulas. The $ signs only show that it stays the same. They do not change the result', 'num', null, true),
+        B('a', 7, 'At work on this day', (i) => `SUM({$x})-{x.${(i % 7) + 1}}-{x.${((i + 1) % 7) + 1}}`, 'everybody, minus those who start tomorrow or the day after. After Sunday comes Monday again, so the last two days go back to the top of the list. The first part is the same in all 7 formulas. The $ signs only show that it stays the same. Here you type every formula yourself, so the $ signs do not change the result', 'num', null, true),
         S('z', 'Cost per week', '{N}*{w}', 'people times cost', 'num'),
       ],
       solver: { goal: 'N', max: false, vars: 'x', names: DAYS.map((q) => `Start on ${q}`), rules: [{ l: '{a}', op: '>=', r: '{d}', name: DAYS, unit: 'people' }, { l: '{x}', op: 'int' }] },
