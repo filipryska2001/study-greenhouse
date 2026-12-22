@@ -23,6 +23,7 @@ const recapName = (l) => (l.lesson ? 'Lesson' : 'Formulas'), recapHead = (l) => 
 const LAZY = { exam: () => import('./exam.js'), explain: () => import('./explain.js'), export: () => import('./export.js'), xlsximport: () => import('./xlsximport.js') };
 const lazyDone = {};
 const lazy = (k) => (lazyDone[k] ||= LAZY[k]().catch((e) => { delete lazyDone[k]; throw e; }));
+import { loadObj, saveObj, savedText, stopSaving, onSaveProblem } from './save.js';
 import { SITE } from './site.js';
 import { namesIn, namesHTML, lessonNames, askText, withNotes, noteHTML, hintNotes } from './plain.js';
 import { mountGreenhouse, syncCritters, animalAt, playWithAnimal, animalsMoving } from './greenhouse.js';
@@ -35,8 +36,8 @@ const TEST_SIZES = [3, 5, 10];
 
 // ---------- storage ----------
 const PKEY = 'rfl-progress-v1', SKEY = 'rfl-state-v1', TKEY = 'rfl-tests-v1';
-const load = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+const load = loadObj, save = saveObj;
+onSaveProblem(() => setTimeout(() => toast('<b>This browser is not saving your work.</b> Its storage is full or blocked. Open Settings and press Save backup before you close this page.', 15000)));
 let progress = load(PKEY);
 let state = load(SKEY);
 let tests = load(TKEY); // { [lectureId]: { current, best: {3: pct, 5: pct, 10: pct}, history } }
@@ -902,14 +903,15 @@ function notesHTML(k) {
 function wireNotes(k) {
   const ta = document.getElementById('noteText'), stEl = document.getElementById('noteState');
   if (!ta) return;
-  let timer;
+  let timer, was = notes[k]?.t || '';
+  const say = () => { stEl.textContent = was ? 'Saved' : 'Only you can see these'; };
   const store = () => {
     clearTimeout(timer);
     if (!ta.isConnected) return; // this exercise is no longer on screen: an old copy must not overwrite newer notes
     const t = ta.value.replace(/\s+$/, '');
+    if (t === was) return say(); // nothing new: do not write an old text over a newer one
     if (t) notes[k] = { t, at: Date.now() }; else delete notes[k];
-    save(NKEY, notes);
-    stEl.textContent = t ? 'Saved' : 'Only you can see these';
+    if (save(NKEY, notes)) { was = t; say(); } else stEl.textContent = 'Not saved';
   };
   ta.addEventListener('input', () => { stEl.textContent = 'Saving…'; clearTimeout(timer); timer = setTimeout(store, 400); });
   ta.addEventListener('blur', store);
@@ -1201,12 +1203,13 @@ function openSettings() {
     else if (b.dataset.x === 'lbremove') return;
     else if (b.dataset.x === 'theme') document.getElementById('themeBtn')?.click();
     else if (b.dataset.x === 'export') {
-      const data = { app: 'study-greenhouse', version: 1, saved: new Date().toISOString(), data: Object.fromEntries(STORE_KEYS.map((k) => [k, localStorage.getItem(k)])) };
+      const data = { app: 'study-greenhouse', version: 1, saved: new Date().toISOString(), data: Object.fromEntries(STORE_KEYS.map((k) => [k, savedText(k)])) };
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
       a.download = `study-greenhouse-backup-${dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } else if (b.dataset.x === 'reset') {
       if (!window.confirm('Delete all your progress, notes, tests, exams and streak in this browser? This cannot be undone. Save a backup first if you might want it back.')) return;
+      stopSaving();
       STORE_KEYS.filter((k) => k !== 'rfl-theme' && k !== 'rfl-lb-v1').forEach((k) => localStorage.removeItem(k));
       try { indexedDB.deleteDatabase('rfl-pics'); } catch (_) {} // pictures on the sheets
       location.hash = '#/'; setTimeout(() => location.reload(), 150);
@@ -1222,9 +1225,10 @@ function openSettings() {
       const okValue = (k, v) => typeof v === 'string' && v.length < 5e6 && (k === 'rfl-theme' ? ['light', 'dark'].includes(v) : (() => { const o = JSON.parse(v); return o && typeof o === 'object' && !Array.isArray(o); })());
       const entries = Object.entries(j.data).filter(([k]) => STORE_KEYS.includes(k));
       entries.forEach(([k, v]) => { if (v != null && !okValue(k, v)) throw new Error('bad value'); });
+      stopSaving(); // the open page must not write its old work over the backup
       entries.forEach(([k, v]) => { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); });
       location.reload();
-    } catch (_) { window.alert('That file is not a backup from this site.'); }
+    } catch (_) { stopSaving(false); window.alert('That file is not a backup from this site.'); }
   };
   wireLbSettings(d, { rerender: openSettings, toast, after: () => { if (/^#\/leaderboard/.test(location.hash)) route(); } });
   if (!d.open) d.showModal();

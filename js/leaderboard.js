@@ -3,14 +3,15 @@
 // The browser keeps a random secret (token) that proves "this is me" for adding points and "Remove me".
 import { LEADERBOARD } from './config.js';
 import { esc } from './core.js';
+import { loadObj, saveObj } from './save.js';
 import { withRivals, isRivalName, nickIdea } from './rivals.js';
 import { podiumHTML, raceHTML, barHTML } from './lbviz.js';
 import { humanToken } from './captcha.js';
 
 const LKEY = 'rfl-lb-v1';
-const load = () => { try { return JSON.parse(localStorage.getItem(LKEY)) || {}; } catch (_) { return {}; } };
+const load = () => loadObj(LKEY);
 let lb = load();
-const save = () => { try { localStorage.setItem(LKEY, JSON.stringify(lb)); } catch (_) {} };
+const save = () => saveObj(LKEY, lb);
 
 export const lbEnabled = () => !!(LEADERBOARD.url && LEADERBOARD.key);
 export const lbJoined = () => !!(lb.token && lb.nick);

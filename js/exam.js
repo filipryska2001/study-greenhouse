@@ -1,5 +1,6 @@
 // Mock exam page: a new random exam every time, graded on hand-in.
 import { newSeed, parseAnswer, fmtAnswer, esc } from './core.js';
+import { loadObj, saveObj } from './save.js';
 import { SheetModel, SheetView } from './sheet.js';
 import { wireLayout } from './layout.js';
 import { buildExam } from './exam-problems.js';
@@ -8,9 +9,9 @@ import { withNotes, noteHTML } from './plain.js';
 import { wireAnswer, answerFrom } from './ansfield.js';
 
 const KEY = 'rfl-exam-v1';
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } };
+const load = () => loadObj(KEY);
 let store = load();
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (_) {} };
+const persist = () => saveObj(KEY, store);
 const pad = (x) => String(x).padStart(2, '0');
 const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(t / 3600)}:${pad(Math.floor((t % 3600) / 60))}:${pad(t % 60)}`; };
 const pts = (x) => (+x.toFixed(1)).toString();

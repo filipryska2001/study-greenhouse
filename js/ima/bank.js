@@ -1,5 +1,6 @@
 // All units and questions of the course, and the saved progress (localStorage key rfl-ima-v1).
 import { rng, newSeed } from '../core.js';
+import { saveObj, savedText } from '../save.js';
 import { asChoice } from './kit.js';
 import u1 from './units/u1.js';
 import u2 from './units/u2.js';
@@ -32,7 +33,7 @@ export const makeQ = (id, seed) => byId[id].gen(rng(seed));
 export const KEY = 'rfl-ima-v1';
 const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 function read() {
-  let s; try { s = obj(JSON.parse(localStorage.getItem(KEY))); } catch (_) { s = {}; }
+  let s; try { s = obj(JSON.parse(savedText(KEY))); } catch (_) { s = {}; }
   // saved data can come from a backup file: only numbers are kept as numbers
   const items = {}; for (const [k, v] of Object.entries(obj(s.items))) if (byId[k]) items[k] = { n: +v.n || 0, ok: +v.ok || 0, run: +v.run || 0, last: +v.last || 0, miss: v.miss ? 1 : 0 };
   const seen = {}; for (const u of UNITS) seen[u.n] = (Array.isArray(s.seen?.[u.n]) ? s.seen[u.n] : []).map(Number).filter((i) => i >= 0 && i < u.lesson.length);
@@ -47,7 +48,7 @@ export let S = read();
 export const reload = () => { S = read(); };
 export function save() {
   const done = Object.values(S.items).filter((x) => x.ok > 0).length;
-  try { localStorage.setItem(KEY, JSON.stringify({ ...S, done, total: ITEMS.length })); } catch (_) { /* storage full or blocked: the page still works */ }
+  saveObj(KEY, { ...S, done, total: ITEMS.length });
 }
 
 // ---- how well does the student know a question type? 0 new, 1 tried, 2 right once, 3 right three times in a row ----
