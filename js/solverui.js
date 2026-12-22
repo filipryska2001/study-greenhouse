@@ -52,7 +52,7 @@ export function showSolver(view) {
   d.addEventListener('change', (e) => {
     const t = e.target;
     if (t.name === 'svsense') { st.sense = t.value; keep(); d.querySelector('.svtarget').classList.toggle('hidden', t.value !== 'value'); }
-    else if (t.dataset.op) { st.constraints[+t.dataset.op].op = t.value; keep(); draw(); }
+    else if (t.dataset.op) { st.constraints[+t.dataset.op].op = t.value; keep(); draw(); d.querySelector(`[data-op="${t.dataset.op}"]`).focus(); }
     else if (t.dataset.non !== undefined) { st.nonneg = t.checked; keep(); }
     else if (t.dataset.method !== undefined) { st.method = t.value; keep(); }
   });
@@ -64,7 +64,7 @@ export function showSolver(view) {
     // one frame later, so the text shows while the search runs
     setTimeout(() => {
       let r; try { r = solveSheet(view.model.raw, st); } catch (e) { console.error(e); r = { ok: false, title: 'Solver could not read this sheet', text: 'Check the cells you typed above.' }; }
-      btn.disabled = false;
+      btn.disabled = false; if (document.activeElement === document.body) btn.focus({ preventScroll: true }); // so the page shortcuts stay off (N = new numbers)
       if (!r.ok) { out.innerHTML = `<div class="svmsg bad"><b>${esc(r.title)}.</b> ${esc(r.text)}</div>`; out.scrollIntoView({ block: 'nearest' }); return; }
       before = { cells: r.cells, x: r.cells.map((c) => view.model.get(c)) };
       // tidy numbers: 6 instead of 5.9999999999
@@ -72,7 +72,7 @@ export function showSolver(view) {
       out.innerHTML = `<div class="svmsg ok"><b>${esc(r.title)}.</b> ${esc(r.text)}</div>
         <p class="small">${esc(r.objective)} = <b>${num(r.z)}</b> · ${r.cells.map((c, i) => `${c} = <b>${num(r.x[i])}</b>`).join(', ')}. The numbers are now in your sheet.</p>
         <div class="fdbtns"><button type="button" class="btn small ghost" data-undo>Restore the old numbers</button>${r.report ? '<button type="button" class="btn small" data-report>Sensitivity report</button>' : ''}</div>
-        ${r.whole ? '<p class="muted small">There is no sensitivity report when some cells must be whole numbers (same as in Excel).</p>' : ''}<div class="svrep hidden"></div>`;
+        ${r.whole ? '<p class="muted small">There is no sensitivity report when some cells must be whole numbers (same as in Excel).</p>' : ''}${r.idle?.length ? `<p class="small svwarn"><b>Check ${esc(r.idle.join(', '))}.</b> ${r.idle.length > 1 ? 'These cells stand' : 'This cell stands'} on the left side of a constraint, but ${r.idle.length > 1 ? 'they hold' : 'it holds'} no formula. So this rule does nothing. Usually a “used” formula belongs there.</p>` : ''}${r.noReport ? `<p class="muted small">${esc(r.noReport)}</p>` : ''}<div class="svrep hidden"></div>`;
       if (r.report) d.querySelector('.svrep').innerHTML = reportHTML(r.report, view);
       out.scrollIntoView({ block: 'nearest' });
     }, 30);
@@ -83,12 +83,12 @@ export function showSolver(view) {
     if (b.dataset.x !== undefined) return d.close();
     if (b.dataset.pick) { set(b.dataset.pick, picked()); const i = d.querySelector(`[data-k="${b.dataset.pick}"]`); i.value = get(b.dataset.pick); i.classList.remove('ansglow'); void i.offsetWidth; i.classList.add('ansglow'); return; }
     if (b.dataset.add !== undefined) { st.constraints.push({ l: '', op: '<=', r: '' }); keep(); draw(); d.querySelector(`[data-k="l${st.constraints.length - 1}"]`).focus(); return; }
-    if (b.dataset.del) { st.constraints.splice(+b.dataset.del, 1); keep(); draw(); return; }
+    if (b.dataset.del) { st.constraints.splice(+b.dataset.del, 1); keep(); draw(); d.querySelector('[data-add]').focus(); return; }
     if (b.dataset.solve !== undefined) return solve();
-    if (b.dataset.undo !== undefined && before) { write(before.cells, before.x); d.querySelector('.svout').innerHTML = '<p class="muted small">The old numbers are back.</p>'; return; }
-    if (b.dataset.report !== undefined) { const p = d.querySelector('.svrep'); p.classList.toggle('hidden'); if (!p.classList.contains('hidden')) p.scrollIntoView({ block: 'nearest' }); }
+    if (b.dataset.undo !== undefined && before) { write(before.cells, before.x); d.querySelector('.svout').innerHTML = '<p class="muted small">The old numbers are back.</p>'; d.querySelector('[data-solve]').focus({ preventScroll: true }); return; }
+    if (b.dataset.report !== undefined) { const p = d.querySelector('.svrep'); p.classList.toggle('hidden'); d.classList.toggle('wide', !p.classList.contains('hidden')); if (!p.classList.contains('hidden')) p.scrollIntoView({ block: 'nearest' }); }
   });
-  d.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); d.close(); } else if (e.key === 'Enter' && e.target.dataset.k) { e.preventDefault(); solve(); } });
+  d.addEventListener('keydown', (e) => { if (!e.ctrlKey && !e.metaKey) e.stopPropagation(); if (e.key === 'Escape') d.close(); else if (e.key === 'Enter' && e.target.dataset.k) { e.preventDefault(); solve(); } });
   // drag the window by its title
   d.addEventListener('pointerdown', (e) => {
     const hd = e.target.closest('.fdhead'); if (!hd || e.target.closest('button')) return;
@@ -97,8 +97,11 @@ export function showSolver(view) {
     hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', () => hd.removeEventListener('pointermove', mv), { once: true });
   });
   const bye = () => d.close(); window.addEventListener('hashchange', bye);
-  d.addEventListener('close', () => { window.removeEventListener('hashchange', bye); d.remove(); if (dlg === d) dlg = null; });
-  d.show();
+  // New numbers, the next question: the sheet of this window is gone from the page, so the window must go too
+  const gone = new MutationObserver(() => { if (!view.fbar.isConnected) d.close(); }); gone.observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+  const opener = document.activeElement;
+  d.addEventListener('close', () => { gone.disconnect(); if (d.contains(document.activeElement) && opener?.isConnected) opener.focus({ preventScroll: true }); window.removeEventListener('hashchange', bye); d.remove(); if (dlg === d) dlg = null; });
+  d.show(); d.querySelector('[data-k="objective"]').focus({ preventScroll: true });
   if (!st.objective && cellsOf(view.sel) && String(view.model.get(view.sel))[0] === '=') { set('objective', view.sel); d.querySelector('[data-k="objective"]').value = view.sel; }
 }
 

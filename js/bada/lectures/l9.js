@@ -131,19 +131,19 @@ const line = {
 const fit = {
   id: 'price-fit-line', title: 'Fit a demand curve to data', ch: 'Demand curve',
   gen(r) {
-    const f = firm(r), b = r.step(1.5, 6, 0.5), c = r.step(60, 140, 10), p0 = c + r.step(20, 50, 10), st = r.pick([10, 15, 20]), a = Math.round(b * (2 * (p0 + 2.5 * st) - c + r.step(-20, 40, 10))), N = 6, P = r.shuffle(Array.from({ length: N }, (_, i) => p0 + i * st)), Q = P.map((x) => Math.round(a - b * x + (r.next() - 0.5) * 2 * b * st * 1.1)), np = p0 + r.int(1, 4) * st + 5;
+    const f = firm(r), b = r.step(1.5, 6, 0.5), c = r.step(60, 140, 10), p0 = c + r.step(20, 50, 10), st = r.pick([10, 15, 20]), far = r.chance(0.35) ? r.pick([-1, 1, 1]) * r.step(5 * st + 20, 5 * st + 50, 10) : r.step(-20, 40, 10), a = Math.round(b * (2 * (p0 + 2.5 * st) - c + far)), N = 6, P = r.shuffle(Array.from({ length: N }, (_, i) => p0 + i * st)), Q = P.map((x) => Math.round(a - b * x + (r.next() - 0.5) * 2 * b * st * 1.1)), np = p0 + r.int(1, 4) * st + 5;
     const Ps = [...P].sort((x, y) => x - y), pm = Ps.reduce((x, y) => x + y, 0) / N, lo = P.indexOf(Ps.filter((x) => x < np).pop()), hi = P.indexOf(Ps.find((x) => x > np)); // for the slips
     return {
-      text: `<p>${f} has changed the price of a coffee machine a few times. The sheet shows the price and the units sold in ${N} months. One machine costs ${c}.</p><p>Fit a straight line. What are b and a? What is the best price? How many units do you expect at a price of ${np}?</p>`,
+      text: `<p>${f} has changed the price of a coffee machine a few times. The sheet shows the price and the units sold in ${N} months. One machine costs ${c}.</p><p>Fit a straight line. What are b and a? What is the best price? How many units do you expect at a price of ${np}? (Leave the decimals in your answers.)</p>`,
       how: 'Let Excel find the line that fits best. SLOPE gives the units per 1 DKK (it is negative), and INTERCEPT gives the units at price 0. Units first, prices second.',
       vars: `Prices in column A · units in column B · unit cost = ${c}`,
       data: [['Price', 'Units'], ...P.map((x, i) => [K(`p.${i + 1}`, x), K(`q.${i + 1}`, Q[i])]), ['Unit cost', K('c', c)], ['New price', K('np', np)]],
       along: 'p',
       steps: [
-        S('b', 'Units lost per 1 DKK (b)', '-SLOPE({q},{p})', 'the slope is negative, so put a minus in front', 'n2'), S('a', 'Units at price 0 (a)', 'INTERCEPT({q},{p})', 'where the line starts', 'n2'),
+        S('b', 'Units lost per 1 DKK (b)', '-SLOPE({q},{p})', 'the slope is negative, so put a minus in front', 'p4'), S('a', 'Units at price 0 (a)', 'INTERCEPT({q},{p})', 'where the line starts', 'n2'),
         S('ps', 'Best price', '({a}/{b}+{c})/2', 'a ÷ b is the highest price, where nobody buys any more. The best price is the middle between it and the unit cost', 'n2'), S('qn', `Units at a price of ${np}`, '{a}-{b}*{np}', 'put the price into the line', 'n2'), S('R', 'R² of the line', 'RSQ({q},{p})', 'how much of the ups and downs the price explains', 'pct'),
       ],
-      check: (v) => Q.every((x) => x > 10) && v('ps') > c + 5 && v('R') < 0.995,
+      check: (v) => Q.every((x) => x > 10) && v('ps') > c + 5 && v('R') < 0.995 && Math.abs(v('ps') - Ps[0]) > 3 && Math.abs(v('ps') - Ps[N - 1]) > 3, // never right at the edge of the tested prices
       more: (at, fill) => [ // another layout: slope with its minus sign, and the highest price in its own cell
         { alt: { H1: fill('SLOPE({q},{p})'), [at.b]: '=-H1', H2: fill('{a}/{b}'), [at.ps]: fill('(H2+{c})/2') },
           names: { H1: 'Slope of the line (negative)', H2: 'Price where nobody buys: a divided by b' },
@@ -152,7 +152,7 @@ const fit = {
             { id: 'h2times', step: 'H2', wrong: fill('{a}*{b}'), why: 'You multiplied. The units fall by b per 1 DKK, so they reach 0 at a divided by b.', fix: 'Divide a by b.' },
           ] },
       ],
-      answers: [{ label: 'Units lost per 1 DKK (b)', of: 'b', dp: 3 }, { label: 'Units at price 0 (a)', of: 'a' }, { label: 'Best price', of: 'ps', kind: 'money', how: 'Use the formula p* = (a ÷ b + cost) ÷ 2 with your own a and b.' }, { label: `Units expected at a price of ${np}`, of: 'qn', how: 'Put this price into units = a − b × price.' },
+      answers: [{ label: 'Units lost per 1 DKK (b, 3 decimals)', of: 'b', dp: 3 }, { label: 'Units at price 0 (a)', of: 'a' }, { label: 'Best price', of: 'ps', kind: 'money', how: 'Use the formula p* = (a ÷ b + cost) ÷ 2 with your own a and b.' }, { label: `Units expected at a price of ${np}`, of: 'qn', how: 'Put this price into units = a − b × price.' },
         { kind: 'choice', make: (v) => { const inside = v('ps') >= Math.min(...P) && v('ps') <= Math.max(...P); return choose('How safe is this best price?', [['Quite safe: it lies between the prices we tested', inside ? 'The line is based on real sales around this price.' : 'Look again. It lies outside the prices in the data.'], ['Be careful: it lies outside the prices we tested', inside ? 'Look again. There are tested prices below and above it.' : 'Nobody knows if the line goes on like this. Test a price in that direction first.']], inside ? 0 : 1, { how: 'The line is made from real sales at the prices in the data. Between these prices you can trust it. Outside them nobody has tested it.', hint: 'Compare your best price with the lowest and the highest price in the data.' }); } }],
       slips: [
         { at: 'ps', wrong: '(MAX({p})+{c})/2', why: 'You took the highest price of the table as the price where nobody buys any more. But people still bought at this price. The demand falls to 0 at a higher price.', fix: 'Work out the highest price from the line: a ÷ b. Then take the middle between it and the unit cost.' },
@@ -370,7 +370,7 @@ const two = {
 const tariff = {
   id: 'price-two-part', title: 'Entry fee plus price per visit', ch: 'Nonlinear pricing',
   gen(r) {
-    const f = firm(r), b = r.pick([0.1, 0.2, 0.25, 0.5]), c = r.step(10, 30, 5), top = c + r.step(40, 120, 10), a = +(b * top).toFixed(2), N = r.step(200, 1200, 100);
+    const f = firm(r), b = r.pick([0.05, 0.1, 0.15, 0.2]), c = r.step(10, 30, 5), top = c + r.step(40, 120, 10), a = +(b * top).toFixed(2), N = r.step(200, 1200, 100);
     return {
       text: `<p>${f} opens a climbing hall. It has ${n(N, 0)} members who are all alike. At a price of p per visit, each member comes <b>${a} − ${b} × p</b> times a month. One visit costs the hall ${c}.</p><p><b>Plan 1:</b> one price per visit, no fee. <b>Plan 2:</b> the price per visit equals the cost of ${c}, and there is a monthly fee as high as the members will accept. Find the profit per month of both plans.</p>`,
       how: 'Plan 1 is a normal best-price problem for one member: take the middle between the cost and the price where nobody comes (a ÷ b). In plan 2 the visits earn nothing, because the price only pays the cost. All profit comes from the fee. The highest fee is the whole gain that a member gets from the visits: ½ × (highest price − price) × visits.',

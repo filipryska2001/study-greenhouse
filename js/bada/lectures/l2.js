@@ -292,7 +292,7 @@ const tree1 = {
 const tree2 = {
   id: 'tree-two-stage', title: 'Two decisions: start small, then grow', ch: 'Decision trees',
   gen(r) {
-    const f = firm(r), ps1 = r.step(0.4, 0.65, 0.05), small = r.step(10, 25, 5), sHi = small + r.step(30, 50, 5), sLo = small - r.step(20, 30, 5), exp = r.step(20, 45, 5), eHi = sHi + r.step(15, 70, 5), eHi2 = sHi - r.step(-5, 45, 5), pg = r.step(0.55, 0.8, 0.05), bHi = r.step(110, 150, 10), bLo = -r.step(60, 90, 5);
+    const f = firm(r), ps1 = r.step(0.4, 0.65, 0.05), small = r.step(10, 25, 5), sHi = small + r.step(30, 50, 5), sLo = small - r.step(20, 30, 5), exp = r.step(20, 45, 5), eHi = sHi + r.step(5, 45, 5), eHi2 = sHi - r.step(15, 60, 5), pg = r.step(0.55, 0.8, 0.05), bHi = r.step(110, 150, 10), bLo = -r.step(60, 90, 5);
     return {
       text: `<p>${f} wants to run electric taxis. It can start <b>big</b> or start <b>small</b>. The first year shows if the market is strong (chance ${ps(ps1)}) or weak.</p>
 <p><b>Start big:</b> the total profit is ${bHi} if the market is strong and ${n(bLo, 0)} if it is weak.<br><b>Start small:</b> if the market is weak, the total profit is ${n(sLo, 0)}. If it is strong, the firm has a new choice: stay small (total profit ${sHi}), or grow. Growing costs ${exp} extra. Before this cost is taken off, the total profit with growing is ${eHi + exp} with a chance of ${ps(pg)} and ${eHi2 + exp} otherwise. (These are totals too, so do not add the ${sHi} from staying small.)</p><p>All numbers are 1,000 DKK. Fold back the tree. What is the best plan?</p>`,

@@ -230,7 +230,7 @@ const runs = {
 const report = {
   id: 'read-results', title: 'Report the results of a simulation', ch: 'The results',
   gen(r) {
-    const f = firm(r), N = 20, mu = r.step(40, 120, 10), sd = r.step(60, 110, 10), z = () => { let t = 0; for (let i = 0; i < 12; i++) t += r.next(); return t - 6; }, x = Array.from({ length: N }, () => Math.round(mu + sd * z()));
+    const f = firm(r), N = 20, mu = r.step(40, 120, 10), sd = r.step(60, 110, 10), z = () => { let t = 0; for (let i = 0; i < 12; i++) t += r.next(); return t - 6; }, x = Array.from({ length: N }, () => Math.round(mu + sd * z())), turn = r.int(0, 2);
     return {
       text: `<p>${f} has simulated the profit of a new product ${N} times. The results are on the sheet (1,000 DKK). Before you write the report, find: the average, the standard deviation, the chance of a loss, and the 5th percentile (the profit that only 5% of the runs fall below).</p>`,
       how: 'Excel has a function for each of these. Mark the whole list of results every time.',
@@ -244,7 +244,7 @@ const report = {
       ],
       check: (v) => v('pl') > 0.04 && v('pl') < 0.45,
       answers: [{ label: 'Average profit', of: 'av' }, { label: 'Standard deviation', of: 'sd', how: 'The runs are a sample of everything that could happen. Excel has two versions: STDEV.S for a sample, and STDEV.P when you have really all the results. Which one fits here?' }, { label: 'Chance of a loss', of: 'pl', kind: 'pct', how: 'Count the results below 0 with COUNTIF and divide by the number of runs.' }, { label: '5th percentile', of: 'q', how: 'PERCENTILE.INC needs two things: the list and 0.05.' },
-        { kind: 'choice', make: (v) => choose('Which sentence belongs in the report?', [[`We will earn ${s(v('av'), 0)}.`, 'This sounds sure, but the result can be very different.'], [`We earn ${s(v('av'), 0)} on average, and there is a chance of ${p(v('pl'), 0)} of losing money.`, 'It gives the average and the risk, in words a manager understands.'], [`The profit is at least ${s(v('q'), 0)}.`, 'It can be lower. In about 5% of the cases it is.']], 1, { how: 'A good report gives the usual result and also the risk. It does not promise something that is not sure.' }) }],
+        { kind: 'choice', make: (v) => { const o = [[`We will earn ${s(v('av'), 0)}.`, 'This sounds sure, but the result can be very different.'], [`We earn ${s(v('av'), 0)} on average, and there is a chance of ${p(v('pl'), 0)} of losing money.`, 'It gives the average and the risk, in words a manager understands.'], [`The profit is at least ${s(v('q'), 0)}.`, 'It can be lower. In about 5% of the cases it is.']]; return choose('Which sentence belongs in the report?', [...o.slice(turn), ...o.slice(0, turn)], (4 - turn) % 3, { how: 'A good report gives the usual result and also the risk. It does not promise something that is not sure.' }); } }],
       more: (at, fill) => { // other layouts (round 7)
         return [
           { alt: { N1: fill('SUMPRODUCT(({x}-{av})^2)'), N2: '=N1/19', [at.sd]: '=SQRT(N2)' },
@@ -337,7 +337,7 @@ const ci = {
   gen(r) {
     const f = firm(r), N = r.pick([100, 200, 400, 500, 1000]), sd = r.step(80, 400, 10), half = 1.96 * sd / Math.sqrt(N), av = Math.round(half * r.step(1.5, 6, 0.1)), E = Math.max(2, Math.round(half / r.pick([1.5, 2, 2.5, 3])));
     return {
-      text: `<p>${f} ran a simulation with ${n(N, 0)} runs. The average profit is ${av} and the standard deviation of the runs is ${sd} (1,000 DKK).</p><p>Find the lower and the upper end of the 95% confidence interval for the true average profit. The boss wants a margin of only ± ${E}. How many runs are needed? (Round up to a whole run.)</p>`,
+      text: `<p>${f} ran a simulation with ${n(N, 0)} runs. The average profit is ${av} and the standard deviation of the runs is ${sd} (1,000 DKK).</p><p>Find the lower and the upper end of the 95% confidence interval for the true average profit. The boss wants a margin of only ± ${E}. How many runs are needed? (Use 1.96 for 95%, and round up to a whole run.)</p>`,
       how: 'The average of many runs is more stable than one single run. Its uncertainty is s ÷ √n. Multiply by 1.96 to get the 95% margin. (1.96 is the bell curve number for 95%. For 90% it would be 1.645, for 99% it would be 2.576.) The interval goes from average − margin to average + margin.',
       vars: `n = ${N} · average = ${av} · s = ${sd} · wanted margin E = ${E}`,
       data: [['Runs', K('n', N)], ['Average', K('a', av)], ['Standard deviation', K('s', sd)], ['Wanted margin', K('E', E)]],
@@ -346,7 +346,7 @@ const ci = {
         S('lo', 'Lower end', '{a}-{m}', 'average minus margin', 'n2'), S('hi', 'Upper end', '{a}+{m}', 'average plus margin', 'n2'),
         S('N', 'Runs needed', 'ROUNDUP((1.96*{s}/{E})^2,0)', 'the margin formula turned around, so that n stands alone. Round up, because a part of a run is not possible', 'int'),
       ],
-      answers: [{ label: 'Lower end of the interval', of: 'lo' }, { label: 'Upper end of the interval', of: 'hi' }, { label: 'Runs needed', of: 'N', how: 'Start from margin = 1.96 × s ÷ √n and solve it for n. You get n = (1.96 × s ÷ margin)².' },
+      answers: [{ label: 'Lower end of the interval', of: 'lo' }, { label: 'Upper end of the interval', of: 'hi' }, { label: 'Runs needed', of: 'N', dp: 0, how: 'Start from margin = 1.96 × s ÷ √n and solve it for n. You get n = (1.96 × s ÷ margin)².' },
         { ...pick(r, 'What does the interval tell you?', [['Where the true average profit probably is', 'It is about the average, not about one single result.'], ['Where 95% of all profits are', 'Single results vary much more than that.'], ['That the profit is 95% sure', 'It says nothing about one single result.'], ['That 95% of the runs were correct', 'All runs are correct. They are just random.']], { how: 'Look at the title: how sure is the <b>average</b>? The interval is made from the average and its margin.' }) }],
       more: (at, fill) => { // other layouts (round 7)
         return [
