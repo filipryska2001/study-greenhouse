@@ -1,6 +1,6 @@
 // International Market Analytics: all pages of the course. app.js hands every address under #/ima to render().
 import { newSeed, parseAnswer, candidates } from '../core.js';
-import { KEY, UNITS, PARTS, ITEMS, byId, KIND, makeQ, S, reload, save, level, due, mark, unitStats, pickItems, buildTest, testQ } from './bank.js';
+import { KEY, UNITS, PARTS, ITEMS, byId, KIND, makeQ, S, reload, save, level, due, mark, unitStats, pickItems, buildTest, testQ, dropped } from './bank.js';
 import { imaWords, wordsHTML } from '../plain.js';
 import { checkCalc, hintsFor, fmt, num, minus, partWhy, orderWhy } from './kit.js';
 
@@ -358,6 +358,7 @@ function testStart() {
   ctx.setTitle('Mock exam');
   app.innerHTML = `${crumbs('Mock exam')}<section class="hero"><p class="eyebrow">Exam part 1</p><h1>Mock exam</h1>
     <p class="lead">The real test is one hour of multiple choice without any help. Here you train the same thing: a clock, no hints, and the answers only at the end.</p></section>
+    ${dropped ? '<div class="panel imatext prose"><p>The questions were updated while your test was open, so it cannot go on. Please start a new one. Sorry!</p></div>' : ''}
     <section class="imasteps">
       ${cur ? `<a class="panel imastep now" href="#/ima/exam/run"><span class="exnum">→</span><div><b>${late ? 'See your result' : 'Go on with your test'}</b><span>${late ? 'The time of your last test is over' : 'The clock is still running'}</span></div></a>` : ''}
       <button type="button" class="panel imastep ${cur ? '' : 'now'}" data-s="full"><span class="exnum">30</span><div><b>Full test</b><span>30 questions, 60 minutes, units 1 to 13</span></div></button>

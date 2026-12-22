@@ -52,7 +52,7 @@ const DKEY = 'rfl-done-v1';
 let doneWork = load(DKEY);
 function saveSolvedWork(k, st, from) {
   try {
-    doneWork[k] = JSON.parse(JSON.stringify({ seed: st.seed, inputs: st.inputs || {}, sheet: st.sheet || {}, fmt: st.fmt, sizes: st.sizes, from, at: Date.now() }));
+    doneWork[k] = JSON.parse(JSON.stringify({ seed: st.seed, v: st.v, inputs: st.inputs || {}, sheet: st.sheet || {}, fmt: st.fmt, sizes: st.sizes, from, at: Date.now() }));
     save(DKEY, doneWork);
   } catch (_) { /* storage full: the download then uses the latest attempt */ }
 }
@@ -686,7 +686,7 @@ function renderHome() {
     dlAll.disabled = true;
     try {
       const { downloadAllWorkbook } = await lazy('export');
-      const res = await downloadAllWorkbook(LECTURES, { progress, state, done: doneWork, notes });
+      const res = await downloadAllWorkbook(LECTURES, { progress, state, done: doneWork, notes, stale: oldNumbers });
       toast(res.exercises ? `Downloaded ${res.exercises} exercise${res.exercises === 1 ? '' : 's'}. Open the file in Excel, Numbers or Google Sheets.` : 'Solve an exercise first, then you can download it.');
     } catch (_) { toast('Sorry, the download did not work. Try again.'); }
     dlAll.disabled = false;
@@ -799,7 +799,7 @@ function renderLecture(l) {
 // ---------- Excel download of the student's work ----------
 function wireDownload(l) {
   app.querySelectorAll('.dlbtn').forEach((b) => b.onclick = async () => {
-    try { const { downloadLectureWorkbook } = await lazy('export'); await downloadLectureWorkbook(l, { progress, state, tests }); }
+    try { const { downloadLectureWorkbook } = await lazy('export'); await downloadLectureWorkbook(l, { progress, state, tests, stale: oldNumbers }); }
     catch (err) { console.error(err); window.alert('Sorry, the Excel file could not be created.'); }
   });
 }
@@ -1001,7 +1001,8 @@ function wireNotes(k) {
 
 // Exercise types whose numbers changed in an update (raise the number when it happens again). The saved seed then makes another
 // question than the one the student worked on, so old open work would be marked wrong: it gets new numbers, and a word about it.
-const CHANGED = { 'bada2/tree-two-stage': 1, 'bada3/evsi': 1, 'bada5/read-results': 1, 'bada6/newsvendor-simulation': 1, 'bada9/price-fit-line': 1, 'bada9/price-two-products': 1, 'bada9/price-two-part': 1, 'bada10/bundle-pure': 1, 'bada12/case-launch': 1 };
+const CHANGED = { 'bada2/tree-two-stage': 1, 'bada3/evsi': 1, 'bada5/read-results': 1, 'bada6/newsvendor-simulation': 1, 'bada9/price-fit-line': 1, 'bada9/price-two-products': 1, 'bada9/price-two-part': 1, 'bada10/bundle-pure': 1, 'bada11/bass-fit': 1, 'bada12/case-launch': 1 };
+const oldNumbers = (k, st) => !!(st && CHANGED[k] && st.v !== CHANGED[k]); // saved work of a question that is not the same any more
 const freshWork = (k) => ({ seed: newSeed(), ...(CHANGED[k] ? { v: CHANGED[k] } : {}) });
 
 // ---------- single exercise practice ----------

@@ -116,7 +116,7 @@ export function renderExam(app, opts) {
 
   // ---------------------------------------------------------------- the paper (slides) and the result (one page)
   function renderPaper() {
-    const exam = buildExam(cur.seed), done = !!cur.done, N = exam.problems.length;
+    const exam = buildExam(cur.seed, cur.start < 1797913285000), done = !!cur.done, N = exam.problems.length;
     cur.shown = cur.shown || {};
     const shownSol = (pi) => !done && study && !!cur.shown[pi];
     cur.slide = Math.min(Math.max(0, cur.slide | 0), N - 1);

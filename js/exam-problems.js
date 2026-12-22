@@ -829,7 +829,7 @@ function waccNpv(r) {
 // Shareholders carry more risk than lenders, so the cost of equity is always above the bond's yield.
 function ytmWacc(r) {
   const f = firm(r), c = r.step(0.03, 0.07, 0.005), T = r.int(5, 15), P = Math.round(bond(c, +(c + r.pick([-0.015, -0.01, 0.01, 0.015, 0.02])).toFixed(4), T)), nb = r.step(100, 900, 50), ytm = F.rate(T, c * 1000, -P, 1000), t = r.pick(TAX);
-  const N = r.step(5, 40, 1), S = r.step(30, 200, 5), g = r.step(0.02, 0.05, 0.005), dy = r.step(0.02, 0.05, 0.005), D1 = +(S * Math.max(dy, ytm + 0.015 - g)).toFixed(2), re = D1 / S + g, Dm = nb * P / 1000, E = N * S, V = Dm + E, wacc = E / V * re + Dm / V * ytm * (1 - t);
+  const N = r.step(5, 40, 1), S = r.step(30, 200, 5), g = r.step(0.02, 0.05, 0.005), dy = r.step(0.02, 0.05, 0.005), D1 = +(S * (r.old ? dy : Math.max(dy, ytm + 0.015 - g))).toFixed(2), re = D1 / S + g, Dm = nb * P / 1000, E = N * S, V = Dm + E, wacc = E / V * re + Dm / V * ytm * (1 - t);
   return {
     title: 'From market prices to the cost of capital', pool: 'ytm-wacc', lectures: [3, 6],
     intro: `<p>${f} wants to know its cost of capital. You have collected these numbers from the market:</p><ul><li><b>Bonds:</b> the firm has ${n(nb, 0)} thousand bonds outstanding. Each has a face value of 1,000 DKK, pays a coupon of ${ps(c)} once a year and matures in ${T} years. One bond trades at ${n(P, 0)} DKK today.</li><li><b>Shares:</b> ${n(N, 0)} million shares at ${n(S, 0)} DKK each. The dividend expected next year is ${n(D1)} DKK per share, and dividends are expected to grow by ${ps(g)} per year for ever.</li><li>The corporate tax rate is ${ps(t)}.</li></ul>`,
@@ -874,7 +874,7 @@ function familyPlan(r) {
   const [a, b] = r.pick(COUPLES), age = r.int(30, 40), kids = r.pick([[2, 5], [3, 6], [1, 4], [4, 7]]), town = r.pick(['Odense', 'Roskilde', 'Vejle', 'Silkeborg', 'Holbæk', 'Svendborg', 'Esbjerg']);
   const G = r.step(200, 500, 25) * 1000, Y = r.int(12, 18), f0 = r.step(20, 100, 5) * 1000, r1 = r.step(0.04, 0.07, 0.005);
   // The money in the fund must not reach the target on its own, or the yearly contribution would be negative.
-  const F0 = Math.min(f0, Math.floor(0.8 * G / Math.pow(1 + r1, Y) / 5000) * 5000);
+  const F0 = r.old ? f0 : Math.min(f0, Math.floor(0.8 * G / Math.pow(1 + r1, Y) / 5000) * 5000);
   const M = r.step(600, 2400, 50) * 1000, N = r.pick([20, 25, 30]), mr = r.step(0.02, 0.05, 0.0025), X = r.step(10, 40, 5) * 1000, k = r.pick([3, 5]);
   const pv = G / Math.pow(1 + r1, Y), grown = F0 * Math.pow(1 + r1, Y), c = -F.pmt(r1, Y, -F0, G), P = -F.pmt(mr, N, M);
   // What the extra payments do: the debt left after k years, then how many more regular payments it takes.
@@ -1160,8 +1160,9 @@ const GROUPS = {
 };
 const GROUP_WEIGHT = { T: 1, V: 1, I: 1, R: 1, S: 0.9, O: 0.8 };
 
-export function buildExam(seed) {
-  const r = rng(seed), style = r.chance(0.5) ? 2025 : 2024, count = style === 2025 ? 3 : 4;
+// old: an exam from before the update of 22 December keeps the numbers that the student worked with
+export function buildExam(seed, old = false) {
+  const r = Object.assign(rng(seed), { old }), style = r.chance(0.5) ? 2025 : 2024, count = style === 2025 ? 3 : 4;
   let left = Object.keys(GROUP_WEIGHT); const chosen = [];
   while (chosen.length < count) { const g = byWeight(r, left.map((x) => [GROUP_WEIGHT[x], x])); chosen.push(g); left = left.filter((x) => x !== g); }
   const calc = Object.keys(GROUP_WEIGHT).filter((g) => chosen.includes(g)).map((g, i) => {

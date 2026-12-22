@@ -322,7 +322,7 @@ function exerciseSheet(name, title, ex, st, extra, notes) {
 }
 
 // ---------- public: build and download the workbook for one lecture ----------
-export async function downloadLectureWorkbook(l, { progress, state, tests }) {
+export async function downloadLectureWorkbook(l, { progress, state, tests, stale = () => false }) {
   newBook();
   const sheets = [];
   const summary = new WS('Summary');
@@ -339,7 +339,7 @@ export async function downloadLectureWorkbook(l, { progress, state, tests }) {
   l.exercises.forEach((e, i) => {
     const k = `${l.id}/${e.id}`;
     const pr = progress[k] || {}, st = state[k];
-    const worked = st && (pr.tries > 0 || Object.values(st.inputs || {}).some((v) => String(v).trim()));
+    const worked = st && !stale(k, st) && (pr.tries > 0 || Object.values(st.inputs || {}).some((v) => String(v).trim()));
     let latest = '', sheetName = '';
     if (worked) {
       const ex = e.gen(rng(st.seed));
@@ -367,7 +367,7 @@ export async function downloadLectureWorkbook(l, { progress, state, tests }) {
   const testSheets = [];
   if (t.current?.items?.some((it) => it.result)) {
     t.current.items.forEach((it, j) => {
-      const e = l.exercises.find((q) => q.id === it.id); if (!e || !it.result) return;
+      const e = l.exercises.find((q) => q.id === it.id); if (!e || !it.result || stale(`${l.id}/${e.id}`, it)) return;
       const ex = e.gen(rng(it.seed));
       testSheets.push(exerciseSheet(`Test Q${j + 1} ${e.title}`, e.title, ex, it, `${e.ch} · latest test, question ${j + 1}${it.result.hints ? ` · ${it.result.hints} hint(s) used` : ''}`).ws);
     });
@@ -468,7 +468,7 @@ function addTips(ws, J, r, ex, l, recapName) {
   ws.set(J, r++, `All formulas from ${unit(l)} ${l.n} are on the sheet "${recapName}".`, S.muted);
 }
 
-export async function downloadAllWorkbook(lectures, { progress, state, done, notes }) {
+export async function downloadAllWorkbook(lectures, { progress, state, done, notes, stale = () => false }) {
   newBook();
   const today = new Date().toISOString().slice(0, 10);
   const overview = new WS('Overview');
@@ -484,12 +484,13 @@ export async function downloadAllWorkbook(lectures, { progress, state, done, not
       const k = `${l.id}/${e.id}`;
       const pr = progress[k];
       if (!pr?.solved) return;
-      const cur = state[k], snap = done?.[k];
+      const old = stale(k, state[k]) || stale(k, done?.[k]), cur = stale(k, state[k]) ? null : state[k], snap = stale(k, done?.[k]) ? null : done?.[k];
       // the work that solved it: the current sheet if it is still the solved one, else the saved copy from the moment it was solved
       let st = null, from = '';
       if (cur && cur.counted) { st = cur; from = 'your solved attempt'; }
       else if (snap && Number.isFinite(+snap.seed)) { st = snap; from = snap.from === 'test' ? 'solved in a test' : 'your solved attempt'; }
       else if (cur && Number.isFinite(+cur.seed)) { st = cur; from = 'your latest attempt (the solved one was from before this download existed)'; }
+      if (!st && old) overview.set(0, r, l.n).set(1, r, e.title).set(2, r, e.ch).set(3, r, +pr.correct || 1).set(5, r++, 'This exercise has new numbers now. Solve it again to get a tab.'); // its old answers do not fit the new question
       if (!st) return;
       if (!recaps.has(l.id)) recaps.set(l.id, recapSheet(l, `Formulas ${unit(l)[0]}${l.n}`));
       const ex = e.gen(rng(+st.seed));
