@@ -63,7 +63,7 @@ export function render(el, rest, c) {
   reload(); // another tab may have saved something
   document.body.classList.remove('hasbar'); document.onkeydown = null; shown = null;
   const u = rest[0] === 'u' && UNITS.find((x) => String(x.n) === rest[1]);
-  if (u && rest[2] === 'learn') return lesson(u, Math.min(u.lesson.length, Math.max(1, +rest[3] || 1)) - 1);
+  if (u && rest[2] === 'learn') return lesson(u, Math.min(u.lesson.length, Math.max(1, Math.trunc(+rest[3]) || 1)) - 1);
   if (u) return unit(u);
   if (rest[0] === 'q' && Object.hasOwn(byId, rest[1] || '')) return single(byId[rest[1]]);
   if (rest[0] === 'run') return S.run ? run() : location.replace('#/ima');
@@ -369,7 +369,7 @@ function testStart() {
 }
 function test() {
   const T = shown = S.exam.cur, n = T.list.length; T.i = Math.min(T.i, n - 1);
-  const leftMs = () => T.start + T.min * 60000 - Date.now();
+  const leftMs = () => Math.min(T.min * 60000, T.start + T.min * 60000 - Date.now()); // never more than the full time, also when the computer clock was set back
   if (leftMs() <= 0) return handIn(true);
   const x = T.list[T.i], q = testQ(x);
   ctx.setTitle('Mock exam'); document.body.classList.add('hasbar');

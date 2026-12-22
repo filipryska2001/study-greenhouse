@@ -41,7 +41,7 @@ function read() {
   const okList = (l) => (Array.isArray(l) ? l.filter((x) => x && byId[x.id] && +x.seed > 0) : []);
   const run = s.run && okList(s.run.list).length ? { title: String(s.run.title || 'Practice'), back: /^#\/ima[\w/-]*$/.test(s.run.back) ? s.run.back : '#/ima', list: okList(s.run.list).map((x) => ({ id: x.id, seed: +x.seed, again: x.again ? 1 : 0, r: x.r === 1 || x.r === 0 ? x.r : null })), i: Math.max(0, Math.trunc(+s.run.i) || 0) } : null;
   const ex = obj(s.exam), cur = ex.cur && okList(ex.cur.list).length ? { list: okList(ex.cur.list).map((x) => ({ id: x.id, seed: +x.seed, part: +x.part || 0, a: Number.isInteger(x.a) ? x.a : null })), start: +ex.cur.start || Date.now(), min: +ex.cur.min || 60, i: Math.max(0, Math.trunc(+ex.cur.i) || 0), done: +ex.cur.done || 0, late: ex.cur.late ? 1 : 0 } : null;
-  const hist = (Array.isArray(ex.hist) ? ex.hist : []).map((x) => ({ pct: +x.pct || 0, n: +x.n || 0, at: +x.at || 0 }));
+  const hist = (Array.isArray(ex.hist) ? ex.hist : []).map(obj).map((x) => ({ pct: +x.pct || 0, n: +x.n || 0, at: +x.at || 0 }));
   return { items, seen, cards, run, exam: { cur, hist }, credit: +s.credit || 0 };
 }
 export let S = read();
