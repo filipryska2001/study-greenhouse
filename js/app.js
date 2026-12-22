@@ -1282,7 +1282,14 @@ function openSettings() {
       const entries = Object.entries(j.data).filter(([k]) => STORE_KEYS.includes(k));
       entries.forEach(([k, v]) => { if (v != null && !okValue(k, v)) throw new Error('bad value'); });
       stopSaving(); // the open page must not write its old work over the backup
-      entries.forEach(([k, v]) => { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); });
+      // a file saved before the site had several courses knows nothing about the new ones: their work in this browser stays
+      if (!('rfl-ima-v1' in j.data)) entries.forEach((en) => {
+        if (!['rfl-progress-v1', 'rfl-state-v1', 'rfl-tests-v1', 'rfl-notes-v1', 'rfl-done-v1'].includes(en[0])) return;
+        const mine = Object.entries(load(en[0])).filter(([k]) => COURSES.some((c) => c.id !== 'finance' && c.store?.test(`${k}/`)));
+        if (mine.length) en[1] = JSON.stringify({ ...JSON.parse(en[1] || '{}'), ...Object.fromEntries(mine) });
+      });
+      // an empty leaderboard entry in the file never deletes yours: without its code you could not leave the board or use your name again
+      entries.forEach(([k, v]) => { if (v != null) localStorage.setItem(k, v); else if (k !== 'rfl-lb-v1') localStorage.removeItem(k); });
       location.reload();
     } catch (_) { stopSaving(false); window.alert('That file is not a backup from this site.'); }
   };
