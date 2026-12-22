@@ -44,6 +44,9 @@ const listNV = {
   gen(r) {
     const f = firm(r), c = r.step(80, 160, 10), pr = c + r.step(60, 260, 20), sv = r.step(0, 40, 10), lo = r.step(100, 300, 20), st = r.pick([20, 40, 50]), D = [0, 1, 2, 3, 4].map((i) => lo + i * st), P = r.shuffle([[0.1, 0.2, 0.35, 0.2, 0.15], [0.15, 0.25, 0.3, 0.2, 0.1], [0.05, 0.25, 0.4, 0.2, 0.1], [0.2, 0.25, 0.25, 0.2, 0.1], [0.1, 0.15, 0.3, 0.25, 0.2]])[0];
     const need = P.findIndex((_, i) => P.slice(0, i + 1).reduce((x, y) => x + y, 0) >= (pr - c) / (pr - sv) - 1e-9), mode = P.indexOf(Math.max(...P)); // the right row and the most likely row, for the slips
+    const rowWhy = (k) => `${k === mode + 1 ? 'This is the demand with the highest probability. But the best order also depends on which mistake is more expensive. ' : ''}${k < need + 1 ? 'At this demand the added-up probabilities are still below the critical ratio. So you stop too early in the list.' : 'You went too far down the list. The added-up probabilities reach the critical ratio at a smaller demand already.'}`;
+    const rowFix = (k) => (k < need + 1 ? 'Go down the added-up probabilities. Take the first demand where they are at or above the critical ratio, not the last one below it.' : 'Take the first demand where the added-up probabilities are at or above the critical ratio. Check that column too: each number must be larger than the one above, and the last one must be 1. If not, lock the start of the sum with $ signs.');
+    const roQ = P.findIndex((_, i) => P.slice(0, i + 1).reduce((x, y) => x + y, 0) >= 1 - (pr - c) / (pr - sv) - 1e-9);
     return {
       text: `<p>${f} sells Christmas trees and can order only once. A tree costs ${c} and sells for ${pr}. After Christmas, a leftover tree brings ${sv ? `only ${sv}` : 'nothing'}. The expected demand:</p>${table(['Trees', ...D], [['Probability', ...P.map(ps)]])}<p>Find the critical ratio and the best number of trees to order. What is the expected profit (the average profit, where likely demands count more) with this order?</p>`,
       how: 'First ask: what does one tree too few cost me, and what does one tree too many cost me? This gives the critical ratio. Then add up the probabilities from the left until the sum reaches the ratio.',
@@ -65,6 +68,16 @@ const listNV = {
         const g = (f) => Object.fromEntries(R.map((i) => [at[`g.${i}`], f(i, ro + i - 1)]));
         const S = put('M', (i) => fill(`MIN({d.${i}},{$Q})`)), Sn = put('M', dem('Trees sold: the smaller of demand and order'));
         return [
+          // round 5
+          // the order read from the list by eye and typed
+          { alt: { [at.Q]: fill(`{d.${need + 1}}`) }, names: {}, lib: [] },
+          { alt: { [at.Q]: `=${D[need]}` }, names: {}, lib: [] },
+          // round 5
+          // the money from the trees and the cost of the order in cells of their own
+          { alt: { P1: fill('{c}*{Q}'), ...g((i) => fill(`{$p}*MIN({d.${i}},{$Q})+{$v}*MAX({$Q}-{d.${i}},0)-$P$1`)) }, names: { P1: 'Cost of the order: cost of a tree times all trees ordered' },
+            lib: [
+              { id: 'ord-one', step: 'P1', wrong: fill('{c}+0'), why: 'This is the cost of one tree only.', fix: 'Multiply it by all trees you order.' },
+              { id: 'ord-mean', step: 'P1', wrong: fill('{c}*SUMPRODUCT({d},{q})'), why: 'You paid for the average demand. But you pay for every tree you order.', fix: 'Multiply the cost by the order.' } ] },
           { alt: { ...S, ...put('N', (i, r) => fill(`{$Q}-M${r}`)), ...g((i, r) => fill(`{$p}*M${r}+{$v}*N${r}-{$c}*{$Q}`)) }, names: { ...Sn, ...put('N', dem('Leftover trees: order minus sold')) },
             lib: [
               { id: 'left-neg', step: `N${ro + 4}`, over: put('N', (i) => fill(`{$Q}-{d.${i}}`)), why: 'You took the order minus the demand. When demand is higher, this goes below 0, but there are never fewer than 0 leftovers.', fix: 'Take the order minus the trees sold.' },
@@ -75,6 +88,15 @@ const listNV = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'co-turn', at: 'co', wrong: '{v}-{c}', why: 'You subtracted the wrong way round.', fix: 'Take cost minus what the leftover brings.' },
+        { id: 'co-price', at: 'co', wrong: '{p}', why: 'You used the price. But a leftover costs you what you paid for it, not what you hoped to get.', fix: 'Take cost minus what the leftover brings.' },
+        { id: 'co-margin', at: 'co', wrong: '{p}-{c}', why: 'This is the cost of one too few. One tree too many is a different mistake.', fix: 'Take cost minus what the leftover brings.' },
+        { id: 'cu-turn', at: 'cu', wrong: '{c}-{p}', why: 'You subtracted the wrong way round.', fix: 'Take price minus cost.' },
+        // round 5
+        { id: 'g-revonly', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$Q})`, why: 'This is only the money from the trees sold. The cost of the trees is missing, and so is the money from the leftovers.', fix: 'Add what the leftovers bring, and subtract the cost of all trees ordered.' },
+        { id: 'e-Q', at: 'e', wrong: 'INDEX({g},MATCH({Q},{d},0))', why: 'This is the profit when the demand is just as high as your order. But the demand can also be lower or higher.', fix: 'Multiply the profit at each demand by its probability, then add all five.' },
+        { id: 'e-max', at: 'e', wrong: 'MAX({g})+0', why: 'This is the best profit in the column, on a day when every tree is sold. That is not sure.', fix: 'Multiply the profit at each demand by its probability, then add all five.' },
         // more (round 8)
         sv > 0 && { id: 'cu-cost', at: 'cu', wrong: '{p}-{v}', why: 'You compared the price with what a leftover brings. But with one tree too few you miss a normal sale: you lose the price and save the cost of the tree.', fix: 'Take price minus cost.' },
         { id: 'cu-half', at: 'cu', wrong: '({p}-{c})/{p}', why: 'This is the margin as a share of the price. Here you need it in DKK for one tree.', fix: 'Take price minus cost and stop.' },
@@ -112,13 +134,13 @@ const listNV = {
         { id: 'Q-m1', at: 'Q', wrong: '{d.1}+{cr}*({d.5}-{d.1})', why: 'You went a share of the way from the lowest to the highest demand, as if all amounts were equally likely.', fix: 'Use the added-up probabilities. Take the first demand where the sum reaches the ratio.' },
         { id: 'Q-m2', at: 'Q', wrong: '{cr}*{d.5}', why: 'You multiplied the highest demand by the ratio.', fix: 'Take the first demand where the added-up probabilities reach the ratio.' },
         { id: 'Q-m3', at: 'Q', wrong: '{cr}*SUMPRODUCT({d},{q})', why: 'You multiplied the average demand by the ratio.', fix: 'Take the first demand where the added-up probabilities reach the ratio.' },
-        { id: 'Q-m4', at: 'Q', wrong: 'INDEX({d},MAX(COUNTIF({F},"<"&{cr}),1))', why: mode === need - 1 ? 'This is the demand with the highest probability. But the best order is not always the most likely demand. At this demand the added-up probabilities have not reached the critical ratio yet.' : 'You stopped one row too early. At this demand the added-up probabilities have not reached the critical ratio yet.', fix: 'Add up the probabilities from the top. Take the first demand where the sum is at or above the critical ratio.' },
-        { id: 'Q-m5', at: 'Q', wrong: 'INDEX({d},MIN(COUNTIF({F},"<"&{cr})+2,5))', why: mode === need + 1 ? 'This is the demand with the highest probability. But the best order is not always the most likely demand. The added-up probabilities already reach the critical ratio at an earlier demand.' : 'You went one row too far. The added-up probabilities already reach the critical ratio one row earlier.', fix: 'Stop at the first demand where the added-up probabilities reach the critical ratio.' },
-        { id: 'Q-m6', at: 'Q', wrong: 'INDEX({d},MATCH(MAX({q}),{q},0))', why: 'This is the demand with the highest probability. But the best order also depends on which mistake is more expensive: one tree too few or one too many.', fix: 'Add up the probabilities from the top. Take the first demand where the sum is at or above the critical ratio.' },
-        { id: 'Q-m7', at: 'Q', wrong: '{d.5}', why: 'You ordered for the highest demand.', fix: 'Then too many trees are left over. Use the critical ratio.' },
-        { id: 'Q-m8', at: 'Q', wrong: '{d.1}', why: 'You ordered for the lowest demand.', fix: 'Then you miss too many sales. Use the critical ratio.' },
-        { id: 'Q-m9', at: 'Q', wrong: '{d.3}', why: 'This is the demand in the middle of the list. It does not look at the two costs.', fix: 'Add up the probabilities from the top. Take the first demand where the sum is at or above the critical ratio.' },
-        { id: 'Q-m10', at: 'Q', wrong: 'INDEX({d},COUNTIF({F},"<"&(1-{cr}))+1)', why: 'You used 1 minus the ratio.', fix: 'Use the ratio itself.' },
+        { id: 'Q-m4', at: 'Q', wrong: 'INDEX({d},MAX(COUNTIF({F},"<"&{cr}),1))', why: rowWhy(Math.max(need, 1)), fix: rowFix(Math.max(need, 1)) },
+        { id: 'Q-m5', at: 'Q', wrong: 'INDEX({d},MIN(COUNTIF({F},"<"&{cr})+2,5))', why: rowWhy(Math.min(need + 2, 5)), fix: rowFix(Math.min(need + 2, 5)) },
+        { id: 'Q-m6', at: 'Q', wrong: 'INDEX({d},MATCH(MAX({q}),{q},0))', why: rowWhy(mode + 1), fix: rowFix(mode + 1) },
+        { id: 'Q-m7', at: 'Q', wrong: '{d.5}', why: rowWhy(5), fix: rowFix(5) },
+        { id: 'Q-m8', at: 'Q', wrong: '{d.1}', why: rowWhy(1), fix: rowFix(1) },
+        { id: 'Q-m9', at: 'Q', wrong: '{d.3}', why: rowWhy(3), fix: rowFix(3) },
+        ...([1, 3, 5, mode + 1, need, need + 2].includes(roQ + 1) ? [] : [{ id: 'Q-m10', at: 'Q', wrong: 'INDEX({d},COUNTIF({F},"<"&(1-{cr}))+1)', why: 'You used 1 minus the ratio.', fix: 'Use the ratio itself.' }]),
         { id: 'g-m1', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$Q})-{$c}*{$Q}`, why: 'You left out what the leftover trees bring.', fix: 'Add leftover trees times their value.' },
         { id: 'g-m2', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$Q})-({$c}-{$v})*MAX({$Q}-{d.${i}},0)-{$c}*{$Q}`, why: 'You counted the leftover trees twice. They are already paid in the cost of the order.', fix: 'Add what the leftovers bring. Then subtract the cost of all trees once.' },
         { id: 'g-m3', at: 'g', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$Q})-{$c}*MAX({$Q}-{d.${i}},0)`, why: 'You left out what the leftover trees bring.', fix: 'A leftover costs you only its cost minus its value.' },
@@ -170,6 +192,15 @@ const normNV = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'cu-markup', at: 'cu', wrong: '({p}-{c})/{c}', why: 'This is the margin as a share of the cost. Here you need it in DKK.', fix: 'Stop after price minus cost.' },
+        // round 5
+        { id: 'cr0-left', at: 'cr0', wrong: '{cu}/({cu}+{v})', why: 'You used what a leftover brings as the cost of one too many. But here a leftover brings nothing, so you lose all that you paid for it.', fix: 'The cost of one too many is now the full cost of a jacket.' },
+        { id: 'cr0-left2', at: 'cr0', wrong: '{cu}/({cu}+{co}+{c})', why: 'You added the old and the new cost of one too many together. Only the new one counts now.', fix: 'Below the line go the cost of one too few and the full cost of a jacket.' },
+        // round 5
+        { id: 'Q-plus-s', at: 'Q', wrong: 'NORM.INV({cr},{m},{s})+{s}', why: 'You added one standard deviation on top as extra safety. But the ratio has already decided how much safety is best. More jackets now cost more than they bring.', fix: 'Stop after NORM.INV.' },
+        { id: 'Q0-plus-s', at: 'Q0', wrong: 'NORM.INV({cr0},{m},{s})+{s}', why: 'You added one standard deviation on top as extra safety. But the ratio has already decided how much safety is best.', fix: 'Stop after NORM.INV.' },
+        { id: 'Q-midcr', at: 'Q', wrong: 'NORM.INV({cu}/{co}/2,{m},{s})', why: 'You divided one cost by the other and halved the result. This is not the chance you should aim for.', fix: 'Critical ratio: cost of one too few, divided by both costs added.' },
         // round 3 of the repairs
         ...[0.9, 0.95, 0.98, 0.99, 0.999, 0.9999].map((t) => ({ id: 'Q0-top' + t, at: 'Q0', wrong: `NORM.INV(${t},{m},{s})`, why: `You used a chance of ${+(t * 100).toFixed(2)}%, as if one jacket too many costs almost nothing. But 0 is what a leftover brings, not what it costs. You still paid the full cost price for it.`, fix: 'Use the full cost price as the cost of one too many. Ratio: cost of one too few ÷ (cost of one too few + full cost price). Then put this ratio into NORM.INV.' })),
         // more (round 8)
@@ -260,12 +291,12 @@ const simNV = {
       answers: [{ label: 'Profit of plan A on day 1', of: 'g.1', kind: 'money' }, { label: `Average profit of plan A (${q1} cakes)`, of: 'ga', kind: 'money', how: 'Fill your formula down for all days, then take the average.' }, { label: `Average profit of plan B (${q2} cakes)`, of: 'ha', kind: 'money', how: 'Make a second column. Only the number of cakes baked changes.' },
         { kind: 'choice', make: (v) => { const A = v('ga') > v('ha'); return choose('Which plan do you choose, if only the average counts?', [[`Plan A: ${q1} cakes`, A ? 'It has the higher average on these days.' : 'It has the lower average on these days.'], [`Plan B: ${q2} cakes`, A ? 'It has the lower average on these days.' : 'It has the higher average on these days.']], A ? 0 : 1, { how: 'Compare the two average profits. The higher one is better.' }); } }],
       more: (at, fill) => { // other layouts (round 7)
-        const ro = +String(at['d.1']).replace(/\D/g, ''), R = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], put = (c, f) => Object.fromEntries(R.map((i) => [`${c}${ro + i - 1}`, f(i, ro + i - 1)])), day = (w) => (i) => `${w}, day ${i}`;
+        const ro = +String(at['d.1']).replace(/\D/g, ''), busy = (q) => ro + Math.max(0, x.findIndex((v) => v > (q === 'a' ? q1 : q2))), R = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], put = (c, f) => Object.fromEntries(R.map((i) => [`${c}${ro + i - 1}`, f(i, ro + i - 1)])), day = (w) => (i) => `${w}, day ${i}`;
         const col = (k, f) => Object.fromEntries(R.map((i) => [at[`${k}.${i}`], f(i, ro + i - 1)]));
         const P = (S, L, q, k) => ({ ...put(S, (i) => fill(`MIN({d.${i}},{$${q}})`)), ...put(L, (i, r) => fill(`{$${q}}-${S}${r}`)), ...col(k, (i, r) => fill(`{$p}*${S}${r}+{$v}*${L}${r}-{$c}*{$${q}}`)) });
         const lib = (S, L, q) => [
-          { id: `s-dem-${q}`, step: `${S}${ro}`, over: put(S, (i) => fill(`{d.${i}}+0`)), why: 'You sold more cakes than you baked on busy days.', fix: 'Cakes sold is the smaller of demand and cakes baked: use MIN.' },
-          { id: `l-neg-${q}`, step: `${L}${ro}`, over: put(L, (i) => fill(`{$${q}}-{d.${i}}`)), why: 'You took cakes baked minus demand. On busy days this goes below 0, but there are never fewer than 0 leftovers.', fix: 'Take cakes baked minus cakes sold.' } ];
+          { id: `s-dem-${q}`, step: `${S}${busy(q)}`, over: put(S, (i) => fill(`{d.${i}}+0`)), why: 'You sold more cakes than you baked on busy days.', fix: 'Cakes sold is the smaller of demand and cakes baked: use MIN.' },
+          { id: `l-neg-${q}`, step: `${L}${busy(q)}`, over: put(L, (i) => fill(`{$${q}}-{d.${i}}`)), why: 'You took cakes baked minus demand. On busy days this goes below 0, but there are never fewer than 0 leftovers.', fix: 'Take cakes baked minus cakes sold.' } ];
         return [
           ...[['vneg', (i) => fill(`{$p}*MIN({d.${i}},{$b})-{$v}*MAX({$b}-{d.${i}},0)-{$c}*{$b}`), 'You subtracted the money that the leftover cakes bring. But the baker receives this money the day after. Your average also leaves out the first day.', 'Add leftover cakes times their value in every row. Then take the average of all days, from day 1.'], ['noleft', (i) => fill(`{$p}*MIN({d.${i}},{$b})-{$c}*{$b}`), 'You left out what the leftover cakes bring the day after. Your average also leaves out the first day.', 'Add leftover cakes times their value in every row. Then take the average of all days, from day 1.']].map(([w, f, why, fix]) => ({ id: `h-${w}-first`, step: at['h.2'], over: { ...col('h', f), [at.ha]: fill('AVERAGE({h.2},{h.3},{h.4},{h.5},{h.6},{h.7},{h.8},{h.9},{h.10})') }, why, fix })),
           ...[['vneg', (i) => fill(`{$p}*MIN({d.${i}},{$a})-{$v}*MAX({$a}-{d.${i}},0)-{$c}*{$a}`), 'You subtracted the money that the leftover cakes bring. But the baker receives this money the day after. Your average also leaves out the first day.', 'Add leftover cakes times their value in every row. Then take the average of all days, from day 1.'], ['noleft', (i) => fill(`{$p}*MIN({d.${i}},{$a})-{$c}*{$a}`), 'You left out what the leftover cakes bring the day after. Your average also leaves out the first day.', 'Add leftover cakes times their value in every row. Then take the average of all days, from day 1.']].map(([w, f, why, fix]) => ({ id: `g-${w}-first`, step: at['g.2'], over: { ...col('g', f), [at.ga]: fill('AVERAGE({g.2},{g.3},{g.4},{g.5},{g.6},{g.7},{g.8},{g.9},{g.10})') }, why, fix })),
@@ -274,9 +305,9 @@ const simNV = {
           ...[['N', 'a', 'b', 'g', 'A'], ['P', 'b', 'a', 'h', 'B']].map(([L, q, o, k, w]) => ({ alt: { ...put(L, (i) => fill(`MAX({$${q}}-{d.${i}},0)`)), ...col(k, (i, r) => fill(`{$p}*MIN({d.${i}},{$${q}})+{$v}*${L}${r}-{$c}*{$${q}}`)) },
             names: put(L, day(`Leftover cakes, plan ${w}`)),
             lib: [
-              { id: `m-neg-${q}`, step: `${L}${ro}`, over: put(L, (i) => fill(`{$${q}}-{d.${i}}`)), why: 'You took cakes baked minus demand. On busy days this goes below 0, but there are never fewer than 0 leftovers.', fix: 'Put MAX( , 0) around it, so that a busy day has 0 leftovers.' },
+              { id: `m-neg-${q}`, step: `${L}${busy(q)}`, over: put(L, (i) => fill(`{$${q}}-{d.${i}}`)), why: 'You took cakes baked minus demand. On busy days this goes below 0, but there are never fewer than 0 leftovers.', fix: 'Put MAX( , 0) around it, so that a busy day has 0 leftovers.' },
               { id: `m-rev-${q}`, step: `${L}${ro}`, over: put(L, (i) => fill(`MAX({d.${i}}-{$${q}},0)`)), why: 'On a busy day your leftovers are above 0. But this number is the cakes that were missing: more people wanted a cake than you baked. Nothing is left over on such a day.', fix: 'Take cakes baked minus demand, and never less than 0: MAX(baked minus demand, 0).' },
-              { id: `m-abs-${q}`, step: `${L}${ro}`, over: put(L, (i) => fill(`ABS({$${q}}-{d.${i}})`)), why: 'On a busy day your leftovers are above 0. But this number is the cakes that were missing: more people wanted a cake than you baked. Nothing is left over on such a day.', fix: 'Take cakes baked minus demand, and never less than 0: MAX(baked minus demand, 0).' },
+              { id: `m-abs-${q}`, step: `${L}${busy(q)}`, over: put(L, (i) => fill(`ABS({$${q}}-{d.${i}})`)), why: 'On a busy day your leftovers are above 0. But this number is the cakes that were missing: more people wanted a cake than you baked. Nothing is left over on such a day.', fix: 'Take cakes baked minus demand, and never less than 0: MAX(baked minus demand, 0).' },
               { id: `m-all-${q}`, step: `${L}${ro}`, over: put(L, () => fill(`{$${q}}+0`)), why: 'You counted every cake you baked as a leftover.', fix: 'Only the cakes that nobody buys are left over: baked minus demand, and never less than 0.' },
               { id: `m-other-${q}`, step: `${L}${ro}`, over: put(L, (i) => fill(`MAX({$${o}}-{d.${i}},0)`)), why: 'You used the number of cakes of the other plan for the leftovers.', fix: 'Use the cakes baked in this plan.' }] })),
           { alt: { ...P('M', 'N', 'a', 'g'), ...P('O', 'P', 'b', 'h') }, names: { ...put('M', day('Cakes sold, plan A')), ...put('N', day('Leftover cakes, plan A')), ...put('O', day('Cakes sold, plan B')), ...put('P', day('Leftover cakes, plan B')) }, lib: [
@@ -284,6 +315,13 @@ const simNV = {
         ];
       },
       slips: [
+        // round 5
+        ...[['g', 'a'], ['h', 'b']].flatMap(([k, q]) => [
+          { id: k + '-revonly', at: k, wrong: (i) => `{$p}*MIN({d.${i}},{$${q}})`, why: 'This is only the money from the cakes sold. The baking cost is missing, so this is not the profit yet.', fix: 'Subtract the cost of all cakes baked. Leftover cakes also bring their next-day money.' },
+          { id: k + '-nocost', at: k, wrong: (i) => `{$p}*MIN({d.${i}},{$${q}})+{$v}*MAX({$${q}}-{d.${i}},0)`, why: 'You counted only the money that comes in. The baking cost is missing.', fix: 'Subtract the cost of all cakes baked.' },
+          { id: k + '-cost1', at: k, wrong: (i) => `{$p}*MIN({d.${i}},{$${q}})+{$v}*MAX({$${q}}-{d.${i}},0)-{$c}`, why: 'You subtracted the cost of only one cake.', fix: 'Multiply the cost by all cakes baked.' },
+          { id: k + '-leftcost', at: k, wrong: (i) => `{$p}*MIN({d.${i}},{$${q}})-{$c}*MAX({$${q}}-{d.${i}},0)`, why: 'You paid only for the leftover cakes. The sold cakes cost money too.', fix: 'Subtract the cost of all cakes baked.' },
+          { id: k + '-pricelost', at: k, wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$${q}})-{$p}*MAX({$${q}}-{d.${i}},0)`, why: 'You took off the price for every leftover cake. But a leftover costs the baker only what it cost to bake.', fix: 'Subtract the cost of all cakes baked, not the price of the leftovers.' }]),
         // more (round 8)
         ...[['g', 'a', 'A'], ['h', 'b', 'B']].flatMap(([k, q]) => [
           { id: k + '-soldcost', at: k, wrong: (i) => `{$p}*MIN({d.${i}},{$${q}})+{$v}*MAX({$${q}}-{d.${i}},0)-{$c}*MIN({d.${i}},{$${q}})`, why: 'You paid only for the cakes you sold. But the baker bakes in the morning and pays for all cakes, also for the leftovers.', fix: 'Subtract the cost times all cakes baked.' },
@@ -298,9 +336,9 @@ const simNV = {
         ]),
         { id: 'ha-diff', at: 'ha', wrong: 'AVERAGE({h})-{ga}', why: 'This is how much better plan B is than plan A. The question asks for the average profit of plan B itself.', fix: 'Do not subtract plan A.' },
         { at: 'g', wrong: (i) => `({$p}-{$c})*{$a}`, why: 'You sold every cake on every day.', fix: 'You can never sell more than the demand: MIN(demand, baked).' },
-        { at: 'g', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$a})`, why: 'You only paid for the cakes you sold.', fix: 'You pay for all cakes you bake. Leftovers bring only the next-day price.' },
-        { at: 'h', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$b})`, why: 'You only paid for the cakes you sold.', fix: 'You pay for all cakes you bake. Leftovers bring only the next-day price.' },
-        { at: 'g', wrong: (i) => `({$p}-{$c})*{d.${i}}`, why: 'You sold more cakes than you baked on busy days.', fix: 'Use MIN(demand, baked) for the cakes sold.' },
+        { at: 'g', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$a})`, why: 'You multiplied the unit margin by the cakes sold. So you paid only for the sold cakes. But the baker also pays for the cakes that are left over.', fix: 'Take price times the cakes sold. Then subtract the cost of all cakes baked.' },
+        { at: 'h', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$b})`, why: 'You multiplied the unit margin by the cakes sold. So you paid only for the sold cakes. But the baker also pays for the cakes that are left over.', fix: 'Take price times the cakes sold. Then subtract the cost of all cakes baked.' },
+        { at: 'g', wrong: (i) => `({$p}-{$c})*{d.${i}}`, why: 'You multiplied the unit margin by the cakes that people buy. So you paid only for these cakes. But the baker also pays for the cakes that are left over.', fix: 'Take price times the cakes sold, MIN(demand, baked). Then subtract the cost of all cakes baked.' },
         // more (round 7)
         { id: 'g-m1', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$a})-{$c}*{$a}+{$v}*0`, why: 'You left out what the leftover cakes bring the day after.', fix: 'Add leftover cakes times the next-day price.' },
         { id: 'g-m2', at: 'g', wrong: (i) => `{$p}*{d.${i}}+{$v}*MAX({$a}-{d.${i}},0)-{$c}*{$a}`, why: 'You sold more cakes than you baked on busy days.', fix: 'Use MIN(demand, baked) for the cakes sold.' },
@@ -366,6 +404,15 @@ const eoq = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'h-unit', at: 'h', wrong: '{c}', why: 'This is what a bag costs to buy. Storing it for a year costs only a percentage of that.', fix: 'Multiply it by the holding percentage.' },
+        { id: 'h-day', at: 'h', wrong: '{i}*{c}/365', why: 'This is the holding cost for one day. The demand is for a year.', fix: 'Do not divide by 365.' },
+        // round 5
+        { id: 'q-up100', at: 'q', wrong: 'ROUNDUP(SQRT(2*{D}*{k}/{h}),-2)', why: 'You rounded the best order size up to a whole hundred. The next answers then come out a little wrong too.', fix: 'Keep the exact number in the cell. Do not round it.' },
+        { id: 'q-down100', at: 'q', wrong: 'ROUNDDOWN(SQRT(2*{D}*{k}/{h}),-2)', why: 'You rounded the best order size down to a whole hundred. The next answers then come out a little wrong too.', fix: 'Keep the exact number in the cell. Do not round it.' },
+        { id: 't-order', at: 't', wrong: '{o}*{k}+{o}/2*{h}', why: 'You stored half of the number of orders. But orders are not bags.', fix: 'Take half of the order size: these bags lie in the store on average.' },
+        { id: 't-twice', at: 't', wrong: '2*({o}*{k})+{q}/2*{h}', why: 'You counted the deliveries twice.', fix: 'Add the deliveries once and the storage once.' },
+        { id: 't-perorder', at: 't', wrong: '{k}+{q}*{h}', why: 'You counted one delivery, and you stored the full order all year.', fix: 'Take orders per year times the cost per delivery, plus half an order times the holding cost.' },
         // more (round 8)
         { id: 'q-out', at: 'q', wrong: 'SQRT(2*{D}*{k})/{h}', why: 'You took the root only of the top part and divided by the holding cost after that. The holding cost belongs under the root too.', fix: 'Divide by the holding cost inside the root.' },
         { id: 'q-two', at: 'q', wrong: '2*SQRT({D}*{k}/{h})', why: 'The 2 stands in front of the root, so it counts too much.', fix: 'Put the 2 under the root.' },
@@ -452,6 +499,17 @@ const rop = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'z-one', at: 'z', wrong: '1.645', why: 'You used 1.645. This is z for a safety of 95%, not for the safety in this question.', fix: 'Put the wanted safety into NORM.S.INV.' },
+        { id: 'z-233', at: 'z', wrong: '2.576', why: 'You used 2.576. This is the number for 99% with two sides. Here only running out matters, so there is one side.', fix: 'Put the wanted safety into NORM.S.INV.' },
+        { id: 'z-two', at: 'z', wrong: '2', why: 'You used 2, a rounded number from a rule of thumb.', fix: 'Put the wanted safety into NORM.S.INV.' },
+        // round 5
+        { id: 'r-zdays', at: 'r', wrong: '({m}+{z}*{s})*{L}', why: 'You added extra stock for every single day of the lead time. But busy and quiet days partly even out.', fix: 'Take the normal sales of all days, plus the safety stock with the root of the days.' },
+        { id: 'r-spread', at: 'r', wrong: '{m}*{L}+{sl}', why: 'You added the spread itself. It is not multiplied by z yet, so it does not give the wanted safety.', fix: 'Add the safety stock: z times the spread.' },
+        { id: 'r-z', at: 'r', wrong: '{m}*{L}+{z}', why: 'You added z itself. It is a number of standard deviations, not a number of packs.', fix: 'Add the safety stock: z times the spread.' },
+        { id: 'c-month', at: 'c', wrong: '{ss}*{h}/12', why: 'You worked out the cost of one month. The holding cost is per year, and so is the question.', fix: 'Do not divide by 12.' },
+        { id: 'c-day', at: 'c', wrong: '{ss}*{h}/365', why: 'You worked out the cost of one day. The question asks for a year.', fix: 'Do not divide by 365.' },
+        { id: 'c-lead', at: 'c', wrong: '{ss}*{h}*{L}/365', why: 'You paid only for the days of the lead time. But the safety stock lies on the shelf all year.', fix: 'Multiply the safety stock by the full holding cost per year.' },
         // more (round 8)
         { id: 'ss-196', at: 'ss', wrong: '1.96*{sl}', why: 'You used 1.96, the number for a 95% range that leaves out both ends. But only one end hurts the shop: busy days, when it runs out. Quiet days are no problem.', fix: 'Take z for one side: NORM.S.INV of the wanted safety.' },
         { id: 'ss-2s', at: 'ss', wrong: 'NORM.S.INV(1-(1-{a})/2)*{sl}', why: 'Your z splits the risk over both ends, as for a range. But only one end hurts the shop: busy days, when it runs out. Quiet days are no problem.', fix: 'Take z for one side: NORM.S.INV of the wanted safety.' },

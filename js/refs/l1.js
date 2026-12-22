@@ -58,11 +58,13 @@ export default {
 },
   'income': function ref(ex, d) {
   const ebit = 'D1', ebt = 'D2', tax = 'D3', ni = 'D4', ocf = 'D5';
+  const no = (re) => parseFloat(String(d.raw[d.at(re)]).replace(/,/g, '')) || 0, loss = no(/Sales/) - no(/Cost of goods/) - no(/Selling/) - no(/Depreciation/) - no(/Interest paid/) < 0;
   return {
     cells: {
       D1: `=${d.at(/Sales/)}-${d.at(/Cost of goods/)}-${d.at(/Selling/)}-${d.at(/Depreciation/)}`,
       D2: `=${ebit}-${d.at(/Interest paid/)}`,
-      D3: `=MAX(0,${ebt}*${d.at(/Tax rate/)})`,
+      // with a profit the tax is just a share of it. MAX is needed only when the firm makes a loss
+      D3: loss ? `=MAX(0,${ebt}*${d.at(/Tax rate/)})` : `=${ebt}*${d.at(/Tax rate/)}`,
       D4: `=${ebt}-${tax}`,
       D5: `=${ebit}+${d.at(/Depreciation/)}-${tax}`,
     },
@@ -70,7 +72,7 @@ export default {
     names: {
       D1: 'EBIT: sales minus cost of goods, selling and administration and depreciation',
       D2: 'Profit before tax: EBIT minus the interest paid',
-      D3: 'Tax: the profit before tax times the tax rate, zero if there is a loss',
+      D3: `Tax: the profit before tax times the tax rate${loss ? ', zero if there is a loss' : ''}`,
       D4: 'Net income: the profit before tax minus the tax',
       D5: 'Operating cash flow: EBIT plus depreciation added back, minus the tax',
     },

@@ -89,6 +89,39 @@ const evpi = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'm1-avg', at: 'm1', wrong: 'AVERAGE({a.1}:{c.1})', why: 'You took the average of the column. But the number of boats is your own choice, not luck.', fix: 'Take the largest number in the column.' },
+        { id: 'm2-avg', at: 'm2', wrong: 'AVERAGE({a.2}:{c.2})', why: 'You took the average of the column. But the number of boats is your own choice, not luck.', fix: 'Take the largest number in the column.' },
+        { id: 'm3-avg', at: 'm3', wrong: 'AVERAGE({a.3}:{c.3})', why: 'You took the average of the column. But the number of boats is your own choice, not luck.', fix: 'Take the largest number in the column.' },
+        { id: 'm1-prob', at: 'm1', wrong: '{pr.1}*MAX({a.1}:{c.1})', why: 'You multiplied by the probability here already. If the next step does it too, it counts twice.', fix: 'Keep the payoff as it is. Multiply by the probability in the next step only.' },
+        { id: 'm2-prob', at: 'm2', wrong: '{pr.2}*MAX({a.2}:{c.2})', why: 'You multiplied by the probability here already. If the next step does it too, it counts twice.', fix: 'Keep the payoff as it is. Multiply by the probability in the next step only.' },
+        { id: 'm3-prob', at: 'm3', wrong: '{pr.3}*MAX({a.3}:{c.3})', why: 'You multiplied by the probability here already. If the next step does it too, it counts twice.', fix: 'Keep the payoff as it is. Multiply by the probability in the next step only.' },
+        { id: 'ev-p2', at: 'ev', wrong: '{pr.1}^2*{m1}+{pr.2}^2*{m2}+{pr.3}^2*{m3}', why: 'You multiplied by the probabilities twice.', fix: 'Multiply each best payoff by its probability only once, then add.' },
+        { id: 'e1-div3', at: 'e1', wrong: 'SUMPRODUCT({pr},{a})/3', why: 'You divided by 3. The probabilities already make the average.', fix: 'Leave the division out.' },
+        { id: 'e1-swap', at: 'e1', wrong: '{pr.3}*{a.1}+{pr.2}*{a.2}+{pr.1}*{a.3}', why: 'You swapped the probabilities of few and many tourists.', fix: 'Use the probability that stands above each payoff.' },
+        { id: 'e1-nofew', at: 'e1', wrong: '{pr.2}*{a.2}+{pr.3}*{a.3}', why: 'You left out the summer with few tourists.', fix: 'All three summers must be in the sum.' },
+        { id: 'e1-nomany', at: 'e1', wrong: '{pr.1}*{a.1}+{pr.2}*{a.2}', why: 'You left out the summer with many tourists.', fix: 'All three summers must be in the sum.' },
+        { id: 'e2-div3', at: 'e2', wrong: 'SUMPRODUCT({pr},{b})/3', why: 'You divided by 3. The probabilities already make the average.', fix: 'Leave the division out.' },
+        { id: 'e2-swap', at: 'e2', wrong: '{pr.3}*{b.1}+{pr.2}*{b.2}+{pr.1}*{b.3}', why: 'You swapped the probabilities of few and many tourists.', fix: 'Use the probability that stands above each payoff.' },
+        { id: 'e2-nofew', at: 'e2', wrong: '{pr.2}*{b.2}+{pr.3}*{b.3}', why: 'You left out the summer with few tourists.', fix: 'All three summers must be in the sum.' },
+        { id: 'e2-nomany', at: 'e2', wrong: '{pr.1}*{b.1}+{pr.2}*{b.2}', why: 'You left out the summer with many tourists.', fix: 'All three summers must be in the sum.' },
+        { id: 'e3-div3', at: 'e3', wrong: 'SUMPRODUCT({pr},{c})/3', why: 'You divided by 3. The probabilities already make the average.', fix: 'Leave the division out.' },
+        { id: 'e3-swap', at: 'e3', wrong: '{pr.3}*{c.1}+{pr.2}*{c.2}+{pr.1}*{c.3}', why: 'You swapped the probabilities of few and many tourists.', fix: 'Use the probability that stands above each payoff.' },
+        { id: 'e3-nofew', at: 'e3', wrong: '{pr.2}*{c.2}+{pr.3}*{c.3}', why: 'You left out the summer with few tourists.', fix: 'All three summers must be in the sum.' },
+        { id: 'e3-nomany', at: 'e3', wrong: '{pr.1}*{c.1}+{pr.2}*{c.2}', why: 'You left out the summer with many tourists.', fix: 'All three summers must be in the sum.' },
+        // round 5
+        { id: 'm1-zero', at: 'm1', wrong: '0*{a.1}', why: 'You wrote 0 for the summer with few tourists, as if the firm would rent no boat. But the table has no row with 0 boats, and 1 boat still earns money in such a summer.', fix: 'Take the largest payoff in the column of few tourists.' },
+        { id: 'm1-worst', at: 'm1', wrong: '{c.1}+0', why: 'You took the payoff of 4 boats for few tourists. But when you know that few tourists come, you rent 1 boat.', fix: 'Take the largest payoff in this column.' },
+        { id: 'm1-mid', at: 'm1', wrong: '{b.1}+0', why: 'You took the payoff of 2 boats for few tourists. But when you know that few tourists come, you rent 1 boat.', fix: 'Take the largest payoff in this column.' },
+        { id: 'm2-one', at: 'm2', wrong: '{a.2}+0', why: 'You took the payoff of 1 boat for a normal summer. 2 boats earn more then.', fix: 'Take the largest payoff in this column.' },
+        { id: 'm2-four', at: 'm2', wrong: '{c.2}+0', why: 'You took the payoff of 4 boats for a normal summer. 2 boats earn more then.', fix: 'Take the largest payoff in this column.' },
+        { id: 'm3-one', at: 'm3', wrong: '{a.3}+0', why: 'You took the payoff of 1 boat for many tourists. 4 boats earn more then.', fix: 'Take the largest payoff in this column.' },
+        { id: 'm3-two', at: 'm3', wrong: '{b.3}+0', why: 'You took the payoff of 2 boats for many tourists. The last row, 4 boats, earns more then. It must be in your range too.', fix: 'Take the largest payoff in this column, with all three rows.' },
+        { id: 'best-2rows', at: 'best', wrong: 'MAX({e1}:{e2})', why: 'This is the best EMV of the first two rows only. The last row, 4 boats, has a higher EMV.', fix: 'The range must have all three EMVs in it.' },
+        { id: 'best-nofirst', at: 'best', wrong: 'MAX({e2}:{e3})', why: 'This is the best EMV of the last two rows only. The first row, 1 boat, has a higher EMV.', fix: 'The range must have all three EMVs in it.' },
+        { id: 'ev-nomany', at: 'ev', wrong: '{pr.1}*{m1}+{pr.2}*{m2}', why: 'You left out the summer with many tourists.', fix: 'All three summers must be in the sum.' },
+        { id: 'ev-nonormal', at: 'ev', wrong: '{pr.1}*{m1}+{pr.3}*{m3}', why: 'You left out the normal summer.', fix: 'All three summers must be in the sum.' },
+        { id: 'evpi-plus', at: 'evpi', wrong: '{ev}+{best}', why: 'You added the two values. But the question is what the forecast adds to the money you can earn without it.', fix: 'Subtract the best EMV without information.' },
         // round 3 of the repairs
         { id: 'e-plain', at: 'e3', over: { e1: 'AVERAGE({a})', e2: 'AVERAGE({b})', e3: 'AVERAGE({c})' }, why: 'You took the plain average of each row, as if few, normal and many tourists were equally likely. The probabilities in the table are not used.', fix: 'In all three rows, multiply each payoff by the probability above it and add the parts.' },
         { id: 'e-noprob', at: 'e3', over: { e1: 'SUM({a})', e2: 'SUM({b})', e3: 'SUM({c})' }, why: 'In each row you added the three payoffs without their probabilities. But only one of the three summers will come.', fix: 'In all three rows, multiply each payoff by the probability above it and add the parts.' },
@@ -136,7 +169,7 @@ const evpi = {
         { id: 'ev-m4', at: 'ev', wrong: '{pr.1}*{m1}+{pr.3}*{m3}', why: 'You left out the normal summer.', fix: 'All three summers must be in the sum.' },
         { id: 'ev-m5', at: 'ev', wrong: '({pr.1}*{m1}+{pr.2}*{m2}+{pr.3}*{m3})/3', why: 'You divided by 3. The probabilities already make the average.', fix: 'Leave the division out.' },
         { id: 'ev-m6', at: 'ev', wrong: '{pr.3}*{m1}+{pr.2}*{m2}+{pr.1}*{m3}', why: 'You swapped the probabilities of few and many tourists.', fix: 'Use the probability that stands above each column.' },
-        { id: 'ev-m7', at: 'ev', wrong: '{pr.1}*MAX({a})+{pr.2}*MAX({b})+{pr.3}*MAX({c})', why: 'You took the best payoff of each row.', fix: 'With perfect information you know the summer. So take the best payoff of each column, one for each summer.' },
+        { id: 'ev-m7', at: 'ev', wrong: '{pr.1}*MAX({a})+{pr.2}*MAX({b})+{pr.3}*MAX({c})', why: 'You took the best payoff of each row, so of each number of boats. But with perfect information you know the summer, and each summer is a column.', fix: 'With perfect information you know the summer. So take the best payoff of each column, one for each summer.' },
         { id: 'ev-m8', at: 'ev', wrong: '{pr.3}*{m3}', why: 'You used only the best summer.', fix: 'Add the other two summers: best payoff times probability.' },
         { id: 'ev-m9', at: 'ev', wrong: '{pr.1}*MIN({a.1}:{c.1})+{pr.2}*MIN({a.2}:{c.2})+{pr.3}*MIN({a.3}:{c.3})', why: 'You took the worst payoff in each column.', fix: 'You know the summer, so you pick the best payoff in each column.' },
         { id: 'evpi-m1', at: 'evpi', wrong: '{best}-{ev}', why: 'The size is right, but the sign is the wrong way round.', fix: 'Take the value with information minus the value without it.' },
@@ -172,6 +205,30 @@ const bayes = {
       answers: [{ label: 'P(thumbs up)', of: 'up', kind: 'pct' }, { label: 'P(success if thumbs up)', of: 'post', kind: 'pct', how: 'Take only the snacks with thumbs up. Which part of them are real successes?' }, { label: 'P(success if thumbs down)', of: 'post2', kind: 'pct', how: 'Now look at the thumbs down. A success gets it with chance 1 − P(up if success). Divide by the chance of a thumbs down.' }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          // round 5
+          { alt: { Q1: fill('1-{up}'), Q2: fill('1-{g}'), [at.b]: fill('Q2*{u}'), [at.post2]: fill('{g}*(1-{t})/Q1') }, names: { Q1: 'P(thumbs down): 1 minus P(thumbs up)', Q2: 'Chance of a flop: 1 minus the chance of a success' },
+            lib: [
+              { id: 'down-copy', step: 'Q1', wrong: fill('{up}'), why: 'This cell should be the chance of a thumbs down, but it only repeats the chance of a thumbs up. The step “1 minus” is missing.', fix: 'Take 1 minus P(thumbs up).' },
+              { id: 'down-t', step: 'Q1', wrong: fill('1-{t}'), why: 'This is the chance of a thumbs down only for a success. Flops get a thumbs down too.', fix: 'Take 1 minus P(thumbs up). It has both kinds of snacks in it.' },
+              { id: 'down-u', step: 'Q1', wrong: fill('1-{u}'), why: 'This is the chance of a thumbs down only for a flop. A success can get a thumbs down too.', fix: 'Take 1 minus P(thumbs up). It has both kinds of snacks in it.' },
+              { id: 'flop-copy', step: 'Q2', wrong: fill('{g}'), why: 'This cell should be the chance of a flop, but it only repeats the chance of a success.', fix: 'Take 1 minus the chance of a success.' },
+              { id: 'flop-t', step: 'Q2', wrong: fill('1-{t}'), why: 'This is how often a success gets a thumbs down. It is not the chance of a flop.', fix: 'Take 1 minus the chance of a success.' } ] },
+          // round 5
+          // counting with 100 snacks (or 10, or 1,000)
+          ...[100, 10, 1000].map((N) => ({ alt: { P1: fill(`${N}*{g}`), P2: `=${N}-P1`, P3: fill('P1*{t}'), P4: fill('P2*{u}'), P5: '=P3+P4', [at.up]: `=P5/${N}`, [at.post]: '=P3/P5', [at.post2]: `=(P1-P3)/(${N}-P5)` },
+            names: { P1: `Successes out of ${N} snacks`, P2: `Flops out of ${N} snacks`, P3: 'Successes with a thumbs up', P4: 'Flops with a thumbs up', P5: 'All snacks with a thumbs up', [at.up]: `P(thumbs up): all thumbs up divided by the ${N} snacks`, [at.post]: 'P(success if thumbs up): successes with a thumbs up, as a share of all thumbs up', [at.post2]: 'P(success if thumbs down): successes with a thumbs down, as a share of all thumbs down' },
+            lib: [
+              ...[at.up, at.post, at.post2].map((c, i) => ({ id: `n-round${N}-${i}`, step: c, over: { P3: fill(`ROUND(P1*{t},0)`), P4: fill('ROUND(P2*{u},0)'), P5: '=P3+P4', [c]: [`=P5/${N}`, '=P3/P5', `=(P1-P3)/(${N}-P5)`][i] }, why: `You counted with ${N} snacks and rounded the numbers of thumbs up to whole snacks. This rounding changes the result.`, fix: 'Do not round in between. The average number of snacks can have decimals, or you can work with the chances directly.' })),
+              { id: 'n-flopdown' + N, step: 'P4', wrong: fill('P2*(1-{u})'), why: 'You counted the flops with a thumbs down. This cell needs the flops that fooled the panel.', fix: 'Multiply the flops by “thumbs up if flop” itself, not by 1 minus it.' },
+              { id: 'n-flopt' + N, step: 'P4', wrong: fill('P2*{t}'), why: 'You used the test number of the successes for the flops.', fix: 'Multiply the flops by “thumbs up if flop”.' },
+              { id: 'n-flopmiss' + N, step: 'P4', wrong: fill('P2*(1-{t})'), why: 'You used 1 minus the number of the successes. But the flops have their own number in the question.', fix: 'Multiply the flops by “thumbs up if flop”.' },
+              { id: 'n-flopall' + N, step: 'P4', wrong: fill(`${N}*{u}`), why: 'You started from all snacks. But the wrong thumbs up come only from the flops.', fix: 'Start from the number of flops.' },
+              { id: 'n-flopgood' + N, step: 'P4', wrong: fill('P1*{u}'), why: 'You multiplied the number of successes. But the wrong thumbs up come from the flops.', fix: 'Start from the number of flops.' },
+              { id: 'n-goodall' + N, step: 'P3', wrong: fill(`${N}*{t}`), why: 'You started from all snacks. But this cell is about the successes only.', fix: 'Start from the number of successes.' },
+              { id: 'n-post-good' + N, step: at.post, wrong: '=P3/P1', why: 'You divided by all successes. This only gives back how often a success gets a thumbs up.', fix: 'Divide by all snacks with a thumbs up, good and bad ones.' },
+              { id: 'n-post-all' + N, step: at.post, wrong: `=P3/${N}`, why: 'You divided by all snacks. But you know already that this snack has a thumbs up.', fix: 'Divide only by the snacks with a thumbs up.' },
+              { id: 'n-post2-good' + N, step: at.post2, wrong: '=(P1-P3)/P1', why: 'You divided by all successes. This is how often a success gets a thumbs down.', fix: 'Divide by all snacks with a thumbs down, good and bad ones.' },
+              { id: 'n-post2-all' + N, step: at.post2, wrong: `=(P1-P3)/${N}`, why: 'You divided by all snacks. But you know already that this snack has a thumbs down.', fix: 'Divide only by the snacks with a thumbs down.' } ] })),
           { alt: { M1: fill('1-{g}'), M2: fill('{g}*(1-{t})'), M3: fill('M1*(1-{u})'), M4: '=M2+M3', [at.b]: fill('M1*{u}'), [at.post2]: '=M2/M4' },
             names: { M1: 'Chance of a flop: 1 minus the chance of a success', M2: 'Success and thumbs down: a good snack the panel missed', M3: 'Flop and thumbs down: a bad snack, and the panel sees it', M4: 'P(thumbs down): the two ways added' },
             lib: [
@@ -182,6 +239,12 @@ const bayes = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'a-copy', at: 'a', wrong: '{t}', why: 'This is only how often a success gets a thumbs up. The chance of a success is missing.', fix: 'Multiply it by the chance of a success.' },
+        { id: 'a-div', at: 'a', wrong: '{t}/{g}', why: 'You divided by the chance of a success.', fix: 'Both things must happen, so multiply the two chances.' },
+        { id: 'a-prior', at: 'a', wrong: '{g}', why: 'This is only the chance of a success. Not every success gets a thumbs up.', fix: 'Multiply it by “thumbs up if success”.' },
+        { id: 'b-only', at: 'b', wrong: '1-{g}', why: 'This is only the chance of a flop. Most flops do not get a thumbs up.', fix: 'Multiply it by “thumbs up if flop”.' },
+        { id: 'b-t', at: 'b', wrong: '(1-{g})*{t}', why: 'You used the test number of the successes for the flops.', fix: 'Multiply the chance of a flop by “thumbs up if flop”.' },
         // more (round 8)
         { id: 'up-n1', at: 'up', wrong: '({t}+{u})/2', why: 'You took the plain average of the two test numbers, as if successes and flops were equally common.', fix: 'Weigh them: the first number with the share of successes, the second one with the share of flops.' },
         { id: 'up-n2', at: 'up', wrong: '{a}-{b}', why: 'You took the wrong thumbs up of the flops off. But a thumbs up for a flop is also a thumbs up.', fix: 'Add the two ways to get a thumbs up.' },
@@ -271,6 +334,13 @@ const evsi = {
         { kind: 'choice', make: (v) => { const y = v('evsi') > fee; return choose(`Should the firm buy the study for ${fee}?`, [['Yes, buy it', y ? 'It is worth more than it costs.' : 'It costs more than the EVSI.'], ['No, decide without it', y ? 'The EVSI is higher than the price, so the study pays for itself.' : 'The EVSI is lower than the price.']], y ? 0 : 1, { how: 'Compare the EVSI with the price of the study. Buy it only if the EVSI is higher.' }); } }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          // round 5
+          { alt: { Q1: fill('1-{g}'), Q2: fill('1-{post}'), [at.go0]: fill('{g}*{w}-Q1*{l}'), [at.pgo]: fill('{g}*{t}+Q1*{u}'), [at.ego]: fill('{post}*{w}-Q2*{l}') }, names: { Q1: 'Chance of a bad market: 1 minus the chance of a good one', Q2: 'Chance of a bad market after a “go”: 1 minus the new chance of a good one' },
+            lib: [
+              { id: 'bad-copy', step: 'Q1', wrong: fill('{g}'), why: 'This cell should be the chance of a bad market, but it only repeats the chance of a good one.', fix: 'Take 1 minus the chance of a good market.' },
+              { id: 'bad-copy2', step: 'Q2', wrong: fill('{post}'), why: 'This cell should be the chance of a bad market after a “go”, but it only repeats the chance of a good one.', fix: 'Take 1 minus P(good if go).' },
+              { id: 'bad-old', step: 'Q2', wrong: fill('1-{g}'), why: 'This is the chance of a bad market from before the study. After a “go” a bad market is less likely.', fix: 'Take 1 minus the new chance, P(good if go).' },
+              { id: 'bad-t', step: 'Q2', wrong: fill('1-{t}'), why: 'This is how often the study says “stop” in a good market. It is not the chance of a bad market.', fix: 'Take 1 minus P(good if go).' } ] },
           { alt: { M1: fill('100*{g}'), M2: '=100-M1', M3: fill('M1*{t}'), M4: fill('M2*{u}'), M5: '=M3+M4', [at.pgo]: '=M5/100', [at.post]: '=M3/M5', [at.ev]: fill('(M3*{w}-M4*{l})/100') },
             names: { M1: 'Good markets out of 100', M2: 'Bad markets out of 100', M3: 'Good markets where the study says “go”', M4: 'Bad markets where the study says “go” by mistake', M5: 'All “go” answers out of 100 markets', [at.post]: 'P(good if go): right “go” answers divided by all “go” answers', [at.ev]: 'EV with the study: gains from the right “go” answers minus losses from the wrong ones, for one market' },
             lib: [
@@ -303,6 +373,21 @@ const evsi = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'go0-nochance', at: 'go0', wrong: '{w}-{l}', why: 'You used no chances. Only one of the two markets will come.', fix: 'Multiply the gain by the chance of a good market, and the loss by 1 minus this chance.' },
+        { id: 'go0-plus', at: 'go0', wrong: '{g}*{w}+(1-{g})*{l}', why: 'You added the loss as if it were a gain.', fix: 'Subtract the chance of a bad market times the loss.' },
+        { id: 'go0-fee', at: 'go0', wrong: '{g}*{w}-(1-{g})*{l}-{fee}', why: 'You took off the price of the study. But without the study nobody pays for it.', fix: 'Use only the gain, the loss and their chances.' },
+        { id: 'pgo-stop', at: 'pgo', wrong: '1-({g}*{t}+(1-{g})*{u})', why: 'This is the chance that the study says “stop”.', fix: 'Add the right “go” and the wrong “go”, and do not take 1 minus it.' },
+        { id: 'pgo-swap', at: 'pgo', wrong: '(1-{g})*{t}+{g}*{u}', why: 'You swapped the chances of a good and a bad market.', fix: '“Go, if good” belongs to the chance of a good market.' },
+        { id: 'ego-swap', at: 'ego', wrong: '(1-{post})*{w}-{post}*{l}', why: 'You swapped the two chances after the “go”.', fix: 'The gain belongs to P(good if go), the loss to 1 minus it.' },
+        { id: 'ego-same', at: 'ego', wrong: '{post}*({w}-{l})', why: 'You used the chance of a good market for the loss too.', fix: 'The loss belongs to a bad market: 1 minus P(good if go).' },
+        // round 5
+        { id: 'ev-stoplaunch', at: 'ev', wrong: '{pgo}*MAX({ego},0)+(1-{pgo})*{go0}', why: 'You added the EMV of launching for the case that the study says “stop”. But after a “stop” the firm does not launch, so it earns 0 then.', fix: 'Count only the “go” case: chance of a “go” times the EMV after a “go”. The “stop” case adds 0.' },
+        { id: 'ev-stoploss', at: 'ev', wrong: '{pgo}*MAX({ego},0)-(1-{pgo})*(1-{g})*{l}', why: 'You also took off a loss for the case that the study says “stop”. But then the firm does not launch, so it cannot lose money.', fix: 'The “stop” case adds 0. Count only the “go” case.' },
+        { id: 'ego-oldchance', at: 'ego', wrong: '{g}*{w}-(1-{g})*{l}', why: 'You used the chance of a good market from before the study. But a “go” is news: after it, a good market is more likely.', fix: 'Use the new chance, P(good if go), for the gain. Use 1 minus it for the loss.' },
+        { id: 'best-abs', at: 'best', wrong: 'ABS({go0})', why: 'You took the size of the EMV without its minus. But a minus means that launching loses money on average.', fix: 'Take the larger of the EMV and 0. You can always choose not to launch.' },
+        { id: 'evsi-abs', at: 'evsi', wrong: '{ev}+ABS({go0})', why: 'You compared with launching without the study, which loses money. But without the study the firm would just not launch and get 0.', fix: 'Subtract the best EMV without the study. It is never below 0.' },
+        { id: 'evsi-share', at: 'evsi', wrong: '({ev}-{best})/{ev}', why: 'You turned the value into a share. The question asks for an amount of money.', fix: 'Only subtract: EV with the study minus the best EMV without it.' },
         // more (round 8)
         { id: 'best-avg', at: 'best', wrong: 'AVERAGE({go0},0)', why: 'You took the average of launching and not launching, as if a coin decides. But the firm chooses itself.', fix: 'Take the better of the two: the larger number of the EMV of launching and 0.' },
         { id: 'best-n1', at: 'best', wrong: '{g}*{w}-(1-{g})*{l}-{fee}', why: 'You took off the price of the study. But without the study nobody pays for it.', fix: 'Leave the price of the study out.' },
@@ -409,6 +494,7 @@ const efficiency = {
           { alt: { M3: fill('1-{g}'), M4: fill('{g}*{t1}*{w}'), M5: fill('M3*{u1}*{l}'), M6: fill('{g}*{t2}*{w}'), M7: fill('M3*{u2}*{l}'), [at.v1]: fill('M4-M5-{base}'), [at.v2]: fill('M6-M7-{base}') },
             names: { M3: 'Chance that the house is damaged: 1 minus the chance that it is sound', M4: 'Anna, sound houses: chance times “buy” times gain', M5: 'Anna, damaged houses: chance times “buy” times loss', M6: 'Bo, sound houses: chance times “buy” times gain', M7: 'Bo, damaged houses: chance times “buy” times loss' },
             lib: [
+              { id: 'dam-copy', step: 'M3', wrong: fill('{g}'), why: 'This cell should be the chance of a damaged house, but it has the chance of a sound one.', fix: 'Take 1 minus the chance that the house is sound.' },
               ...[[1, 'M4', 'M5', 'Anna'], [2, 'M6', 'M7', 'Bo']].flatMap(([k, s, d, who]) => [
                 { id: 'dam-nochance' + k, step: d, wrong: fill(`{u${k}}*{l}`), why: 'You did not multiply by the chance that a house is damaged. So you count the wrong advice as if every house were damaged.', fix: 'Multiply by 1 minus the chance of a sound house too.' },
                 { id: 'dam-sound' + k, step: d, wrong: fill(`{g}*{u${k}}*{l}`), why: 'You used the chance of a sound house for the damaged houses.', fix: 'Use 1 minus this chance.' },
@@ -423,6 +509,25 @@ const efficiency = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'per-emv', at: 'per', wrong: '{g}*{w}-(1-{g})*{l}', why: 'You also took off the loss of damaged houses. But with perfect information nobody buys a damaged house.', fix: 'Count only the sound houses: chance times gain.' },
+        { id: 'per-swap', at: 'per', wrong: '(1-{g})*{w}', why: 'You used the chance of a damaged house.', fix: 'The gain comes only with a sound house.' },
+        { id: 'per-loss', at: 'per', wrong: '{g}*{l}', why: 'You used the loss instead of the gain.', fix: 'Multiply the chance of a sound house by the gain.' },
+        { id: 'base-gain', at: 'base', wrong: '{g}*{w}', why: 'You left out the damaged houses. Without an expert the buyer cannot see which houses are damaged.', fix: 'Subtract the chance of a damaged house times the loss. If the result is below 0, take 0.' },
+        { id: 'base-abs', at: 'base', wrong: 'ABS({g}*{w}-(1-{g})*{l})', why: 'You used the size of the EMV without looking at its sign. Below 0 means that buying loses money.', fix: 'Take the larger of the EMV and 0.' },
+        { id: 'base-full', at: 'base', wrong: 'MAX({g}*{w}-{l},0)', why: 'You counted the full loss every time.', fix: 'Multiply the loss by the chance of a damaged house.' },
+        { id: 'evpi-turn', at: 'evpi', wrong: '{base}-{per}', why: 'You subtracted the wrong way round.', fix: 'Take the EV with perfect information minus the best EMV without an expert.' },
+        { id: 'evpi-per', at: 'evpi', wrong: '{per}+{base}', why: 'You added the two values. The EVPI is only what the information adds.', fix: 'Subtract the best EMV without an expert.' },
+        { id: 'evpi-copy', at: 'evpi', wrong: '{per}+0', why: 'This is what you earn with perfect information. A part of it you also earn without any expert.', fix: 'Subtract the best EMV without an expert.' },
+        { id: 'evpi-gain', at: 'evpi', wrong: '{w}-{base}', why: 'You used the full gain. But the house is not always sound.', fix: 'Use the chance of a sound house times the gain.' },
+        // round 5
+        ...[[1, 'Anna'], [2, 'Bo']].map(([k, who]) => ({ id: 'eff-right' + k, at: 'eff', wrong: `{g}*{t${k}}+(1-{g})*(1-{u${k}})`, why: `This is how often the advice of ${who} is right. But efficiency is not about being right. It says how much of the money of a perfect forecast this expert brings.`, fix: 'Divide the EVSI of the better expert by the EVPI.' })),
+        { id: 'eff-rightmax', at: 'eff', wrong: 'MAX({g}*{t1}+(1-{g})*(1-{u1}),{g}*{t2}+(1-{g})*(1-{u2}))', why: 'This is how often the more careful expert is right. But efficiency is not about being right. It compares money.', fix: 'Divide the EVSI of the better expert by the EVPI.' },
+        ...[[1, 'Anna'], [2, 'Bo']].flatMap(([k, who]) => [
+          { id: 'eff-buy' + k, at: 'eff', wrong: `{g}*{t${k}}+(1-{g})*{u${k}}`, why: `This is how often ${who} says “buy”. It says nothing about what the advice is worth.`, fix: 'Divide the EVSI of the better expert by the EVPI.' },
+          { id: 'eff-post' + k, at: 'eff', wrong: `{g}*{t${k}}/({g}*{t${k}}+(1-{g})*{u${k}})`, why: `This is the chance that the house is sound when ${who} says “buy”. It is not a value in money.`, fix: 'Divide the EVSI of the better expert by the EVPI.' },
+          { id: `v${k}-new`, at: 'v' + k, wrong: `{g}*{t${k}}*{w}-(1-{g})*(1-{u${k}})*{l}-{base}`, why: `You took a loss for the damaged houses that ${who} warns about. But then the buyer does not buy, so there is no loss.`, fix: `Use how often ${who} says “buy” for a damaged house, not 1 minus it.` },
+          { id: `v${k}-evpi`, at: 'v' + k, wrong: `{evpi}*({g}*{t${k}}+(1-{g})*(1-{u${k}}))`, why: `You multiplied the EVPI by how often ${who} is right. But a missed sound house and a bought damaged house do not cost the same.`, fix: 'Take the gain part minus the loss part, minus the best EMV without an expert.' }]),
         // more (round 8)
         ...['1', '2'].flatMap((k) => { const who = k === '1' ? 'Anna' : 'Bo', ev = `({g}*{t${k}}*{w}-(1-{g})*{u${k}}*{l})`; return [
           { id: `v${k}-miss`, at: 'v' + k, wrong: `{per}-${ev}`, why: `You compared ${who} with perfect information. This shows what ${who} misses, not what the advice is worth.`, fix: 'Take the EV with the advice and subtract the best EMV without an expert.' },

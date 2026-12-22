@@ -27,6 +27,9 @@ function moved(data, seed, ints, amp = 1) {
 }
 
 const pairText = (e) => /\+/.test(String(e.id || '')) || /two mistakes|two things|an earlier step/i.test(String(e.why || ''));
+// a text about a number typed with a slip is only true when a number is typed in the cell (or in a cell it is made of)
+const TYPO = /digits? (?:\w+ )?(?:changed|swapped)|swapped digits|typing mistake|typed [^.]* by hand/i;
+const typedUp = (raw, data, c) => chainOf(raw, c).filter((q) => data[q] === undefined).some((q) => { const r = String(raw[q] ?? '').trim(); return r !== '' && findAfter(r, 'A-Z$\\d.:', '\\d+(?:\\.\\d+)?%?(?!\\()').some((t) => ![0, 1, 2, 12, 100, 365].includes(parseFloat(t))); });
 const wrongV = new WeakMap(); // the wrong numbers of a library, worked out once
 
 // the library entries for one answer that the student's sheet shows, in the order of the solution's steps
@@ -56,7 +59,7 @@ export function libMatch({ raw, data, ref, ai, ansRef }) {
     const wv = stacked ? val({ ...base, ...over }, e.step) : plainV(e), cv = right0(e.step);
     if (!isNum(wv) || same(wv, cv, 1e-7) || !vals.some((v) => same(v, wv))) return null;
     const cs = mine.filter((q) => !used.has(q) && same(sv[q], wv) && pds.every((pd, i) => same(svP[i][q], val({ ...base, ...pd, ...over }, e.step), 1e-7)));
-    if (!cs.length) return null;
+    if (!cs.length || (TYPO.test(String(e.why || '')) && !cs.some((q) => typedUp(raw, data, q)))) return null;
     // the wrong number is also the RIGHT number of another step: the student's cell for that step shows it too, so
     // only a cell that builds on another such cell (a copy one step too far) or the answer cell itself is the mistake
     let c = cs[0];
@@ -254,8 +257,11 @@ function mapTry(ref, data, raw, step, avoid, shy) {
       if (d === 0 || (n.k === 'bin' ? !'+-*/^'.includes(n.op) : n.k === 'fn' ? /^(IF|COUNT|NA|MAX|MIN)$/.test(n.name) : n.k !== 'neg')) return null;
       const f = '=' + ser(n); if (!/[A-Z]\d/.test(f)) return null;
       const w = [base, ...pds.map((pd) => ({ ...base, ...pd }))].map((b, i) => [val({ ...b, Z199: f }, 'Z199'), i ? SP[i - 1] : S]);
-      if (!isNum(w[0][0]) || (n.k === 'bin' ? [n.l, n.r] : []).some((x) => same(val({ ...base, Z199: '=' + ser(x) }, 'Z199'), w[0][0]))) return null; // minus 0, times 1: keep the part
-      return cand.find((q) => !shy.has(q) && w.every(([v, X]) => !isNum(v) || same(at(X, q), v, 1e-7))) || null;
+      if (!isNum(w[0][0])) return null;
+      const dull = (n.k === 'bin' ? [n.l, n.r] : []).some((x) => same(val({ ...base, Z199: '=' + ser(x) }, 'Z199'), w[0][0])), hits = cand.filter((q) => !shy.has(q) && w.every(([v, X]) => !isNum(v) || same(at(X, q), v, 1e-7)));
+      if (!dull) { const small = n.k === 'bin' && n.l.k === 'ref' && n.r.k === 'ref' && [n.l, n.r].every((x) => data[x.v] !== undefined || find(x.v)); return hits.find((q) => !small || steps2(String(raw[q]), f).d <= 3) || null; } // D2-B3 is plainer than another cell that is always the same
+      // minus 0, times 1: keep the part, unless the student's cell is made of all the same numbers
+      const us = chainOf({ ...base, Z199: f }, 'Z199').filter((x) => data[x] !== undefined && isNum(at(M, x))).sort().join(); return hits.find((q) => uses(raw, q) === us) || null;
     };
     const go = (n, d, top) => {
       if (d > 8) throw 0;

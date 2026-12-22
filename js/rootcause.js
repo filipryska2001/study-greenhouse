@@ -96,7 +96,7 @@ export function rootCause({ raw, data, ref, ai, ansRef, budgetMs = 250 }) {
   const late = () => Date.now() - t0 > budgetMs;
   const finish = (pairs) => { // [[cell, step], ...] -> formulas in the student's own cells, tested once more
     const set = {}, out = [];
-    for (const [c, R] of pairs) { const f = formulaFor(R, c, set); if (!f || !ast(f)) return null; set[c] = f; out.push({ cell: c, step: R, raw: f }); }
+    for (const [c, R] of pairs) { const f = formulaFor(R, c, set); if (!f || !ast(f) || (/\*0(?![\d.%])/.test(f) && at(new SheetModel({ ...raw, ...set, [c]: f }), c) === 0)) return null; set[c] = f; out.push({ cell: c, step: R, raw: f }); }
     if (rightRaw(set)) return { fixes: out, set, isStep };
     // a cell that shows the right number only by chance (the book value of year 3 = the average) was used: take only proven cells
     const sure = Object.fromEntries(Object.keys(raw).filter((q) => data[q] !== undefined || isStep[q] || q === pairs[0][0]).map((q) => [q, raw[q]]));
@@ -157,7 +157,7 @@ export function rootCause({ raw, data, ref, ai, ansRef, budgetMs = 250 }) {
   let second = null, third = null;
   for (const c of bad.concat(rest)) {
     if (late()) return second || third || lastTry();
-    if (rest.includes(c)) round = 2;
+    if (rest.includes(c)) { round = 2; if (!second && third && third.fixes.length === 1 && third.fixes[0].cell === ansRef && !third.weak) return third; }
     const first = ups[c].every((q) => isStep[q]);
     // two wrong helper cells (two swapped weights) and a right formula after them: fix the helpers
     const h2 = ups[c].filter((q) => !isStep[q] && String(raw[q])[0] === '=' && ups[q].every((x) => isStep[x])); if (h2.length === 2 && !groups.some((g) => h2.every((q) => g.includes(q)))) {
@@ -165,7 +165,7 @@ export function rootCause({ raw, data, ref, ai, ansRef, budgetMs = 250 }) {
       for (const R of st) for (const T of st) { if (R === T || late()) continue; const u = worlds[0].m[R], v = worlds[0].m[T]; if (same(at(new SheetModel({ ...raw, [h2[0]]: lit(u), [h2[1]]: lit(v) }), ansRef), worlds[0].m[want]) && right({ [h2[0]]: R, [h2[1]]: T })) hits.push({ R, T, d: far(was[0], u) + far(was[1], v) }); }
       hits.sort((x, y) => x.d - y.d); for (const h of hits) { const r = finish([[h2[0], h.R], [h2[1], h.T]]); if (r) return { ...r, two: true, first: true }; }
     }
-    for (const R of steps) { if (c === ansRef && R !== want && !ups[ansRef].length) { /* still try: a later cell cannot follow */ } if (right({ [c]: R })) { const r = asGroup(c, R) || finish([[c, R]]); if (r) { if (r.weak) { third = third || r; continue; } if (spoils(r, c, R)) { second = second || withHelpers(prune({ ...r, first })); continue; } return withHelpers(prune({ ...r, first })); } } }
+    for (const R of c === ansRef ? [want, ...steps.filter((x) => x !== want)] : steps) { if (c === ansRef && R !== want && !ups[ansRef].length) { /* still try: a later cell cannot follow */ } if (right({ [c]: R })) { const r = asGroup(c, R) || finish([[c, R]]); if (r) { if (r.weak || firmFix({ raw, data, ref, ai, ansRef, set: r.set }) === false) { third = third || r; continue; } if (spoils(r, c, R)) { second = second || withHelpers(prune({ ...r, first })); continue; } return withHelpers(prune({ ...r, first })); } } }
     const g = groups.find((q) => q.includes(c)); if (!g || g[0] !== c && (round === 2 || bad.some((b) => g.includes(b) && order.indexOf(b) < order.indexOf(c)))) continue;
     for (const mr of mRuns) for (let o = 0; o + g.length <= mr.length; o++) { const over = {}; g.forEach((q, i) => { over[q] = mr[o + i]; }); if (right(over)) { const r = asGroup(g[0], mr[o]) || finish(g.map((q, i) => [q, mr[o + i]])); if (r) return prune({ ...r, group: g, first }); } }
   }
@@ -387,7 +387,7 @@ export function helperSlip({ raw, data, ref, ai, ansRef, only = null, isStep = n
       if (n.k === 'ref') pool.forEach((y) => { if (y !== bare(n.v)) add(n, path, RF(y), 1, [bare(n.v), y]); });
       if (n.k === 'num' && [...consts].some((v) => v !== n.v)) [...consts].filter((v) => v !== n.v).forEach((v) => add(n, path, N(v), 1.6));
       if (n.k === 'bin') { if ('+-*/'.includes(n.op)) '+-*/'.split('').filter((o) => o !== n.op).forEach((o) => add(n, path, { ...n, op: o }, 1, null, (q) => ({ ...q, op: o }))); if ('+-*/^'.includes(n.op)) { add(n, path, n.l, 1, null, (q) => q.l); add(n, path, n.r, 1, null, (q) => q.r); } if (n.op === '-' && n.l.k === 'num' && n.l.v === 1) add(n, path, Bn('/', N(1), Bn('+', N(1), n.r)), 1.5); if (n.op === '-' || n.op === '/') add(n, path, { ...n, l: n.r, r: n.l }, 1.1); if (n.op === '^' && n.l.k === 'bin' && n.l.op === '*') { add(n, path, Bn('*', n.l.l, Bn('^', n.l.r, n.r)), 0.8, null, (q) => Bn('*', q.l.l, Bn('^', q.l.r, q.r))); add(n, path, Bn('*', n.l.r, Bn('^', n.l.l, n.r)), 0.8, null, (q) => Bn('*', q.l.r, Bn('^', q.l.l, q.r))); } }
-      if (n.k === 'fn') { if (/^ROUND/.test(n.name)) add(n, path, n.args[0], 0.3, null, (q) => q.args[0]); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name)) ['MIN', 'MAX', 'SUM', 'AVERAGE'].filter((x) => x !== n.name).forEach((x) => add(n, path, { ...n, name: x }, 1)); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name) && n.args.length === 1 && n.args[0].k === 'range') nums.forEach((y) => add(n, path, { ...n, args: [RF(y), n.args[0]] }, n.name === 'AVERAGE' ? 0.8 : 1.5)); }
+      if (n.k === 'fn') { if (/^ROUND/.test(n.name)) add(n, path, n.args[0], 0.3, null, (q) => q.args[0]); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name)) (n.args.length > 1 && /^M/.test(n.name) ? ['MIN', 'MAX'] : ['MIN', 'MAX', 'SUM', 'AVERAGE']).filter((x) => x !== n.name).forEach((x) => add(n, path, { ...n, name: x }, 1)); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name) && n.args.length === 1 && n.args[0].k === 'range') nums.forEach((y) => add(n, path, { ...n, args: [RF(y), n.args[0]] }, n.name === 'AVERAGE' ? 0.8 : 1.5)); }
       if (n.k === 'range') { const a = bare(n.a), b = bare(n.b), v = a[0] === b[0]; for (const [i, j] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) { const g = (c, k) => (v ? c[0] + (+c.slice(1) + k) : String.fromCharCode(c.charCodeAt(0) + k) + c.slice(1)), a2 = g(a, i), b2 = g(b, j); if (+a2.slice(1) > 0 && a2 !== a && isNum(tv(R0, a2)) || b2 !== b && isNum(tv(R0, b2))) add(n, path, { ...n, a: a2, b: b2 }, 1); } }
       if (n.k === 'ref' || n.k === 'bin' || n.k === 'fn') {
         if (n.k !== 'bin' || path.length === 0) { [...consts].forEach((v) => { add(n, path, Bn('/', n, N(v)), 1.5); add(n, path, Bn('*', n, N(v)), 1.5); }); if (path.length === 0 && n.k === 'bin' && n.op === '-') add(n, path, { k: 'fn', name: 'MAX', args: [n, N(0)] }, 1.2, null, (q) => ({ k: 'fn', name: 'MAX', args: [q, N(0)] })); add(n, path, Bn('-', N(1), n), 1.4); add(n, path, Bn('+', N(1), n), 1.4); }
@@ -423,6 +423,7 @@ export function helperSlip({ raw, data, ref, ai, ansRef, only = null, isStep = n
       const plain = Object.fromEntries(Object.entries(set).map(([c, x]) => [c, x.includes('$') ? x : tidy(swapAfter(x, '\\d.*/^', '1\\*(?=[A-Z(])', ''))])); if (!fine(plain)) Object.assign(plain, set);
       if (Object.keys(plain).length > 1) { const S7 = new Trial({ ...raw, ...ds[0] }), N7 = new Trial({ ...raw, ...plain, ...ds[0] }), off = Object.keys(plain).filter((c) => same(tv(S7, c), tv(N7, c))); if (off.length < Object.keys(plain).length) { const o2 = { ...plain }; off.forEach((c) => delete o2[c]); if (fine(o2)) off.forEach((c) => delete plain[c]); } }
       const c0 = plain[p.h] !== undefined ? p.h : Object.keys(plain)[0];
+      if (/^=(MAX|MIN)\(/.test(plain[c0]) && Object.keys(plain).length === 1 && [{}, ...ds].every((d) => tv(new Trial({ ...raw, ...plain, ...d }), c0) === 0)) plain[c0] = '=0';
       good.push({ cell: c0, raw: plain[c0], set: plain, known: m, cost: p.cost + (m ? 0 : 0.8) + (ints ? 0 : 0.5) + (Object.keys(set).length > 1 ? 0.2 : p.mates.length ? 1 : 0), step: ([0, 1].includes(tv(A, c0)) ? null : steps.find((R) => same(tv(A, c0), tv(M0, R)) && same(tv(B, c0), tv(M1, R)))) || null }); good.sort((x, y) => x.cost - y.cost);
     }
   }

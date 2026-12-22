@@ -72,7 +72,7 @@ export function partText(x, y, { say, val, nf, esc, known, inExp }) {
 }
 
 // the big idea that is missing, from the whole formulas. all = every formula on the way to this cell
-export function ideaText(o, n, all, { mine, target, nf, esc }) {
+export function ideaText(o, n, all, { mine, target, nf, esc, isRound = () => true }) {
   const fn = (...f) => (q) => q.k === 'fn' && f.includes(q.name), pow = (q) => q.k === 'bin' && q.op === '^' && !(q.r.k === 'num' && q.r.v === 2);
   if (has(o, fn('ROUND')) && !has(n, fn('ROUND'))) return `<b>Rounded too early.</b> Your ROUND cuts off the decimals (${nf(mine)} instead of ${nf(target)}). A small rounding in the middle of the work moves the final answer. Leave ROUND away and keep all decimals.`;
   const N = (neg) => (q) => q.k === 'fn' && /^NORM/.test(q.name) && q.args[0] && (q.args[0].k === 'neg') === neg;
@@ -81,7 +81,7 @@ export function ideaText(o, n, all, { mine, target, nf, esc }) {
   const facs = []; (function walk(q) { if (q.k === 'num') facs.push(q.v); kids(q).forEach(walk); })(n);
   if (isN(k) && facs.includes(Math.round(k > 1 ? k : 1 / k)) && [2, 0.5, 12, 1 / 12].some((q) => near(q, k)) && !near(mine, target)) { const big = k > 1, m = Math.round(big ? k : 1 / k); return `<b>${big ? `Not yet multiplied by ${m}` : `Not yet divided by ${m}`}.</b> Your formula gives ${nf(mine)}. That is ${m === 2 ? (big ? 'only half of' : 'twice') : (big ? 'only one twelfth of' : '12 times')} the right number, ${nf(target)}. ${big ? 'Multiply' : 'Divide'} your result by ${m}.${big && has(o, fn('RATE')) ? ` RATE gives the rate for one payment period, and there are ${m} periods in a year.` : ''}`; }
   const nums = []; (function walk(q) { if (q.k === 'num' && !Number.isInteger(q.v)) nums.push(q.v); kids(q).forEach(walk); })(o);
-  if (nums.length === 1 && isN(k) && Math.abs(k - 1) < 0.03 && !near(k, 1)) return `<b>Rounded too early.</b> You typed ${nf(nums[0])} by hand. That is a rounded number, so your result (${nf(mine)}) is close, but not exact (${nf(target)}). Let Excel work this number out with a formula and keep all decimals.`;
+  if (nums.length === 1 && isRound(nums[0]) && isN(k) && Math.abs(k - 1) < 0.03 && !near(k, 1)) return `<b>Rounded too early.</b> You typed ${nf(nums[0])} by hand. That is a rounded number, so your result (${nf(mine)}) is close, but not exact (${nf(target)}). Let Excel work this number out with a formula and keep all decimals.`;
   const time = (q) => pow(q) || fn('PV', 'FV', 'NPV', 'EXP', 'PMT', 'RATE', 'NPER', 'IRR', 'LN')(q);
   if (!all.some((f) => { const q = ast(f); return q && has(q, time); }) && has(n, (q) => pow(q) && q.r.k === 'bin' && q.r.op === '/' && q.r.l.k === 'num' && q.r.l.v === 1) && !has(o, pow)) return '<b>The root is missing.</b> The growth happened over several years. To get the growth of one year you take a root, ^(1/years).';
   const simp = (q) => q.k === 'bin' && q.op === '+' && q.l.k === 'num' && q.l.v === 1 && q.r.k === 'bin' && q.r.op === '*';
@@ -108,5 +108,60 @@ export function bigIdea(o, n) {
   const inner = (q) => sq(q) && q.l.k === 'bin' && q.l.op === '*' && [q.l.l, q.l.r].some((x) => x.k === 'bin' && '+-'.includes(x.op)), outer = (q) => q.k === 'bin' && q.op === '*' && [q.l, q.r].some((x) => sq(x) && x.l.k === 'bin' && '+-'.includes(x.l.op));
   if (has(o, inner) && !has(n, inner) && has(n, outer)) return '<b>The chance is inside the square.</b> You multiplied by the chance first and squared it all. So the chance is squared too. Square only the distance from the average. Then multiply by the chance.';
   if (has(o, fn('AVERAGE')) && !has(n, fn('AVERAGE')) && has(n, fn('SUMPRODUCT'))) return '<b>Plain average.</b> AVERAGE counts every number the same. But here the numbers do not count the same. Multiply each number by its weight (its chance or its size) and add them up.';
+  return '';
+}
+
+// What differs between two whole formulas, told part by part: minus 1 missing, brackets missing, a number added outside a
+// function that belongs inside, factors that are missing, extra or upside down, the wrong test. '' = nothing sure to say
+const factors = (q, s = 1, out = []) => { if (q.k === 'neg') return factors(q.e, s, out); if (q.k === 'bin' && (q.op === '*' || q.op === '/')) { factors(q.l, s, out); factors(q.r, q.op === '/' ? -s : s, out); } else out.push({ q, s, k: key(q) }); return out; };
+const bareNeg = (q) => (q.k === 'neg' ? bareNeg(q.e) : q);
+const FV = { PV: 'fv', PMT: 'fv', FV: 'pv' };
+export function contrast(o, n, sp, T) {
+  const { say, val, nf, esc, argName, spots } = T, c1 = (q) => `<code>${esc(ser(q))}</code>`, W = (q) => (q.k === 'ref' ? say(key(q)) : c1(q)), num = (q) => isN(lit(q));
+  const parts = (l) => { const t = [...new Set(l.map(([x, y]) => partText(x, y, T) || (x.k === 'ref' || num(x) || ser(x).length + ser(y).length < 40 ? `You wrote ${W(x)}. This place needs ${W(y)}.` : '')))]; return t.length <= 2 && t.every(Boolean) ? t.join(' ') : null; };
+  // the wrong test in every IF
+  const cmp = (q) => q.k === 'bin' && /^[<>]=?$/.test(q.op);
+  if (sp.length > 1 && sp.every(([x, y]) => cmp(x) && cmp(y))) { const [x, y] = sp[0]; if (key(x.l) !== key(y.l) || key(x.r) !== key(y.r)) return `<b>This is the wrong test.</b> You test ${c1(x)}: ${W(x.l)} against ${W(x.r)}. The right test is ${c1(y)}: ${W(y.l)} against ${W(y.r)}. The other parts of your formula need the same change.`; }
+  // minus 1 at the end
+  if (n.k === 'bin' && n.op === '-' && n.r.k === 'num' && n.r.v === 1 && !(o.k === 'bin' && '+-'.includes(o.op))) {
+    const l = spots(o, n.l), t = l.length ? (l[0][0] === o ? null : parts(l)) : '';
+    if (t !== null) return `<b>Minus 1 is missing.</b> At the end you still need to subtract 1. Without it you have a growth factor (1 + the rate), not the rate itself.${t ? ` ${t}` : ''}`;
+  }
+  // a number added after the function that belongs inside it
+  const N = bareNeg(n), tO = terms(o);
+  if (N.k === 'fn' && tO.length === 2) for (const i of [0, 1]) {
+    const X = bareNeg(tO[i].q), Y = tO[1 - i]; if (X.k !== 'fn' || X.name !== N.name || Y.q.k !== 'ref' || has(X, (z) => key(z) === Y.k)) continue;
+    const at = N.args.findIndex((q) => has(q, (z) => key(z) === Y.k)); if (at < 0) continue; const nm = argName(N.name, at), more = N.args.map((q, j) => [X.args[j], q, j]).filter(([x, q, j]) => j !== at && x && !near(Math.abs(val(x)), Math.abs(val(q)))).map(([x, q, j]) => `${argName(N.name, j) ? `<b>${argName(N.name, j)}</b> in ${N.name}` : `Part ${j + 1} of ${N.name}`} is ${W(x)} in your formula. It must be ${c1(q)}${isN(val(q)) ? ` (= ${nf(val(q))})` : ''}.`);
+    if (more.length > 2) continue; const act = Y.s > 0 ? 'add' : 'subtract';
+    const head = nm === FV[N.name] && key(bareNeg(N.args[at])) === Y.k && N.name === 'PV' ? `<b>One amount is not discounted.</b> You ${act} ${say(Y.k)} as it is. But this money comes at the end, so it is worth less today. Put it inside PV, in the fourth place (fv). Then PV brings it back to today too.` : `<b>This number is in the wrong place.</b> You ${act} ${say(Y.k)} after ${N.name} is done. It belongs inside ${N.name}: ${c1(N.args[at])}.`;
+    return `${head}${more.length ? ` ${more.join(' ')}` : ''}`;
+  }
+  // the amount shared out in a helper cell and added after the function: no interest on it
+  if (N.k === 'fn' && tO.length === 2) for (const i of [0, 1]) {
+    const X = bareNeg(tO[i].q), Y = tO[1 - i], F = Y.q.k === 'ref' ? T.form(Y.k) : Y.q; if (X.k !== 'fn' || X.name !== N.name || !F || F.k !== 'bin' || F.op !== '/') continue;
+    let c = null; N.args.forEach((q) => has(q, (z) => { if (z.k === 'ref' && !c && (key(z) === key(F.l) || (num(F.l) && near(lit(F.l), val(z)) && Math.abs(lit(F.l)) > 12)) && !has(X, (u) => key(u) === key(z))) c = [z, q]; return false; }));
+    if (c) return `<b>This number is in the wrong place.</b> You add ${Y.q.k === 'ref' ? `cell ${Y.k}` : c1(Y.q)} (${nf(val(Y.q))}) after ${N.name} is done. That is ${say(key(c[0]))} divided by ${W(F.r)}, so no interest is paid on it. It belongs inside ${N.name}: ${c1(c[1])}.`;
+  }
+  // divided by 1.28 to take 28% off
+  if (o.k === 'bin' && o.op === '/' && isN(T.mine)) { const d = val(o.r), top = val(o.l), r = d - 1; if (isN(d) && isN(top) && r > 0 && r < 1 && (T.lits || []).some((g) => near(g, r) || Math.abs(g - r) < 1e-9) && Math.abs(T.target - top * (1 - r)) <= 1e-9 * Math.abs(top)) { const pc = `${+(r * 100).toFixed(4)}%`; return `<b>Dividing by ${nf(d)} does not take ${pc} off.</b> It only works backwards from an amount to which ${pc} was added. Here ${pc} of ${W(o.l)} itself is taken off. So work out that ${pc} first and subtract it.`; } }
+  // brackets around a sum: only the last number is multiplied
+  if (n.k === 'bin' && (n.op === '*' || n.op === '/') && isSum(n.l) && isSum(o)) {
+    const L = terms(n.l), O = tO.slice(); if (L.length === O.length) for (const t of L) {
+      const rest = O.slice(), ok = L.filter((x) => x !== t).every((x) => { const j = rest.findIndex((y) => y.k === x.k && y.s === x.s); if (j < 0) return false; rest.splice(j, 1); return true; }); if (!ok || rest.length !== 1 || rest[0].s !== t.s) continue;
+      const f = rest[0].q; if (f.k !== 'bin' || f.op !== n.op || key(f.l) !== t.k) continue; const diff = key(f.r) === key(n.r) ? '' : parts(spots(f.r, n.r)); if (diff === null) continue;
+      return `<b>Brackets are missing.</b> Excel first ${n.op === '*' ? 'multiplies' : 'divides'}, and only then adds and subtracts. So only ${W(t.q)} is ${n.op === '*' ? 'multiplied' : 'divided'} by ${c1(f.r)}. It must be the whole sum: put ${c1(n.l)} in brackets.${diff ? ` There is one more mistake in it. ${diff}` : ''}`;
+    }
+  }
+  // factors
+  if (!isSum(o) && !isSum(n)) {
+    const a = factors(o), b = factors(n); let hit = 0; for (let i = a.length - 1; i >= 0; i--) { const j = b.findIndex((t) => t.s === a[i].s && (t.k === a[i].k || (isN(val(t.q)) && !Number.isInteger(val(t.q)) && near(val(t.q), val(a[i].q))))); if (j >= 0) { a.splice(i, 1); b.splice(j, 1); hit++; } }
+    let inFn = ''; for (let i = a.length - 1; i >= 0; i--) { const x = a[i].q, j = x.k === 'fn' ? b.findIndex((t) => t.s === a[i].s && t.q.k === 'fn' && t.q.name === x.name && t.q.args.length === x.args.length) : -1; if (j < 0 || inFn || hit) continue; const l = spots(x, b[j].q), t = l.length && l.length < 3 && l[0][0] !== x ? parts(l) : ''; if (t && a.length + b.length > 2) { inFn = `Inside ${x.name}: ${t}`; a.splice(i, 1); b.splice(j, 1); hit++; } }
+    if (hit && a.length + b.length && a.length <= 2 && b.length <= 2 && ![...a, ...b].some((t) => t.q.k === 'num' && t.q.v === 1)) {
+      const out = [], M = (s) => (s > 0 ? 'multiply' : 'divide'), V = (q) => W(q) + (q.k !== 'ref' && isN(val(q)) && !num(q) ? ` (= ${nf(val(q))})` : '');
+      for (let i = a.length - 1; i >= 0; i--) { const j = b.findIndex((t) => t.k === a[i].k); if (j >= 0) { out.push(`You ${M(a[i].s)} by ${V(a[i].q)}. Here you must ${M(b[j].s)} by it.`); a.splice(i, 1); b.splice(j, 1); } }
+      if (a.length === 1 && b.length === 1 && a[0].s === b[0].s) { const sub = spots(a[0].q, b[0].q), t = sub.length && sub[0][0] !== a[0].q ? parts(sub) : ''; out.push(t || `You ${M(a[0].s)} by ${V(a[0].q)}. It must be ${V(b[0].q)}.`); } else { a.forEach((t) => out.push(`You ${M(t.s)} by ${V(t.q)}, but that does not belong in this step.`)); b.forEach((t) => out.push(`You still need to ${M(t.s)} by ${V(t.q)}.`)); }
+      if (inFn) out.push(inFn); if (out.length <= 3) return `<b>${out.length === 1 ? 'One part is wrong' : `${out.length === 2 ? 'Two' : 'Three'} parts are wrong`}.</b> ${out.join(' ')}`;
+    }
+  }
   return '';
 }
