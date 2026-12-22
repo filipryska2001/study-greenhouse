@@ -59,21 +59,26 @@ function second(n) { // snake plant: many stiff blades with wavy light cross-ban
   // [x, height, lean, half width, shade]
   const B = [[34, 58, -12, 6, 'light'], [86, 54, 13, 6, 'light'], [44, 82, -8, 7, ''], [76, 78, 9, 7, ''], [52, 100, -5, 7.5, 'dark'],
     [68, 94, 5, 7.5, 'dark'], [60, 112, 0, 8, ''], [40, 66, -3, 6, 'dark'], [81, 68, 3, 6, 'dark']];
-  const blade = ([x, h, lean, w, sh]) => {
+  const id = `sn${++uid}`; let clips = '';
+  const blade = ([x, h, lean, w, sh], i) => {
     const tip = [x + lean, t - h];
     let bands = '';
     for (let k = 0.14; k < 0.86; k += 0.13) {
       const cx = x + lean * k * k, cy = t - h * k, ww = w * (1 - k * 0.55);
       bands += `<path d="M${(cx - ww).toFixed(1)} ${(cy + 1.5).toFixed(1)} l${(ww / 2).toFixed(1)} -2.6 l${(ww / 2).toFixed(1)} 2.6 l${(ww / 2).toFixed(1)} -2.6 l${(ww / 2).toFixed(1)} 2.6"/>`;
     }
-    return `<path class="sn-blade ${sh}" d="M${x - w} ${t + 8} C ${x - w} ${t - h * 0.45}, ${tip[0] - w * 0.5} ${t - h * 0.85}, ${tip[0]} ${tip[1]} C ${tip[0] + w * 0.5} ${t - h * 0.85}, ${x + w} ${t - h * 0.45}, ${x + w} ${t + 8} Z"/><g class="sn-band">${bands}</g>`;
+    // the light bands are cut off at the edge of the blade
+    const d = `M${x - w} ${t + 8} C ${x - w} ${t - h * 0.45}, ${tip[0] - w * 0.5} ${t - h * 0.85}, ${tip[0]} ${tip[1]} C ${tip[0] + w * 0.5} ${t - h * 0.85}, ${x + w} ${t - h * 0.45}, ${x + w} ${t + 8} Z`;
+    clips += `<clipPath id="${id}b${i}"><path d="${d}"/></clipPath>`;
+    return `<path class="sn-blade ${sh}" d="${d}"/><g class="sn-band" clip-path="url(#${id}b${i})">${bands}</g>`;
   };
+  const blades = B.map(blade).join('');
   const stripes = [[t + 15, 'a'], [t + 20, 'b'], [t + 49, 'a'], [t + 54, 'b']].map(([y, c]) => `<rect class="p2-stripe ${c}" x="10" y="${y}" width="100" height="5"/>`).join('');
   let weave = '';
   for (let y = t + 13; y < H - 3; y += 4.4) weave += `<path d="M14 ${y.toFixed(1)} H106"/>`;
   return `<svg viewBox="0 0 120 ${H}" class="podsvg" aria-hidden="true">
     <defs><clipPath id="bk${++uid}"><path d="M17 ${t + 8} L103 ${t + 8} L97 ${H - 2} Q96 ${H} 93 ${H} L27 ${H} Q24 ${H} 23 ${H - 2} Z"/></clipPath></defs>
-    ${B.map(blade).join('')}
+    <defs>${clips}</defs>${blades}
     <g clip-path="url(#bk${uid})"><rect class="p2-body" x="10" y="${t + 6}" width="100" height="${pot}"/>${stripes}<g class="p2-weave">${weave}</g></g>
     <rect class="p2-rim" x="14" y="${t}" width="92" height="11" rx="5.5"/>
     <text x="60" y="${t + 41}" text-anchor="middle" class="pl-num dark">${n}</text>
@@ -82,7 +87,7 @@ function second(n) { // snake plant: many stiff blades with wavy light cross-ban
 
 function third(n) { // bunny-ear cactus: flat oval pads stacked on each other, dotted with fuzzy areoles
   const H = 152, pot = 46, t = H - pot;
-  const pads = [[60, t - 16, 17, 21, 0, ''], [44, t - 47, 11, 15, -28, 'light'], [64, t - 54, 12, 16, 8, ''], [81, t - 42, 10, 13, 36, 'light']];
+  const pads = [[60, t - 16, 17, 21, 0, ''], [47, t - 43, 11, 15, -28, 'light'], [63, t - 49, 12, 16, 8, ''], [77, t - 38, 10, 13, 36, 'light']];
   const dots = ([cx, cy, rx, ry, r]) => {
     let d = '';
     for (let a = -0.7; a <= 0.71; a += 0.35) for (let b = -0.7; b <= 0.71; b += 0.35) {
