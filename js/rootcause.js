@@ -4,7 +4,7 @@
 // where the mistake was made. All tests run on the student's numbers and again on slightly changed question numbers,
 // so a number that fits by chance does not count.
 import { SheetModel } from './sheet.js';
-import { chainOf, ast, ser } from './diagnose.js';
+import { chainOf, ast, ser, nodes, put, Trial, tidy } from './diagnose.js';
 import { mapFormula } from './libcheck.js';
 
 const isNum = (v) => typeof v === 'number' && isFinite(v);
@@ -139,7 +139,7 @@ export function rootCause({ raw, data, ref, ai, ansRef, budgetMs = 250 }) {
       if (top) walk(top, true);
       if (pick) { set = { ...set, [h]: pick.fh }; best = pick.fc; pre.push({ cell: h, step: pick.T, raw: pick.fh }); }
     }
-    if (!pre.length) return r;
+    if (!pre.length || spoilsRight({ raw, data, ref, set })) return r; // a helper that another right cell needs as it is stays
     // with the helpers right, the cell itself may be fine as it was
     if (rightRaw(set)) return { ...r, fixes: pre, set, two: pre.length > 1 };
     const all = { ...set, [c]: best }; return rightRaw(all) ? { ...r, fixes: [...pre, { cell: c, step: R, raw: best }], set: all, two: true } : r;
@@ -208,28 +208,41 @@ export function copySlip({ raw, data, ref, ai, ansRef }) {
   const t0 = Date.now(), isF = (c) => data[c] === undefined && String(raw[c] ?? '')[0] === '=', near = (c, dc, dr) => String.fromCharCode(c.charCodeAt(0) + dc) + (+c.slice(1) + dr);
   const chain = chainOf(raw, ansRef).filter(isF); if (!chain.length || chain.length > 60) return null;
   const worlds = [data, moved(data, 7), moved(data, 29)].map((d) => ({ d, M: new SheetModel({ ...d, ...ref.cells }) })), steps = Object.keys(ref.cells), want = ref.answers[ai];
-  const goal = at(worlds[0].M, want), S0 = new SheetModel(raw), TOK = /\$?[A-Z]\$?\d{1,3}(?::\$?[A-Z]\$?\d{1,3})?(?![\d(])/g, seen = new Set();
+  const goal = at(worlds[0].M, want), S0 = new SheetModel(raw), seen = new Set();
   let half = null; const same0 = new Map(); // the same cell slipped in two columns
-  for (const c of chain) for (const [dc, dr] of [[0, 1], [1, 0]]) {
-    let s = c; const same2 = (x, y) => isF(x) && isF(y) && x.charCodeAt(0) >= 65 && +x.slice(1) >= 1 && shape(raw[x], x) === shape(raw[y], y);
-    while (same2(near(s, -dc, -dr), s)) s = near(s, -dc, -dr);
-    const run = [s]; while (same2(near(run[run.length - 1], dc, dr), s)) run.push(near(run[run.length - 1], dc, dr));
-    if (run.length < 2 || seen.has(s + dc)) continue; seen.add(s + dc);
-    const f0 = String(raw[s]).replace(/\s/g, ''), toks = [...new Set(f0.match(TOK) || [])].filter((t) => shift(t.replace(':', '+'), dc, dr) !== t.replace(':', '+')); if (!toks.length || toks.length > 6) continue;
-    const ops = (f0.slice(1).match(/[-+*/^(,]/g) || []).length;
-    const subsets = toks.map((t) => [t]).concat(toks.length > 2 ? toks.flatMap((t, i) => toks.slice(i + 1).map((u) => [t, u])) : []);
-    for (const lock of subsets) {
+  const ONE = /\$?[A-Z]\$?\d{1,3}(?::\$?[A-Z]\$?\d{1,3})?(?![\d(])/g, cut = (c) => { const f = String(raw[c]).replace(/\s/g, ''); return { f, t: f.match(ONE) || [], p: f.split(ONE) }; }, mvT = (t, dc, dr) => t.split(':').map((x) => shift(x, dc, dr)).join(':'), bareT = (t) => t.replace(/\$/g, '');
+  // y is x filled one cell further: every cell in it moved along (or was kept), and a typed year may count along (^1, ^2, ^3)
+  const next = (x, y, vc, vr) => {
+    if (!isF(x) || !isF(y)) return null; const u = cut(x), w = cut(y); if (u.t.length !== w.t.length || !u.t.length) return null;
+    if (!u.p.every((q, i) => q === w.p[i] || (() => { const m = q.match(/\d+/g) || [], n = w.p[i].match(/\d+/g) || []; return q.replace(/\d+/g, '#') === w.p[i].replace(/\d+/g, '#') && m.every((v, j) => Math.abs(+n[j] - +v) <= 1); })())) return null;
+    const k = u.t.map((t, i) => (bareT(w.t[i]) === bareT(mvT(t, vc, vr)) ? (bareT(t) === bareT(w.t[i]) ? '=' : '>') : bareT(t) === bareT(w.t[i]) ? '=' : '')); return k.includes('') || !k.includes('>') ? null : k.join('');
+  };
+  for (const c of chain) for (const [dc, dr, vc, vr] of [[0, 1, 0, 1], [1, 0, 1, 0], [0, 1, 1, 0], [1, 0, 0, 1]]) {
+    const slid = dc !== vc; let s = c, k = null;
+    const step = (x, y) => { if (x.charCodeAt(0) < 65 || +x.slice(1) < 1) return false; const q = next(x, y, vc, vr); if (!q || (k && q !== k)) return false; if (slid && q.includes('=')) return false; k = q; return true; };
+    while (step(near(s, -dc, -dr), s)) s = near(s, -dc, -dr);
+    const run = [s]; while (step(run[run.length - 1], near(run[run.length - 1], dc, dr))) run.push(near(run[run.length - 1], dc, dr));
+    const id = s + dc + vc; if (run.length < 2 || seen.has(id)) continue; seen.add(id);
+    const cs = Object.fromEntries(run.map((q) => [q, cut(q)])), f0 = cs[s].f, mov = cs[s].t.map((t, i) => (k[i] === '>' ? i : -1)).filter((i) => i >= 0), toks = [...new Set(mov.map((i) => cs[s].t[i]))]; if (!toks.length || toks.length > 8) continue;
+    const ops = (f0.slice(1).match(/[-+*/^(,]/g) || []).length, few = toks.length <= 6;
+    const subsets = few ? toks.map((t) => [t]).concat(toks.length > 2 ? toks.flatMap((t, i) => toks.slice(i + 1).map((u) => [t, u])) : []) : [], rowOf = (t) => bareT(t).split(':').map((x) => (vr ? x.slice(1) : x[0])).join(':');
+    // a whole row of weights that slid down
+    [...new Set(toks.map(rowOf))].forEach((r) => { const g = toks.filter((t) => rowOf(t) === r); if (g.length > 2 && g.length < toks.length) subsets.push(g); });
+    // the first cell of the run may have moved already: the cell before it holds the formula that was copied
+    const p = near(s, -dc, -dr), prior = !slid && isF(p) ? cut(p) : null; if (prior && few) toks.forEach((t) => { const b = mvT(t, -vc, -vr); if (prior.t.some((x) => bareT(x) === bareT(b))) subsets.push([t, null]); });
+    for (const lock0 of subsets) {
       if (Date.now() - t0 > 150) return half;
-      const stay = (t) => t.replace(/\$/g, '').split(':').map((x) => `$${x[0]}$${x.slice(1)}`).join(':');
-      const f = f0.replace(TOK, (t) => (lock.includes(t) ? stay(t) : t)), set = {}; if (shift(f, dc, dr) === f) continue; // nothing left that moves: that is no copied column
-      run.slice(1).forEach((q, i) => { set[q] = shift(f, dc * (i + 1), dr * (i + 1)); });
-      const now = (t, q) => { const i = run.indexOf(q); return t.split(':').map((x) => shift(x, dc * i, dr * i)).join(':').replace(/\$/g, ''); };
-      const blank = lock.every((t) => t.includes(':') || !isNum(at(S0, now(t, run[1])))); if (ops < 2 && !blank) continue;
-      const A = new SheetModel({ ...raw, ...set }), bad = run.slice(1).filter((q) => !same(at(S0, q), at(A, q)));
-      if (!run.slice(1).some((q) => chain.includes(q))) continue;
-      const out = { from: s, cells: run.slice(1), bad, set, first: f, locked: lock.map((t) => ({ was: t.replace(/\$/g, ''), stay: stay(t), now: now(t, bad[0] || run[1]) })), dir: dr ? 'down' : 'to the right', blank };
+      const back = lock0[1] === null, lock = back ? [lock0[0]] : lock0, stay = (t) => bareT(back ? mvT(t, -vc, -vr) : t).split(':').map((x) => `$${x[0]}$${x.slice(1)}`).join(':'), who = back ? run : run.slice(1);
+      const pos = mov.filter((i) => lock.includes(cs[s].t[i])); const all = pos.length === mov.length; // nothing left that moves: a copied column only when the cell ran into empty cells
+      const build = (q) => { const u = cs[q]; return u.p.map((x, i) => x + (i < u.t.length ? (pos.includes(i) ? stay(cs[s].t[i]) : u.t[i]) : '')).join(''); }, set = Object.fromEntries(who.map((q) => [q, build(q)]));
+      const now = (t, q) => bareT(cs[q].t[mov.find((i) => cs[s].t[i] === t)]);
+      const A = new SheetModel({ ...raw, ...set }), bad = who.filter((q) => { const u = at(S0, q), w = at(A, q); return !same(u, w) && (isNum(u) || isNum(w)); });
+      const none = (q) => lock.every((t) => t.includes(':') || !isNum(at(S0, now(t, q)))), blank = bad.length > 0 && (none(bad[0]) || none(bad[bad.length - 1])); if ((ops < 2 || slid || all) && !blank) continue; if (all && (slid || back || lock.some((t) => t.includes(':')))) continue;
+      if (!who.some((q) => chain.includes(q))) continue;
+      const lockedAt = (q) => lock.map((t) => ({ was: bareT(back ? mvT(t, -vc, -vr) : t), stay: stay(t), now: now(t, q) }));
+      const out = { from: back ? p : s, cells: who, bad, set, first: back ? null : build(s), lockedAt, locked: lockedAt(bad[0] || who[0]), dir: dr ? 'down' : 'to the right', slid: slid ? (vc ? 'column' : 'row') : '', blank };
       if (bad.length && same(at(A, ansRef), goal)) { if (sturdy({ raw, data, ref, ai, ansRef, set }) !== false && worlds.every((w) => { const g = at(w.M, want); return !isNum(g) || same(at(new SheetModel({ ...raw, ...set, ...w.d }), ansRef), g); })) return { ...out, full: true }; }
-      if (lock.length === 1) { const k = out.locked[0].stay; if (!same0.has(k)) same0.set(k, []); same0.get(k).push(out); }
+      if (lock.length === 1 && !back) { const y = out.locked[0].stay; if (!same0.has(y)) same0.set(y, []); same0.get(y).push(out); }
       if (!bad.length) continue;
       // not the whole story, but now every copied cell shows a step of the model
       const fits = (over, q) => steps.some((R) => worlds.every((w) => same(at(new SheetModel({ ...raw, ...over, ...w.d }), q), at(w.M, R)) && at(w.M, R) !== 0));
@@ -241,7 +254,7 @@ export function copySlip({ raw, data, ref, ai, ansRef }) {
   for (const l of same0.values()) {
     if (l.length < 2 || l.length > 5 || new Set(l.map((x) => x.from + x.dir)).size !== l.length) continue;
     const set = Object.assign({}, ...l.map((x) => x.set)); if (!same(at(new SheetModel({ ...raw, ...set }), ansRef), goal) || sturdy({ raw, data, ref, ai, ansRef, set }) === false) continue;
-    if (worlds.every((w) => { const g = at(w.M, want); return !isNum(g) || same(at(new SheetModel({ ...raw, ...set, ...w.d }), ansRef), g); })) return { ...l[0], set, cells: l[0].cells, from: (l.find((x) => x.bad.length) || l[0]).from, cells: (l.find((x) => x.bad.length) || l[0]).cells, locked: (l.find((x) => x.bad.length) || l[0]).locked, bad: [...new Set([...l.flatMap((x) => x.bad), ...l.flatMap((x) => x.cells)])], full: true };
+    if (worlds.every((w) => { const g = at(w.M, want); return !isNum(g) || same(at(new SheetModel({ ...raw, ...set, ...w.d }), ansRef), g); })) { const f = l.find((x) => x.bad.length) || l[0]; return { ...f, set, bad: [...new Set([...l.flatMap((x) => x.bad), ...l.flatMap((x) => x.cells)])], full: true }; }
   }
   return half;
 }
@@ -335,4 +348,90 @@ export function rowMates(raw, data, cell) {
   const near = (c, dc, dr) => String.fromCharCode(c.charCodeAt(0) + dc) + (+c.slice(1) + dr), isF = (c) => data[c] === undefined && String(raw[c] ?? '')[0] === '=' && /[A-Z]\$?\d/.test(raw[c]);
   for (const [dc, dr] of [[0, 1], [1, 0]]) { const out = []; for (const s of [-1, 1]) for (let c = near(cell, dc * s, dr * s); isF(c) && c[0] >= 'A' && +c.slice(1) > 0 && shape(raw[c], c) === shape(raw[cell], cell); c = near(c, dc * s, dr * s)) out.push(c); if (out.length) return out; }
   return [];
+}
+
+// the same, one list per direction; loose = also cells filled in by hand (=B2*(C2-D1) and =B3*(C3-D1))
+const matesBoth = (raw, data, cell, loose) => {
+  const near = (c, dc, dr) => String.fromCharCode(c.charCodeAt(0) + dc) + (+c.slice(1) + dr), out = [];
+  const isF = (c) => c[0] >= 'A' && +c.slice(1) > 0 && data[c] === undefined && String(raw[c] ?? '')[0] === '=' && /[A-Z]\$?\d/.test(raw[c]);
+  const eq = (c) => (loose ? alike(raw[cell], cell, raw[c], c) : shape(raw[c], c) === shape(raw[cell], cell));
+  for (const [dc, dr] of [[0, 1], [1, 0]]) { const l = []; for (const s of [-1, 1]) for (let c = near(cell, dc * s, dr * s); isF(c) && eq(c); c = near(c, dc * s, dr * s)) l.push(c); if (l.length) out.push(l); }
+  return out;
+};
+
+// ONE small change in ONE helper cell (another cell, another sign, a range one row longer, no ROUND, times 1 minus tax)
+// that puts the answer right, also with very different numbers. A row of helper cells with the same formula changes together.
+// Returns { cell, raw, set, cost } or null. only = try the changes in this cell (is it as easy to repair there?)
+export function helperSlip({ raw, data, ref, ai, ansRef, only = null, isStep = null, budgetMs = 350 }) {
+  if (!ref || !ref.answers || !ref.answers[ai] || !ansRef || Object.keys(data).some((c) => String(raw[c] ?? '') !== String(data[c]))) return null;
+  const t0 = Date.now(), want = ref.answers[ai], tv = (S, c) => { try { return S.value(c); } catch (_) { return NaN; } }, base = { ...data, ...ref.cells };
+  const chain = chainOf(raw, ansRef).filter((c) => data[c] === undefined && String(raw[c] ?? '')[0] === '='); if (chain.length > 45) return null;
+  const ds = [moved(data, 7), moved(data, 29), ...[101, 211, 307].map((q) => wide(data, q * 7919)), ...[401, 503, 601].map((q) => wideAll(data, q * 7919))].map((d) => { const o = { ...d }; Object.keys(o).forEach((c) => { const v = Number(data[c]); if (v > 0 && v < 1 && Number(o[c]) >= 1) o[c] = String(+(1 - (1 - v) * 0.8).toPrecision(8)); }); return o; }), goals = ds.map((d) => tv(new Trial({ ...base, ...d }), want)), goal = tv(new Trial(base), want); if (!isNum(goal)) return null;
+  const isF1 = (c) => data[c] === undefined && String(raw[c] ?? '')[0] === '=', M0 = new Trial(base), M1 = new Trial({ ...base, ...ds[0] }), R0 = new Trial(raw), R1 = new Trial({ ...raw, ...ds[0] });
+  // every number that the model solution works out on the way, also inside its formulas
+  const kidsOf = (n) => (n.k === 'bin' ? [n.l, n.r] : n.k === 'neg' || n.k === 'pct' ? [n.e] : n.k === 'fn' ? n.args : []), subs = [], consts = new Set();
+  chainOf(base, want).filter((c) => ref.cells[c] !== undefined).forEach((c) => { const t = ast(String(ref.cells[c])); if (!t) return; (function go(n) { if (n.k === 'num') { if (n.v > 1 && n.v <= 1000 && Number.isInteger(n.v)) consts.add(n.v); return; } if (subs.length < 160 && (n.k === 'bin' || n.k === 'fn')) { try { const f = `=${ser(n)}`, u = tv(new Trial({ ...base, Z199: f }), 'Z199'), v = tv(new Trial({ ...base, ...ds[0], Z199: f }), 'Z199'); if (isNum(u) && isNum(v)) subs.push([u, v]); } catch (_) {} } kidsOf(n).forEach(go); })(t); });
+  const inModel = (u, v) => subs.some(([p, q]) => (same(u, p) && same(v, q)));
+  const steps = Object.keys(ref.cells), shows = (c) => { const u = tv(R0, c), v = tv(R1, c); return steps.some((R) => same(u, tv(M0, R)) && same(v, tv(M1, R)) && u !== 0); };
+  const cand = (only ? [only] : chain.filter((c) => c !== ansRef && !(isStep && isStep[c]) && !shows(c))).filter((c, i, l) => { const m = matesBoth(raw, data, c).flat(); if (only) return true; if (m.length && [c, ...m].every((x) => { const u = tv(R0, x), v = tv(R1, x); return steps.some((R) => same(u, tv(M0, R)) && same(v, tv(M1, R))); })) return false; return !m.some((x) => l.indexOf(x) >= 0 && l.indexOf(x) < i); }).slice(0, 12); if (!cand.length) return null;
+  const nums = Object.keys(data).filter((c) => isNum(tv(R0, c))).slice(0, 30), N = (v) => ({ k: 'num', v }), RF = (v) => ({ k: 'ref', v }), Bn = (op, l, r) => ({ k: 'bin', op, l, r }), good = [], bare = (x) => x.replace(/\$/g, '');
+  const kept = Object.keys(raw).filter((c) => isF1(c) && shows(c));
+  const fine = (set) => { if (!same(tv(new Trial({ ...raw, ...set }), ansRef), goal)) return false; let n = 0; for (let i = 0; i < ds.length; i++) { if (!isNum(goals[i])) continue; n++; if (!same(tv(new Trial({ ...raw, ...set, ...ds[i] }), ansRef), goals[i])) return false; } if (n < 3) return false; const A = new Trial({ ...raw, ...set }); return kept.every((c) => c in set || same(tv(A, c), tv(R0, c)) || steps.some((R) => same(tv(A, c), tv(M0, R)))); };
+  const plans = [];
+  for (const h of cand) {
+    const t = ast(String(raw[h])); if (!t) continue; const below = new Set(Object.keys(raw).filter((c) => isF1(c) && (c === h || chainOf(raw, c).includes(h)))), pool = nums.concat(Object.keys(raw).filter((c) => isF1(c) && !below.has(c) && isNum(tv(R0, c))).slice(0, 14)), dirs = matesBoth(raw, data, h), mates = dirs.flat(), byHand = mates.length ? [] : matesBoth(raw, data, h, true)[0] || [];
+    const has = new Set((bare(String(raw[h])).match(/[A-Z]\d{1,3}(?![\d(])/g) || []));
+    const add = (n, path, nn, cost, sw = null, mk = null) => plans.push({ h, t, path, nn, mk, dirs, byHand, cost: cost + (nn.k === 'ref' && has.has(nn.v) ? 0.3 : 0), mates, sw });
+    nodes(t).forEach(({ n, path }) => {
+      if (n.k === 'ref') pool.forEach((y) => { if (y !== bare(n.v)) add(n, path, RF(y), 1, [bare(n.v), y]); });
+      if (n.k === 'num' && [...consts].some((v) => v !== n.v)) [...consts].filter((v) => v !== n.v).forEach((v) => add(n, path, N(v), 1.6));
+      if (n.k === 'bin') { if ('+-*/'.includes(n.op)) '+-*/'.split('').filter((o) => o !== n.op).forEach((o) => add(n, path, { ...n, op: o }, 1, null, (q) => ({ ...q, op: o }))); if ('+-*/^'.includes(n.op)) { add(n, path, n.l, 1, null, (q) => q.l); add(n, path, n.r, 1, null, (q) => q.r); } if (n.op === '-' && n.l.k === 'num' && n.l.v === 1) add(n, path, Bn('/', N(1), Bn('+', N(1), n.r)), 1.5); if (n.op === '-' || n.op === '/') add(n, path, { ...n, l: n.r, r: n.l }, 1.1); if (n.op === '^' && n.l.k === 'bin' && n.l.op === '*') { add(n, path, Bn('*', n.l.l, Bn('^', n.l.r, n.r)), 0.8, null, (q) => Bn('*', q.l.l, Bn('^', q.l.r, q.r))); add(n, path, Bn('*', n.l.r, Bn('^', n.l.l, n.r)), 0.8, null, (q) => Bn('*', q.l.r, Bn('^', q.l.l, q.r))); } }
+      if (n.k === 'fn') { if (/^ROUND/.test(n.name)) add(n, path, n.args[0], 0.3, null, (q) => q.args[0]); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name)) ['MIN', 'MAX', 'SUM', 'AVERAGE'].filter((x) => x !== n.name).forEach((x) => add(n, path, { ...n, name: x }, 1)); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name) && n.args.length === 1 && n.args[0].k === 'range') nums.forEach((y) => add(n, path, { ...n, args: [RF(y), n.args[0]] }, n.name === 'AVERAGE' ? 0.8 : 1.5)); }
+      if (n.k === 'range') { const a = bare(n.a), b = bare(n.b), v = a[0] === b[0]; for (const [i, j] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) { const g = (c, k) => (v ? c[0] + (+c.slice(1) + k) : String.fromCharCode(c.charCodeAt(0) + k) + c.slice(1)), a2 = g(a, i), b2 = g(b, j); if (+a2.slice(1) > 0 && a2 !== a && isNum(tv(R0, a2)) || b2 !== b && isNum(tv(R0, b2))) add(n, path, { ...n, a: a2, b: b2 }, 1); } }
+      if (n.k === 'ref' || n.k === 'bin' || n.k === 'fn') {
+        if (n.k !== 'bin' || path.length === 0) { [...consts].forEach((v) => { add(n, path, Bn('/', n, N(v)), 1.5); add(n, path, Bn('*', n, N(v)), 1.5); }); if (path.length === 0 && n.k === 'bin' && n.op === '-') add(n, path, { k: 'fn', name: 'MAX', args: [n, N(0)] }, 1.2, null, (q) => ({ k: 'fn', name: 'MAX', args: [q, N(0)] })); add(n, path, Bn('-', N(1), n), 1.4); add(n, path, Bn('+', N(1), n), 1.4); }
+        if (n.k === 'ref' || path.length === 0) pool.forEach((y) => { if (n.k === 'ref' && bare(n.v) === y) return; ['*', '/', '-', '+'].forEach((o) => add(n, path, Bn(o, n, RF(y)), 1.5)); if (nums.includes(y)) { const w = Math.abs(tv(R0, y)); if (w < 1) { add(n, path, Bn('*', n, Bn('-', N(1), RF(y))), 1.7); add(n, path, Bn('*', n, Bn('+', N(1), RF(y))), only ? 1.2 : 1.7); } } });
+      }
+    });
+  }
+  // divided by the boxes here and multiplied by the boxes again one cell later: that only patches the number
+  const undo = (p) => { const n = p.nn; if (n.k !== 'bin' || !'*/'.includes(n.op)) return false; if (n.r.k === 'bin' && n.r.op === '+' && n.r.l.k === 'num' && n.r.r.k === 'ref') { const y = bare(n.r.r.v); return chain.some((c) => c !== p.h && chainOf(raw, c).includes(p.h) && chainOf(raw, c).some((q) => q !== p.h && !chainOf(raw, p.h).includes(q) && new RegExp(`(?<![A-Z])${y}(?!\\d)`).test(bare(String(raw[q]))) || new RegExp(`(?<![A-Z])${y}(?!\\d)`).test(bare(String(raw[c]))))); } if (n.r.k !== 'ref') return false; const y = bare(n.r.v), e = n.op === '/' ? `(\\*${y}(?!\\d)|(?<![A-Z])${y}\\*)` : `/${y}(?!\\d)`, re = new RegExp(e); return chain.some((c) => c !== p.h && chainOf(raw, c).includes(p.h) && re.test(bare(String(raw[c])).replace(/\s/g, ''))); };
+  plans.sort((x, y) => x.cost - y.cost); const tried = new Set();
+  for (const p of plans) {
+    if (Date.now() - t0 > budgetMs || (good.length && p.cost > good[0].cost + 1)) break;
+    if (undo(p)) continue; let f; try { f = '=' + ser(put(p.t, p.path, p.nn)); } catch (_) { continue; } const sets = p.mates.length && !only ? [] : [{ [p.h]: f }];
+    const grow = (list) => {
+      const cols = (c) => [c.charCodeAt(0) - p.h.charCodeAt(0), +c.slice(1) - +p.h.slice(1)];
+      const each = (mk) => { const o = { [p.h]: f }; for (const c of list) { const t = ast(String(raw[c])); if (!t) return null; try { o[c] = '=' + ser(put(t, p.path, mk(c, t))); } catch (_) { return null; } } return o; };
+      const node = (t, path) => path.reduce((q, k) => (q == null ? q : q.k === 'fn' ? q.args[k] : q[k]), t);
+      if (p.mk) { sets.push(each((c, t) => p.mk(node(t, p.path)))); return; }
+      if (p.sw) sets.push(each(() => p.nn), each((c) => { const [a, b] = cols(c); return RF(shift(p.sw[1], a, b)); }));
+      else { const was = new Set((String(raw[p.h]).match(/\$[A-Z]\$\d+/g) || []).map(bare)), k0 = ser(p.nn).replace(/(?<![A-Z$])[A-Z]\d{1,3}(?![\d(])/g, (x) => (was.has(x) ? `$${x[0]}$${x.slice(1)}` : x)); // the formula tree has no $ signs
+        sets.push(each((c) => { const [a, b] = cols(c), g = ast('=' + shift(k0, a, b)); return g; })); const fx = nums.filter((y) => !has0(p, y) && k0.includes(y)); if (fx.length) sets.push(each((c) => { const [a, b] = cols(c); return ast('=' + shift(k0.replace(new RegExp(`(?<![A-Z$])${fx[0]}(?!\\d)`, 'g'), (x) => `$${x[0]}$${x.slice(1)}`), a, b)); })); }
+    };
+    if (p.mates.length) p.dirs.filter((l) => l.length <= 30).forEach(grow); else if (p.mk && p.byHand.length && !only) grow(p.byHand);
+    if (!p.mates.length && p.sw && !only) { const more = cand.filter((c) => c !== p.h && new RegExp(`(?<![A-Z$])${p.sw[0]}(?!\\d)`).test(bare(String(raw[c])))); const all = (c) => bare(String(raw[c])).replace(new RegExp(`(?<![A-Z$])${p.sw[0]}(?!\\d)`, 'g'), p.sw[1]); if (!below2(raw, p.h, p.sw[1])) sets.push(Object.fromEntries([p.h, ...more].map((c) => [c, all(c)]))); }
+    for (const set of sets) {
+      if (!set || Object.values(set).some((x) => !x || x.includes('undefined'))) continue; const id = JSON.stringify(set); if (tried.has(id)) continue; tried.add(id);
+      if (Object.keys(set).some((c) => { const r2 = { ...raw, ...set }; return (bare(set[c]).match(/[A-Z]\d{1,3}(?![\d(])/g) || []).some((x) => x === c || (isF1(x) && chainOf(r2, x).includes(c))); })) continue;
+      const many = Object.values(set).map(bare); if (many.length > 1 && many.every((x) => x === many[0])) continue; // the same formula in every row: that only makes the sum or average come out
+      if (!fine(set)) continue;
+      { const y = bare(set[p.h]).slice(1); if (/^[A-Z]\d+$/.test(y) && isF1(y) && /[-+*/^(]/.test(String(raw[y]))) continue; } // only a copy of another cell of the student: then this cell was meant for something else
+      const A = new Trial({ ...raw, ...set }), B = new Trial({ ...raw, ...set, ...ds[0] }), m = inModel(tv(A, p.h), tv(B, p.h)) || steps.some((R) => same(tv(A, p.h), tv(M0, R)) && same(tv(B, p.h), tv(M1, R)));
+      const nxt = tv(new Trial({ ...raw, ...set, ...moved(data, 53, 1) }), ansRef), g2 = tv(new Trial({ ...base, ...moved(data, 53, 1) }), want), ints = !isNum(g2) || same(nxt, g2);
+      const plain = Object.fromEntries(Object.entries(set).map(([c, x]) => [c, x.includes('$') ? x : tidy(x.replace(/(?<![\d.*/^])1\*(?=[A-Z(])/g, ''))])); if (!fine(plain)) Object.assign(plain, set);
+      if (Object.keys(plain).length > 1) { const S7 = new Trial({ ...raw, ...ds[0] }), N7 = new Trial({ ...raw, ...plain, ...ds[0] }), off = Object.keys(plain).filter((c) => same(tv(S7, c), tv(N7, c))); if (off.length < Object.keys(plain).length) { const o2 = { ...plain }; off.forEach((c) => delete o2[c]); if (fine(o2)) off.forEach((c) => delete plain[c]); } }
+      const c0 = plain[p.h] !== undefined ? p.h : Object.keys(plain)[0];
+      good.push({ cell: c0, raw: plain[c0], set: plain, known: m, cost: p.cost + (m ? 0 : 0.8) + (ints ? 0 : 0.5) + (Object.keys(set).length > 1 ? 0.2 : p.mates.length ? 1 : 0), step: ([0, 1].includes(tv(A, c0)) ? null : steps.find((R) => same(tv(A, c0), tv(M0, R)) && same(tv(B, c0), tv(M1, R)))) || null }); good.sort((x, y) => x.cost - y.cost);
+    }
+  }
+  return good.length ? { ...good[0], others: new Set(good.map((g) => g.cell)).size } : null;
+}
+const has0 = (p, y) => new RegExp(`(?<![A-Z])${y[0]}${y.slice(1)}(?!\\d)`).test(ser(p.t).replace(/\$/g, ''));
+const below2 = (raw, h, y) => chainOf(raw, y).includes(h);
+
+// does a repair hold when ALL numbers of the question move a lot, also the small ones (75, 45)? null = no fair test
+export function firmFix({ raw, data, ref, ai, ansRef, set }) {
+  let n = 0; for (const q of [101, 211, 307, 401, 503, 601, 701, 809]) { const d = wideAll(data, q * 7919), m = at(new SheetModel({ ...data, ...ref.cells, ...d }), ref.answers[ai]); if (!isNum(m)) continue; n++; if (!same(at(new SheetModel({ ...raw, ...set, ...d }), ansRef), m)) return false; }
+  return n ? true : null;
 }

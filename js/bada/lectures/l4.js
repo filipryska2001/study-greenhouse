@@ -73,14 +73,18 @@ const numbers = {
           { id: `t-abs-${c}${i}`, step: `${c}${i}`, wrong: fill(`{p.${i}}*({${x}.${i}}-{${e}})`), why: `You did not square the distance of the ${y} year.`, fix: 'Square the distance before you multiply by the probability.' },
           { id: `t-raw-${c}${i}`, step: `${c}${i}`, wrong: fill(`{p.${i}}*{${x}.${i}}^2`), why: `In the ${y} year you squared the profit itself.`, fix: 'First subtract the EMV, then square.' },
           { id: `t-nop-${c}${i}`, step: `${c}${i}`, wrong: fill(`({${x}.${i}}-{${e}})^2`), why: `The probability of the ${y} year is missing.`, fix: 'Multiply the squared distance by its probability.' } ]);
+        const O = (c, x, e, r, w) => { const o = e === 'ea' ? 'ec' : 'ea', t = r ? (i) => `{p.${i}}*` : () => ''; return [
+          { id: `o-emv-${c}${r}`, step: `${c}2`, over: Object.fromEntries([1, 2, 3].map((i) => [`${c}${i}`, fill(`${t(i)}({${x}.${i}}-{${o}})^2`)])), why: `In the row of the ${w} you subtracted the EMV of the other project. This happens when you copy the first row and the EMV is locked with $ signs.`, fix: 'Subtract the EMV of the same project in all three cells.' },
+          { id: `o-avg-${c}${r}`, step: `${c}2`, over: Object.fromEntries([1, 2, 3].map((i) => [`${c}${i}`, fill(`${t(i)}({${x}.${i}}-AVERAGE({${x}}))^2`)])), why: `In the row of the ${w} you subtracted the plain average of the three payoffs.`, fix: 'Subtract the EMV, which has the probabilities in it.' },
+          { id: `o-raw-${c}${r}`, step: `${c}2`, over: Object.fromEntries([1, 2, 3].map((i) => [`${c}${i}`, fill(`${t(i)}{${x}.${i}}^2`)])), why: `In the row of the ${w} you squared the payoffs themselves, not their distance from the EMV.`, fix: 'First subtract the EMV of the project from each payoff, then square.' }]; };
         const D = (c, x, e) => ({ [`${c}1`]: fill(`({${x}.1}-{${e}})^2`), [`${c}2`]: fill(`({${x}.2}-{${e}})^2`), [`${c}3`]: fill(`({${x}.3}-{${e}})^2`) });
         const DN = (c, w) => ({ [`${c}1`]: `${w}, bad year: squared distance from the EMV`, [`${c}2`]: `${w}, normal year: squared distance from the EMV`, [`${c}3`]: `${w}, good year: squared distance from the EMV` });
         return [
-          { alt: { ...T('a', 'ea', 'M', at.sa), ...T('c', 'ec', 'N', at.sc) }, names: { ...N('M', 'Software'), ...N('N', 'New market') }, lib: [...V('M', 'a', 'ea'), ...V('N', 'c', 'ec')] },
+          { alt: { ...T('a', 'ea', 'M', at.sa), ...T('c', 'ec', 'N', at.sc) }, names: { ...N('M', 'Software'), ...N('N', 'New market') }, lib: [...O('M', 'a', 'ea', 1, 'software'), ...O('N', 'c', 'ec', 1, 'new market'), ...V('M', 'a', 'ea'), ...V('N', 'c', 'ec')] },
           { alt: { ...D('M', 'a', 'ea'), ...D('N', 'c', 'ec'), [at.sa]: fill('SQRT({p.1}*M1+{p.2}*M2+{p.3}*M3)'), [at.sc]: fill('SQRT({p.1}*N1+{p.2}*N2+{p.3}*N3)') }, names: { ...DN('M', 'Software'), ...DN('N', 'New market') },
-            lib: [['sa', 'M'], ['sc', 'N']].flatMap(([k, c]) => [
+            lib: [...O('M', 'a', 'ea', 0, 'software'), ...O('N', 'c', 'ec', 0, 'new market'), ...[['M', 'a', 'ea'], ['N', 'c', 'ec']].flatMap(([c, x, e]) => [1, 2, 3].map((i) => ({ id: `d-abs-${c}${i}`, step: `${c}${i}`, wrong: fill(`{${x}.${i}}-{${e}}`), why: 'You did not square this distance.', fix: 'Square the distance of every year. Take the root at the end.' }))), ...[['sa', 'M'], ['sc', 'N']].flatMap(([k, c]) => [
               { id: `d-sum-${c}`, step: at[k], wrong: `=SQRT(SUM(${c}1:${c}3))`, why: 'You added the squared distances without their probabilities.', fix: 'Multiply each squared distance by its probability first.' },
-              { id: `d-avg-${c}`, step: at[k], wrong: `=SQRT(SUM(${c}1:${c}3)/2)`, why: 'You divided by 2, as for a sample of measured numbers. Here you know the probabilities.', fix: 'Multiply each squared distance by its probability, then add.' } ]) },
+              { id: `d-avg-${c}`, step: at[k], wrong: `=SQRT(SUM(${c}1:${c}3)/2)`, why: 'You divided by 2, as for a sample of measured numbers. Here you know the probabilities.', fix: 'Multiply each squared distance by its probability, then add.' } ])] },
         ];
       },
       slips: [
@@ -284,9 +288,16 @@ const choice = {
         const avg = (c) => fill(`{p.1}*${c}1+{p.2}*${c}2+{p.3}*${c}3`);
         const E = (x, R) => fill(`SUMPRODUCT({p},EXP(-{${x}}/{${R}}))`);
         return [
-          { alt: { ...G('M', 'a', 'R'), ...G('N', 'c', 'R'), ...G('O', 'c', 'Q'), [at.ua]: avg('M'), [at.uc]: avg('N'), [at.uq]: avg('O') }, names: { ...GN('M', 'fixed price, owner'), ...GN('N', 'bonus contract, owner'), ...GN('O', 'bonus contract, investor') },
-            lib: [['ua', 'M'], ['uc', 'N'], ['uq', 'O']].flatMap(([k, c]) => [
-              { id: `u-sum-${c}`, step: at[k], wrong: `=SUM(${c}1:${c}3)`, why: 'You added the utilities without their probabilities.', fix: 'Multiply each utility by its probability first.' } ]) },
+          // one layout for each row of utilities: the R of the wrong person gives the right number of another row
+          ...[['M', 'a', 'R', 'ua', 'fixed price, owner'], ['N', 'c', 'R', 'uc', 'bonus contract, owner'], ['O', 'c', 'Q', 'uq', 'bonus contract, investor']].map(([col, pay, tol, eu, w]) => ({ alt: { ...G(col, pay, tol), [at[eu]]: avg(col) }, names: GN(col, w),
+            lib: [['ua', 'M', 'a', 'R', 'Q', 'owner', 'investor'], ['uc', 'N', 'c', 'R', 'Q', 'owner', 'investor'], ['uq', 'O', 'c', 'Q', 'R', 'investor', 'owner']].filter((q) => q[1] === col).flatMap(([k, c, x, R, R0, who, not]) => [
+              ...[[1, 'weak'], [2, 'normal'], [3, 'strong']].flatMap(([i, w]) => [
+                { id: `u-r-${c}${i}`, step: `${c}${i}`, wrong: fill(`1-EXP(-{${x}.${i}}/{${R0}})`), why: `In the utility for ${w} demand you used the R of the ${not}. But this row is about the ${who}.`, fix: `Use the R of the ${who} in all three cells of the row.` },
+                { id: `u-sign-${c}${i}`, step: `${c}${i}`, wrong: fill(`1-EXP({${x}.${i}}/{${R}})`), why: `In the utility for ${w} demand the minus inside EXP is missing. So a gain counts as a loss, and a loss as a gain.`, fix: 'Write minus the payoff, divided by R.' },
+                { id: `u-no1-${c}${i}`, step: `${c}${i}`, wrong: fill(`EXP(-{${x}.${i}}/{${R}})`), why: `In the utility for ${w} demand the “1 minus” is missing.`, fix: 'Utility is 1 minus EXP( ).' },
+                { id: `u-other-${c}${i}`, step: `${c}${i}`, wrong: fill(`1-EXP(-{${x === 'a' ? 'c' : 'a'}.${i}}/{${R}})`), why: `For ${w} demand you used the payoff of the other contract.`, fix: 'Use the payoff in the row of this contract.' }]),
+              { id: `u-avg-${c}`, step: at[k], wrong: `=AVERAGE(${c}1:${c}3)`, why: 'You took the plain average of the three utilities, as if the three kinds of demand were equally likely.', fix: 'Multiply each utility by its probability, then add.' },
+              { id: `u-sum-${c}`, step: at[k], wrong: `=SUM(${c}1:${c}3)`, why: 'You added the utilities without their probabilities.', fix: 'Multiply each utility by its probability first.' } ]) })),
           { alt: { M4: E('a', 'R'), M5: E('c', 'R'), M6: E('c', 'Q'), [at.ca]: fill('-{R}*LN(M4)'), [at.cc]: fill('-{R}*LN(M5)'), [at.cq]: fill('-{Q}*LN(M6)') }, names: { M4: 'Average of EXP(−x/R) for the fixed price, owner', M5: 'Average of EXP(−x/R) for the bonus contract, owner', M6: 'Average of EXP(−x/R) for the bonus contract, investor' },
             lib: [['ca', 'M4', 'R'], ['cc', 'M5', 'R'], ['cq', 'M6', 'Q']].map(([k, c, R]) => (
               { id: `e-1m-${c}`, step: at[k], wrong: fill(`-{${R}}*LN(1-${c})`), why: 'This cell is already 1 minus EU. You took 1 minus it a second time.', fix: 'Take LN of this cell directly.' })) },
@@ -491,6 +502,12 @@ const test = {
         ];
       },
       slips: [
+        // round 3 of the repairs
+        { id: 'ce-home1', at: 'ce', wrong: '{emv}*(1-{emv}/{R}/2)', why: 'You made your own formula from the EMV and R. But the EMV is only the average. It does not show how far the gain and the loss lie apart, and that is the risk.', fix: 'Go through utility. Work out the utility of the gain and of the loss, average them with the chances, and turn the result back into money with minus R times LN(1 minus this average).' },
+        { id: 'ce-home2', at: 'ce', wrong: '{emv}*(1-{emv}/{R})', why: 'You made your own formula from the EMV and R. But the EMV is only the average. It does not show how far the gain and the loss lie apart, and that is the risk.', fix: 'Go through utility. Work out the utility of the gain and of the loss, average them with the chances, and turn the result back into money with minus R times LN(1 minus this average).' },
+        { id: 'ce-home3', at: 'ce', wrong: '{R}*(1-EXP(-{emv}/{R}))', why: 'You put the EMV into the utility formula and multiplied by R. But after the average is taken, the risk is already lost.', fix: 'Take the utility of the gain and of the loss first, and average after that. Then use LN to go back to money.' },
+        { id: 'ce-loss', at: 'ce', wrong: '{emv}-{l}', why: 'You took the loss off the EMV. But the loss is already in the EMV, so you count it twice.', fix: 'Go through utility: average the utilities of the gain and the loss, then use LN to go back to money.' },
+        { id: 'ce-lossp', at: 'ce', wrong: '{emv}-(1-{p})*{l}', why: 'You took the chance of a loss times the loss off the EMV. But this part is already in the EMV, so you count it twice.', fix: 'Go through utility: average the utilities of the gain and the loss, then use LN to go back to money.' },
         // more (round 8)
         { id: 'ce-losssign', at: 'ce', wrong: '-{R}*LN({p}*EXP(-{w}/{R})+(1-{p})*EXP(-{l}/{R}))', why: 'In the part of the loss you wrote a minus inside EXP, as for the gain. But a loss is a negative result, and with the minus of the formula it becomes a plus. So your formula counts the loss as a gain.', fix: 'Use a plus inside EXP for the loss. Keep the minus for the gain.' },
         { id: 'ce-bothsign', at: 'ce', wrong: '-{R}*LN({p}*EXP({w}/{R})+(1-{p})*EXP(-{l}/{R}))', why: 'Both signs inside EXP are the wrong way round.', fix: 'The gain gets a minus inside EXP, and the loss gets a plus.' },

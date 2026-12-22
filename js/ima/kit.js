@@ -71,10 +71,18 @@ export const order = (id, title, q, list, why, hint, slips = []) => ({ id, kind:
   return { kind: 'order', q, list, mix, why, hint, slips }; } });
 // feedback for one line of a table question: k = the option the student picked
 export const partWhy = (p, k) => (k !== p.a && p.no && p.no[k] ? `${p.no[k]} <b>Right: ${p.o[p.a]}.</b> ${p.why}` : p.why);
-// what is wrong in this order: at most three reasons. sel = the steps in the order the student chose
+// what is wrong in this order. sel = the steps in the order the student chose.
+// A wrong first step is always named first, together with the reason why it comes too early. Then up to three reasons in all.
 export function orderWhy(q, sel) {
-  const at = (v) => sel.indexOf(v), hit = (q.slips || []).filter(([a, b]) => at(a) > at(b)).map((x) => x[2]);
-  if (hit.length) return hit.slice(0, 3);
+  const at = (v) => sel.indexOf(v), hit = (q.slips || []).filter(([a, b]) => at(a) > at(b)), out = [], f = sel[0];
+  if (f !== 0) {
+    out.push(`You put <b>${q.list[f]}</b> first, but <b>${q.list[0]}</b> must come first.`);
+    const k = hit.findIndex(([a, b]) => b === f && a === f - 1);
+    if (k > 0) hit.unshift(...hit.splice(k, 1));
+  }
+  out.push(...hit.slice(0, 3).map((x) => x[2]));
+  if (hit.length > 3) out.push('More steps are in the wrong place. Compare your list with the right order.');
+  if (out.length) return out;
   const i = sel.findIndex((v, n) => v !== n);
   return i < 0 ? [] : [`Your first wrong place is number ${i + 1}. There you put "${q.list[sel[i]]}". It must be "${q.list[i]}".`];
 }
@@ -99,8 +107,12 @@ export function checkCalc(q, cands) {
   const m = (q.mist || []).find(([v]) => isFinite(v) && !near(v, q.value, q.dp) && hitM(v));
   if (m) return { ok: false, msg: m[1] };
   // stopped too early: the number is the result of an earlier step
-  for (let i = S.length - 2; i >= 0; i--) {
-    if (!near(S[i].v, q.value, q.dp) && cands.some((c) => near(c, S[i].v, Math.min(q.dp, 3)))) return { ok: false, msg: `You are on the way. ${num(S[i].v)} is the result of step ${i + 1} (${lower(S[i].t)}). Now do step ${i + 2}: ${lower(S[i + 1].t)}. <code>${esc(S[i + 1].open)}</code>` };
+  // (the closest step counts: 0.275 must not be read as 0.375 when the answer is asked with one decimal)
+  const off = (v) => Math.min(...cands.map((c) => Math.abs(c - v)));
+  const early = S.slice(0, -1).map((s, i) => i).filter((i) => !near(S[i].v, q.value, q.dp) && cands.some((c) => near(c, S[i].v, Math.abs(S[i].v) < 1 ? Math.min(3, Math.max(q.dp, 2)) : Math.min(q.dp, 3)))).sort((a, b) => off(S[a].v) - off(S[b].v) || b - a);
+  if (early.length) {
+    const i = early[0];
+    return { ok: false, msg: `You are on the way. ${num(S[i].v)} is the result of step ${i + 1} (${lower(S[i].t)}). Now do step ${i + 2}: ${lower(S[i + 1].t)}. <code>${esc(S[i + 1].open)}</code>` };
   }
   if (cands.some((c) => near(-c, q.value, q.dp))) return { ok: false, msg: 'The size is right, but the sign is wrong. Check plus and minus.' };
   if (!q.pct && cands.some((c) => near(c / 100, q.value, q.dp))) return { ok: false, msg: 'The digits are right, but this must be a number like 0.512, not a percentage like 51.2.' };

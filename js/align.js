@@ -550,7 +550,7 @@ export function stepPath(raw, data, ref, ai, ansRef = null, bad = []) {
     const used = new Set(), mineChain = ansRef ? chainOf(raw, ansRef).filter((c) => data[c] === undefined) : [];
     // the same sheet with other question numbers: a cell that is right only by chance does not follow the step there
     const fair = !Object.keys(data).some((c) => String(raw[c] ?? '') !== String(data[c]));
-    const worlds = fair ? [moved(data, 7), moved(data, 29), wide(data, 101 * 7919), wide(data, 307 * 7919)].map((d) => [new Sheet({ ...base, ...d }), new Sheet({ ...raw, ...d })]) : [];
+    const worlds = fair ? [moved(data, 7), moved(data, 29), wide(data, 101 * 7919), wideAll(data, 307 * 7919), wideAll(data, 503 * 7919)].map((d) => [new Sheet({ ...base, ...d }), new Sheet({ ...raw, ...d })]) : [];
     const still = (c) => worlds.every(([, X]) => same(X.num(c), S.num(c), 1e-12)); // numbers typed into the formulas: they do not move at all
     const follows = (c, q) => still(c) || worlds.every(([A, X], i) => { const w = A.num(q), u = X.num(c); return !isNum(w) || same(u, w, 1e-7) || (i > 1 && (Math.sign(w) !== Math.sign(M.num(q)) || Math.sign(u) !== Math.sign(S.num(c)))); });
     // a cell built from other numbers of the question than the step: it must follow the step in many more tests

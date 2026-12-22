@@ -1387,7 +1387,9 @@ const join = (L, M, place = {}) => {
   const later = (e) => e.id.includes('+') || inAlt(e); // two mistakes together also stand only in the first other layout
   const E0 = [...L, ...M.filter((e) => !e.alt)].filter((e) => !drop(e)), E = [...E0.filter(top), ...E0.filter((e) => !top(e))], A = M.filter((e) => e.alt);
   if (!A.length) return rank(E, false);
-  return [...rank(E.filter((e) => !later(e)), false), ...A.map((a, i) => ({ ...a, lib: rank([...a.lib.filter((e) => !drop(e)), ...E.filter((e) => own(e) && (!i || !later(e)))], true) }))];
+  const main = has('main'); // main: ids that stand only in the first solution. plain: two mistakes together also stand in a layout like the first solution
+  if (place.plain) return [...rank(E.filter((e) => !later(e)), false), { alt: { ...place.cells }, names: {}, lib: rank(E.filter(own), false) }, ...A.map((a, i) => ({ ...a, lib: rank([...a.lib.filter((e) => !drop(e)), ...E.filter((e) => own(e) && !main(e) && (!i || !later(e)))], true) }))];
+  return [...rank(E.filter((e) => !later(e)), false), ...A.map((a, i) => ({ ...a, lib: rank([...a.lib.filter((e) => !drop(e)), ...E.filter((e) => own(e) && !main(e) && (!i || !later(e)))], true) }))];
 };
 // ---- bonds: the price as value of the coupons plus value of the face value, also with factor cells (columns J to M)
 // s: { k: row, P: price cell, C: coupon, F, r, n, w: 'year', cr: coupon rate per period }
@@ -1565,6 +1567,7 @@ const more = {
         ['first-minus-g', `${d0}*(1-${g})`, 'You made the dividend smaller. It grows, so multiply by (1 + growth).', fixD],
       ]),
       V('no-dollar', { D2: `=D1*(1+${a})`, D3: `=D2*(1+${b})`, D4: `=D3*(1+${c})`, D5: '=D4', D6: '=D5', D7: '=D6' }, 'D7', 'The growth cell moved when you copied the dividend formula down. The later years use the required returns and then empty cells as the growth rate.', 'Put $ signs around the growth cell before you copy the formula, so every year uses the same growth.'),
+      V('no-dollar-six', { D2: `=D1*(1+${a})`, D3: `=D2*(1+${b})`, D4: `=D3*(1+${c})`, D5: '=D4', D6: '=D5' }, 'D6', 'The growth cell moved down when you copied the dividend formula. The later years then use the required returns, and after that empty cells, as the growth rate. All years need the same growth cell.', 'Put $ signs in the growth cell before you copy the formula. Then every year uses the same growth.'),
       V('simple-growth', col((t) => `${d0}*(1+${g}*${t})`), 'D7', 'You let the dividends grow by the same amount every year. Growth of a percent per year builds on the dividend of the year before.', fixD),
       V('flat-dividends', Object.fromEntries([2, 3, 4, 5, 6, 7].map((t) => ['D' + t, '=D' + (t - 1)])), 'D7', 'You kept the dividend the same after year 1. It grows every year.', fixD),
       ...at('D8', [
@@ -2371,15 +2374,15 @@ const more = {
   },
 };
 const place = {
-  'bond-price': { drop: 'coupon-is-face coupon-all-years' },
-  'bond-semi': { drop: 'cpn-all-years' },
+  'bond-price': { drop: 'coupon-is-face coupon-all-years', main: 'coupons-only' },
+  'bond-semi': { drop: 'cpn-all-years', plain: 1, main: 'no-face' },
   'changing-r': { drop: 'gordon-y3-x', alt: 'no-first-growth p3-all-dividends p6-d1 p3-all-dividends-three' },
   fisher: { alt: 'real-no-minus1', drop: 'pmt-rate-times-inflation pv-not-pmt' },
   gordon: { alt: 'd1-not-grown d1-k-years d1-grown-twice p0-grown-twice p0-ratio p0-plus-d0' },
   'rate-risk': { drop: 'r-gap-year' },
   'two-stage': { alt: 'div-no-first-growth no-dividends div-year-early next-from-d0 div-year-late pt-discounted pt-one-discount gordon-from-d0 pt-d1 cum-dividend pt-forward', drop: 'now-by-g1 now-gordon-d1-slow now-annuity now-annuity-raw' },
   ytm: { alt: 'c-is-rate', drop: 'paid-average c-plus-gain rate-pay-face rate-get-price paid-face zero-coupon-ytm' },
-  zeros: { alt: 'q-amount face-as-price r-year', drop: 'n-minus n-plus p1-forward-x repay-is-amount' },
+  zeros: { top: 's-one-half', alt: 'q-amount face-as-price r-year', drop: 'n-minus n-plus p1-forward-x repay-is-amount' },
 };
 
 // ==== round 2: more mistakes and layouts: (ex, d, ref, all the lists above, the "more" list) => list
@@ -2665,6 +2668,70 @@ const helper = {
 };
 Object.entries(helper).forEach(([id, h]) => { const f = more2[id]; more2[id] = (ex, d, ref, ...x) => [...(f ? f(ex, d, ref, ...x) : []), ...h(d, ref, ex).filter((e) => ref.cells[e[0]] !== undefined).map(([step, w, why, fix], i) => ({ id: `h9-${step}-${i}`, step, wrong: `=${w}`, why, fix, solo: true, nopair: true }))]; });
 
+// ==== round 3: more mistakes of beginners, above all in helper cells
+const three = {
+  'bond-semi': (ex, d) => {
+    const F = d.at(/^Face value/), cr = d.at(/Coupon rate/), T = d.at(/Years/), y = d.at(/YTM|[Yy]ield/), m = d.at(/Coupons per year/);
+    const f1 = 'Coupon = coupon rate × face value / coupons per year.', f2 = 'Half-year yield = yearly yield / coupons per year.', f3 = 'Number of half-years = years × coupons per year.';
+    return [...at('D1', [
+      ['c-with-face', `${cr}*${F}/${m}+${F}`, 'You added the face value to the coupon. The face value comes only once, at the end. The coupon is the small payment of every half-year.', f1],
+      ['c-times-years', `${cr}*${F}*${T}`, 'You added up the coupons of all the years. This step needs the coupon of ONE half-year.', f1],
+      ['c-month', `${cr}*${F}/12`, 'You divided the yearly coupon by 12. The bond does not pay every month: it pays twice a year.', f1],
+      ['c-yield-full', `${y}*${F}`, 'You used the yield for the coupon, and for a whole year. The coupon comes from the coupon rate of the bond, and one payment is only the part of a half-year.', f1],
+    ]), ...at('D2', [
+      ['y-month', `${y}/12`, 'You divided the yield by 12. The coupons come twice a year, so the periods are half-years, not months.', f2],
+      ['y-times', `${y}*${m}`, 'You multiplied the yield. A half-year is shorter than a year, so its yield is smaller: divide.', f2],
+      ['y-coupon-full', `${cr}`, 'You used the coupon rate, and for a whole year. The payments are discounted with the YIELD, and one period is a half-year.', f2],
+      ['y-gap', `(${y}-${cr})/${m}`, 'You took the coupon rate off the yield. Every payment is discounted with the full yield of a half-year.', f2],
+      ['y-by-years', `${y}/${T}`, 'You divided the yield by the years of the bond. The yield is per year, so divide it only by the coupons per year.', f2],
+    ]), ...at('D3', [
+      ['n-quarter', `${T}*4`, 'You counted four periods a year. The coupon is paid twice a year.', f3],
+      ['n-month', `${T}*12`, 'You counted months. The coupon is paid twice a year, so the periods are half-years.', f3],
+      ['n-over', `${T}/${m}`, 'You divided the years. A year has two half-years, so there are MORE periods than years: multiply.', f3],
+      ['n-plus-two', `${T}+${m}`, 'You added the coupons per year to the years. Every year has that many periods, so multiply.', f3],
+      ['n-less', `${T}*${m}-1`, 'You counted one half-year too few. The last coupon comes together with the face value and counts too.', f3],
+    ])];
+  },
+  'zeros': (ex, d) => {
+    const A = d.at(/Amount/), R = d.at(/Required return/), t = d.at(/Tax/), F = d.at(/Face value/), T = d.at(/^Years/);
+    const f8 = 'Tax saving = amount raised × ((1 + half-year rate)^2 − 1) × tax rate.', f4 = 'Divide the amount to raise by the price of one zero.';
+    return [...at('D8', [
+      ['s-one-half', `${A}*${R}/2*${t}`, 'You counted the interest of only ONE half-year. The first year has two half-years, and in the second one interest is also earned on the interest of the first.', f8],
+      ['s-year-plain', `${A}*${R}*${t}`, 'You used the yearly rate as it is. Interest is added every half-year, so in the second half-year interest is also earned on the interest of the first.', f8],
+      ['s-both-no-tax-one-half', `${A}*${R}/2`, 'There are two slips. You counted the interest of only one half-year, and you did not multiply by the tax rate.', f8],
+      ['s-one-half-kept', `${A}*${R}/2*(1-${t})`, 'There are two slips. You counted the interest of only one half-year, and you multiplied by 1 minus the tax rate. The saving is the interest times the tax rate.', f8],
+      ['s-face-interest', `D4*${F}*${R}*${t}`, 'You worked out the interest on the face value. In the first year interest is earned only on the money that was raised.', f8],
+      ['s-face-interest-half', `D4*${F}*${R}/2*${t}`, 'You worked out the interest on the face value, and only for a half-year. In the first year interest is earned on the money that was raised, over two half-years.', f8],
+    ]), ...at('D4', [
+      ['q-times-price', `${A}*D3`, 'You multiplied by the price. To find how many zeros must be sold you divide the amount by what each one brings in.', f4],
+      ['q-turned', `D3/${A}`, 'You divided the wrong way round. The amount to raise goes on top.', f4],
+      ['q-years', `${A}/${F}/${T}`, 'You divided by the face value and by the years. Every zero brings in its price today, and all of them are sold today.', f4],
+    ])];
+  },
+  'bond-price': (ex, d) => {
+    const F = d.at(/^Face value/), cr = d.at(/Coupon rate/), T = d.at(/Years|years/), f = 'Coupon = coupon rate × face value.';
+    return at('D1', [
+      ['c-halved', `${cr}*${F}/2`, 'You halved the coupon. This bond pays once a year, so the whole yearly coupon comes at once.', f],
+      ['c-month', `${cr}*${F}/12`, 'You divided the coupon by 12. This bond pays once a year.', f],
+      ['c-with-face', `${cr}*${F}+${F}`, 'You added the face value to the coupon. The face value comes only once, at the end.', f],
+      ['c-over', `${F}/${T}`, 'You spread the face value over the years. The face value is paid back in one amount at the end. The coupon comes from the coupon rate.', f],
+      ['c-one-plus', `${F}*(1+${cr})`, 'You used 1 plus the coupon rate, so the face value is in the coupon. The face value comes only once, at the end.', f],
+      ['c-hundred', `${cr}*${F}*100`, 'You multiplied by 100. The coupon rate is a percent already, so the coupon is only a small part of the face value.', f],
+    ]);
+  },
+  'fisher': (ex, d) => {
+    const n = d.at(/[Rr]eturn|[Nn]ominal/), i = d.at(/[Ii]nflation/), f1 = 'Real rate = (1 + return) / (1 + inflation) − 1.';
+    return at('D1', [
+      ['r3-turned', `(1+${i})/(1+${n})-1`, 'You turned the fraction upside down. Your money grows with the return, so that goes on top. Prices grow with inflation, so that goes below.', f1],
+      ['r3-product', `(1+${n})*(1+${i})-1`, 'You multiplied by (1 + inflation). Inflation makes your money worth LESS, so you must divide by it.', f1],
+      ['r3-no-minus', `(1+${n})/(1+${i})`, 'You did not subtract 1 at the end. This is how many times more you can buy after a year. The rate is only the part above 1.', f1],
+      ['r3-reversed', `${i}-${n}`, 'You subtracted the wrong way round: inflation minus return. And a simple difference is only a rough guess.', f1],
+    ]);
+  },
+};
+Object.entries(three).forEach(([id, f]) => { const g = more2[id]; more2[id] = (ex, d, ref, ...x) => [...(g ? g(ex, d, ref, ...x) : []), ...f(ex, d, ref).filter((e) => ref.cells[e.step] !== undefined)]; });
+// ---- end of round 3 ----
+
 // the same mistakes in a sheet with typed numbers: 1.06 instead of 1 + the rate cell, 600000 instead of minus the cost cell
 const typed = (list, d, ref, L) => {
   const raw = d.raw, cells = Object.keys(raw), rate = {}, minus = {}, out = [], ids = new Set(L.map((e) => e.id));
@@ -2683,4 +2750,4 @@ const typed = (list, d, ref, L) => {
   return out;
 };
 // both lists together
-export default Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = trim(join(L, [...M, ...X], place[id]), L); return [...all, ...typed(all, d, ref, L)]; }]));
+export default Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = trim(join(L, [...M, ...X], place[id] && { ...place[id], cells: ref.cells }), L); return [...all, ...typed(all, d, ref, L)]; }]));

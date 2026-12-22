@@ -151,6 +151,14 @@ const breakEven = {
       answers: [{ label: 'Break-even tickets', of: 'be' }, { label: 'Profit of the plan', of: 'prof', kind: 'money', how: 'Use the unit margin again. All tickets together earn margin × tickets. Then pay the fixed cost once.' }, { label: 'How far sales can fall (in % of the plan)', of: 'safe', kind: 'pct', how: 'Take the distance from the plan down to break-even. Write it as a share of the plan.' }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          { alt: { M1: fill('{f}/{q}'), M2: fill('M1+{v}'), M3: fill('{p}-M2'), [at.prof]: fill('M3*{q}') },
+            names: { M1: 'Share of the hall and teacher in one planned ticket: fixed cost divided by planned tickets', M2: 'Full cost of one planned ticket: its share of the hall and teacher plus its materials', M3: 'Profit on one planned ticket: price minus full cost', [at.prof]: 'Profit of the plan: profit on one ticket times planned tickets' },
+            lib: [
+              { id: 'share-be', step: 'M1', wrong: fill('{f}/{be}'), why: 'You shared the hall and teacher over the break-even tickets. But the plan has more tickets, so each one carries a smaller share.', fix: 'Divide by the planned tickets.' },
+              { id: 'share-nomat', step: 'M3', wrong: fill('{p}-M1'), why: 'You took only the share of the hall and teacher off the price. The materials of the guest are missing.', fix: 'Take the full cost of the ticket off the price.' },
+              { id: 'share-timesbe', step: at.prof, wrong: fill('M3*{be}'), why: 'You multiplied by the break-even tickets. But the profit on one ticket was worked out for the plan.', fix: 'Multiply by the planned tickets.' },
+              { id: 'share-one', step: at.prof, wrong: '=M3', why: 'This is the profit on one ticket only.', fix: 'Multiply it by the planned tickets.' },
+              { id: 'share-twice', step: at.prof, wrong: fill('M3*{q}-{f}'), why: 'You took off the hall and teacher twice. Each ticket has already paid its share.', fix: 'Multiply the profit on one ticket by the planned tickets and stop there.' } ] },
           { alt: { M1: fill('({p}-{v})/{p}'), M2: fill('{f}/M1'), [at.be]: fill('M2/{p}') },
             names: { M1: 'Margin as a share of the price: price minus materials, divided by the price', M2: 'Break-even revenue: fixed cost divided by this share', [at.be]: 'Break-even tickets: break-even revenue divided by the ticket price' },
             lib: [
@@ -167,6 +175,10 @@ const breakEven = {
         ];
       },
       slips: [
+        // round 3 of the repairs
+        { id: 'be-full', at: 'be', wrong: '{f}/({f}/{q}+{v})', why: 'You divided by the full cost of one ticket: its share of the hall and teacher plus its materials. But what pays the hall and teacher is the money that a ticket leaves, not what a ticket costs.', fix: 'Divide the hall and teacher by the unit margin: ticket price minus materials.' },
+        { id: 'be-aftershare', at: 'be', wrong: '{f}/({p}-{v}-{f}/{q})', why: 'You took a share of the hall and teacher off each ticket first, and then let the rest pay the hall and teacher again. So this cost is counted twice.', fix: 'Take only the materials off the ticket price. Then divide the hall and teacher by what is left.' },
+        { id: 'be-share', at: 'be', wrong: '({f}+{v}*{q})/{q}', why: 'This is the cost of one planned ticket in DKK, not a number of tickets.', fix: 'Divide the hall and teacher by the unit margin: ticket price minus materials.' },
         // more (round 8)
         { id: 'be-n1', at: 'be', wrong: '({f}+{v})/{p}', why: 'You counted the materials once for the whole season. But they are paid again for every guest.', fix: 'Take the materials off the price of each ticket first. Then divide the hall and teacher by what is left.' },
         { id: 'be-n3', at: 'be', wrong: '{f}/({p}+{v})', why: 'You added the materials to the price, as if the guest paid both to you.', fix: 'The materials go out of the ticket money. Divide by price minus materials.' },
@@ -420,6 +432,9 @@ const whatIf = {
         ];
       },
       slips: [
+        // round 3 of the repairs
+        { id: 'best-first', at: 'best', wrong: '{pr.1}', why: 'This is the profit in the first row, at the lowest price. The lowest price sells the most covers, but the most covers do not give the highest profit: each cover leaves only a little money.', fix: 'Compare the profits of all five rows and take the largest one.' },
+        { id: 'best-last', at: 'best', wrong: '{pr.5}', why: 'This is the profit in the last row, at the highest price. The highest price earns the most on one cover, but it also sells the fewest covers.', fix: 'Compare the profits of all five rows and take the largest one.' },
         // more (round 8)
         { id: 'q-n2', at: 'q', wrong: (i) => `{$a}-{$b}*({p.${i}}-{$c})`, why: 'You multiplied the lost units by the margin (price minus cost). But the customers only see the price.', fix: 'Use the price itself in the rule for the units.' },
         { id: 'q-n3', at: 'q', wrong: (i) => `{$a}-{$b}*({p.${i}}-{$p.1})`, why: 'You counted the lost units from the first price. But the rule starts at a price of 0.', fix: 'Multiply the lost units by the whole price of the row.' },

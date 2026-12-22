@@ -135,7 +135,8 @@ function mapTry(ref, data, raw, step, avoid, shy) {
     };
     // the student's cell also uses a number that is 0 (nobody has it yet in year 0): that is the same step
     const extra0 = (q, R) => { const has = new Set(chainOf(base, R)), more = chainOf(raw, q).filter((x) => data[x] !== undefined && isNum(at(M, x)) && !has.has(x)); return at(M, R) !== 0 && more.some((x) => at(M, x) === 0) && MP.every((m, i) => { const v = at(m, R); return i === 4 || !isNum(v) || same(at(SP[i], q), v, 1e-7); }); };
-    const own = {}, find = (R) => { if (own[R] !== undefined) return own[R]; const u = uses(base, R), eq = cand.filter((q) => same(svals[q], at(M, R)) && !shy.has(q)); if (eq.length > 1) eq.sort((x, y) => steps2(String(raw[x]), String(ref.cells[R])).d - steps2(String(raw[y]), String(ref.cells[R])).d); const deps = eq.filter((q) => uses(raw, q) === u); return (own[R] = deps.find((q) => follows(q, R, 7)) || deps.find((q) => follows(q, R, 5)) || eq.find((q) => follows(q, R, 7)) || eq.find((q) => extra0(q, R)) || deps.find((q) => follows(q, R, 3)) || eq.find((q) => typedIn(q, R)) || eq.find((q) => !Object.values(data).some((z) => String(z).trim() === '0') && follows(q, R, 4) && at(M, R) !== 0) || null); };
+    const inUse = new Set(String((avoid && raw[avoid]) || '').replace(/\$/g, '').match(/[A-Z]\d{1,3}(?![\d(])/g) || []); // two cells show the step: the one the student uses here already
+    const own = {}, find = (R) => { if (own[R] !== undefined) return own[R]; const u = uses(base, R), eq = cand.filter((q) => same(svals[q], at(M, R)) && !shy.has(q)); if (eq.length > 1) eq.sort((x, y) => steps2(String(raw[x]), String(ref.cells[R])).d - steps2(String(raw[y]), String(ref.cells[R])).d + 1.5 * ((inUse.has(y) ? 1 : 0) - (inUse.has(x) ? 1 : 0))); const deps = eq.filter((q) => uses(raw, q) === u); return (own[R] = deps.find((q) => follows(q, R, 7)) || deps.find((q) => follows(q, R, 5)) || eq.find((q) => follows(q, R, 7)) || eq.find((q) => extra0(q, R)) || deps.find((q) => follows(q, R, 3)) || eq.find((q) => typedIn(q, R)) || eq.find((q) => !Object.values(data).some((z) => String(z).trim() === '0') && follows(q, R, 4) && at(M, R) !== 0) || null); };
     const nxt = (c, dc, dr) => String.fromCharCode(c.charCodeAt(0) + dc) + (+c.slice(1) + dr);
     // a range of model cells: the student's own row or column that shows the same steps, else (in a SUM) every part
     // written out. Model cells that are just 0 are left out of a sum.
@@ -199,6 +200,7 @@ export function linkNumbers(ref, data) {
         if ([0, 1, 2, 12, 100, 365].includes(Math.abs(v))) return null; const small = Number.isInteger(v) && Math.abs(v) <= 12; if (small && near) return null;
         let m = vals.filter(([, w]) => tight(w, v)).map((x) => x[0]); if (small) m = m.filter((c) => c[0] !== 'A');
         if (m.length > 1 && isNum(want)) { const used = new Set(M0.filter(([, w]) => same(w, want)).flatMap(([c]) => (String(ref.cells[c]).replace(/\$/g, '').match(/[A-Z]\d+/g) || []))); const k = m.filter((c) => used.has(c)); if (k.length === 1) m = k; }
+        if (v === 0.5) { const used = new Set(M0.filter(([, w]) => same(w, want)).flatMap(([c]) => (String(ref.cells[c]).replace(/\$/g, '').match(/[A-Z]\d+/g) || []))); m = m.filter((c) => used.has(c)); } // a half in a formula is mostly a plain half (a triangle), not a number of the question
         return m.length === 1 ? m[0] : null;
       };
       const g = f.replace(/(^=|[(,*/+\-<>=])\s*-(\d+(?:\.\d+)?%?)(?![\d.]*[(^:])/g, (m, p, t) => { const c = cellOf(-num(t)); return c && !cellOf(num(t)) ? `${p}${c}` : m; });
@@ -225,7 +227,7 @@ export function linkNumbers(ref, data) {
 export function linkFormula(f, data, old = '', cell = '') {
   try {
     if (f.includes('"')) return f; const D = new SheetModel(data), vals = Object.keys(data).filter((c) => c[0] !== 'A').map((c) => [c, D.value(c)]).filter(([, v]) => isNum(v));
-    const g = f.replace(/(?<![A-Z$\d.:])\d+(?:\.\d+)?%?(?!\()/g, (t) => { const v = t.endsWith('%') ? parseFloat(t) / 100 : +t; if (Number.isInteger(v) && v <= 12 || [100, 365].includes(v) || old.includes(t)) return t; const m = vals.filter(([, w]) => Math.abs(w - v) <= 1e-12 * Math.max(1e-6, Math.abs(v))); return m.length === 1 && m[0][0] !== cell ? m[0][0] : t; });
+    const g = f.replace(/(?<![A-Z$\d.:])\d+(?:\.\d+)?%?(?!\()/g, (t) => { const v = t.endsWith('%') ? parseFloat(t) / 100 : +t; if (Number.isInteger(v) && v <= 12 || [0.5, 100, 365].includes(v) || old.includes(t)) return t; const m = vals.filter(([, w]) => Math.abs(w - v) <= 1e-12 * Math.max(1e-6, Math.abs(v))); return m.length === 1 && m[0][0] !== cell ? m[0][0] : t; });
     return g;
   } catch (_) { return f; }
 }

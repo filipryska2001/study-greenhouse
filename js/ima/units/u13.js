@@ -124,7 +124,7 @@ export default {
       'The ceiling line lies on the top dots. So a few people decide where it is. Check if they are mistakes, but do not delete them only because d looks better.', 'Which dots decide where the ceiling line lies?'),
     order('13-steps', 'The steps of an NCA', 'Put the steps in the right order.', ['Write a hypothesis: "X is necessary for Y"', 'Collect the data', 'Look at the scatter plot', 'Draw the ceiling line', 'Calculate d and its p-value', 'Read the bottleneck table'], 'Theory first. And the bottleneck table only makes sense if the condition is really necessary.', 'First you see the corner, then you measure it.', [
       [0, 1, 'Write the hypothesis before you collect the data. First you need a reason from theory why Y cannot happen without X.'],
-      [1, 2, 'You need the data first. Without data there are no dots for the scatter plot.'],
+      [1, 2, 'Collect the data before you look at the scatter plot. Without data there are no dots to look at.'],
       [2, 3, 'Look at the scatter plot before you draw the ceiling line. First you see if the upper left corner is empty.'],
       [3, 4, 'Draw the ceiling line before you calculate d. d is the empty area above this line, so you need the line first.'],
       [4, 5, 'Read the bottleneck table last. It only makes sense when d and its p-value show that X is necessary.']]),
