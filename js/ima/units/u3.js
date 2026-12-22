@@ -5,40 +5,45 @@ export default {
   n: 3, id: 'data', title: 'Getting the data ready', blurb: 'Scale types, averages and spread, missing answers, outliers and strange answer patterns.',
   lesson: [
     { t: 'Four types of scales', c: '3-likert', h: `
-      <p>The scale type decides which maths you may use. Each step can do more than the one before.</p>
+      <p>A <b>scale</b> is the way an answer is written down: as a name, a place in an order, or a number. The scale type decides which maths you may use. Each step can do more than the one before.</p>
       <div class="imatw"><table class="data imat"><tr><th>Scale</th><th>What it can do</th><th>Example</th></tr>
       <tr><td><b>Nominal</b></td><td>Only names</td><td>Country, brand</td></tr>
       <tr><td><b>Ordinal</b></td><td>Names + order</td><td>1st, 2nd, 3rd place</td></tr>
       <tr><td><b>Interval</b></td><td>Order + equal steps</td><td>Temperature in °C</td></tr>
       <tr><td><b>Ratio</b></td><td>Equal steps + a true zero</td><td>Age, sales in euro</td></tr></table></div>
-      <p>A 1 to 7 <b>Likert scale</b> is really ordinal. If it is well made (balanced, same distance between the steps), researchers treat it like an interval scale and take averages.</p>` },
+      <p>A <b>true zero</b> means that 0 is "nothing at all". 0 euro is no money, so 20 euro is twice as much as 10 euro. But 0 °C does not mean "no temperature". So 20 °C is not twice as warm as 10 °C.</p>
+      <p>A <b>Likert scale</b> asks how much people agree, for example from 1 (not at all) to 7 (fully). It is really ordinal: we know that 6 is more than 5, but not that all steps are equally big. If it is well made (balanced, same distance between the steps; balanced = as many steps below the middle as above it), researchers treat it like an interval scale and take averages.</p>` },
     { t: 'Middle and spread', c: '3-outmean', h: `
       <ul><li><b>Mean</b>: add all numbers and divide by how many there are.</li>
       <li><b>Median</b>: the number in the middle when you sort them. Very high or low numbers do not move it much.</li>
       <li><b>Mode</b>: the most common answer. The only one that works for nominal data.</li></ul>
-      <p>The <b>standard deviation</b> tells how far the answers normally are from the mean. Small = people agree. Big = people are very different. The <b>variance</b> is the standard deviation squared.</p>
-      <div class="imaex">Answers 4, 5, 6: the mean is 5. The distances are −1, 0 and 1. Squared: 1, 0 and 1. Add them: 2. Divide by n − 1 = 2: the variance is 1. The standard deviation is √1 = 1.</div>` },
+      <p>One very high number pulls the mean up. Then the median describes the normal person better. For 2, 3 and 10 the median is 3, but the mean is 5.</p>
+      <p>The <b>standard deviation</b> tells how far the answers normally are from the mean. Small = people agree. Big = people are very different. The <b>variance</b> is the standard deviation squared. The <b>range</b> is the highest minus the lowest number.</p>
+      <div class="imaex">Answers 4, 5, 6: the mean is 5. The distances are −1, 0 and 1. Squared: 1, 0 and 1. Add them: 2. Divide by n − 1 = 2: the variance is 1. The standard deviation is √1 = 1.</div>
+      <p>We square the distances because otherwise −1 and +1 would cancel out. The letter <b>n</b> is the number of answers, here 3. Why n − 1 and not n? The mean comes from the same few answers, so the distances to it come out a bit too small. Dividing by one less corrects this.</p>` },
     { t: 'Compare different scales: z-values', c: '3-corr', h: `
-      <p>A <b>z-value</b> says how many standard deviations a number is from the mean: z = (value − mean) ÷ standard deviation. This is called <b>standardizing</b>. After it, the mean is 0 and the standard deviation is 1.</p>
-      <p>A <b>correlation</b> (r) says how strongly two things move together. It goes from −1 to +1.</p>
-      <ul><li>+0.70: strong, both go up together</li><li>0: no straight-line link</li><li>−0.70: strong, one goes up when the other goes down</li></ul>` },
+      <p>A <b>z-value</b> says how many standard deviations a number is from the mean: z = (value − mean) ÷ standard deviation. This is called <b>standardizing</b>. After it, the mean is 0 and the standard deviation is 1. So you can compare questions that had different scales.</p>
+      <div class="imaex">Mean 5, standard deviation 2, answer 8: z = (8 − 5) ÷ 2 = 1.5. The answer is 1.5 standard deviations above the mean. A minus sign means below the mean.</div>
+      <p>A <b>correlation</b> (r) says how strongly two things move together. It goes from −1 to +1. The sign (+ or −) gives the direction. The size gives the strength.</p>
+      <ul><li>+0.70: strong, both go up together</li><li>0: no straight-line link</li><li>−0.70: strong, one goes up when the other goes down</li></ul>
+      <p>A correlation does not prove a cause. A third thing can be behind both.</p>` },
     { t: 'Missing answers', c: '3-missing', h: `
       <p>People skip questions. What should you do?</p>
       <ul><li><b>Less than 5% missing</b> for a question: you can put in the average of that question. This is called <b>mean replacement</b>.</li>
       <li><b>More than 5%</b>: better leave the person out (<b>casewise deletion</b>), or use a smarter method. First check that you do not lose one special group of people.</li>
       <li>One <b>person</b> skipped more than about <b>15%</b> of the questions: take this person out.</li></ul>
-      <p>Mean replacement makes the spread look smaller than it is. That is why you only use it when little is missing.</p>` },
+      <p>Mean replacement makes the spread look smaller than it is, because every answer you fill in sits exactly on the mean. That is why you only use it when little is missing.</p>` },
     { t: 'Strange answers and outliers', c: '3-straight', h: `
       <ul><li><b>Straight-lining</b>: somebody clicks the same number for every question (4, 4, 4, 4 …). They did not read. Take them out.</li>
       <li><b>Contradictions</b>: "I never buy e-bikes" and later "I bought two e-bikes this year".</li>
       <li><b>Too fast</b>: 50 questions done in 40 seconds.</li>
-      <li><b>Outlier</b>: a value far away from the others. First find out <b>why</b>. A typing mistake (age 340)? Fix it or remove it. A real but unusual person? Often keep them.</li></ul>` },
+      <li><b>Outlier</b>: a value far away from the others. First find out <b>why</b>. A typing mistake (age 340)? Fix it or remove it. A real but unusual person? Often keep them and look closer. They may be a group of their own.</li></ul>` },
     { t: 'The shape of the data', c: '3-skew', h: `
-      <p>Many old methods want <b>normal</b> data: the bell shape, with most people in the middle.</p>
-      <ul><li><b>Skewness</b>: is the data pulled to one side? 0 = both sides are alike.</li>
+      <p>Many older methods only work well with <b>normal</b> data: the bell shape, with most people in the middle.</p>
+      <ul><li><b>Skewness</b>: is the data pulled to one side? 0 = both sides are alike. A minus number: most answers are high, and a few low ones pull to the left. A plus number: most answers are low, and a few high ones pull to the right.</li>
       <li><b>Kurtosis</b>: is the top very pointed or very flat? 0 = like the bell shape.</li></ul>
       <p>Simple rule: values between <b>−1 and +1</b> are fine. Outside of that, the data is not normal.</p>
-      <p>PLS-SEM, the main method later in this course, works well also when data is not normal. But very strange data can still cause trouble, so you always look first.</p>` },
+      <p>PLS-SEM is the main method of this course. You learn it from unit 7. It works well also when data is not normal. But very strange data can still cause trouble, so you always look first.</p>` },
   ],
   items: [
     read('3-scales', 'Name the scale', (r) => {
@@ -67,13 +72,13 @@ export default {
     cal('3-sd', 'Standard deviation of a few answers', (r) => {
       const m = r.int(3, 5), sets = [[-2, 0, 0, 2], [-1, -1, 1, 1], [-2, -1, 1, 2], [-2, -2, 1, 3], [-1, 0, 0, 1], [-2, 0, 1, 1]], a = r.shuffle(r.pick(sets)).map((d) => d + m), ss = a.reduce((s, x) => s + (x - m) ** 2, 0);
       return { q: `Four customers rate the service: <b>${a.join(', ')}</b>. What is the standard deviation of this sample?`, label: 'Standard deviation', dp: 3,
-        steps: [{ t: 'Find the mean', x: `(${a.join(' + ')}) / 4` }, { t: 'Take every answer minus the mean, square it, and add them up', x: a.map((x) => `(${x} - {1})^2`).join(' + ') }, { t: 'Divide by n − 1. This is the variance', x: '{2} / (4 - 1)' }, { t: 'Take the square root', x: 'sqrt({3})' }],
+        steps: [{ t: 'Find the mean', x: `(${a.join(' + ')}) / 4` }, { t: 'Take every answer minus the mean, square it, and add them up', x: a.map((x) => `(${x} - {1})^2`).join(' + ') }, { t: 'Divide by n − 1 (one less than the number of answers). This is the variance', x: '{2} / (4 - 1)' }, { t: 'Take the square root. This turns the squared distances back into points on the scale', x: 'sqrt({3})' }],
         mist: [[Math.sqrt(ss / 4), 'You divided by 4 (n). For a sample you divide by n − 1 = 3.'], [ss / 4, 'You divided by n and forgot the square root. Divide by n − 1 = 3, then take the square root.']],
         hints: ['The standard deviation says how far the answers normally are from the mean. So you start with the mean.', `The mean is the sum of the four answers divided by 4. n = 4 people. For a sample you later divide by n − 1 = 3.`] }; }),
     cal('3-z', 'z-value of one answer', (r) => {
       const m = r.step(3.2, 5.2, 0.1), s = r.pick([0.8, 1.2, 1.25, 1.6]), x = r.pick([1, 2, 6, 7]);
       return { q: `The mean of a question is <b>${m}</b> and the standard deviation is <b>${s}</b>. One person answered <b>${x}</b>. What is the z-value of this person?`, label: 'z-value', dp: 2,
-        steps: [{ t: 'Take the answer minus the mean', x: `${x} - ${m}` }, { t: 'Divide by the standard deviation', x: `{1} / ${s}` }],
+        steps: [{ t: 'Take the answer minus the mean', x: `${x} - ${m}` }, { t: `Divide by the standard deviation. Now you know how many standard deviations the answer is ${x > m ? 'above' : 'below'} the mean`, x: `{1} / ${s}` }],
         mist: [[(x - m) / (s * s), 'You divided by the variance. Divide by the standard deviation itself.'], [(m - x) / s, 'You turned it around. It is the answer minus the mean, not the mean minus the answer.'], [x / s, 'You forgot to take away the mean first.']],
         hints: ['A z-value tells how many standard deviations a number is away from the mean.', `Answer = ${x}, mean = ${m}, standard deviation = ${s}. An answer below the mean gives a negative z-value.`] }; }),
     mcg('3-corr', 'Read a correlation', (r) => {

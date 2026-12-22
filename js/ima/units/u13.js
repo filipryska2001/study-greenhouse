@@ -10,25 +10,29 @@ export default {
   lesson: [
     { t: 'Must have or nice to have?', c: '13-logic', h: `
       <p>Regression and PLS-SEM ask: does <b>more X</b> give <b>more Y</b> on average? <b>NCA</b> asks something else: <b>can Y happen without X?</b></p>
-      <div class="imaex"><b>Baking a cake.</b> Without flour there is no cake. Flour is <b>necessary</b>. But a kilo of flour alone is not a cake. It is not <b>sufficient</b>. And more sugar cannot replace the missing flour.</div>
+      <div class="imaex"><b>Baking a cake.</b> Without flour there is no cake. Flour is <b>necessary</b>. But a kilo of flour alone is not a cake. It is not <b>sufficient</b> (enough alone). And more sugar cannot replace the missing flour.</div>
       <p>So a necessary condition works like a <b>bottleneck</b>. If it is missing, the outcome is blocked, and nothing else can make up for it. If it is there, the outcome is possible, but not promised.</p>` },
     { t: 'Look at the empty corner', c: '13-corner', h: `
       ${scatter('nca')}
       <p>If trust is necessary for loyalty, then nobody with low trust has high loyalty. So the <b>upper left corner is empty</b>.</p>
-      <p>The line at the edge of the empty area is the <b>ceiling line</b>. Compare: a regression line goes through the <b>middle</b> of the dots. A ceiling line lies <b>on top</b>.</p>` },
+      <p>The line at the edge of the empty area is the <b>ceiling line</b>. Compare: a regression line goes through the <b>middle</b> of the dots. A ceiling line lies <b>on top</b>. It shows the highest Y that is possible for each X.</p>
+      <p>So a few top dots decide where the line lies. One strange person in the empty corner can change the result. Look closely at such dots: is it a mistake in the data?</p>` },
     { t: 'Two ceiling lines', c: '13-ceiling', h: `
       <ul><li><b>CE-FDH</b>: a line like <b>stairs</b>. It touches the top dots exactly. Use it when the data has <b>few levels</b> (like a 1 to 5 scale) or the edge is not straight.</li>
       <li><b>CR-FDH</b>: a <b>straight</b> line through the edge of the stairs. Use it when there are <b>many levels</b>. A few dots may lie above it.</li></ul>
+      <p>How to remember it: the <b>R</b> in CR stands for <b>regression</b>, and a regression line is straight. The E in CE stands for envelopment: the stairs wrap tightly around the dots. (FDH = free disposal hull, the name of the stairs method.)</p>
       <p><b>Ceiling accuracy</b> = the share of dots on or below the line. For CE-FDH it is always 100%. For CR-FDH it should be close to 100%, for example above 95%.</p>` },
     { t: 'How big is the effect? d', c: '13-dread', h: `
       <p><b>d = empty area ÷ whole area</b> where dots could be. The whole area is called the <b>scope</b>: (highest X − lowest X) × (highest Y − lowest Y).</p>
-      <div class="imatw"><table class="data"><tr><th>d</th><th>Effect</th></tr><tr><td>below 0.1</td><td>small</td></tr><tr><td>0.1 to 0.3</td><td>medium</td></tr><tr><td>0.3 to 0.5</td><td>large</td></tr><tr><td>0.5 or more</td><td>very large</td></tr></table></div>
+      <div class="imatw"><table class="data"><tr><th>d</th><th>Effect</th></tr><tr><td>below 0.1</td><td>small</td></tr><tr><td>from 0.1, but below 0.3</td><td>medium</td></tr><tr><td>from 0.3, but below 0.5</td><td>large</td></tr><tr><td>0.5 or more</td><td>very large</td></tr></table></div>
       <p>To say "X is necessary for Y" you need <b>three</b> things:</p>
-      <ol><li>a good reason from <b>theory</b></li><li><b>d of 0.1 or more</b></li><li><b>p below 0.05</b> in the permutation test</li></ol>` },
+      <ol><li>a good reason from <b>theory</b></li><li><b>d of 0.1 or more</b></li><li><b>p below 0.05</b> in the <b>permutation test</b></li></ol>
+      <p>In this test the computer mixes the X and Y values of the people at random, again and again. This breaks every real link. Then it counts how often an empty corner as big as yours still appears. If this is rare, p is small, and your corner is not just luck.</p>` },
     { t: 'The bottleneck table', c: '13-bottle', h: `
       <p>This is the most useful table for a manager. It says: for this level of the outcome, how much of each condition do you need <b>at least</b>?</p>
       <div class="imatw"><table class="data"><tr><th>Loyalty</th><th>Trust</th><th>Quality</th></tr><tr><td>50%</td><td>NN</td><td>10%</td></tr><tr><td>80%</td><td>35%</td><td>30%</td></tr><tr><td>100%</td><td>60%</td><td>45%</td></tr></table></div>
-      <p><b>NN</b> = not necessary at this level. For 80% loyalty, a customer needs at least 35% trust <b>and</b> at least 30% quality.</p>` },
+      <p><b>NN</b> = not necessary at this level. For 80% loyalty, a customer needs at least 35% trust <b>and</b> at least 30% quality.</p>
+      <p><b>Percent of what?</b> Not of the people. 0% is the lowest value in the data and 100% is the highest. If trust goes from 1 to 5, then 35% is 35% of the way: 1 + 0.35 × 4 = 2.4.</p>` },
     { t: 'NCA together with PLS-SEM', c: '13-combo', h: `
       <p>The two methods answer different questions. Together they tell more. You run PLS-SEM first, check the measures, save the <b>scores of the constructs</b> and use them in NCA.</p>
       <div class="imatw"><table class="data imat"><tr><td></td><th>Necessary</th><th>Not necessary</th></tr>
@@ -59,7 +63,7 @@ export default {
       'Few levels: use CE-FDH. Many levels: use CR-FDH. If you are not sure, run both and compare.', 'Does the data have few or many levels?'),
     cal('13-scope', 'Effect size d', (r) => {
       const xm = r.pick([1, 2]), xM = r.pick([6, 7]), ym = r.pick([1, 2]), yM = 7, sc = (xM - xm) * (yM - ym), c = +(sc * r.pick([0.06, 0.14, 0.22, 0.27, 0.36, 0.41])).toFixed(1);
-      return { q: `Trust goes from <b>${xm} to ${xM}</b> in your data, and loyalty from <b>${ym} to ${yM}</b>. The empty area above the ceiling line is <b>${c}</b>. What is the effect size d?`, label: 'd', dp: 3, steps: [{ t: 'Find the scope: (highest X − lowest X) × (highest Y − lowest Y)', x: `(${xM} - ${xm}) * (${yM} - ${ym})` }, { t: 'Divide the empty area by the scope', x: `${c} / {1}` }],
+      return { q: `Trust goes from <b>${xm} to ${xM}</b> in your data, and loyalty from <b>${ym} to ${yM}</b>. The empty area above the ceiling line is <b>${c}</b>. What is the effect size d?`, label: 'd', dp: 3, steps: [{ t: 'Find the scope: (highest X − lowest X) × (highest Y − lowest Y)', x: `(${xM} - ${xm}) * (${yM} - ${ym})` }, { t: 'Divide the empty area by the scope. The result is the empty share. Then name the size: below 0.1 small, from 0.1 medium, from 0.3 large, from 0.5 very large', x: `${c} / {1}` }],
         mist: [[c / (xM * yM), 'You used the highest values only. The scope goes from the lowest to the highest value.'], [sc / c, 'You turned it around. The empty area goes on top.'], [(sc - c) / sc, 'This is the share that is <b>not</b> empty. d is the empty share.']],
         hints: ['d is the share of the whole area that is empty.', `Empty area = ${c}. X goes from ${xm} to ${xM}, Y from ${ym} to ${yM}. The scope is width times height.`] }; }),
     read('13-dread', 'Is it a necessary condition?', (r) => {
@@ -72,10 +76,10 @@ export default {
       ['If the data follows a normal curve', 'NCA does not need normal data.'],
       ['If more X gives more Y on average', 'This is a question for regression or PLS-SEM.'],
       ['If the questions agree with each other', 'This is reliability.']],
-      'The computer mixes X and Y again and again. If an empty corner this big often comes up by luck, p is high.', 'What happens to the corner if you mix X and Y at random?'),
+      'The computer mixes X and Y again and again. If an empty corner this big often comes up by luck, p is high.', 'The computer mixes X and Y at random, so every real link is gone. Then it looks if an empty corner still appears.'),
     read('13-bottle', 'Read a bottleneck table', (r) => {
       const t = r.pick([20, 25]), rows = [['60%', NN, NN, '10%'], ['80%', `${t}%`, NN, '30%'], ['100%', `${t + 35}%`, '15%', '45%']];
-      return { q: 'How much do you need at least? NN = not necessary.', table: table(['Loyalty', 'Trust', 'Price', 'Quality'], rows), parts: [
+      return { q: 'How much do you need at least? NN = not necessary. The percentages go from the lowest value in the data (0%) to the highest (100%). "Price" is how good people find the price.', table: table(['Loyalty', 'Trust', 'Price', 'Quality'], rows), parts: [
         { label: 'Which conditions are necessary for 60% loyalty?', o: ['Only quality', 'Trust and quality', 'All three'], a: 0, why: 'In the 60% row, trust and price are NN. Only quality has a number.' },
         { label: 'A customer has 40% trust, 5% price and 35% quality. What is the highest level that is possible?', o: ['60%', '80%', '100%'], a: 1, why: `For 80% you need ${t}% trust and 30% quality. This is OK. For 100% trust, price and quality are all too low.` },
         { label: 'How much trust do you need for 100% loyalty?', o: [`${t}%`, `${t + 35}%`, '45%'], a: 1, why: `Look in the 100% row and the trust column: ${t + 35}%.` }], hint: 'Go to the row of the outcome level. Every condition in this row must be reached.' }; }),

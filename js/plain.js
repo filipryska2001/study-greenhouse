@@ -152,8 +152,8 @@ const ONE = {
   ROUNDUP: 'ROUNDUP rounds up. The number after the comma is how many decimals you keep.',
   ROUNDDOWN: 'ROUNDDOWN rounds down. The number after the comma is how many decimals you keep.',
   'STDEV.S': 'STDEV.S is the standard deviation: how far the numbers normally are from their mean.',
-  STDEV: 'STDEV is the standard deviation: how far the numbers normally are from their average. It divides by n − 1.',
-  VAR: 'VAR is the variance: the standard deviation squared. It divides by n − 1.',
+  STDEV: 'STDEV is the standard deviation: how far the numbers normally are from their average. It divides by n − 1, where n is how many numbers there are.',
+  VAR: 'VAR is the variance: the standard deviation squared. It divides by n − 1, where n is how many numbers there are.',
 };
 // sentences that explain a formula, the most important first
 export function formulaNotes(f0) {

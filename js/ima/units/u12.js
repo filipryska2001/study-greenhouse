@@ -6,22 +6,22 @@ export default {
   lesson: [
     { t: 'IPMA: where should the manager start?', c: '12-ipma', h: `
       <p>Paths tell what is <b>important</b>. But maybe the firm is already good at it. <b>IPMA</b> (importance-performance map analysis) puts two things in one picture:</p>
-      <ul><li><b>Importance</b>: the <b>total effect</b> on the outcome.</li><li><b>Performance</b>: the average score, turned into a scale from <b>0 to 100</b>.</li></ul>
-      <p>Start with things that have <b>high importance and low performance</b>. There you can win the most.</p>
-      <div class="imaex">Performance = (average − lowest) ÷ (highest − lowest) × 100.<br>Average 5 on a 1 to 7 scale: (5 − 1) ÷ (7 − 1) × 100 = 66.7.</div>` },
+      <ul><li><b>Importance</b>: the <b>total effect</b> on the outcome (direct effect + indirect effects, unit 10).</li><li><b>Performance</b>: the average score, turned into a scale from <b>0 to 100</b>.</li></ul>
+      <p>Start with things that have <b>high importance and low performance</b>. There a step forward helps the outcome a lot, and there is still much room to get better. If performance is already high, there is little left to win.</p>
+      <div class="imaex">Performance = (average − lowest) ÷ (highest − lowest) × 100.<br>Average 5 on a 1 to 7 scale: (5 − 1) ÷ (7 − 1) × 100 = 66.7.<br>So this firm is two thirds of the way from the worst to the best score.</div>` },
     { t: 'Compare countries: MGA', c: '12-mga', h: `
       <p>Is the path from trust to loyalty stronger in Germany than in Poland? <b>MGA</b> (multigroup analysis) tests if a path is <b>really</b> different in two groups.</p>
-      <p>Trap: significant in Germany and not in Poland does <b>not</b> prove a difference. You must test the difference itself.</p>
-      <p>A usual tool is the <b>permutation test</b>: the computer mixes the people of both groups again and again and looks at how big a difference comes from luck.</p>` },
+      <p>Trap: significant in Germany and not in Poland does <b>not</b> prove a difference. Maybe there were just fewer people from Poland. You must test the difference itself. If the p-value <b>of the difference</b> is below 0.05, the paths are really different.</p>
+      <p>A usual tool is the <b>permutation test</b>: the computer mixes the people of both groups again and again and looks at how big a difference comes from luck. If your real difference is bigger than almost all of these, it is not just luck.</p>` },
     { t: 'First check: do both groups measure the same? MICOM', c: '12-micom', h: `
-      <p>Before MGA you must know that the construct means the same in both groups. This is <b>measurement invariance</b>. In PLS-SEM you use <b>MICOM</b>, with three steps:</p>
+      <p>First check that the questions measure well in each group (units 8 and 9). Then, before MGA, you must know that the construct means the same in both groups. This is <b>measurement invariance</b>. In PLS-SEM you use <b>MICOM</b>, with three steps:</p>
       <ol><li><b>Configural</b>: same questions, same settings, same data treatment in both groups.</li>
-      <li><b>Compositional</b>: the construct is built in the same way. The correlation of the scores should be about 1.</li>
-      <li><b>Equal means and variances</b>.</li></ol>
-      <ul><li>Step 1 + 2 OK = <b>partial</b> invariance. You may compare the <b>paths</b>.</li><li>All three OK = <b>full</b> invariance. You may also put the data together.</li></ul>` },
+      <li><b>Compositional</b>: the construct is built in the same way. The program gives every person two scores: one with the question weights of group 1 and one with the weights of group 2. If the two lists of scores have a correlation of about 1, both groups build the construct in the same way.</li>
+      <li><b>Equal means and variances</b>: the scores of the construct have about the same average and the same spread in both groups.</li></ol>
+      <ul><li>Step 1 + 2 OK = <b>partial</b> invariance. You may compare the <b>paths</b>.</li><li>All three OK = <b>full</b> invariance. You may also put the data together in one file. This is called <b>pooling</b>. Step 3 is needed for this, because in a mixed file a gap between the countries could look like an effect.</li></ul>` },
     { t: 'Big constructs made of smaller ones', c: '12-hoc', h: `
       <p>"Service quality" can have three parts: speed, kindness and knowledge. Each part is a construct with its own questions. The big one is called a <b>higher-order construct</b>.</p>
-      <p>Why do this? The model gets <b>fewer arrows</b> and is easier to understand. You must have a good theory for it, and you must check the big one like any other construct.</p>` },
+      <p>Why do this? The model gets <b>fewer arrows</b> and is easier to understand. Example: three parts with arrows to two outcomes make 6 arrows. One big construct makes only 2. You must have a good theory for it, and you must check the big one like any other construct.</p>` },
     { t: 'Groups you cannot see', c: '12-fimix', h: `
       <p>Sometimes the difference is not between countries. Maybe there are "price hunters" and "brand lovers" in every country, and nobody told you. This is <b>unobserved heterogeneity</b>: hidden groups.</p>
       <p>If you mix them, a plus effect in one group and a minus effect in the other can give zero in total. Methods like <b>FIMIX-PLS</b> help you find out <b>how many</b> hidden groups there are.</p>
@@ -29,7 +29,7 @@ export default {
   ],
   items: [
     mcg('12-ipma', 'Where should the manager start?', (r) => {
-      const n = r.shuffle(['Service', 'Quality', 'Design', 'Price']), v = [[0.42, 48], [0.45, 83], [0.08, 41], [0.06, 88]], rows = r.shuffle(n.map((x, i) => [x, ...v[i]]));
+      const n = r.shuffle(['Service', 'Quality', 'Design', 'Price']), v = [[0.45, 48], [0.42, 83], [0.08, 41], [0.06, 88]], rows = r.shuffle(n.map((x, i) => [x, ...v[i]]));
       return { q: 'This is an IPMA for loyalty. Where should Solsikke Bikes work first?', table: table(['', 'Importance (total effect)', 'Performance (0 to 100)'], rows.map((x) => [x[0], f2(x[1]), x[2]])), right: n[0], wrong: [[n[1], 'Very important, but performance is already high (83). There is little to win.'], [n[2], 'Performance is low, but it hardly matters for loyalty (0.08).'], [n[3], 'Low importance and already very good. Leave it.']], why: 'High importance and low performance: here one step forward gives the most loyalty.', hint: 'Look for high importance <b>and</b> low performance.' }; }),
     mc('12-ipmaaxes', 'What do the two sides of an importance-performance map show?', 'Total effects and average scores', [
       ['p-values and the size of the sample', 'These are not in the map.'],
@@ -38,7 +38,7 @@ export default {
       'Importance = total effect on the outcome. Performance = average score from 0 to 100.', 'Importance is about the effect. Performance is about how good you are today.'),
     cal('12-perf', 'Performance from 0 to 100', (r) => {
       const hi = r.pick([5, 7]), m = r.step(2.2, hi - 0.6, 0.1);
-      return { q: `Service has an average of <b>${m}</b> on a scale from <b>1 to ${hi}</b>. What is its performance on the 0 to 100 scale?`, label: 'Performance', dp: 1, steps: [{ t: 'Take the average minus the lowest possible answer', x: `${m} - 1` }, { t: 'Find the length of the scale', x: `${hi} - 1` }, { t: 'Divide step 1 by step 2 and multiply by 100', x: '{1} / {2} * 100' }],
+      return { q: `Service has an average of <b>${m}</b> on a scale from <b>1 to ${hi}</b>. What is its performance on the 0 to 100 scale? Give one decimal.`, label: 'Performance', dp: 1, steps: [{ t: 'Take the average minus the lowest possible answer', x: `${m} - 1` }, { t: 'Find the length of the scale', x: `${hi} - 1` }, { t: 'Divide step 1 by step 2 and multiply by 100. 0 is the worst possible score and 100 the best', x: '{1} / {2} * 100' }],
         mist: [[m / hi * 100, 'The scale starts at 1, not at 0. Take away 1 on the top and at the bottom.'], [(m - 1) / hi * 100, `At the bottom you need ${hi} − 1 = ${hi - 1}.`]],
         hints: ['Lowest answer = 0, highest answer = 100. How far is the average on this way?', `Average = ${m}, lowest = 1, highest = ${hi}. Formula: (average − lowest) ÷ (highest − lowest) × 100.`] }; }),
     mc('12-mga', 'The path trust → loyalty is significant in Germany (0.31) and not in Poland (0.19). Is it proven that the countries differ?', 'No, you must test the difference itself', [
@@ -53,7 +53,7 @@ export default {
       'It is the check for measurement invariance. If it fails, a difference between countries may come from the questions.', 'Remember "equivalence" from unit 1.'),
     read('12-micomread', 'What does MICOM allow?', (r) => {
       const all = r.shuffle([['Step 1 yes, step 2 no', 0, 'Without step 2 the construct is built in different ways. Do not compare.'], ['Step 1 yes, step 2 yes, step 3 no', 1, 'This is partial invariance. You may compare the paths.'], ['All three steps yes', 2, 'This is full invariance. You may also put the data together.']]);
-      return { q: 'What may you do after each result?', parts: all.map(([label, a, why]) => ({ label, o: ['Do not compare', 'Compare paths', 'Compare and pool'], a, why })), hint: 'Step 1 + 2 = partial. All three = full.' }; }),
+      return { q: 'What may you do after each result?', parts: all.map(([label, a, why]) => ({ label, o: ['Do not compare', 'Compare paths', 'Compare and pool'], a, why })), hint: 'Step 1 + 2 = partial. All three = full. To pool means to put the data of both countries together in one file.' }; }),
     mc('12-micom2', 'Which MICOM steps must be OK before you may compare paths between two countries?', 'Steps 1 and 2', [['Only step 1', 'The same questions alone are not enough. The construct must also be built in the same way.'], ['Only step 3', 'You cannot jump to step 3.'], ['All three steps', 'This is needed to put the data together. For comparing paths, partial is enough.']],
       'Configural and compositional invariance = partial invariance. This is enough for MGA.', 'Partial invariance is enough.'),
     mc('12-hoc', 'What is a good reason to use a higher-order construct?', 'The model gets fewer arrows', [

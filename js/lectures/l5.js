@@ -8,18 +8,18 @@ const recap = `
 <div class="formulas">
   <div><b>Return over a period</b> = (P<sub>1</sub> − P<sub>0</sub> + D) / P<sub>0</sub>. P<sub>0</sub> is the price you paid, P<sub>1</sub> is the price now, D is the dividend you received. It has two parts: capital-gains yield (price change) + dividend yield (cash received).</div>
   <div><b>Arithmetic mean</b> (the plain average) = add all the returns and divide by how many there are, T. &nbsp; Excel: <code>=AVERAGE(range)</code></div>
-  <div><b>Sample variance</b> (how much the returns jump around) = Σ(R − mean)² / (T − 1) &nbsp; Excel: <code>=VAR(range)</code>. <b>Standard deviation</b> = √variance: <code>=STDEV(range)</code></div>
-  <div><b>Geometric mean</b> = [(1 + R<sub>1</sub>)(1 + R<sub>2</sub>)…(1 + R<sub>T</sub>)]<sup>1/T</sup> − 1. This is what you really earned per year. It is never higher than the arithmetic mean.</div>
-  <div><b>Real return</b> (return after inflation) = (1 + R)/(1 + h) − 1, where h is inflation. <b>Risk premium</b> (the extra return for taking risk) = return − risk-free return (Treasury bills).</div>
+  <div><b>Sample variance</b> (how much the returns jump around) = Σ(R − mean)² / (T − 1) &nbsp; Excel: <code>=VAR(range)</code>. <b>Standard deviation</b> = √variance: <code>=STDEV(range)</code>. Why T − 1 and not T? You have only a few years, and the mean comes from the same few years. So the returns lie a little too close to this mean, and dividing by T would make the risk look too small. Dividing by T − 1 corrects that.</div>
+  <div><b>Geometric mean</b> = [(1 + R<sub>1</sub>)(1 + R<sub>2</sub>)…(1 + R<sub>T</sub>)]<sup>1/T</sup> − 1. This is what you really earned per year. It is never higher than the arithmetic mean. Example: 100 grows by 50% to 150, then falls by 50% to 75. The arithmetic mean is 0%, but you lost money, so the geometric mean is below 0.</div>
+  <div><b>Real return</b> (return after inflation) = (1 + R)/(1 + h) − 1, where h is inflation (how much prices rise). This is called the <b>Fisher formula</b>. It divides the growth of your money by the growth of prices, so it shows how much more you can buy. R − h is only close to the right answer. <b>Risk premium</b> (the extra return for taking risk) = return − risk-free return (Treasury bills).</div>
 </div>
 <h3>Chapter 12: Expected returns and the CAPM</h3>
 <div class="formulas">
   <div><b>Expected return</b> from scenarios: E(R) = Σ p<sub>s</sub> × R<sub>s</sub>. Multiply each possible return by its probability and add them up.</div>
   <div><b>Variance</b> from scenarios: σ² = Σ p<sub>s</sub> × (R<sub>s</sub> − E(R))². Here you weight by the probabilities. You do not divide by T − 1. Standard deviation σ = √σ².</div>
-  <div><b>Portfolio</b> (several investments held together): return in each state = Σ w<sub>i</sub> × R<sub>i,s</sub>, where w is the share of your money in each investment. Then treat the portfolio like one asset. E(R<sub>p</sub>) = Σ w<sub>i</sub> E(R<sub>i</sub>). But σ<sub>p</sub> is <i>not</i> the weighted average of the σ's.</div>
-  <div><b>CAPM / SML</b>: E(R) = R<sub>f</sub> + β × (E(R<sub>m</sub>) − R<sub>f</sub>). R<sub>f</sub> is the risk-free rate, R<sub>m</sub> is the return on the whole market, and β (beta) says how strongly the share moves with the market. The bracket is the <b>market risk premium</b>. It is also the slope of the SML (the line that shows the fair return for each beta).</div>
+  <div><b>Portfolio</b> (several investments held together): return in each state = Σ w<sub>i</sub> × R<sub>i,s</sub>, where w (the weight) is the part of your money in each investment. Then treat the portfolio like one asset. E(R<sub>p</sub>) = Σ w<sub>i</sub> E(R<sub>i</sub>). But σ<sub>p</sub> is <i>not</i> the weighted average of the σ's. The shares do not all go up and down at the same time, so some of their moves cancel out. That is why σ<sub>p</sub> is normally lower than the weighted average.</div>
+  <div><b>CAPM / SML</b>: E(R) = R<sub>f</sub> + β × (E(R<sub>m</sub>) − R<sub>f</sub>). R<sub>f</sub> is the risk-free rate, R<sub>m</sub> is the return on the whole market, and β (beta) says how strongly the share moves with the market. The bracket is the <b>market risk premium</b>. It is also the slope of the <b>SML</b> (security market line: a line in a picture that shows the fair return for each beta). The slope says how much the fair return rises when beta rises by 1.</div>
   <div><b>Portfolio beta</b>: β<sub>p</sub> = Σ w<sub>i</sub> β<sub>i</sub>. The risk-free asset has β = 0. The market has β = 1.</div>
-  <div><b>Over or undervalued?</b> If the expected return is above the CAPM return, the share lies above the SML. It is cheap (undervalued), so buy. If it is below, the share is expensive (overvalued).</div>
+  <div><b>Over or undervalued?</b> If the expected return is above the CAPM return, the share lies above the SML. It is cheap (undervalued), so buy. If it is below, the share is expensive (overvalued). Why? You expect a certain amount of money from the share. If you can buy it at a low price, that money is a high return on what you paid. So a return that is higher than fair means that the price is too low.</div>
   <div><b>Two correctly priced assets</b> give the same reward for each unit of risk: (R<sub>1</sub> − R<sub>f</sub>)/β<sub>1</sub> = (R<sub>2</sub> − R<sub>f</sub>)/β<sub>2</sub>. Solve this for R<sub>f</sub>. The ratio itself is the market risk premium.</div>
   <div>Only <b>systematic</b> risk (market risk, measured by β) is rewarded. Unsystematic risk (risk of one single firm) disappears when you spread your money over many shares.</div>
 </div>
@@ -40,7 +40,7 @@ const history = {
     return {
       text: `<p>Shares in ${f} gave these returns, year by year:</p>${table(['Year', ...a.map((_, i) => y0 + i)], [['Return', ...a.map(pct)]])}
 <p>What was the average return? What was the variance of the returns, and what was the standard deviation?</p>`,
-      how: `You have a list of <b>past</b> returns. That is a sample, so use the sample formulas. The mean (average) is the sum divided by T, the number of years. The variance shows how far the returns are from the mean: square each distance, add them up and divide by T − 1. The standard deviation is the square root of the variance. There are no probabilities in this problem.`,
+      how: `You have a list of <b>past</b> returns. That is a sample, so use the sample formulas. The mean (average) is the sum divided by T, the number of years. The variance shows how far the returns are from the mean: square each distance, add them up and divide by T − 1. The standard deviation is the square root of the variance. Take the root of the full number in your sheet, not of a rounded one. There are no probabilities in this problem.`,
       vars: `T = ${k} (the number of yearly returns) · R<sub>t</sub> = the return of each year, written as a decimal (8% is 0.08) · you divide by T − 1 = ${k - 1}`,
       data: a.map((x, i) => [`Return ${y0 + i}`, pct(x)]),
       answers: [
@@ -71,7 +71,7 @@ const geo = {
     return {
       text: `<p>${who} put ${n(V, 0)} into an equity fund ${k} years ago and has not touched it since. The fund's yearly returns were ${a.map(pct).join(', ')}.</p>
 <p>What is the arithmetic average return? What is the geometric average return? How much is the investment worth now?</p>`,
-      how: `There are two kinds of average here. The arithmetic average is the plain average of the yearly returns. It is the best guess for one typical year. The geometric average is the one steady yearly growth rate that gives the same end value. To find it, you multiply the growth factors (1 + R) of all years, take the T-th root and subtract 1.`,
+      how: `There are two kinds of average here. The arithmetic average is the plain average of the yearly returns. It is the best guess for one typical year. The geometric average is the one steady yearly growth rate that gives the same end value. To find it, you multiply the growth factors (1 + R) of all years, take the T-th root (the same as the power 1/T) and subtract 1. Keep the product of the factors: it is the <b>total growth factor</b>, and you need it again to find the value today.`,
       vars: `T = ${k} years · the growth factors (1 + R) are ${a.map((x) => s(1 + x, 2)).join(' × ')} · the amount at the start is ${n(V, 0)}`,
       data: [['Invested', V], ...a.map((x, i) => [`Return year ${i + 1}`, pct(x)])],
       answers: [
@@ -97,9 +97,9 @@ const realPremium = {
     const k = r.int(4, 5), a = series(r, k, -0.12, 0.3), h = r.step(0.015, 0.05, 0.005), tb = +(h + r.step(0.002, 0.02, 0.001)).toFixed(3);
     const m = mean(a), real = (1 + m) / (1 + h) - 1, prem = m - tb;
     return {
-      text: `<p>Over the last ${k} years a share index returned ${a.map(pct).join(', ')}. In the same years, prices in the shops rose by ${pct(h)} per year on average (inflation). Treasury bills, which are safe government paper, returned ${pct(tb)} per year on average.</p>
+      text: `<p>Over the last ${k} years a share index (a number that follows the prices of many shares together) returned ${a.map(pct).join(', ')}. In the same years, prices in the shops rose by ${pct(h)} per year on average (inflation). Treasury bills, which are safe government paper, returned ${pct(tb)} per year on average.</p>
 <p>What was the average nominal return? What was the average real return? What was the average risk premium on shares?</p>`,
-      how: `You look at the share return in three ways. The nominal return is the plain average, as it is. The real return shows how much more you can <b>buy</b>, so it removes <b>inflation</b>. Use the Fisher formula: you divide, you do not subtract. The risk premium is the extra return compared with a <b>safe</b> investment (Treasury bills). That one is a simple subtraction.`,
+      how: `You look at the share return in three ways. The nominal return is the plain average, as it is. The real return shows how much more you can <b>buy</b>, so it removes <b>inflation</b>. Use the Fisher formula: (1 + return) / (1 + inflation) − 1. You divide the growth of your money by the growth of prices, because that shows how many times more you can buy. Subtracting gives only a rough answer. The risk premium is the extra return compared with a <b>safe</b> investment (Treasury bills). That one is a simple subtraction.`,
       vars: `R = the average of the ${k} returns (the nominal return) · h = inflation = ${pct(h)} · the risk-free return = Treasury bills = ${pct(tb)}`,
       data: [...a.map((x, i) => [`Return year ${i + 1}`, pct(x)]), ['Inflation', pct(h)], ['Treasury bill return', pct(tb)]],
       answers: [
@@ -115,6 +115,7 @@ const realPremium = {
         { t: `The nominal return is the plain average of the yearly returns: (${a.map(pct).join(' + ')}) / ${k}`, v: p(m) },
         { t: `The real return removes inflation. Divide the growth of your money by the growth of prices: (1 + ${s(m, 4)}) / (1 + ${h}) − 1`, v: p(real) },
         { t: `The risk premium is the extra return over the safe investment. Subtract the Treasury bill return: ${p(m)} − ${pct(tb)}`, v: p(prem) },
+        { t: `What it means: ${real > 0 ? `with shares you could buy about ${p(real)} more each year` : `with shares you could buy about ${p(-real)} less each year, because prices rose more than your money`}. ${prem > 0 ? `Shares gave ${s(prem * 100, 2)} percentage points more per year than the safe investment. That was the reward for the risk.` : prem < 0 ? `Shares gave ${s(-prem * 100, 2)} percentage points less per year than the safe investment. So in these years the risk was not rewarded.` : 'Shares gave the same as the safe investment.'}` },
       ],
     };
   },
@@ -128,7 +129,7 @@ const holding = {
     return {
       text: `<p>One year ago ${who} bought ${N} shares in ${f} at ${n(P0)} each. During the year each share paid a dividend of ${n(D)}. Today the share trades at ${n(P1)}.</p>
 <p>What was the dividend yield? What was the capital-gains yield? What was the total return in percent, and what was the total gain in money?</p>`,
-      how: `A return over one year has two parts. The first part is the cash you received (the dividend). The second part is the change in the price (the capital gain or loss). You measure both against the price you <b>paid at the start</b>.`,
+      how: `A return over one year has two parts. The first part is the cash you received (the dividend). The second part is the change in the price (the capital gain or loss). You measure both against the price you <b>paid at the start</b>. If the price fell, the capital gain is negative (a loss).`,
       vars: `P<sub>0</sub> = the price paid one year ago = ${n(P0)} · P<sub>1</sub> = the price today = ${n(P1)} · D = the dividend per share = ${n(D)} · number of shares = ${N} (you only need it for the gain in money)`,
       data: [['Shares', N], ['Purchase price', P0], ['Dividend per share', D], ['Price today', P1]],
       answers: [
@@ -165,12 +166,12 @@ const scenario = {
     return {
       text: `<p>An analyst has made a forecast for the shares of ${f} for next year. It shows what the return will be in each state of the economy, and how likely each state is:</p>${table(['State of the economy', 'Probability', 'Return'], names.map((nm, i) => [nm, pr[i], pct(x[i])]))}
 <p>What is the expected return? What is the variance, and what is the standard deviation?</p>`,
-      how: `These are <b>possible future</b> results with probabilities. They are not past data. So you weight every step by the probability. Expected return: multiply each return by its probability and add them up. Variance: take each return minus the expected return, square it, multiply by the probability and add them up. Do not divide by T − 1 here.`,
+      how: `These are <b>possible future</b> results with probabilities. They are not past data. So you weight every step by the probability. Expected return: multiply each return by its probability and add them up. Variance: take each return minus the expected return, square it, multiply by the probability and add them up. Standard deviation: the square root of the variance. Take the root of the full number in your sheet, not of a rounded one. Do not divide by T − 1 here.`,
       vars: `p<sub>s</sub> = the probability of each state (${pr.join(', ')}; together they are 1) · R<sub>s</sub> = the return in that state`,
       data: [['State', 'Probability', 'Return'], ...names.map((nm, i) => [nm, pr[i], pct(x[i])])],
       answers: [
         { label: 'Expected return', value: m, kind: 'pct', mistakes: [{ value: eq, msg: 'You took the plain average, as if all states were equally likely. Multiply each return by its probability and add them up.' }] },
-        { label: 'Variance (as a decimal, 4 decimals)', value: v, kind: 'num', dp: 4, mistakes: [
+        { label: 'Variance (as a decimal, e.g. 0.0321)', value: v, kind: 'num', dp: 4, mistakes: [
           { value: sum(x.map((y) => (y - m) ** 2)) / (k - 1), msg: 'You divided by T − 1. That is the formula for past returns. With scenarios, multiply each squared distance by its probability and add them up.' },
           { value: sum(x.map((y) => (y - m) ** 2)) / k, msg: 'You gave every state the same weight. Multiply each squared distance by the probability of that state.' },
           { value: svar(x), msg: 'You used VAR, the formula for past returns. It uses the plain average and ignores the probabilities. Take the distance from the expected return, square it, multiply by the probability and add them up.' },
@@ -200,7 +201,7 @@ const portfolio = {
       text: `<p>${who} holds a portfolio (several shares held together). ${pct(w[0])} of the money is in share A, ${pct(w[1])} in share B and ${pct(w[2])} in share C. The forecasts for next year are:</p>
 ${table(['State', 'Probability', 'A', 'B', 'C'], names.map((nm, i) => [nm, pr[i], pct(R[0][i]), pct(R[1][i]), pct(R[2][i])]))}
 <p>What is the portfolio's return in a ${names[0].toLowerCase()}? What is its expected return, and what is its standard deviation?</p>`,
-      how: `First turn the three shares into one. In each state, the portfolio return is the weighted average of the three returns. The weights are the shares of money in A, B and C. Now you have one return per state, just like for a single share. Then use the scenario formulas: weight by the probabilities to get the expected return and the variance.`,
+      how: `First turn the three shares into one. In each state, the portfolio return is the weighted average of the three returns. The weights show what part of the money is in A, in B and in C. Now you have one return per state, just like for a single share. Then use the scenario formulas: weight by the probabilities to get the expected return and the variance.`,
       vars: `w = ${w.join(', ')} are the portfolio weights (how the money is split between the shares) · p = ${pr.join(', ')} are the probabilities (how likely each state is). These are two different things. Do not mix them up.`,
       data: [['State', 'Probability', 'A', 'B', 'C'], ...names.map((nm, i) => [nm, pr[i], pct(R[0][i]), pct(R[1][i]), pct(R[2][i])]), ['Weights', '', w[0], w[1], w[2]]],
       answers: [
@@ -232,7 +233,7 @@ const capm = {
       text: `<p>An analyst follows two shares. The table shows the return she herself expects next year, and each share's beta:</p>${table(['Share', 'Forecast return', 'Beta'], [[fa, pct(ea), ba], [fb, pct(eb), bb]])}
 <p>Government bills are safe and yield ${pct(rf)}. The market portfolio (all shares together) is expected to return ${pct(rm)}.</p>
 <p>What return does the CAPM require for each share? What is the market risk premium? For each share, also give forecast − required. A positive number means the share is undervalued (cheap).</p>`,
-      how: `The question "what return is fair for a share with this risk?" is answered by the CAPM: R = R<sub>f</sub> + β × (R<sub>m</sub> − R<sub>f</sub>). Start with the safe rate. Then add beta times the extra return of the market. After that, compare with the analyst's forecast. If she expects more than the CAPM requires, the share is cheap (undervalued, above the SML line).`,
+      how: `The question "what return is fair for a share with this risk?" is answered by the CAPM: R = R<sub>f</sub> + β × (R<sub>m</sub> − R<sub>f</sub>). Start with the safe rate. Then add beta times the extra return of the market. After that, compare with the analyst's forecast. If she expects more than the CAPM requires, the share is cheap (undervalued, above the SML line). A high return means that today's price is low compared with the money the share is expected to give. If she expects less, the price is too high (overvalued).`,
       vars: `R<sub>f</sub> = the risk-free rate = ${pct(rf)} (government bills) · R<sub>m</sub> = the expected return of the market = ${pct(rm)}. This is a return, <i>not</i> the premium. · market risk premium = R<sub>m</sub> − R<sub>f</sub> · β = the beta of each share · the forecast returns do <b>not</b> go into the CAPM formula. You only compare with them at the end.`,
       data: [['Share', 'Forecast', 'Beta'], ['A: ' + fa, pct(ea), ba], ['B: ' + fb, pct(eb), bb], ['Risk-free rate', pct(rf)], ['Market return', pct(rm)]],
       answers: [
@@ -249,7 +250,8 @@ const capm = {
         { t: `Required return for ${fa}: start with the safe rate and add beta times the premium: ${pct(rf)} + ${ba} × ${pct(rm - rf)}`, v: p(reqA) },
         { t: `Do the same for ${fb}: ${pct(rf)} + ${bb} × ${pct(rm - rf)}`, v: p(reqB) },
         { t: `Now compare. ${fa}: the forecast is ${pct(ea)} and the required return is ${p(reqA)}. So the share is <b>${ea > reqA ? 'undervalued' : 'overvalued'}</b> (it lies ${ea > reqA ? 'above' : 'below'} the SML). Forecast − required = ${pct(ea)} − ${p(reqA)}`, v: p(ea - reqA) },
-        { t: `${fb}: the forecast is ${pct(eb)} and the required return is ${p(reqB)}. So the share is <b>${eb > reqB ? 'undervalued' : 'overvalued'}</b>. Forecast − required = ${pct(eb)} − ${p(reqB)}`, v: p(eb - reqB) },
+        { t: `${fb}: the forecast is ${pct(eb)} and the required return is ${p(reqB)}. So the share is <b>${eb > reqB ? 'undervalued' : 'overvalued'}</b> (it lies ${eb > reqB ? 'above' : 'below'} the SML). Forecast − required = ${pct(eb)} − ${p(reqB)}`, v: p(eb - reqB) },
+        { t: `What to do: ${ea > reqA && eb > reqB ? 'both shares are cheap, so buy both' : ea > reqA || eb > reqB ? `buy ${ea > reqA ? fa : fb}, because it is cheap. Do not buy ${ea > reqA ? fb : fa}, because it is too expensive` : 'both shares are too expensive, so buy neither'}. This is only right if the analyst's forecasts are right.` },
       ],
     };
   },
@@ -267,7 +269,7 @@ const portBeta = {
       text: `<p>${who} has invested money like this:</p>${table(['Investment', 'Amount', 'Beta'], names.map((nm, i) => [nm, n(amounts[i], 0), i === 3 ? '?' : betas[i]]))}
 <p>The risk-free rate is ${pct(rf)} and the market risk premium is ${pct(mrp)}.</p>
 <p>What is the beta of the whole portfolio? What return does the CAPM expect for the portfolio? Is the portfolio more or less risky than the market?</p>`,
-      how: `The beta of a portfolio is the weighted average of the betas. The weight of each investment is its share of the total <b>money</b>. You must know two betas by heart: a risk-free asset (like Treasury bills) has β = 0, and the market has β = 1. When you have the portfolio beta, put it into the CAPM to get the expected return.`,
+      how: `The beta of a portfolio is the weighted average of the betas. The weight of each investment is its part of the total <b>money</b>. You must know two betas by heart: a risk-free asset (like Treasury bills) has β = 0, and the market has β = 1. When you have the portfolio beta, put it into the CAPM to get the expected return.`,
       vars: `w<sub>i</sub> = amount in one investment / total amount (the total is ${n(tot, 0)}) · β of Treasury bills = 0 · R<sub>f</sub> = ${pct(rf)} · market risk premium = ${pct(mrp)}. This already is R<sub>m</sub> − R<sub>f</sub>, so do not subtract R<sub>f</sub> again.`,
       data: [['Investment', 'Amount', 'Beta'], ...names.map((nm, i) => [nm, amounts[i], i === 3 ? '' : betas[i]]), ['Risk-free rate', pct(rf)], ['Market risk premium', pct(mrp)]],
       answers: [
@@ -281,7 +283,7 @@ const portBeta = {
         { t: `First find the weights. Divide each amount by the total of ${n(tot, 0)}: ${w.map((x, i) => `${names[i]} ${p(x)}`).join(', ')}` },
         { t: `The portfolio beta is each weight times its beta, added together. Treasury bills have beta 0: ${w.map((x, i) => `${s(x, 4)} × ${betas[i]}`).join(' + ')}`, v: s(bp, 4) },
         { t: `Put the portfolio beta into the CAPM. Start with the safe rate and add beta times the premium: ${pct(rf)} + ${s(bp, 4)} × ${pct(mrp)}`, v: p(er) },
-        { t: `The beta is ${bp > 1 ? 'above' : 'below'} 1. So the portfolio has ${bp > 1 ? 'more' : 'less'} market risk than the market itself, and its expected return is ${bp > 1 ? 'above' : 'below'} the market's ${p(rf + mrp)}.` },
+        { t: `Compare with the market. It has beta 1, so its expected return is ${pct(rf)} + 1 × ${pct(mrp)}, which gives ${p(rf + mrp)}. ${Math.abs(bp - 1) < 1e-9 ? 'The portfolio also has beta 1, so it has the same market risk and the same expected return as the market.' : `The portfolio beta is ${bp > 1 ? 'above' : 'below'} 1. So the portfolio is <b>${bp > 1 ? 'more' : 'less'} risky</b> than the market (it has ${bp > 1 ? 'more' : 'less'} market risk), and its expected return is ${bp > 1 ? 'above' : 'below'} that of the market.`}` },
       ],
     };
   },
@@ -305,7 +307,7 @@ const mixRf = {
       ],
       steps: [
         { t: `The safe asset has beta 0, so the portfolio beta is w × ${beta} + (1 − w) × 0. Set it equal to ${target} and solve for w: w = ${target} / ${beta}`, v: p(w) },
-        { t: `The expected return is the weighted average of the share's return and the safe rate: ${s(w, 4)} × ${pct(er)} + (${s(1 - w, 4)}) × ${pct(rf)}`, v: p(w * er + (1 - w) * rf) },
+        { t: `${w > 1 ? `The weight is above 100%. So you use all your own money and also borrow ${p(w - 1)} of it at the risk-free rate, and put everything in the share. That is why the weight of the safe asset is negative.` : `The rest of the money, ${p(1 - w)}, goes into the safe asset.`} The expected return is the weighted average of the share's return and the safe rate: ${s(w, 4)} × ${pct(er)} + (${s(1 - w, 4)}) × ${pct(rf)}`, v: p(w * er + (1 - w) * rf) },
         { t: `The slope is the extra return per unit of beta: (${pct(er)} − ${pct(rf)}) / ${beta}. This slope is the market risk premium.`, v: p(slope) },
       ],
     };
@@ -352,14 +354,14 @@ const capmSolve = {
         how: HOW, vars: `E(R) = the share's expected return = ${pct(er)} · R<sub>f</sub> = the risk-free rate = ${pct(rf)} · R<sub>m</sub> = the market return = ${pct(rm)} · you look for β`,
         data: [['Expected return of the share', pct(er)], ['Risk-free rate', pct(rf)], ['Expected market return', pct(rm)]],
         answers: [{ label: 'Beta', value: b, kind: 'num', mistakes: [{ value: er / rm, msg: 'You divided the two returns directly. First subtract the risk-free rate from both: β = (E(R) − R<sub>f</sub>) / (R<sub>m</sub> − R<sub>f</sub>).' }, { value: (er - rf) / rm, msg: 'You divided by the whole market return. Divide by the market risk premium, which is R<sub>m</sub> − R<sub>f</sub>.' }] }],
-        steps: [{ t: `Beta is the share's extra return divided by the market's extra return. "Extra" means above the risk-free rate: β = (E(R) − R<sub>f</sub>) / (R<sub>m</sub> − R<sub>f</sub>) = (${pct(er)} − ${pct(rf)}) / (${pct(rm)} − ${pct(rf)})`, v: s(b, 4) }],
+        steps: [{ t: `Beta is the share's extra return divided by the market's extra return. "Extra" means above the risk-free rate: β = (E(R) − R<sub>f</sub>) / (R<sub>m</sub> − R<sub>f</sub>) = (${pct(er)} − ${pct(rf)}) / (${pct(rm)} − ${pct(rf)})`, v: s(b, 4) }, { t: `What it means: ${Math.abs(b - 1) < 1e-9 ? 'a beta of 1 means that the share has the same market risk as the market' : `the beta is ${b > 1 ? 'above' : 'below'} 1, so the share has ${b > 1 ? 'more' : 'less'} market risk than the market. That is why investors want a ${b > 1 ? 'higher' : 'lower'} return than the market gives`}.` }],
       };
     }
     if (what === 'rm') {
       const m = rf + (er - rf) / beta;
       return {
         text: `<p>Shares in ${f} have a beta of ${beta} and are expected to return ${pct(er)}. The risk-free rate is ${pct(rf)}. The share is fairly priced. What is the expected return on the market, and what is the market risk premium?</p>`,
-        how: HOW, vars: `E(R) = the share's expected return = ${pct(er)} · β = ${beta} · R<sub>f</sub> = the risk-free rate = ${pct(rf)} · you look for R<sub>m</sub>`,
+        how: HOW + ' Here, find the market risk premium first: the share\'s extra return (above the risk-free rate) divided by beta. Then add the risk-free rate to get the market return.', vars: `E(R) = the share's expected return = ${pct(er)} · β = ${beta} · R<sub>f</sub> = the risk-free rate = ${pct(rf)} · you look for R<sub>m</sub>`,
         data: [['Expected return of the share', pct(er)], ['Beta', beta], ['Risk-free rate', pct(rf)]],
         answers: [
           { label: 'Expected market return', value: m, kind: 'pct', mistakes: [{ value: (er - rf) / beta, msg: 'This is the market risk premium. Add the risk-free rate to get the market return.' }, { value: er / beta, msg: 'You divided the whole return by beta. Take the risk-free rate out first: R<sub>m</sub> = R<sub>f</sub> + (E(R) − R<sub>f</sub>)/β.' }] },
@@ -373,7 +375,7 @@ const capmSolve = {
       how: HOW, vars: `E(R) = the share's expected return = ${pct(er2)} · β = ${b} · R<sub>m</sub> = the market return = ${pct(rm)} · you look for R<sub>f</sub>. Note that R<sub>f</sub> is in the formula twice.`,
       data: [['Expected return of the share', pct(er2)], ['Beta', b], ['Expected market return', pct(rm)]],
       answers: [{ label: 'Risk-free rate', value: f0, kind: 'pct', mistakes: [{ value: er2 - b * rm, msg: 'You stopped one step too early. R<sub>f</sub> is in the formula twice: E(R) = R<sub>f</sub> × (1 − β) + β × R<sub>m</sub>. So you must also divide by (1 − β).' }] }],
-      steps: [{ t: 'R<sub>f</sub> is in the formula twice, so first collect it in one place: E(R) = R<sub>f</sub> + β(R<sub>m</sub> − R<sub>f</sub>) = R<sub>f</sub>(1 − β) + β·R<sub>m</sub>. Then R<sub>f</sub> = (E(R) − β·R<sub>m</sub>) / (1 − β)' }, { t: `Put in the numbers: R<sub>f</sub> = (${pct(er2)} − ${b} × ${pct(rm)}) / (1 − ${b})`, v: p(f0) }],
+      steps: [{ t: 'R<sub>f</sub> is in the formula twice, so first collect it in one place: E(R) = R<sub>f</sub> + β(R<sub>m</sub> − R<sub>f</sub>) = R<sub>f</sub>(1 − β) + β·R<sub>m</sub>. Then R<sub>f</sub> = (E(R) − β·R<sub>m</sub>) / (1 − β)' }, { t: `Put in the numbers.${b > 1 ? ' Above and below the line you get a negative number. Minus divided by minus gives plus.' : ''} R<sub>f</sub> = (${pct(er2)} − ${b} × ${pct(rm)}) / (1 − ${b})`, v: p(f0) }],
     };
   },
 };

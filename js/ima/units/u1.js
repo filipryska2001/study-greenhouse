@@ -8,26 +8,28 @@ export default {
       <p>This course is about finding answers with data. Every study starts with a <b>research question</b>: one clear question that data can answer.</p>
       <p>We follow one made-up firm through the whole course. <b>Solsikke Bikes</b> is a Danish e-bike firm. It sells in Denmark, Germany, Poland and Spain, and it wants to know why some customers stay and others leave.</p>
       <div class="imaex"><b>Too wide:</b> "What do customers want?"<br><b>Good:</b> "Does trust in the brand make e-bike customers in Germany and Poland more loyal?"</div>
-      <p>The good question names <b>who</b> you study (e-bike customers in two countries) and <b>which things</b> you connect (trust and loyalty).</p>` },
+      <p>The good question names <b>who</b> you study (e-bike customers in two countries) and <b>which things</b> you connect (trust and loyalty).</p>
+      <p>Two kinds of questions do not work. "Is loyalty a good thing?" asks for an opinion. "Should we open a new shop?" asks for a decision. Data can help you decide, but it cannot answer such a question directly.</p>` },
     { t: 'From theory to data, or from data to theory', c: '1-deductive', h: `
-      <p>A <b>theory</b> is an explanation of how things hang together. For example: people stay with a brand they trust, because changing feels risky.</p>
+      <p>A <b>theory</b> is an explanation of how things hang together. For example: people stay with a brand they trust, because changing feels risky. A theory drawn as boxes and arrows is often called a <b>model</b>.</p>
       <ul><li><b>Deductive</b> research starts with a theory and tests it with data. This is the main way in this course.</li>
       <li><b>Inductive</b> research starts with data (for example interviews) and builds a new theory from it.</li></ul>
-      <p>A <b>hypothesis</b> is a clear statement you can test: "The more customers trust the brand, the more loyal they are." The data can support it or not support it. Data never <i>proves</i> a hypothesis for all time.</p>` },
+      <p>A <b>hypothesis</b> is a clear statement you can test: "The more customers trust the brand, the more loyal they are." It names two things and says the direction (more goes with more, or more goes with less). The data can support it or not support it. Data never <i>proves</i> a hypothesis for all time.</p>
+      <p>A deductive survey study goes in this order: research question, theory and hypotheses, plan the design and the survey, collect the data, analyse the data, report the results. The <b>design</b> is the plan for the study: who you ask, when and how. The hypotheses come before the survey, because they tell you what you must ask about.</p>` },
     { t: 'Numbers or words, new data or old data', c: '1-secondary', h: `
       <ul><li><b>Quantitative</b> research uses numbers from many people. It answers "how much" and "how strong".</li>
       <li><b>Qualitative</b> research uses words, for example interviews with a few people. It answers "why" and "how".</li></ul>
       <p>Your data can also be new or old:</p>
       <ul><li><b>Primary data</b>: you collect it yourself for your own question, like your own survey.</li>
-      <li><b>Secondary data</b>: somebody else collected it for another reason, like Eurostat numbers or a firm's yearly report. It is fast and cheap, but it may not fit your question well.</li></ul>` },
+      <li><b>Secondary data</b>: somebody else collected it for another reason, like numbers from Eurostat (the statistics office of the EU) or a firm's yearly report. It is fast and cheap, but it may not fit your question well.</li></ul>` },
     { t: 'Three kinds of studies', c: '1-causal', h: `
       <ul><li><b>Exploratory</b>: you know little and look around. Example: ten interviews about why people buy e-bikes.</li>
       <li><b>Descriptive</b>: you describe how things are. Example: 42% of the customers are over 50.</li>
       <li><b>Causal</b>: you want to know if X <i>makes</i> Y change. Example: does free service make people buy again?</li></ul>
-      <p>To say "X causes Y" you need three things: X and Y move together, X comes <b>before</b> Y, and no <b>third thing</b> explains both. An experiment is the best way to check this.</p>
+      <p>To say "X causes Y" you need three things: X and Y move together, X comes <b>before</b> Y, and no <b>third thing</b> explains both. An <b>experiment</b> is the best way to check this. You split people into two groups by chance and change only one thing for one group. Chance makes the groups alike in everything else. So if they differ afterwards, the one thing you changed is the reason.</p>
       <div class="imaex">Ice cream sales and drowning accidents go up together. Ice cream does not cause drowning. The third thing is hot weather.</div>` },
     { t: 'Things you cannot see: constructs', c: '1-construct', h: `
-      <p>Trust and loyalty are real, but you cannot measure them with a ruler. Such a hidden thing is called a <b>construct</b> (or <b>latent variable</b>).</p>
+      <p>Trust and loyalty are real, but you cannot measure them with a ruler. Such a hidden thing is called a <b>construct</b> (or <b>latent variable</b>; latent means hidden).</p>
       <p>You measure it through questions you <i>can</i> see the answers to. These are called <b>indicators</b> or <b>items</b>. For trust: "This brand keeps its promises", rated from 1 to 7.</p>
       <p>A good measure is two things:</p>
       <ul><li><b>Reliable</b>: it gives a steady result when you measure again.</li><li><b>Valid</b>: it really measures the thing you want.</li></ul>
@@ -37,7 +39,7 @@ export default {
       <p>So you check for <b>equivalence</b>: does the idea exist in both places, and is it measured in the same way?</p>
       <ul><li><b>Translation</b>: use <b>back-translation</b>. One person translates to Polish, another translates back to English, and you compare the two English texts.</li>
       <li><b>Answer style</b>: in some countries people often pick the ends of a scale, in others they stay in the middle.</li>
-      <li><b>Etic</b> = one measure used in all countries. <b>Emic</b> = a measure made for one culture.</li></ul>` },
+      <li><b>Etic</b> = one measure used in all countries. <b>Emic</b> = a measure made for one culture, with ideas that people in that culture use themselves. Example: the same five trust questions in all four countries are etic. A trust question about something that only matters in Poland is emic.</li></ul>` },
   ],
   items: [
     mc('1-rq', 'Which one is the best research question for a survey study?', 'Does trust in the brand make German e-bike customers more loyal?', [
@@ -50,7 +52,7 @@ export default {
       ['Exploratory', 'Exploratory means you look around because you know little. Here you already have a theory to test.'],
       ['Descriptive', 'Descriptive only tells how things are. Here you test a theory.']],
       'Deductive goes from theory down to data. Memory trick: <b>D</b>eductive = <b>d</b>own from theory to data.', 'Ask yourself: what comes first, the theory or the data?'),
-    mc('1-inductive', 'A student does 12 open interviews with export managers. From the interviews they build a new model of how trust grows. Which approach is this?', 'Inductive', [
+    mc('1-inductive', 'A student does 12 open interviews with export managers. From the interviews they build a new theory (drawn as a model) of how trust grows. Which approach is this?', 'Inductive', [
       ['Deductive', 'Deductive would start with a finished model and test it. Here the model comes at the end.'],
       ['Causal', 'A causal study tests if X makes Y change. Interviews alone cannot show that.'],
       ['Quantitative', 'Quantitative research works with numbers from many people. This is 12 open interviews.']],
@@ -107,7 +109,7 @@ export default {
       'Etic = one shared measure for all cultures. Emic = made for one culture.', 'Etic is about all cultures. Emic is about one.'),
     mcg('1-hyp', 'Is it a good hypothesis?', (r) => {
       const [a, b] = r.pick([['trust', 'loyalty'], ['service quality', 'satisfaction'], ['a fair price', 'the wish to buy again'], ['export experience', 'export sales']]);
-      return { q: 'Which sentence is a good hypothesis?', right: `The higher the ${a.replace(/^a /, '')}, the higher ${b === 'loyalty' || b === 'satisfaction' ? 'the ' + b : b}.`.replace('the higher the wish', 'the stronger the wish').replace('the higher export sales', 'the higher the export sales'),
+      return { q: 'Which sentence is a good hypothesis?', right: `The higher the ${a.replace(/^a /, '')}, the higher ${b === 'loyalty' || b === 'satisfaction' ? 'the ' + b : b}.`.replace('The higher the fair price', 'The fairer the price').replace('the higher the wish', 'the stronger the wish').replace('the higher export sales', 'the higher the export sales'),
         wrong: [[`How can firms work with ${a} and ${b}?`, 'This is a question. A hypothesis is a statement you can test.'], [`We should improve ${a} as soon as we can.`, 'This is advice. You cannot test it with data.'], [`${a[0].toUpperCase() + a.slice(1)} is important in many ways.`, 'This is too vague. It does not say what it is linked to or in which direction.']],
         why: 'It is a statement, it links two things, and it says the direction (higher goes with higher). So data can support it or not.', hint: 'A hypothesis is a statement with two things and a direction.' }; }),
     read('1-types', 'Name the type of study', (r) => {
