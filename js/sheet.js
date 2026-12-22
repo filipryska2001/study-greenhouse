@@ -1,5 +1,6 @@
 // A small spreadsheet: values, formulas (=...), cell references, ranges and Excel-style functions.
 import * as F from './fin.js';
+import { plainNumber } from './core.js';
 import { buildRibbon } from './ribbon.js';
 import { wireContextMenu } from './sheetmenu.js';
 import { wirePics, cleanPics } from './sheetpics.js';
@@ -48,10 +49,32 @@ function tokenize(src) {
   return toks;
 }
 
+// Danish/European decimal commas in a formula, turned into dots.
+// =PV(0,05;10;-100): with ; as the separator, every comma between digits is a decimal comma.
+// =B1*0,05 or =(1+0,05)^2: outside a function a comma can only be a decimal comma. "1,234" is left alone there: it may mean 1234.
+export function decimalDots(src) {
+  if (src.includes(';')) return src.replace(/(\d),(\d)/g, '$1.$2');
+  if (!/\d,\d/.test(src)) return src;
+  const open = []; // for every open bracket: does it belong to a function?
+  let out = '', quoted = false;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === '"') quoted = !quoted;
+    else if (quoted) { /* text in quotes stays as it is */ }
+    else if (c === '(') open.push(/[A-Za-z0-9_.]\s*$/.test(src.slice(0, i)));
+    else if (c === ')') open.pop();
+    else if (c === ',' && !open[open.length - 1]) {
+      const before = (src.slice(0, i).match(/(?:^|[^A-Za-z0-9_.,$])(\d+)$/) || [])[1], after = (src.slice(i + 1).match(/^\d+(?![\d.,]*[,.]\d)/) || [])[0];
+      if (before && after && (+before === 0 || after.length !== 3 || before.length > 3 || src[i + 4] === '%')) { out += '.'; continue; }
+    }
+    out += c;
+  }
+  return out;
+}
+
 // ---------- parser (recursive descent, Excel precedence) ----------
 export function parse(src) {
-  // Danish/European style =PV(0,05;10;-100): with ; as the separator, a comma between digits is a decimal comma
-  if (src.includes(';')) src = src.replace(/(\d),(\d)/g, '$1.$2');
+  src = decimalDots(src);
   const toks = tokenize(src);
   let p = 0;
   const peek = () => toks[p];
@@ -460,7 +483,8 @@ export class SheetModel {
 }
 
 export function parseLiteral(raw) {
-  let s = String(raw).trim().replace(/[\s,](?=\d{3}\b)/g, '');
+  let s = plainNumber(raw).replace(/\s+%$/, '%');
+  if (!/^[-+]?(0+,\d+%?|\d{1,3},\d{3}%)$/.test(s)) s = s.replace(/[\s,](?=\d{3}\b)/g, ''); // thousands: 1,234 or 1 234 (but 0,125 and 7,125% are decimals)
   if (/^[-+]?\d+,\d+%?$/.test(s)) s = s.replace(',', '.'); // decimal comma: 7,5% or 0,05
   if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?%$/i.test(s)) return parseFloat(s) / 100;
   if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return parseFloat(s);
@@ -471,6 +495,7 @@ export function formatCell(v, raw) {
   if (v === '' || v === undefined) return '';
   if (v && v.error) return v.error;
   if (typeof v === 'string') return v;
+  if (typeof raw === 'string' && raw[0] !== '=' && /kr|dkk|eur|[€£$]/i.test(raw)) return raw.trim(); // "500 kr" counts as 500 and keeps its unit on screen
   if (typeof raw === 'string' && /%\s*$/.test(raw) && raw[0] !== '=') return +(v * 100).toFixed(6) + '%';
   const a = Math.abs(v);
   if (a >= 1000) return Number.isInteger(v) ? v.toLocaleString('en-US') : v.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
