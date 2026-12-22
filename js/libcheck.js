@@ -6,7 +6,7 @@
 // question numbers are moved a little, so a number that is equal by chance does not count.
 import { SheetModel } from './sheet.js';
 import { chainOf, ast, ser, tidy } from './diagnose.js';
-import { wide, steps2, rowMates } from './rootcause.js';
+import { wide, steps2, rowMates, KEEP } from './rootcause.js';
 import { findAfter, swapAfter } from './rx.js';
 
 const isNum = (v) => typeof v === 'number' && isFinite(v);
@@ -62,11 +62,11 @@ export function libMatch({ raw, data, ref, ai, ansRef }) {
     if (!cs.length || (TYPO.test(String(e.why || '')) && !cs.some((q) => typedUp(raw, data, q)))) return null;
     // the wrong number is also the RIGHT number of another step: the student's cell for that step shows it too, so
     // only a cell that builds on another such cell (a copy one step too far) or the answer cell itself is the mistake
-    let c = cs[0];
+    if (cs.every((q) => KEEP.has(q))) return null; const free = cs.filter((q) => !KEEP.has(q)); let c = free[0];
     // MAX or MIN over a row of tries: a cell in that row shows the right number, so the picking cell itself is wrong
     if (c !== ansRef && cs.includes(ansRef) && e.step === rAns) { const t = ast(String(raw[ansRef])); if (t && t.k === 'fn' && /^(MAX|MIN)$/.test(t.name) && t.args.some((q) => q.k === 'range' && inside(q, c) && mine.some((x) => inside(q, x) && same(sv[x], cv)))) c = ansRef; }
     if (rightVal(wv, pds.map((pd) => val({ ...base, ...pd, ...over }, e.step)))) {
-      const down = cs.filter((q) => cs.some((o) => o !== q && chainOf(raw, q).includes(o)));
+      const down = free.filter((q) => cs.some((o) => o !== q && chainOf(raw, q).includes(o)));
       if (down.length) c = down[down.length - 1]; else if (cs.includes(ansRef) && e.step === rAns) c = ansRef; else return null;
     }
     // the same slip in a whole column: every cell of the student that shows it
@@ -131,7 +131,7 @@ export function alsoWrong({ raw, data, ref, ai, ansRef, hit }) {
   try {
     if (pairText(hit) || /~/.test(String(hit.id)) || !Array.isArray(ref.lib)) return null; const base = { ...data, ...ref.cells }, t0 = Date.now(), need = new Set(chainOf(base, hit.step)), order = Object.keys(ref.cells), at = (X, c) => { try { return X.value(c); } catch (_) { return NaN; } };
     const S = new SheetModel(raw), M = new SheetModel(base), pds = [moved(data, 7), moved(data, 13)], SP = pds.map((pd) => new SheetModel({ ...raw, ...pd })), MP = pds.map((pd) => new SheetModel({ ...base, ...pd })), goal = at(M, ref.answers[ai]), givenV = Object.keys(data).map((c) => at(M, c)).filter(isNum);
-    const cs = Object.keys(raw).filter((c) => data[c] === undefined && c !== hit.cell && String(raw[c])[0] === '=' && /[A-Z]\$?\d/.test(String(raw[c])) && !chainOf(raw, c).includes(hit.cell) && isNum(at(S, c))).slice(0, 25), under = new Set(chainOf(raw, hit.cell)), isRight = (R) => cs.some((c) => same(at(S, c), at(M, R)));
+    const cs = Object.keys(raw).filter((c) => data[c] === undefined && c !== hit.cell && !KEEP.has(c) && String(raw[c])[0] === '=' && /[A-Z]\$?\d/.test(String(raw[c])) && !chainOf(raw, c).includes(hit.cell) && isNum(at(S, c))).slice(0, 25), under = new Set(chainOf(raw, hit.cell)), isRight = (R) => cs.some((c) => same(at(S, c), at(M, R)));
     // the wrong cell works this step out inside its own formula, and right: the other cell is not on the way to this answer
     const inside1 = []; (function go(n) { if (!n) return; if (n.k === 'bin' || n.k === 'fn') { const f = '=' + ser(n); inside1.push([S, ...SP].map((X, i) => val({ ...raw, ...(i ? pds[i - 1] : {}), Z199: f }, 'Z199'))); } [n.l, n.r, n.e, ...(n.args || [])].forEach(go); })(ast(String(raw[hit.cell]))); const inline = (R) => inside1.some((v) => same(v[0], at(M, R)) && MP.every((m, i) => same(v[i + 1], at(m, R), 1e-7)));
     const wrong = cs.filter((c) => { const v = at(S, c); return !under.has(c) && ![0, 1].includes(v) && !givenV.some((g) => same(g, v)) && !order.some((R) => same(at(M, R), v)); }); if (!wrong.length) return null;
@@ -162,7 +162,7 @@ export function typedSlip({ raw, data, refs, ai, ansRef }) {
   for (const c of cs) {
     const v = at(S, c), txt = String(raw[c]).trim(), pct = /%$/.test(txt), plain = txt[0] !== '=', dec = plain ? ((txt.replace('%', '').split('.')[1] || '').length + (pct ? 2 : 0)) : 15, digits = String(+Math.abs(v).toPrecision(12)).replace(/^0\.0*|\.|e.*$/g, '').length;
     const zeros = (String(Math.abs(v)).match(/0+$/) || [''])[0].length;
-    const common = [0, 1, 2, 12, 100].includes(Math.abs(v)) || givenV.some((g) => same(g, v)), hit = (w) => isNum(w) && w !== 0 && (same(w, v) || (plain && digits >= 3 && Math.abs(w - v) <= 0.5001 * 10 ** -dec) || (plain && Number.isInteger(v) && digits - zeros >= 4 && Math.abs(w - v) <= 0.5001 * 10 ** zeros)) || (w === 0 && v === 0);
+    const common = [0, 1, 2, 12, 100].includes(Math.abs(v)) || givenV.some((g) => same(g, v)), hit = (w) => isNum(w) && w !== 0 && v !== 0 && (same(w, v) || (plain && digits >= 3 && Math.abs(w - v) <= 0.5001 * 10 ** -dec) || (plain && Number.isInteger(v) && digits - zeros >= 4 && Math.abs(w - v) <= 0.5001 * 10 ** zeros));
     const good = [];
     for (const ref of refs) {
       if (!ref || !Array.isArray(ref.lib) || !ref.answers || !ref.answers[ai]) continue;
@@ -173,7 +173,7 @@ export function typedSlip({ raw, data, refs, ai, ansRef }) {
         if (Date.now() - t0 > 350 || !e || !deps.has(e.step) || (typeof e.wrong !== 'string' && !(e.over && typeof e.over[e.step] === 'string'))) continue;
         const over = e.over && typeof e.over === 'object' ? e.over : { [e.step]: e.wrong };
         if (!wrongV.has(ref.lib)) wrongV.set(ref.lib, new Map()); const memo = wrongV.get(ref.lib); if (!memo.has(e)) memo.set(e, val({ ...base, ...over }, e.step));
-        const w = memo.get(e), r = at(M, e.step); if (!hit(w) || same(w, r, 1e-7)) continue;
+        const w = memo.get(e), r = at(M, e.step); if (!(hit(w) || (v === 0 && w === 0 && (/\bM(?:AX|IN)\(/.test(String(over[e.step])) || /\b(?:0|nothing|never)\b/.test(String(e.why || ''))))) || same(w, r, 1e-7)) continue;
         if (!same(val({ ...raw, [c]: String(r) }, ansRef), ansM, 1e-7)) continue; // with the right number of this step the answer is not right: another mistake too, or another step
         const f = mapFormula({ ...ref, cells: { ...ref.cells, ...over } }, data, raw, e.step, c); if (!f || !/[A-Z]\$?\d/.test(f)) continue;
         const raw2 = { ...raw, [c]: f }; if (!same(val(raw2, c), w, 1e-7)) continue;
@@ -336,7 +336,9 @@ export function linkNumbers(ref, data) {
 export function linkFormula(f, data, old = '', cell = '') {
   try {
     if (f.includes('"')) return f; const D = new SheetModel(data), vals = Object.keys(data).filter((c) => c[0] !== 'A').map((c) => [c, D.value(c)]).filter(([, v]) => isNum(v));
-    const g = swapAfter(f, 'A-Z$\\d.:', '\\d+(?:\\.\\d+)?%?(?!\\()', (t) => { const v = t.endsWith('%') ? parseFloat(t) / 100 : +t; if (Number.isInteger(v) && v <= 12 || [0.5, 100, 365].includes(v) || old.includes(t)) return t; const m = vals.filter(([, w]) => Math.abs(w - v) <= 1e-12 * Math.max(1e-6, Math.abs(v))); return m.length === 1 && m[0][0] !== cell ? m[0][0] : t; });
+    const g = swapAfter(f, 'A-Z$\\d.:', '\\d+(?:\\.\\d+)?%?(?!\\()', (t, i0) => { const v = t.endsWith('%') ? parseFloat(t) / 100 : +t; if (Number.isInteger(v) && v <= 12 || [0.5, 100, 365].includes(v) || old.includes(t)) return t; const m = vals.filter(([, w]) => Math.abs(w - v) <= 1e-12 * Math.max(1e-6, Math.abs(v))); if (m.length === 1 && m[0][0] !== cell) return m[0][0]; if (m.length || !Number.isInteger(v) || v < 50) return t;
+      // 6000 is 3 contracts times 2000 units: written as B1*B2
+      const p = vals.flatMap(([a, x], i) => vals.slice(i + 1).filter(([, y]) => Number.isInteger(x) && Number.isInteger(y) && x > 1 && y > 1 && x * y === v).map(([b]) => [a, b])); if (p.length !== 1 || p[0].includes(cell)) return t; const b4 = f.slice(0, i0).trimEnd().slice(-1), af = f.slice(i0 + t.length).trimStart()[0]; return '/^'.includes(b4 || 'x') || af === '^' ? `(${p[0][0]}*${p[0][1]})` : `${p[0][0]}*${p[0][1]}`; });
     return g;
   } catch (_) { return f; }
 }

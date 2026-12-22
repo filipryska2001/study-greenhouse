@@ -1918,4 +1918,22 @@ const more6 = {
   },
 };
 Object.entries(more6).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => { const L = g(ex, d, ref).filter(Boolean); return [...L.filter((e) => !e.patch), ...(f ? f(ex, d, ref) : []), ...L.filter((e) => e.patch)]; }; });
+// ---- round 7 ----
+Object.entries({
+  // an option without intrinsic value: a time value of 0 can come from many wrong ideas, so the text only says what is true for all of them
+  'intrinsic': (ex, d) => {
+    const S = numOf(ex, /Share price/), Ec = numOf(ex, /Call exercise/), Ep = numOf(ex, /Put exercise/), t = (o) => [`Your time value is 0. But an option can have a time value although its intrinsic value is 0. Using it today brings nothing, but the share price can still move until it expires. Buyers pay for that chance. So here the whole price of the ${o} is time value.`, `Time value = price of the ${o} − intrinsic value of the ${o}, also when the intrinsic value is 0.`];
+    const z = (id, step, p, o) => ({ ...f1(id, step, `=0*${p}`, `Your time value is 0. But the option has not expired yet, so the share price can still move, and buyers pay for that chance. The time value is the part of the price that is left after the intrinsic value.`, `Time value = price of the ${o} − intrinsic value of the ${o}.`), first: true });
+    return [...(S > Ec ? [z('z7-call', 'D2', d.at(/Call price/), 'call')] : []), ...(Ep > S ? [z('z7-put', 'D4', d.at(/Put price/), 'put')] : []), ...(S <= Ec ? patchAll(['ctv-div'], ...t('call')) : []), ...(Ep <= S ? patchAll(['ptv-div'], ...t('put')) : [])];
+  },
+  // the time typed or worked out wrong, and the share price discounted with it
+  'parity-put': (ex, d) => {
+    const m = numOf(ex, /^Months to expiry/), S = d.at(/^Share price/), C = d.at(/^Call price/), r = d.at(/^Risk-free rate/), t = m / 12, out = []; if (!(m > 0)) return out;
+    [...new Set([m / 10, +t.toFixed(1), +t.toFixed(2)])].filter((x) => x > 0 && Math.abs(x - t) > 1e-9).forEach((x, i) => {
+      const T = `The time is wrong. Your sheet works with ${x} years. But ${m} months are ${m} ÷ 12 years, and that is ${+t.toFixed(4)}. Let the sheet divide the months by 12, and do not type a rounded number.`;
+      out.push({ ...f1(`t7-share-${i}`, 'D3', '', `There are two mistakes here. One: you discounted the share price too. The share price is already the price of today. Only the exercise price is paid later, so only that is discounted. Two: ${T[0].toLowerCase()}${T.slice(1)}`, 'Put price = call price + exercise price × EXP(−rate × years) − share price, with years = months ÷ 12.'), wrong: undefined, over: { D1: `=${x}`, D3: `=${C}+D2-${S}*EXP(-${r}*D1)` }, first: true });
+    });
+    return out;
+  },
+}).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...(f ? f(ex, d, ref) : []), ...g(ex, d, ref)]; });
 export default extend(lib, more, more2, { 'parity-solve': { chain: 0 }, 'black-scholes': tight, 'real-option': tight, 'executive-options': { ...tight, pairs: 130, chain: 90 } });

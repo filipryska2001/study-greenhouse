@@ -1,6 +1,7 @@
 // Typical mistakes for lecture 2 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l2.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
+import { SheetModel } from '../sheet.js';
 const LIB = {
   'growing': function lib(ex, d, ref) {
     const g = d.at(/increase/), r = d.at(/Discount rate/);
@@ -2365,6 +2366,59 @@ Object.entries(R7).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, r
 // the older texts of the same mistakes are replaced
 const old7 = (id, ex, d, ref) => new Set(R7[id] ? R7[id](ex, d, ref).filter((e) => !e.alt).map((e) => e.id) : []);
 // ---- end of round 7 ----
+// ==== round 8: sheets with some numbers typed and some cells clicked, and two slips in one sheet
+// Half-typed sheets: the model once more, with typed numbers in some steps only.
+// o.sets: [{ step: true, or the list of cells typed there }]. o.vals: [[steps whose own result is typed]].
+// o.few: without the first ones. o.full: [the cells that are typed everywhere, or 'pct' (all percents), or 'all']: then the mistakes of lib are kept with typed numbers too
+const semi8 = (ref, d, o8 = {}, lib = []) => {
+  const keys = Object.keys(ref.cells), isNo = (c) => /^\s*-?[\d.]+\s*%?\s*$/.test(String(d.raw[c] ?? '')), M = new SheetModel({ ...d.raw, ...ref.cells }), val = (c) => { try { return M.value(c); } catch (_) { return NaN; } };
+  const put = (f, on) => String(f).replace(/([A-Z]\d+)(:[A-Z]\d+)?(?![\d(])/g, (x, a, b) => (b || ref.cells[a] !== undefined || !isNo(a) || (on !== true && !on.includes(a)) ? x : `(${String(d.raw[a]).trim()})`)), help = keys.filter((c) => !ref.answers.includes(c)), end = keys.indexOf(ref.answers[0]);
+  const made = [...(o8.few ? [] : [
+    Object.fromEntries(help.map((c) => { const v = val(c); return typeof v === 'number' && isFinite(v) && +v.toPrecision(4) === v ? [c, `=(${+v.toPrecision(4)})`] : [c, ref.cells[c]]; })), // helper numbers worked out in the head (55 for the coupon)
+    Object.fromEntries(help.map((c) => [c, put(ref.cells[c], true)])), // helper steps typed, the answers with cells
+    ...(ref.answers.length > 1 ? [Object.fromEntries(keys.slice(0, end + 1).map((c) => [c, put(ref.cells[c], true)]))] : []), // typed up to the first answer
+    ]),
+    ...(o8.sets || []).map((s) => Object.fromEntries(Object.entries(s).map(([c, on]) => [c, put(ref.cells[c], on)]))),
+    ...(o8.vals || []).map((l) => Object.fromEntries(l.map((c) => [c, `=(${+val(c).toPrecision(12)})`]))),
+  ], seen = new Set([JSON.stringify(ref.cells)]), of = (o, on) => Object.fromEntries(Object.entries(o).map(([c, f]) => [c, put(f, on)])), own = ref.cells;
+  const full = (o8.full || []).map((f) => { const on = f === 'all' ? true : f === 'pct' ? Object.keys(d.raw).filter((c) => isNo(c) && /%/.test(d.raw[c])) : f; return { alt: of(own, on), names: {}, lib: lib.filter((e) => e && !e.alt && !e.two && !e.up && own[e.step] !== undefined && !/[+~]/.test(String(e.id))).map((e) => { const a = e.over || { [e.step]: e.wrong }, b = of(a, on); return JSON.stringify(a) === JSON.stringify(b) ? null : { id: `${e.id}-half`, step: e.step, ...(e.over ? { over: b } : { wrong: b[e.step] }), why: e.why, fix: e.fix, own: 1 }; }).filter(Boolean) }; });
+  return [...full, ...made.map((o) => ({ alt: { ...ref.cells, ...o }, names: {}, lib: [] })).filter((a) => keys.some((c) => a.alt[c] !== own[c] && (String(own[c]).match(/[A-Z]\d+/g) || []).some((x) => { const v = isNo(x) ? parseFloat(d.raw[x]) : NaN; return !isNo(x) || /%/.test(d.raw[x]) || !Number.isInteger(v) || Math.abs(v) >= 100; })))].filter((a) => { const k = JSON.stringify(a.alt); if (seen.has(k)) return false; seen.add(k); return true; });
+};
+const R8 = {
+  'fee-loan': (ex, d, ref) => {
+    const L = d.at(/[Cc]ash/), f = d.at(/[Ff]ee/), r = d.at(/yearly rate/), Y = d.at(/Years/i), why = 'You put the whole debt into RATE, with the fee in it. Then RATE only finds the rate of the bank again, so the fee has no effect. But the fee never arrives in the account. Compare the payments with the CASH that was received: that is what makes the loan more expensive.', fix = 'Use RATE(number of months, −payment, cash received).';
+    const nm = { D4: 'Monthly payment: PMT with the monthly rate, the number of months and the whole debt (cash + fee)', D5: 'True monthly rate: RATE with the number of months, the payment and the cash received' }, rows = (n) => [{ ...q('rate-with-debt-own', 'D5', `=RATE(${n},-D4,${L}+${f})`, why, fix), own: 1 }, { ...q('rate-with-debt-own1', 'D5', `=RATE(${n},-D4,D1)`, why, fix), own: 1 }];
+    return [
+      ...first([q('quoted-as-effective', 'D6', `=${r}`, 'Your result is just the quoted yearly rate of the bank. So the fee has no effect, and neither has the monthly interest. Two things are needed. RATE must compare the payments with the CASH that arrived, not with the debt that has the fee in it. And a monthly rate becomes a yearly one with (1 + rate)^12 − 1, not with × 12.', 'First RATE(number of months, −payment, cash received). Then (1 + that rate)^12 − 1.')]),
+      { alt: { D1: ref.cells.D1, D2: GONE, D3: GONE, D4: `=PMT(${r}/12,${Y}*12,-D1)`, D5: `=RATE(${Y}*12,-D4,${L})` }, names: nm, typed: 1, lib: rows(`${Y}*12`).slice(0, 1) },
+      { alt: { D1: ref.cells.D1, D2: ref.cells.D2, D3: GONE, D4: `=PMT(${r}/12,D2,-D1)` }, names: nm, lib: rows('D2').slice(0, 1) },
+    ];
+  },
+  'savings': (ex, d) => {
+    const r = d.at(/Return/);
+    const C = d.at(/deposit/), n = d.at(/Number of years/);
+    return first([q('one-deposit-more', 'D2', `=FV(${r},${n}+1,-${C})`, 'You used one year more in FV, to give every deposit its extra year. But then FV also counts one deposit MORE, at the very end. That deposit is never made.', 'Use the real number of years and multiply by (1 + return). Then every deposit earns one more year, and no deposit is added.'), { ...q('year-start-twice', 'D2', `=D1*(1+${r})^2`, 'You counted the extra year of return two times. The deposits come at the START of each year, so each one earns interest for ONE extra year, not two. Multiplying by (1 + return) one time does that. A 1 in the last place of FV does the same.', 'Do it only once: either multiply the normal FV by (1 + return), or put the 1 in FV.'), own: 1 }]);
+  },
+  'missing-cf': (ex, d) => {
+    const r = d.at(/Discount rate/), pv0 = d.at(/Value today/), a = [0, 1, 2, 3, 4].map((y) => (y ? d.at(new RegExp('^Payment year ' + y + '$'), 'B') : '')), k = [1, 2, 3, 4].find((y) => !d.raw[a[y]]), S = [1, 2, 3, 4].filter((y) => y !== k).map((y) => a[y]).join('+');
+    const back = k < 4 ? ` What is left then stands in year 4, but the missing payment comes in year ${k}. So it must also be moved back from year 4 to year ${k}.` : '', fix = k < 4 ? `Move every known payment to year 4 first: payment × (1 + rate)^(years until year 4). Take them off the value of the deal in year 4. Then divide by (1 + rate)${k < 3 ? `^${4 - k}` : ''} to come back to year ${k}.` : 'Move every known payment to year 4 first: payment × (1 + rate)^(years until year 4). Then take them off the value of the deal in year 4.';
+    return first([q('end-value-minus-plain', 'D3', `=${pv0}*(1+${r})^4-(${S})`, `${k < 4 ? 'There are two mistakes. ' : ''}You moved the value of the deal to year 4, but you took off the known payments as they are. The payments before year 4 must be moved to year 4 too: they would earn interest until then.${back}`, fix)]);
+  },
+  'growing': (ex, d) => {
+    if (!d.has(/First-year payment/)) return [];
+    const r = d.at(/Discount rate/), g = d.at(/increase/), n = d.at(/years/), P = d.at(/First-year payment/), F = 'Value = first payment / (r − g) × (1 − ((1 + g)/(1 + r))^years).', flat = 'And PV is the formula for payments that stay the SAME every year. Here they rise every year, so you need the formula for a growing annuity.';
+    const und = 'And you did not move the payments back to today. Money that comes later is worth less today.';
+    return first([
+      ...[[n, 0], [`(${n}-1)`, 1]].map(([k, i]) => q(`last-times-years-${i}`, 'D4', `=${P}*(1+${g})^${k}*${n}`, `There are two mistakes. You took the big payment at the end of the contract and multiplied it by the years. But the payments start small and rise step by step, so the earlier ones are smaller. ${und}`, F)),
+      q('average-times-years', 'D4', `=(${P}+${P}*(1+${g})^(${n}-1))/2*${n}`, `You added up the payments with the average of the first and the last one. ${und.slice(4)[0].toUpperCase()}${und.slice(5)}`, F),
+      q('rates-added', 'D4', `=PV(${r}+${g},${n},-${P})`, `There are two mistakes. The rate that you put into PV is the discount rate PLUS the yearly increase. Rising payments are worth more, so the increase must be taken OFF the discount rate. ${flat}`, F),
+    ]);
+  },
+};
+const old8 = (id, ex, d, ref) => new Set(R8[id] ? R8[id](ex, d, ref).filter((e) => !e.alt).map((e) => e.id) : []);
+Object.entries(R8).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n.filter((e) => e.first && !e.alt), ...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id)), ...n.filter((e) => !(e.first && !e.alt))]; }; });
+const half8 = { 'missing-cf': () => ({ full: ['pct'] }), 'growing': () => ({ full: ['pct'] }), 'savings': () => ({ full: ['pct'] }), 'fee-loan': (d) => ({ full: [[d.at(/Years/)], [d.at(/yearly rate/), d.at(/Years/)]] }) };
+// ---- end of round 8 ----
 // the cells that a cell builds on, directly and through other cells
 const under = (cells, c, seen = new Set()) => { (String(cells[c] || '').match(/[A-Z]\d+/g) || []).forEach((x) => { if (cells[x] !== undefined && !seen.has(x)) { seen.add(x); under(cells, x, seen); } }); return seen; };
 // a formula with every step written out, so that only the numbers of the question are left
@@ -2390,12 +2444,12 @@ const typedCopy = (d, cells, lib, names = {}) => {
 };
 const all = (id) => (ex, d, ref) => {
   const own = OWN[id] || [], drop = DROP[id] || [], tag = (l) => l.filter((e) => !drop.includes(e.id)).map((e) => (e.lib ? { ...e, lib: tag(e.lib) } : own.includes(e.id) ? { ...e, own: 1 } : e));
-  const gone7 = old7(id, ex, d, ref), list = tag(same(id, [...[...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : [])].filter((e) => !gone7.has(e.id)), ...(NEW[id] ? NEW[id](ex, d, ref) : [])])), main = lift(ref.cells, list.filter((e) => !e.alt));
+  const gone7 = new Set([...old7(id, ex, d, ref), ...old8(id, ex, d, ref)]), list = tag(same(id, [...[...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : [])].filter((e) => !gone7.has(e.id)), ...(NEW[id] ? NEW[id](ex, d, ref) : [])])), main = lift(ref.cells, list.filter((e) => !e.alt));
   list.filter((e) => e.alt && e.typed).forEach((e) => list.push(typedCopy(d, { ...ref.cells, ...e.alt }, [...(e.lib || []), ...list.filter((x) => !x.alt)], e.names)));
   if (TYPED.includes(id)) list.push(typedCopy(d, ref.cells, list));
   const alts = list.filter((e) => e.alt).map((e) => ({ ...e, lib: lift({ ...ref.cells, ...e.alt }, e.lib || []) }));
   // every answer in one cell: a helper cell of the student that is no step then does not get in the way
   const one = {}; ref.answers.forEach((c) => { if (under(ref.cells, c).size) one[c] = '=' + spell(ref.cells, String(ref.cells[c]).slice(1)); });
-  return [...main, ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : [])];
+  return [...main, ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, list)];
 };
 export default Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)]));

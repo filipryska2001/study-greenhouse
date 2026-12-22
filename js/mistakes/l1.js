@@ -1,6 +1,7 @@
 // Typical mistakes for lecture 1 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l1.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
+import { SheetModel } from '../sheet.js';
 const LIB = {
   // <lib cf-identity>
 'cf-identity': function lib(ex, d, ref) {
@@ -2410,6 +2411,60 @@ Object.entries(R7).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, r
 // the older texts of the same mistakes are replaced
 const OLD7 = Object.fromEntries(Object.keys(R7).map((id) => [id, (ex, d, ref) => new Set(R7[id](ex, d, ref).filter((e) => !e.alt).map((e) => e.id))]));
 // ---- end of round 7 ----
+// ==== round 8: sheets with some numbers typed and some cells clicked, and two slips in one sheet
+// Half-typed sheets: the model once more, with typed numbers in some steps only.
+// o.sets: [{ step: true, or the list of cells typed there }]. o.vals: [[steps whose own result is typed]].
+// o.few: without the first ones. o.full: [the cells that are typed everywhere, or 'pct' (all percents), or 'all']: then the mistakes of lib are kept with typed numbers too
+const semi8 = (ref, d, o8 = {}, lib = []) => {
+  const keys = Object.keys(ref.cells), isNo = (c) => /^\s*-?[\d.]+\s*%?\s*$/.test(String(d.raw[c] ?? '')), M = new SheetModel({ ...d.raw, ...ref.cells }), val = (c) => { try { return M.value(c); } catch (_) { return NaN; } };
+  const put = (f, on) => String(f).replace(/([A-Z]\d+)(:[A-Z]\d+)?(?![\d(])/g, (x, a, b) => (b || ref.cells[a] !== undefined || !isNo(a) || (on !== true && !on.includes(a)) ? x : `(${String(d.raw[a]).trim()})`)), help = keys.filter((c) => !ref.answers.includes(c)), end = keys.indexOf(ref.answers[0]);
+  const made = [...(o8.few ? [] : [
+    Object.fromEntries(help.map((c) => { const v = val(c); return typeof v === 'number' && isFinite(v) && +v.toPrecision(4) === v ? [c, `=(${+v.toPrecision(4)})`] : [c, ref.cells[c]]; })), // helper numbers worked out in the head (55 for the coupon)
+    Object.fromEntries(help.map((c) => [c, put(ref.cells[c], true)])), // helper steps typed, the answers with cells
+    ...(ref.answers.length > 1 ? [Object.fromEntries(keys.slice(0, end + 1).map((c) => [c, put(ref.cells[c], true)]))] : []), // typed up to the first answer
+    ]),
+    ...(o8.sets || []).map((s) => Object.fromEntries(Object.entries(s).map(([c, on]) => [c, put(ref.cells[c], on)]))),
+    ...(o8.vals || []).map((l) => Object.fromEntries(l.map((c) => [c, `=(${+val(c).toPrecision(12)})`]))),
+  ], seen = new Set([JSON.stringify(ref.cells)]), of = (o, on) => Object.fromEntries(Object.entries(o).map(([c, f]) => [c, put(f, on)])), own = ref.cells;
+  const full = (o8.full || []).map((f) => { const on = f === 'all' ? true : f === 'pct' ? Object.keys(d.raw).filter((c) => isNo(c) && /%/.test(d.raw[c])) : f; return { alt: of(own, on), names: {}, lib: lib.filter((e) => e && !e.alt && !e.two && !e.up && own[e.step] !== undefined && !/[+~]/.test(String(e.id))).map((e) => { const a = e.over || { [e.step]: e.wrong }, b = of(a, on); return JSON.stringify(a) === JSON.stringify(b) ? null : { id: `${e.id}-half`, step: e.step, ...(e.over ? { over: b } : { wrong: b[e.step] }), why: e.why, fix: e.fix, own: 1 }; }).filter(Boolean) }; });
+  return [...full, ...made.map((o) => ({ alt: { ...ref.cells, ...o }, names: {}, lib: [] })).filter((a) => keys.some((c) => a.alt[c] !== own[c] && (String(own[c]).match(/[A-Z]\d+/g) || []).some((x) => { const v = isNo(x) ? parseFloat(d.raw[x]) : NaN; return !isNo(x) || /%/.test(d.raw[x]) || !Number.isInteger(v) || Math.abs(v) >= 100; })))].filter((a) => { const k = JSON.stringify(a.alt); if (seen.has(k)) return false; seen.add(k); return true; });
+};
+const R8 = {
+  'lump': (ex, d) => {
+    if (d.has(/Amount today/)) return [];
+    const c = d.at(/Amount needed later/), r = d.at(/per year/), n = d.at(/Years/), N = plainNo(d, n), F = 'Present value = amount needed later / (1 + rate)^years.';
+    return first([1, 2, 5, 10, 12, 20].filter((k) => k !== N && k > 1).map((k) => q(`goal-less-simple-${k}`, 'D2', `=${c}-${c}*${r}*${k}`, `There are two mistakes. You took the yearly percent of the GOAL and multiplied it by a number of years. The interest is earned on the smaller amount that you put in today, and it earns interest itself. So you cannot just take it off the goal. And you counted ${k} years, but the money stays in the account for all the years of the question.`, F)));
+  },
+  'solve-r': (ex, d) => {
+    const p = d.at(/paid/), g = d.at(/received/), t = d.at(/Years/), F = 'First the growth = price received / price paid. (1 + gain / price paid is the same number.) Then yearly return = growth^(1/years) − 1.', avg = 'You worked out the average gain per year in kroner and divided it by a price. That is simple growth. The money also earns a return on the earlier gains, so you need a root.';
+    const short = 'You shared the gain over one year less. The question gives the years between buying and selling, so all of them count.', extra = 'You shared the gain over one year too many.', rec = 'You divided by the price RECEIVED. A return is measured against the money that was put in: the price paid.', mid = 'You divided by the average of the two prices. A return is measured against the money that was put in: the price paid.';
+    return first([
+      q('avg-gain-short-received', 'D3', `=(${g}-${p})/(${t}-1)/${g}`, `There are three mistakes. ${avg} ${short} And ${rec[0].toLowerCase()}${rec.slice(1)}`, F),
+      ...[[g, ''], ['0', ' And the price received is missing in RATE.']].map(([end, more], i) => q(`gain-as-payment-${i}`, 'D3', `=RATE(${t},(${g}-${p})/${t},-${p},${end})`, `You put the gain per year into RATE as a yearly payment. But nothing was paid out during the years: all the money came at the end, in the price received. So the yearly payment is 0.${more}`, 'RATE(years, 0, −price paid, price received) gives the yearly return. The root of the growth, minus 1, gives the same.')),
+      q('avg-gain-extra-received', 'D3', `=(${g}-${p})/(${t}+1)/${g}`, `There are three mistakes. ${avg} ${extra} And ${rec[0].toLowerCase()}${rec.slice(1)}`, F),
+      q('avg-gain-extra-paid', 'D3', `=(${g}-${p})/(${t}+1)/${p}`, `There are two mistakes. ${avg} And ${extra[0].toLowerCase()}${extra.slice(1)}`, F),
+      q('avg-gain-short-middle', 'D3', `=(${g}-${p})/(${t}-1)/((${p}+${g})/2)`, `There are three mistakes. ${avg} ${short} And ${mid[0].toLowerCase()}${mid.slice(1)}`, F),
+    ]);
+  },
+  'solve-t': (ex, d) => {
+    const v = d.at(/today/), w = d.at(/wanted/), r = d.at(/Return per year/), P = +(plainNo(d, r) * 100).toPrecision(8), F = 'Years = LN(amount wanted / amount today) / LN(1 + return).', FN = 'Use the yearly return as it is: NPER(yearly return, 0, −amount today, amount wanted). The formula below gives the same number with logarithms.';
+    const near = [...new Set([Math.floor(P), Math.round(P), Math.ceil(P), P])].filter((x) => x > 0), rough = (x) => (x === P ? '' : ` You also rounded the rate to ${x}%.`), dbl = plainNo(d, w) === 2 * plainNo(d, v), a72 = '72 divided by the percent is the rule of 72. It is a rough guess of how long money takes to DOUBLE one time.', out = [];
+    [72, 70].forEach((m) => near.forEach((x) => {
+      const id = `rule-${m}-${x}`.replace('.', '_'), a = a72.replace('72 divided', `${m} divided`).replace('rule of 72', `rule of ${m}`);
+      if (x === P && m === 72) return; // these stand in the lists above
+      if (dbl) { out.push(q(`${id}-only`, 'D3', `=${m}/${x}`, `${a}${rough(x)} It comes close, but the question asks for the exact number of years.`, F), q(`${id}-times`, 'D3', `=${m}/${x}*${w}/${v}`, `There are two mistakes. ${a}${rough(x)} And you multiplied this time by 2. The rule already gives the time for the money to become 2 times as big.`, F)); return; }
+      out.push(q(`${id}-times`, 'D3', `=${m}/${x}*${w}/${v}`, `There are two mistakes. ${a}${rough(x)} Then you multiplied this time by how many times bigger the money must get. But money does not grow in a straight line: 2 times bigger is 1 doubling, 4 times bigger is only 2 doublings.`, F),
+        q(`${id}-gain`, 'D3', `=${m}/${x}*(${w}/${v}-1)`, `There are two mistakes. ${a}${rough(x)} Then you multiplied this time by the growth, as if every 100% took the same time. But the money grows faster and faster, because the interest earns interest too.`, F),
+        q(`${id}-half`, 'D3', `=${m}/${x}*${w}/${v}/2`, `There are two mistakes. ${a}${rough(x)} Then you stretched this time in a straight line to the growth you need. But the money grows faster and faster, because the interest earns interest too.`, F),
+        q(`${id}-doublings`, 'D3', `=${m}/${x}*LN(${w}/${v})/LN(2)`, `${a}${rough(x)} You counted the doublings well, but the time for each one is only a guess. The question asks for the exact number of years.`, F),
+        q(`${id}-only`, 'D3', `=${m}/${x}`, `${a}${rough(x)} Here the money must not just double. It must grow from the amount today to the amount wanted.`, F));
+    }));
+    return [...first([q('monthly-rate', 'D3', `=D1/LN(1+${r}/12)`, 'You divided the return by 12, as if interest were added every month. The result is then a number of MONTHS, not years. The question gives a yearly return that is added once a year.', FN), ...out])];
+  },
+};
+Object.entries(R8).forEach(([id, f]) => { const g = NEW[id], o = OLD7[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n.filter((e) => e.first && !e.alt), ...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id)), ...n.filter((e) => !(e.first && !e.alt))]; }; OLD7[id] = (ex, d, ref) => new Set([...(o ? o(ex, d, ref) : []), ...f(ex, d, ref).filter((e) => !e.alt).map((e) => e.id)]); });
+const half8 = {};
+// ---- end of round 8 ----
 // the cells that a cell builds on, directly and through other cells
 const under = (cells, c, seen = new Set()) => { (String(cells[c] || '').match(/[A-Z]\d+/g) || []).forEach((x) => { if (cells[x] !== undefined && !seen.has(x)) { seen.add(x); under(cells, x, seen); } }); return seen; };
 // a formula with every step written out, so that only the numbers of the question are left
@@ -2441,6 +2496,6 @@ const all = (id) => (ex, d, ref) => {
   const alts = list.filter((e) => e.alt).reduce((l, e) => { const k = JSON.stringify(e.alt), o = l.find((x) => JSON.stringify(x.alt) === k); if (o) o.lib = [...e.lib, ...o.lib]; else l.push({ ...e }); return l; }, []).map((e) => ({ ...e, lib: lift({ ...ref.cells, ...e.alt }, e.lib || []) }));
   // every answer in one cell: a helper cell of the student that is no step then does not get in the way
   const one = {}; ref.answers.forEach((c) => { if (under(ref.cells, c).size) one[c] = '=' + spell(ref.cells, String(ref.cells[c]).slice(1)); });
-  return [...main, ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : [])];
+  return [...main, ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, list)];
 };
 export default Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)]));

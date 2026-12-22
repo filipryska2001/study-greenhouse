@@ -59,6 +59,13 @@ const draw = {
       answers: [{ label: 'Cost per unit', of: 'x', kind: 'money' }, { label: 'Weekly demand', of: 'y', how: 'Use NORM.INV with three things inside: the random number, the mean, the standard deviation.' }, { label: 'Repair bill', of: 'z', how: `Add up the probabilities: ${q1}, then ${c2}, then 1. Find the first border that is above ${u[2]}.` }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          // round 7
+          { alt: { M4: fill('NORM.S.INV({u2})*{sd}'), [at.y]: fill('{m}+M4') }, names: { M4: 'Distance from the mean: number of standard deviations (from NORM.S.INV) times the standard deviation' },
+            lib: [
+              { id: 'dist-u', step: 'M4', wrong: fill('{u2}*{sd}'), why: 'You multiplied the standard deviation by the random number itself. But the random number is a chance, not a number of standard deviations. Your distance is never negative, so the demand could never be below the mean.', fix: 'First turn the chance into a number of standard deviations with NORM.S.INV. Then multiply by the standard deviation.' },
+              { id: 'dist-half', step: 'M4', wrong: fill('({u2}-0.5)*{sd}'), why: 'You saw rightly that 0.5 means the mean. But the distance from the mean does not grow evenly with the random number. It follows the bell curve.', fix: 'Turn the chance into a number of standard deviations with NORM.S.INV. Then multiply by the standard deviation.' },
+              { id: 'dist-z', step: 'M4', wrong: fill('NORM.S.INV({u2})'), why: 'This is only the number of standard deviations. It is not yet a number of units.', fix: 'Multiply it by the standard deviation.' } ] },
+
           { alt: { M1: fill('{b}-{a}'), M2: fill('M1*{u1}'), [at.x]: fill('{a}+M2') }, names: { M1: 'Distance: highest cost minus lowest cost', M2: 'How far to go up from the lowest cost: distance times random number' },
             lib: [
               { id: 'd-high', step: 'M2', wrong: fill('{b}*{u1}'), why: 'You multiplied the highest cost by the random number.', fix: 'Multiply the distance between lowest and highest.' },
@@ -124,7 +131,7 @@ const draw = {
         { id: 'c-m3', at: 'c', wrong: '{q.2}+{q.3}', why: 'You added from the other end of the list.', fix: 'Start with the first bill: add the first two probabilities.' },
         { id: 'c-m4', at: 'c', wrong: '{q.1}*{q.2}', why: 'You multiplied the probabilities.', fix: 'Add them: one bill or the other.' },
         { id: 'z-m1', at: 'z', wrong: 'IF({u3}<{q.3},{d.3},IF({u3}<{q.3}+{q.2},{d.2},{d.1}))', why: 'You started from the most expensive bill.', fix: 'Go through the list from the first bill to the last, and add up the probabilities in this order.' },
-        { id: 'z-m2', at: 'z', wrong: 'IF({u3}<{q.1},{d.1},IF({u3}<{q.2},{d.2},{d.3}))', why: 'You compared with the second probability alone.', fix: 'The second border is the first two probabilities added.' },
+        { id: 'z-m2', at: 'z', wrong: 'IF({u3}<{q.1},{d.1},IF({u3}<{q.2},{d.2},{d.3}))', why: 'You took the wrong bill. The random number is above the second probability alone. But this probability is not the border. You must first add up the probabilities.', fix: 'The second border is the first two probabilities added. If the random number is below it, take the second bill.' },
         { id: 'z-m3', at: 'z', wrong: 'IF({u3}>{q.1},{d.1},IF({u3}>{c},{d.2},{d.3}))', why: 'The sign is the wrong way round.', fix: 'A bill fits when the random number is below its border.' },
         { id: 'z-m4', at: 'z', wrong: '{d.3}*{u3}', why: 'You multiplied the largest bill by the random number.', fix: 'One run gets one bill from the list. Compare the random number with the borders.' },
         { id: 'z-m5', at: 'z', wrong: 'AVERAGE({d})', why: 'This is the plain average of the three bills.', fix: 'One run gets one bill from the list. Compare the random number with the borders.' },

@@ -1,6 +1,7 @@
 // Typical mistakes for lecture 3 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l3.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
+import { SheetModel } from '../sheet.js';
 const base = {
   'rate-risk': function lib(ex, d, ref) {
     const c = d.at(/Coupon/), y = d.at(/New yield/), y0 = d.at(/Old yield/), face = d.at(/Face value/);
@@ -2916,10 +2917,104 @@ const seven = {
   'changing-r': (ex, d) => {
     const g = d.at(/[Gg]rowth/), D0 = d.at(/[Dd]ividend just/), R1 = d.at(/R years 1/), R2 = d.at(/R years 4/), R3 = d.at(/R after/), v = D0 && numOf(d, D0), two = (r, x) => ({ ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((k) => [`D${k}`, k === 1 ? `=${x}` : `=D${k - 1}`])), D8: `=D7/(${r}-${g})` });
     const both = [[R2, 'years 4 to 6'], [R1, 'years 1 to 3']].filter(([r]) => r && v > 0).flatMap(([r, t]) => [v, D0].map((x, i) => ({ id: `flat-and-rate-${r}-${i}`, step: 'D8', over: two(r, x), why: `Your dividends stay the same in every year, but they grow each year, also in the first one. On top of that, you used the rate for ${t}. The price at year 6 is the value of the dividends AFTER year 6, so it needs the rate after year 6.`, fix: 'Let the dividend grow in EVERY cell of your row: the dividend of the year before × (1 + growth). Then price at year 6 = dividend of year 7 / (rate after year 6 − growth).' })));
-    return [...both, ...at('D10', [['later-price-forgotten', 'NPV(' + d.at(/R years 1/) + ',D1,D2,D3)', 'You counted only the dividends of the first three years. The owner still has the share after year 3, and it is worth the price at year 3. That amount must also be moved back to today.', 'Put the price at year 3 together with the dividend of year 3 inside NPV.']])];
+    return [...at('D10', [['later-price-forgotten', 'NPV(' + d.at(/R years 1/) + ',D1,D2,D3)', 'You counted only the dividends of the first three years. The owner still has the share after year 3, and it is worth the price at year 3. That amount must also be moved back to today.', 'Put the price at year 3 together with the dividend of year 3 inside NPV.']])];
   },
 };
 const drop7 = new Set(['price-inverted+discounted-d0-d1']), clean7 = (l) => l.filter((e) => !drop7.has(e.id)).map((e) => (e.alt ? { ...e, lib: clean7(e.lib) } : e));
 // ---- end of round 7 ----
+// ==== round 8: sheets with some numbers typed and some cells clicked, and two slips in one sheet
+// Half-typed sheets: the model once more, with typed numbers in some steps only.
+// o.sets: [{ step: true, or the list of cells typed there }]. o.vals: [[steps whose own result is typed]].
+// o.few: without the first ones. o.full: [the cells that are typed everywhere, or 'pct' (all percents), or 'all']: then the mistakes of lib are kept with typed numbers too
+const semi8 = (ref, d, o8 = {}, lib = []) => {
+  const keys = Object.keys(ref.cells), isNo = (c) => /^\s*-?[\d.]+\s*%?\s*$/.test(String(d.raw[c] ?? '')), M = new SheetModel({ ...d.raw, ...ref.cells }), val = (c) => { try { return M.value(c); } catch (_) { return NaN; } };
+  const put = (f, on) => String(f).replace(/([A-Z]\d+)(:[A-Z]\d+)?(?![\d(])/g, (x, a, b) => (b || ref.cells[a] !== undefined || !isNo(a) || (on !== true && !on.includes(a)) ? x : `(${String(d.raw[a]).trim()})`)), help = keys.filter((c) => !ref.answers.includes(c)), end = keys.indexOf(ref.answers[0]);
+  const made = [...(o8.few ? [] : [
+    Object.fromEntries(help.map((c) => { const v = val(c); return typeof v === 'number' && isFinite(v) && +v.toPrecision(4) === v ? [c, `=(${+v.toPrecision(4)})`] : [c, ref.cells[c]]; })), // helper numbers worked out in the head (55 for the coupon)
+    Object.fromEntries(help.map((c) => [c, put(ref.cells[c], true)])), // helper steps typed, the answers with cells
+    ...(ref.answers.length > 1 ? [Object.fromEntries(keys.slice(0, end + 1).map((c) => [c, put(ref.cells[c], true)]))] : []), // typed up to the first answer
+    ]),
+    ...(o8.sets || []).map((s) => Object.fromEntries(Object.entries(s).map(([c, on]) => [c, put(ref.cells[c], on)]))),
+    ...(o8.vals || []).map((l) => Object.fromEntries(l.map((c) => [c, `=(${+val(c).toPrecision(12)})`]))),
+  ], seen = new Set([JSON.stringify(ref.cells)]), of = (o, on) => Object.fromEntries(Object.entries(o).map(([c, f]) => [c, put(f, on)])), own = ref.cells;
+  const full = (o8.full || []).map((f) => { const on = f === 'all' ? true : f === 'pct' ? Object.keys(d.raw).filter((c) => isNo(c) && /%/.test(d.raw[c])) : f; return { alt: of(own, on), names: {}, lib: lib.filter((e) => e && !e.alt && !e.two && !e.up && own[e.step] !== undefined && !/[+~]/.test(String(e.id))).map((e) => { const a = e.over || { [e.step]: e.wrong }, b = of(a, on); return JSON.stringify(a) === JSON.stringify(b) ? null : { id: `${e.id}-half`, step: e.step, ...(e.over ? { over: b } : { wrong: b[e.step] }), why: e.why, fix: e.fix, own: 1 }; }).filter(Boolean) }; });
+  return [...full, ...made.map((o) => ({ alt: { ...ref.cells, ...o }, names: {}, lib: [] })).filter((a) => keys.some((c) => a.alt[c] !== own[c] && (String(own[c]).match(/[A-Z]\d+/g) || []).some((x) => { const v = isNo(x) ? parseFloat(d.raw[x]) : NaN; return !isNo(x) || /%/.test(d.raw[x]) || !Number.isInteger(v) || Math.abs(v) >= 100; })))].filter((a) => { const k = JSON.stringify(a.alt); if (seen.has(k)) return false; seen.add(k); return true; });
+};
+const eight = {
+  'bond-semi': (ex, d, ref) => {
+    const F = d.at(/Face value/), c = d.at(/Coupon rate/), n = d.at(/^Years/), y = d.at(/YTM/), m = d.at(/Coupons per year/), M = numOf(d, m), P = numOf(d, y) * 100 / M, C = +(numOf(d, c) * numOf(d, F) / M).toPrecision(12), N = numOf(d, n) * M, FV = numOf(d, F);
+    const f = 'Price = −PV(yearly yield / 2, years × 2, coupon per half-year, face value). Click the cells instead of typing rounded numbers.', rnd = (x) => `Your yield per half-year is a rounded number (${x}%). Half of the yearly yield has more decimals, and over many half-years a small change moves the price a lot.`, face = 'the face value is missing in PV. The bond pays the face value back at the end, and that is the biggest payment of all.';
+    const rates = [...new Set([Math.floor(P), Math.ceil(P)])].filter((x) => x > 0 && Math.abs(x - P) > 1e-9), modes = [['D3', 'D1', F], [N, C, FV], ['D3', C, FV], ['D3', C, F], [N, 'D1', F]];
+    const typed = [['=B', '=B'], [`=(${C})`, null]].map(([c1, n1], i) => ({ D1: i ? c1 : ref.cells.D1, D3: i === 2 ? n1 : ref.cells.D3, n: i === 2 ? `${numOf(d, n)}` : n }));
+    return [...rates.flatMap((x) => modes.flatMap(([nn, cc, ff], i) => at('D4', [[`round-no-face-${x}-${i}`, `-PV(${x}%,${nn},${cc})`, `There are two mistakes. ${rnd(x)} And ${face}`, f], [`round-typed-${x}-${i}`, `-PV(${x}%,${nn},${cc},${ff})`, rnd(x), f]]))),
+      ...typed.map((t) => ({ alt: { D1: t.D1, D2: ref.cells.D2, D3: t.D3, E41: '=-PV(D2,D3,D1)', E42: `=${F}/(1+D2)^D3`, D4: '=E41+E42' }, names: { E41: 'Value today of all the coupons', E42: 'Value today of the face value: the face value divided by (1 + half-year yield) to the power of the number of half-years' }, lib: at('E42', [
+        ['own-face-year-rate', `${F}/(1+${y})^D3`, 'You discounted the face value with the yield of a whole YEAR, but you count in half-years. The rate and the number of periods must belong together.', 'Use the yield per half-year: yearly yield / 2.'],
+        ['own-face-years', `${F}/(1+D2)^${t.n}`, 'You discounted the face value with the half-year yield, but only as many times as there are YEARS. The face value comes after all the half-years.', 'Use the number of half-years in the power: years × 2.'],
+        ['own-face-yearly', `${F}/(1+${y})^${t.n}`, 'You discounted the face value in whole years. The yield is quoted with half-year steps, so the face value must be discounted per half-year, like the coupons.', 'Use half of the yearly yield and twice the years.'],
+        ['own-face-one', `${F}/(1+D2)`, 'You moved the face value back for one half-year only. It is paid at the very end, so it must be moved back over all the half-years.', 'Put the number of half-years in the power.'],
+        ['own-face-simple', `${F}/(1+D2*D3)`, 'You used simple interest (rate × periods) for the face value. Interest also earns interest, so the number of half-years must be a power.', 'Face value / (1 + half-year yield)^(number of half-years).'],
+        ['own-face-plain', `${F}`, 'You added the face value as it is. It is paid only at the end, so it is worth less today.', 'Divide the face value by (1 + half-year yield)^(number of half-years).'],
+      ]) }))];
+  },
+  'rate-risk': (ex, d, ref) => {
+    const F = d.at(/Face value/), yS = d.at(/bond S/), fx = 'Use the number of half-years of bond L: its own years × 2.';
+    return [ref.cells.D2, `=(${+(numOf(d, d.at(/Coupon rate/)) * numOf(d, F) / 2).toPrecision(12)})`].map((c2) => ({ alt: { D1: ref.cells.D1, D2: c2, D3: ref.cells.D3, D4: ref.cells.D4, D5: '=1.7390851332', D6: `=-PV(D1,D3,D2,${F})/${F}-1` }, names: {}, lib: at('D7', [
+      ['price-l-years-s', `-PV(D1,D3,D2,${F})`, 'This is the price of bond S again: the years of bond S are used for bond L too. Bond L has many more payments left, so its price moves much more. This often happens when a formula is copied and the cell of the years is not changed.', fx],
+      ['price-l-years-s-plain', `-PV(D1,${yS},D2,${F})`, 'There are two mistakes. You used the years of bond S for bond L. And you did not turn the years into half-years, while the yield and the coupon are per half-year.', fx],
+    ]) }));
+  },
+  'ytm': (ex, d) => {
+    const P = d.at(/^Price/), F = d.at(/Face value/), T = d.at(/^Years/), f = 'RATE(number of payments, coupon, −price, face value) gives the exact yield. For the short cut: coupon + (face value − price) / years.';
+    const why = 'There are two mistakes. You used a short cut: the coupon plus the yearly change of the price. But you took price − face value, and that is the wrong way round. At the end you GET the face value for the price that you paid. So a bond that costs more than its face value loses a little every year, and that must be taken OFF the coupon. And the short cut only comes close. RATE finds the exact yield.';
+    return at('D4', [['short-cut-sign-price', `(D5+(${P}-${F})/${T})/${P}`, why, f], ['short-cut-sign-face', `(D5+(${P}-${F})/${T})/${F}`, why, f]]);
+  },
+  'changing-r': (ex, d, ref) => {
+    const g = d.at(/[Gg]rowth/), D0 = d.at(/[Dd]ividend just/), R1 = d.at(/R years 1/), R2 = d.at(/R years 4/), R3 = d.at(/R after/), v = numOf(d, D0);
+    const alt = {}; Object.keys(ref.cells).forEach((c) => { alt[c] = ref.cells[c]; }); alt.D8 = `=${D0}*(1+${g})^7/(${R3}-${g})`;
+    const flat = 'Your dividends stay the same in every year, but they grow each year, also in the first one. So the dividend of year 7 has grown 7 times.', f = 'Price at year 6 = dividend just paid × (1 + growth)^7 / (rate after year 6 − growth). In your row of dividends every cell must be the dividend of the year before × (1 + growth).';
+    const rates = [[R2, 'the rate for years 4 to 6'], [R1, 'the rate for years 1 to 3']].map(([r, t]) => [r, `${flat} On top of that, you used ${t}. The price at year 6 is the value of the dividends AFTER year 6, so it needs the rate after year 6.`]);
+    return [{ alt, names: { D8: 'Price at year 6: the dividend of year 7 divided by (rate after year 6 minus growth)' }, lib: at('D8', [v, D0].flatMap((x, i) => [
+      ...rates.map(([r, why]) => [`flat-late-rate-${r}-${i}`, `${x}/(${r}-${g})`, why, f]),
+      [`flat-late-no-g-${i}`, `${x}/${R3}`, `${flat} On top of that, you did not take the growth off the rate. With growing dividends the price is dividend / (rate − growth).`, f],
+    ])) }];
+  },
+  'fisher': (ex, d) => {
+    const T = d.at(/Target/), N = d.at(/^Years$/), R = d.at(/Return on investments/), i = d.at(/Inflation/), f = 'Yearly saving = PMT(real rate, years, 0, −target), with the target as it is given.';
+    const inf = 'You let the target grow with inflation. The target is already in the money of today, and the real rate already takes care of inflation.', loan = 'you put the target in the third place of PMT. That is the place for money you have TODAY, like a loan. The target is money you want at the END, so it belongs in the fourth place, after a 0.';
+    return at('D2', [
+      ['inflated-as-loan', `PMT(D1,${N},-${T}*(1+${i})^${N})`, `There are two mistakes. ${inf} And ${loan}`, f],
+      ['deflated-as-loan', `PMT(D1,${N},-${T}/(1+${i})^${N})`, `There are two mistakes. You took inflation out of the target. The target is already in the money of today, so it stays as it is. And ${loan}`, f],
+      ['inflated-as-loan-nominal', `PMT(${R},${N},-${T}*(1+${i})^${N})`, `There are three mistakes. ${inf} You used the return with inflation still in it, not the real rate. And ${loan}`, f],
+    ]);
+  },
+  'gordon': (ex, d) => {
+    const g = d.at(/Dividend growth/), k = d.at(/Years ahead/);
+    return at('D4', [['cg-simple-total', `${g}*${k}`, 'Your number is the growth added up over ALL the years (growth × years). The capital-gains yield is the rise of the price in ONE year. And over more years the price does not rise in a straight line: it grows on top of the earlier growth, so a later price is price today × (1 + growth)^years.', 'The price rises at the same rate as the dividend. So the capital-gains yield is the growth rate, and that is also required return − dividend yield.']]);
+  },
+  'gordon-solve': (ex, d, ref) => {
+    const P = (/D1\/([A-Z]\d+)/.exec(ref.cells.D2) || [])[1], [, D0, g] = /=([A-Z]\d+)\*\(1\+([A-Z]\d+)\)/.exec(ref.cells.D1 || '') || []; if (!P || !D0) return [];
+    const G = numOf(d, g), G10 = +(G * 10).toPrecision(8), f = 'Required return = dividend just paid × (1 + growth) / share price + growth.', up = 'You divided the price by the dividend. That says how many years of dividend the share costs. The dividend yield is the other way round: dividend / share price.', hun = 'Dividing by 100 does not turn it into a percent yield.', ten = `The growth is typed ten times too big: ${+(G * 100).toPrecision(8)}% is ${G}, not ${G10}.`, sum = 'you added the dividend to the price below the line. The dividend yield is measured against the share price alone.', old = 'You also used the dividend just paid. The buyer gets the NEXT dividend, and that one has grown by one year.';
+    return at('D2', [
+      ['turned-hundred', `${P}/D1/100+${g}`, `${up} ${hun}`, f], ['turned-hundred-paid', `${P}/${D0}/100+${g}`, `There are two mistakes. ${up} ${hun} ${old}`, f], ['turned-hundred-alone', `${P}/D1/100`, `There are two mistakes. ${up} ${hun} And the growth is missing: the owner gets the dividend yield PLUS the growth.`, f],
+      ['paid-over-sum', `${D0}/(${P}+${D0})+${g}`, `There are two mistakes. One: ${sum} Two: ${old[0].toLowerCase()}${old.slice(1)}`, f], ['next-over-sum', `D1/(${P}+D1)+${g}`, sum[0].toUpperCase() + sum.slice(1), f],
+      ...(G > 0 ? [['paid-over-sum-ten', `${D0}/(${P}+${D0})+${G10}`, `There are three mistakes. ${ten} Then ${sum} ${old}`, f], ['next-over-sum-ten', `D1/(${P}+D1)+${G10}`, `There are two mistakes. ${ten} And ${sum}`, f], ['paid-ten', `${D0}/${P}+${G10}`, `There are two mistakes. ${ten} ${old}`, f], ['minus-ten', `D1/${P}-${G10}`, `There are two mistakes. ${ten} And the growth must be added, not taken off.`, f]] : []),
+    ]);
+  },
+};
+// the new text of an entry, also for its copies in other layouts, in later cells and with typed numbers
+const text8 = (N8, l) => { const T = new Map(N8.filter((e) => !e.alt).map((e) => [e.id, e])); return l.map((e) => { if (e.alt) return N8.includes(e) ? e : { ...e, lib: text8(N8, e.lib || []) }; const t = T.get(String(e.id).replace(/(?:-typed\d+|-half|~[A-Z]+\d+)+$/, '')); return t && t !== e ? { ...e, why: t.why, fix: t.fix } : e; }); };
+const half8 = {
+  'pull-to-par': (d) => ({ sets: [{ D1: true, D2: [d.at(/Face value/)] }, { D1: true, D2: [d.at(/Face value/)], D4: [d.at(/Face value/)] }], vals: [['D1'], ['D1', 'D3']], full: ['all'] }),
+  'bond-semi': () => ({ vals: [['D1']], full: ['all'] }),
+  'bond-price': () => ({ vals: [['D1']] }),
+  'rate-risk': (d) => ({ vals: [['D2'], ['D2', 'D3', 'D4']], full: [[d.at(/Coupon rate/), d.at(/bond S/), d.at(/bond L/), d.at(/Face value/)]] }),
+  'ytm': () => ({ vals: [['D2', 'D5'], ['D1', 'D2', 'D5']] }),
+  'fisher': () => ({ full: ['pct'] }),
+  'gordon': () => ({ full: ['pct', 'all'] }),
+  'gordon-solve': () => ({ full: ['pct'] }),
+  'two-stage': () => ({ few: true }),
+  'changing-r': (d) => ({ few: true, full: [[d.at(/[Gg]rowth/)], [d.at(/[Gg]rowth/), d.at(/R after/)], 'pct'] }),
+};
+// ---- end of round 8 ----
 // both lists together
-export default Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const N6 = [...(seven[id] ? seven[id](ex, d, ref) : []), ...(six[id] ? six[id](ex, d, ref) : [])], L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = trim(join(L, [...M, ...X], place[id] && { ...place[id], cells: ref.cells }), L); return [...N6.filter((e) => !e.alt), ...all, ...typed(all, d, ref, L), ...N6.filter((e) => e.alt)].flatMap((e) => clean7([e])); }]));
+export default Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const N8 = eight[id] ? eight[id](ex, d, ref) : [], new8 = new Set(N8.filter((e) => !e.alt).map((e) => e.id)), N6 = [...N8, ...(seven[id] ? seven[id](ex, d, ref) : []), ...(six[id] ? six[id](ex, d, ref) : [])], L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = trim(join(L, [...M, ...X], place[id] && { ...place[id], cells: ref.cells }), L); const list8 = [...N6.filter((e) => !e.alt), ...all, ...typed(all, d, ref, L), ...N6.filter((e) => e.alt), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, [...N6, ...all])].filter((e) => e.alt || N8.includes(e) || !new8.has(e.id)); return text8(N8, list8).flatMap((e) => clean7([e])); }]));

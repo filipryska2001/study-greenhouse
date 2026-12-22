@@ -94,6 +94,11 @@ const evpi = {
         ];
       },
       slips: [
+        // round 7
+        ...[1, 2, 3].flatMap((j) => [1, 2, 3].filter((q) => q !== j).map((q) => ({ id: `ev-r${j}${q}`, at: 'ev', wrong: [1, 2, 3].map((t) => `{pr.${t === j ? q : t}}*{m${t}}`).join('+'), why: `One best payoff has a wrong probability: ${['few tourists', 'a normal summer', 'many tourists'][j - 1]} got the probability of another summer.`, fix: `Use ${ps([p1, p2, p3][j - 1])} for ${['few tourists', 'a normal summer', 'many tourists'][j - 1]}: the probability that stands above this column.` }))),
+        ...[1, 2, 3].flatMap((j) => ['a', 'b', 'c'].map((k, q) => [k, q]).filter(([, q]) => [A, Bb, C][q][j - 1] !== Math.max(A[j - 1], Bb[j - 1], C[j - 1])).map(([k, q]) => ({ id: `ev-w${j}${k}`, at: 'ev', wrong: [1, 2, 3].map((t) => `{pr.${t}}*${t === j ? `{${k}.${t}}` : `{m${t}}`}`).join('+'), why: `For ${['few tourists', 'a normal summer', 'many tourists'][j - 1]} you took the payoff of ${nm[q].toLowerCase().replace('rent ', '')}. But when you know that such a summer comes, another number of boats earns more.`, fix: 'Take the largest payoff in each column.' }))),
+        // round 7
+        ...['a', 'b', 'c'].flatMap((k, n) => [1, 2, 3].flatMap((j) => [1, 2, 3].filter((q) => q !== j).map((q) => ({ id: `e${n + 1}-r${j}${q}`, at: `e${n + 1}`, wrong: [1, 2, 3].map((t) => `{pr.${t === j ? q : t}}*{${k}.${t}}`).join('+'), why: `In the EMV of ${nm[n].toLowerCase().replace('rent ', '')}, one payoff has a wrong probability: ${['few tourists', 'a normal summer', 'many tourists'][j - 1]} got the probability of another summer.`, fix: `Use ${ps([p1, p2, p3][j - 1])} for ${['few tourists', 'a normal summer', 'many tourists'][j - 1]}: the probability that stands above this payoff in the table.` })))),
         // round 6
         { id: 'evpi-z1', at: 'evpi', wrong: '{ev}-SUM({e1}:{e3})', why: 'You subtracted all three EMVs. But the firm rents only one number of boats, so without information it earns only the best of them.', fix: 'Subtract only the largest EMV.' },
         { id: 'evpi-z2', at: 'evpi', wrong: '{ev}-AVERAGE({e1}:{e3})', why: 'You subtracted the average of the three EMVs. But without information the firm still chooses the best row.', fix: 'Subtract the largest EMV.' },
@@ -351,6 +356,7 @@ const evsi = {
         { kind: 'choice', make: (v) => { const y = v('evsi') > fee; return choose(`Should the firm buy the study for ${fee}?`, [['Yes, buy it', y ? 'It is worth more than it costs.' : 'It costs more than the EVSI.'], ['No, decide without it', y ? 'The EVSI is higher than the price, so the study pays for itself.' : 'The EVSI is lower than the price.']], y ? 0 : 1, { how: 'Compare the EVSI with the price of the study. Buy it only if the EVSI is higher.' }); } }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+
           // round 5
           { alt: { Q1: fill('1-{g}'), Q2: fill('1-{post}'), [at.go0]: fill('{g}*{w}-Q1*{l}'), [at.pgo]: fill('{g}*{t}+Q1*{u}'), [at.ego]: fill('{post}*{w}-Q2*{l}') }, names: { Q1: 'Chance of a bad market: 1 minus the chance of a good one', Q2: 'Chance of a bad market after a “go”: 1 minus the new chance of a good one' },
             lib: [
@@ -390,9 +396,13 @@ const evsi = {
         ];
       },
       slips: [
+        // round 7
+        { id: 'best-r2', at: 'best', wrong: 'MAX({g}*{w}-{g}*{l},0)', why: 'You multiplied the loss by the chance of a good market. But the loss comes in a bad market.', fix: 'Multiply the loss by 1 minus the chance of a good market.' },
+        { id: 'best-r3', at: 'best', wrong: 'MAX((1-{g})*{w}-{g}*{l},0)', why: 'You swapped the two chances.', fix: 'The gain belongs to the chance of a good market, the loss to 1 minus it.' },
         // round 6
-        { id: 'best-z1', at: 'best', wrong: '0*{go0}', why: 'You wrote 0, as if the firm would not launch. But the EMV of launching is above 0, so on average launching is better than doing nothing. A possible loss alone is no reason to stop.', fix: 'Take the larger of the two: the EMV of launching and 0.' },
-        { id: 'best-z2', at: 'best', wrong: 'MIN({go0},0)', why: 'You took the smaller of launching and not launching. But the firm chooses the better one.', fix: 'Use MAX, not MIN.' },
+        { id: 'best-z1', at: 'best', wrong: '0*{go0}', why: 'Your number is 0, as if launching earned nothing on average. But the EMV of launching is above 0, so launching is better than doing nothing. The loss comes only in a bad market, so it counts only with the chance of a bad market.', fix: 'Take the larger of the two: the EMV of launching and 0.' },
+        { id: 'best-r1', at: 'best', wrong: 'MAX({g}*{w}-{l},0)', why: 'You took off the loss in full, as if a bad market were sure to come. Then launching looks bad, and MAX gives 0. But the loss comes only in a bad market.', fix: 'Multiply the loss by the chance of a bad market: 1 minus the chance of a good market.' },
+        ...(pg * win - (1 - pg) * lose < 0 ? [{ id: 'best-z2', at: 'best', wrong: '{go0}', why: 'Your number is below 0. This is the EMV of launching, as if the firm had to launch. But it can also choose not to launch, and that gives 0. Here 0 is better than losing money on average.', fix: 'Take the larger of the two: the EMV of launching and 0, with MAX.' }] : []),
         { id: 'post-z3', at: 'post', wrong: '{pgo}', why: 'This is how often the study says “go”. The question asks how often a “go” is right.', fix: 'Divide the right “go” (P(good) × P(go if good)) by this number.' },
         { id: 'post-z4', at: 'post', wrong: '{g}*{t}/((1-{g})*{u})', why: 'You divided the right “go” by the wrong “go”. This compares the two, but it is not a share of all “go”.', fix: 'Divide by all “go” answers: the right ones and the wrong ones together.' },
         { id: 'ev-z5', at: 'ev', wrong: '{g}*{t}*{w}', why: 'You counted only the money from the right “go”. But the study also says “go” in some bad markets, and then the firm loses money.', fix: 'Subtract the chance of a wrong “go” times the loss.' },

@@ -317,6 +317,8 @@ const simNV = {
         ];
       },
       slips: [
+        // round 7
+        ...[['g', 'a'], ['h', 'b']].map(([k, q]) => ({ id: `${k}-r1`, at: k, wrong: (i) => `{$p}*MIN({d.${i}},{$${q}})-{$c}*{$${q}}`, why: 'You left out what the leftover cakes bring the day after.', fix: 'Add leftover cakes times the next-day price. The cakes sold are always MIN(demand, baked).' })),
         // round 6
         { id: 'g-z1', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$a})+{$v}*MAX({$a}-{d.${i}},0)-{$c}*{$b}`, why: 'You sold the cakes of plan A, but paid for the cakes of plan B.', fix: 'Use the number of plan A in every part.' },
         { id: 'ha-z2', at: 'ha', wrong: '{ga}', why: 'This is the average profit of plan A. The question asks for plan B.', fix: 'Take the average of the profits in the column of plan B.' },

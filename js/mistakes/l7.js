@@ -2,6 +2,7 @@
 // step = a cell of the model solution in js/refs/l7.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
 import { slots, extend } from './slots.js';
+import { SheetModel } from '../sheet.js';
 
 const lib = {
   // BEGIN homemade
@@ -1929,4 +1930,36 @@ const more7 = {
 };
 Object.entries(more7).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...g(ex, d, ref), ...(f ? f(ex, d, ref) : [])]; });
 // ---- end of round 7 ----
-export default extend(lib, more, more2);
+// ==== round 8: sheets with some numbers typed and some cells clicked, and two slips in one sheet
+// Half-typed sheets: the model once more, with typed numbers in some steps only.
+// o.sets: [{ step: true, or the list of cells typed there }]. o.vals: [[steps whose own result is typed]].
+// o.few: without the first ones. o.full: [the cells that are typed everywhere, or 'pct' (all percents), or 'all']: then the mistakes of lib are kept with typed numbers too
+const semi8 = (ref, d, o8 = {}, lib = []) => {
+  const keys = Object.keys(ref.cells), isNo = (c) => /^\s*-?[\d.]+\s*%?\s*$/.test(String(d.raw[c] ?? '')), M = new SheetModel({ ...d.raw, ...ref.cells }), val = (c) => { try { return M.value(c); } catch (_) { return NaN; } };
+  const put = (f, on) => String(f).replace(/([A-Z]\d+)(:[A-Z]\d+)?(?![\d(])/g, (x, a, b) => (b || ref.cells[a] !== undefined || !isNo(a) || (on !== true && !on.includes(a)) ? x : `(${String(d.raw[a]).trim()})`)), help = keys.filter((c) => !ref.answers.includes(c)), end = keys.indexOf(ref.answers[0]);
+  const made = [...(o8.few ? [] : [
+    Object.fromEntries(help.map((c) => { const v = val(c); return typeof v === 'number' && isFinite(v) && +v.toPrecision(4) === v ? [c, `=(${+v.toPrecision(4)})`] : [c, ref.cells[c]]; })), // helper numbers worked out in the head (55 for the coupon)
+    Object.fromEntries(help.map((c) => [c, put(ref.cells[c], true)])), // helper steps typed, the answers with cells
+    ...(ref.answers.length > 1 ? [Object.fromEntries(keys.slice(0, end + 1).map((c) => [c, put(ref.cells[c], true)]))] : []), // typed up to the first answer
+    ]),
+    ...(o8.sets || []).map((s) => Object.fromEntries(Object.entries(s).map(([c, on]) => [c, put(ref.cells[c], on)]))),
+    ...(o8.vals || []).map((l) => Object.fromEntries(l.map((c) => [c, `=(${+val(c).toPrecision(12)})`]))),
+  ], seen = new Set([JSON.stringify(ref.cells)]), of = (o, on) => Object.fromEntries(Object.entries(o).map(([c, f]) => [c, put(f, on)])), own = ref.cells;
+  const full = (o8.full || []).map((f) => { const on = f === 'all' ? true : f === 'pct' ? Object.keys(d.raw).filter((c) => isNo(c) && /%/.test(d.raw[c])) : f; return { alt: of(own, on), names: {}, lib: lib.filter((e) => e && !e.alt && !e.two && !e.up && own[e.step] !== undefined && !/[+~]/.test(String(e.id))).map((e) => { const a = e.over || { [e.step]: e.wrong }, b = of(a, on); return JSON.stringify(a) === JSON.stringify(b) ? null : { id: `${e.id}-half`, step: e.step, ...(e.over ? { over: b } : { wrong: b[e.step] }), why: e.why, fix: e.fix, own: 1 }; }).filter(Boolean) }; });
+  return [...full, ...made.map((o) => ({ alt: { ...ref.cells, ...o }, names: {}, lib: [] })).filter((a) => keys.some((c) => a.alt[c] !== own[c] && (String(own[c]).match(/[A-Z]\d+/g) || []).some((x) => { const v = isNo(x) ? parseFloat(d.raw[x]) : NaN; return !isNo(x) || /%/.test(d.raw[x]) || !Number.isInteger(v) || Math.abs(v) >= 100; })))].filter((a) => { const k = JSON.stringify(a.alt); if (seen.has(k)) return false; seen.add(k); return true; });
+};
+const half8 = {
+  'mm2-tax': (d) => { const a = d.at(/^Debt-equity ratio$/), t = d.at(/^Tax rate$/), b = d.at(/^New debt-equity r/); return { sets: [{ D1: true, D2: true, D3: true, D5: true }], full: [[a, t], [a, t, b]] }; },
+  'mm2-no-tax': (d) => ({ full: [[d.at(/Debt share now/), d.at(/Debt share later/)]] }),
+  'homemade': (d) => ({ full: [[d.at(/holding/), d.at(/Equity of levered/), d.at(/Debt of levered/)]] }),
+};
+// a part worked out in the head: 0.15 for 30,000 / 200,000
+const head8 = {
+  'homemade': (ex, d, ref) => {
+    const E = d.at(/Equity of levered/), D = d.at(/Debt of levered/), X = d.at(/holding/), no = (c) => parseFloat(String(d.raw[c]).replace(/,/g, '')), short = (v) => isFinite(v) && +v.toPrecision(4) === v, s = +(no(X) / no(E)).toPrecision(12), k = +(no(D) / no(E)).toPrecision(12);
+    const o = { ...(short(s) ? { D2: `=D1*(${s})` } : {}), ...(short(k) ? { D4: `=${X}*(${k})` } : {}) };
+    return Object.keys(o).length ? [{ alt: { ...ref.cells, ...o }, names: {}, lib: [] }] : [];
+  },
+};
+const list8 = extend(lib, more, more2);
+export default Object.fromEntries(Object.entries(list8).map(([id, f]) => [id, (ex, d, ref) => { const l = f(ex, d, ref); return [...l, ...(head8[id] ? head8[id](ex, d, ref) : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, l)]; }]));
