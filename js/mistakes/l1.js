@@ -68,7 +68,7 @@ const LIB = {
       { id: 'nnb-dividends-not-interest', step: 'D4', wrong: `=${div}-D3`,
         why: 'You used the dividends instead of the interest in the last step. The creditors\' identity uses the interest paid to lenders.',
         fix: 'Net new borrowing = interest paid − cash flow to creditors.' },
-      { id: 'nnb-plus-div', step: 'D4', wrong: `=${int}-D3+${div}`,
+      { id: 'nnb-plus-div+', step: 'D4', wrong: `=${int}-D3+${div}`,
         why: 'The dividends ended up added to the borrowing (through an extra plus or a misplaced bracket). The dividends are already in the cash flow to shareholders, so they do not belong in this step at all.',
         fix: 'Net new borrowing = interest paid − cash flow to creditors, with no dividends.' },
       { id: 'nnb-minus-payouts', step: 'D4', wrong: `=-(${int}+${div})`,
@@ -2089,7 +2089,7 @@ const R3 = {
         lib: [
           q('inv-with-interest', 'E1', `=${capex}+${dnwc}+${int}`, 'This sum takes in one cell too many: the interest paid is in it. Interest is a payment to the lenders. It is not money invested in the assets.', FE),
           q('inv-with-dividends', 'E1', `=${capex}+${dnwc}+${div}`, 'This sum also holds the dividends. Dividends are a payment to the owners. They are not money invested in the assets.', FE),
-          q('inv-with-payouts', 'E1', `=${capex}+${dnwc}+${int}+${div}`, 'This sum takes in too many cells: the interest and the dividends are in it. They are payments to lenders and owners. They are not money invested in the assets.', FE),
+          ...(+d.raw[capex] + +d.raw[dnwc] + +d.raw[neq] === 0 || +d.raw[capex] + +d.raw[dnwc] === 0 ? [] : [q('inv-with-payouts', 'E1', `=${capex}+${dnwc}+${int}+${div}`, 'This sum takes in too many cells: the interest and the dividends are in it. They are payments to lenders and owners. They are not money invested in the assets.', FE)]),
           q('inv-with-ocf', 'E1', `=${ocf}+${capex}+${dnwc}`, 'This sum also holds the cash flow from operations. That is money that comes in, not money that is invested.', FE),
           q('inv-capex-interest', 'E1', `=${capex}+${int}`, 'You added the interest where the change in net working capital belongs. Interest is a payment to the lenders.', FE),
           q('inv-wc-half', 'E1', `=${capex}+${dnwc}/2`, 'You took only half of the change in working capital. It is already a change, so all of it counts.', FE),
@@ -2498,10 +2498,18 @@ const slip9 = (ref, d, list, max = 350) => {
     const v = parseFloat(d.raw[c]), no = (x) => +x.toPrecision(10), says = `The question says ${v}%.`, fix = 'Click the cell with the percent instead of typing it.';
     const lits = [[`(${v})`, `Without the percent sign, Excel reads ${v} as ${no(v * 100)}%. ${says}`], [`(${no(v / 10)})`, `Excel reads the number ${no(v / 10)} as ${no(v * 10)}%. ${says}`], [`(${no(v / 10)}%)`, `Your percent is ten times too small: ${no(v / 10)}%. The decimal point is in the wrong place. ${says}`],
       ...[...new Set([Math.floor(v), Math.ceil(v)])].filter((x) => x > 0 && x !== v).map((x) => [`(${x}%)`, `You typed the rounded number ${x}% by hand. ${says} A small difference in a percent moves the result a lot.`])];
-    lits.forEach(([t, say], i) => {
+    // the words must fit what stands in the cell: 1.45 for 1.045, or a rate per month typed by hand
+    const rates = [v * 100, v * 10, v / 10, ...lits.slice(3).map(([t]) => parseFloat(t.slice(1)))].map(no), per = new RegExp(`^=${c}/([A-Z]\\d+|\\d+)$`), one = new RegExp(`(^|[^\\d.])1\\+${c}(?![\\d/*])`);
+    const word = (f, i, say) => {
+      const x = rates[i], m = per.exec(f), far = i > 2 ? 'A small difference in a percent moves the result a lot.' : 'The decimal point is in the wrong place.';
+      if (m) { const k = /^\d/.test(m[1]) ? +m[1] : parseFloat(d.raw[m[1]]); if (!(k > 1)) return say; const r4 = (y) => +(y / k).toPrecision(4); return `You typed the rate of one period by hand. Your ${r4(x)}% per period belongs to ${x}% per year. The question says ${v}% per year, and that is ${r4(v)}% per period. ${far}`; }
+      if (one.test(f) && i !== 0) return `1 plus ${v}% is ${no(1 + v / 100)}. Your number ${no(1 + x / 100)} stands for 1 plus ${x}%, and that is another rate. ${far}`;
+      return say;
+    };
+    lits.forEach(([t, say0], i) => {
       const put = (f) => f.replace(rx(c), (m, a) => a + t);
-      Object.keys(cells).forEach((s) => { if (has(String(cells[s]), c)) out.push({ id: `slip-${c}-${i}`, step: s, wrong: put(String(cells[s])), own: 1, why: say, fix }); });
-      all.forEach(([e, f]) => { const g = /[A-Z]\d+:/.test(f) ? f : deep(f); [f, ...(g !== f && g.length < 300 && !g.includes('()') && has(g, c) ? [g] : [])].forEach((h, j) => { if (has(h, c)) pairs.push({ id: `${e.id}+slip-${c}-${i}${j ? 'a' : ''}`, step: e.step, wrong: '=' + put(h), own: 1, two: true, why: `There are two mistakes. One: ${low(e.why)} Two: ${low(say)}`, fix: `${e.fix || ''} ${fix}`.trim() }); }); });
+      Object.keys(cells).forEach((s) => { if (has(String(cells[s]), c)) out.push({ id: `slip-${c}-${i}`, step: s, wrong: put(String(cells[s])), own: 1, why: word(String(cells[s]), i, say0), fix }); });
+      all.forEach(([e, f]) => { const say = word(String(cells[e.step]), i, say0); const g = /[A-Z]\d+:/.test(f) ? f : deep(f); [f, ...(g !== f && g.length < 300 && !g.includes('()') && has(g, c) ? [g] : [])].forEach((h, j) => { if (has(h, c)) pairs.push({ id: `${e.id}+slip-${c}-${i}${j ? 'a' : ''}`, step: e.step, wrong: '=' + put(h), own: 1, two: true, why: `There are two mistakes. One: ${low(e.why)} Two: ${low(say)}`, fix: `${e.fix || ''} ${fix}`.trim() }); }); });
     });
   });
   const M = new SheetModel({ ...d.raw, ...cells }), at = (m, c) => { try { return m.value(c); } catch (_) { return NaN; } }, live = (e) => { const w = at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step), v = at(M, e.step); return typeof w === 'number' && isFinite(w) && Math.abs(w - v) > 1e-7 * Math.max(1e-6, Math.abs(v)); };
@@ -2629,7 +2637,7 @@ const ELEVEN = {
         e11('ln-turned', 'E1', `=LN(${p}/${g})`, 'The fraction is upside down. The price received at the end goes on top, the price paid at the start below.', fl), e11('ln-gain', 'E1', `=LN((${g}-${p})/${p})`, 'You used only the gain. The whole price received must stand on top.', fl), e11('ln-less-1', 'E1', `=LN(${g}/${p})-1`, 'You subtracted 1 from the logarithm. The 1 is only taken off at the very end, after EXP.', fl), e11('ln-diff', 'E1', `=LN(${g}-${p})`, 'You took the logarithm of the gain in money. You need the logarithm of how many times bigger the money became.', fl), e11('ln-log10', 'E1', `=LOG10(${g}/${p})`, 'You used LOG10, but EXP belongs to LN. With another logarithm the two do not fit together.', fl),
       ] },
       { alt: { D1: G, D2: G, E1: `=(${g}-${p})/${p}`, D3: `=(1+E1)^(1/${t})-1` }, names: { E1: 'Total return: the gain divided by the price paid', D3: 'Yearly return: the root of (1 + total return), minus 1' }, lib: [[-1, 'You also counted one year too few.'], [1, 'You also counted one year too many.']].flatMap(([k, w]) => { const y = `(${t}${k < 0 ? '-1' : '+1'})`, f1 = 'Yearly return = (1 + total return)^(1/years) − 1.'; return [
-        e11('tot-root' + k, 'D3', `=E1^(1/${y})-1`, two('You took the root of the profit alone, not of the whole growth. Your first cell holds only the profit as a part of the price paid, so the 1 (the money you put in) must be added before you take the root.', w.replace('also ', '')), f1), e11('tot-share' + k, 'D3', `=E1/${y}`, two('You shared the total return equally over the years. That is simple interest: it forgets that the return of one year earns a return in the next years too.', w.replace('also ', '')), f1), e11('tot-years' + k, 'D3', `=(1+E1)^(1/${y})-1`, k < 0 ? 'You counted one year too few. The money was invested for exactly the years held.' : 'You counted one year too many. The money was invested for exactly the years held.', f1)]; }) },
+        e11('tot-years' + k, 'D3', `=(1+E1)^(1/${y})-1`, k < 0 ? 'You counted one year too few. The money was invested for exactly the years held.' : 'You counted one year too many. The money was invested for exactly the years held.', f1)]; }) },
     ];
   },
   'solve-t': (ex, d, ref) => {
@@ -2652,4 +2660,71 @@ const ELEVEN = {
       e11('ioi-two-off', 'D3', `=D1-D2-${P}`, 'You took off the amount lent one time too many. It stands in both final amounts, so it disappears by itself when you subtract the one from the other.', 'Interest on interest = final amount of A − final amount of B.')];
   },
 };
-export default last(Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)])), ELEVEN);
+// ---- round 11, second part: mistakes in helper cells ----
+const TWELVE = {
+  // <12>
+  'cf-identity': (ex, d) => {
+    const div = d.at(/Dividends paid/), ocf = d.at(/Cash flow from operations/), cap = d.at(/fixed assets/), wc = d.at(/working capital/);
+    return [
+      { alt: { E1: `=${cap}+${wc}`, D1: `=${ocf}-E1` }, names: { E1: 'Total investment: net spending on fixed assets plus the change in net working capital' }, lib: [] },
+      e11('last-from-dividends', 'D4', `=${div}-D3`, 'In this step you started from the dividends. The step is about the lenders, so it must start from the interest: what the lenders received.', 'Net new borrowing = interest paid − cash flow to creditors.'),
+      e11('cfc-ocf-plus', 'D3', `=${ocf}+D2`, two('You started from the cash from operations. The money for fixed assets and working capital must be taken off first.', 'You added the cash of the shareholders. It must be taken off.'), 'Cash flow to creditors = cash flow from assets − cash flow to shareholders.'),
+    ];
+  },
+  'two-year': (ex, d, ref) => {
+    const out = [], who = { D2: ['year 1', 'B'], D3: ['year 2', 'C'] }; Object.entries(who).forEach(([s, [y, col]]) => { const m = /^=([BC]\d+)-([BC]\d+)$/.exec(String(ref.cells[s] || '')); if (!m) return; const F = `Net working capital of ${y} = current assets − current liabilities, both of ${y}.`, row = (rx) => (d.has(rx) ? col + d.at(rx).slice(1) : ''), nfa = row(/[Nn]et fixed assets/), ltd = row(/^Long-term debt/);
+      out.push(e11(`${s}-nwc-plus`, s, `=${m[1]}+${m[2]}`, 'You added the current liabilities. They must be paid soon, so they are taken off the current assets. What is left is the net working capital.', F),
+        e11(`${s}-nwc-turned`, s, `=${m[2]}-${m[1]}`, 'You subtracted the wrong way round. Start from the current assets and take the current liabilities off.', F), e11(`${s}-nwc-assets`, s, `=${m[1]}`, 'You used only the current assets. The word "net" means that the current liabilities are taken off.', F),
+        ltd && e11(`${s}-nwc-ltd`, s, `=${m[1]}-${ltd}`, 'You took off the long-term debt. Working capital is only about the short term: the current assets minus the CURRENT liabilities.', F), nfa && e11(`${s}-nwc-nfa`, s, `=${nfa}-${m[2]}`, 'You used the fixed assets. Working capital is only about the short term: the CURRENT assets minus the current liabilities.', F)); });
+    return out.filter(Boolean);
+  },
+  'ratios': (ex, d, ref) => {
+    const c = Object.keys(ref.cells).find((k) => /^=\(([A-Z]\d+)-([A-Z]\d+)\)\/\1$/.test(ref.cells[k])); if (!c) return []; const [, A, E] = /^=\(([A-Z]\d+)-([A-Z]\d+)\)/.exec(ref.cells[c]), F = 'Total debt = total assets − total equity. Total debt ratio = total debt / total assets.';
+    return [{ alt: { E51: `=${A}-${E}`, ...ref.cells, [c]: `=E51/${A}` }, names: { E51: 'Total debt: total assets minus total equity' }, lib: [e11('debt-plus-equity', 'E51', `=${A}+${E}`, 'You added the equity to the total assets. The assets are paid with debt AND equity. So the debt is what is left when you take the equity off.', F), e11('debt-turned', 'E51', `=${E}-${A}`, 'You subtracted the wrong way round, so the debt is below zero. Start from the total assets and take the equity off.', F), e11('debt-is-equity', 'E51', `=${E}`, 'You used the equity. That is the money of the owners. The debt is the rest of the total assets.', F)] }];
+  },
+  'tobin': (ex, d, ref) => (ref.cells.D2 && /^=D1\+/.test(ref.cells.D2) ? [e11('firm-only-equity', 'D2', '=D1', 'Your number is only the market value of the equity: the part of the owners. The lenders also own a part of the firm, so the debt must be added.', 'Value of the whole firm = market value of equity + debt.')] : []),
+  'lump': (ex, d) => {
+    const fwd = d.has(/Amount today/), r = d.at(/per year/), n = d.at(/Years/), F = 'Growth factor = (1 + yearly rate)^years.';
+    return [e11('power-of-rate', 'D1', `=${r}^${n}`, 'You took the power of the rate alone, without the 1. The 1 stands for the money itself. After one year you have the money AND the interest: 1 + rate.', F), e11('power-turned', 'D1', `=${n}^(1+${r})`, 'You mixed up the two numbers of the power. The growth of one year stands first, and the number of years is the power.', F), e11('power-times', 'D1', `=(1+${r})*${n}`, 'You multiplied by the years. The money grows again every year, also on the interest. So the years belong in a power (^).', F)];
+  },
+  'solve-r': (ex, d) => {
+    const p = d.at(/paid/), g = d.at(/received/), t = d.at(/Years/), F = 'Yearly return = growth factor^(1/years) − 1.', share = 'You shared the growth equally over the years. That is simple interest. The money grows on top of earlier growth, so you need a root.';
+    const gain = 'You divided only the GAIN by the price paid. The root needs the whole growth: the price received divided by the price paid.';
+    return [e11('growth-only-gain', 'D1', `=(${g}-${p})/${p}`, gain, 'Growth factor = price received / price paid.'),
+      ...[[-1, 'You counted one year too few. The money was invested for exactly the years held.', '-1'], [1, 'You counted one year too many. The money was invested for exactly the years held.', '+1']].flatMap(([k, w, q]) => [
+        e11(`root-years${k}`, 'D2', `=D1^(1/(${t}${q}))`, w, F), e11(`return-years${k}`, 'D3', `=D1^(1/(${t}${q}))-1`, w, F),
+        e11(`gain-and-years${k}`, 'D3', `=((${g}-${p})/${p})^(1/(${t}${q}))-1`, two(gain, w), F), e11(`share-and-years${k}`, 'D3', `=(${g}-${p})/${p}/(${t}${q})`, two(share, w), F), e11(`full-and-years${k}`, 'D3', `=(${g}/${p})^(1/(${t}${q}))-1`, w, F)])];
+  },
+  'solve-t': (ex, d, ref) => {
+    const v = d.at(/today/), w = d.at(/wanted/), r = d.at(/Return per year/), F = 'Years = LN(amount wanted / amount today) / LN(1 + return).', FG = 'Growth needed = amount wanted / amount today.';
+    const missing = 'You used only the money that is still MISSING. The logarithm needs the whole amount wanted, divided by the amount today.';
+    const slip = slip9(ref, d, [], 0).flatMap((a) => a.lib).filter((e) => e.step === 'D2');
+    return [
+      { fine: 1, alt: { E52: `=${w}`, E51: `=E52/${v}`, D1: '=LN(E51)', D2: `=LN(1+${r})`, D3: '=D1/D2' }, names: { E52: 'Amount at the end: the whole amount wanted', E51: 'Growth needed: amount wanted divided by the amount today' }, lib: [
+        e11('end-is-missing', 'E52', `=${w}-${v}`, missing, 'Use the whole amount wanted as the amount at the end.'), e11('end-is-both', 'E52', `=${w}+${v}`, 'You added the money you have today. The amount wanted is already the whole amount at the end.', 'Use the amount wanted as it is.'),
+        e11('need-missing-of-goal', 'E51', `=(${w}-${v})/${w}`, 'You divided the money that is still missing by the amount wanted. The logarithm needs how many TIMES bigger the money must get: the whole amount wanted divided by the amount today.', FG),
+        e11('need-missing-of-start', 'E51', `=(${w}-${v})/${v}`, 'You used only the extra money. The logarithm needs how many TIMES bigger the money must get: the whole amount wanted divided by the amount today.', FG),
+        e11('need-other-way', 'E51', `=${v}/${w}`, 'The fraction is upside down. The amount wanted goes on top, because the money must grow to it.', FG), e11('need-difference', 'E51', `=${w}-${v}`, 'You subtracted. That is the missing money in kroner. The logarithm needs how many TIMES bigger the money must get, so divide.', FG),
+        e11('last-by-rate', 'D3', `=D1/${r}`, 'You divided by the return itself. The years stand in the power of (1 + return), so you must divide by the logarithm of (1 + return).', F), e11('last-times-log', 'D3', `=D1*LN(1+${r})`, 'You multiplied the two logarithms. The question is how often the growth of one year fits into the whole growth, so divide.', F), e11('last-by-factor', 'D3', `=D1/(1+${r})`, 'You divided by (1 + return). You must divide by its LOGARITHM.', F),
+        ...slip] },
+    ];
+  },
+  'simple-compound': (ex, d) => {
+    const P = d.at(/Amount lent/), r = d.at(/per year/), n = d.at(/Years/), F = 'Interest on interest = final amount of A − final amount of B.';
+    return [e11('ioi-amount-minus-interest', 'D3', `=D1-${P}*${r}*${n}`, 'From the final amount of A you took off only the INTEREST of B. The amount lent is then still in your number. Compare the same things: both final amounts, or both interest amounts.', F)];
+  },
+  // </12>
+};
+Object.entries(TWELVE).forEach(([id, f]) => { const g = ELEVEN[id]; ELEVEN[id] = (ex, d, ref) => [...f(ex, d, ref), ...(g ? g(ex, d, ref) : [])].filter(Boolean); });
+// A text about two mistakes in one cell is only right when the student did both in one cell. The same holds for a mistake of an
+// earlier step that is looked for in a later cell (up: 1). So these texts stand in ONE layout, the one with the most helper steps
+// (fine: 1), next to the texts for each single mistake. Then two mistakes in two cells are named in their own cells.
+// (libcheck.js reads an id with a + as such a text)
+const apart = (lib) => Object.fromEntries(Object.entries(lib).map(([id, f]) => [id, (ex, d, ref) => {
+  const up = (e) => ((e.up || /two slips/i.test(String(e.why))) && !/\+/.test(String(e.id)) ? { ...e, id: `${e.id}+` } : e), L = f(ex, d, ref).map((e) => (e.alt ? { ...e, lib: (e.lib || []).map(up) } : up(e))), isPair = (e) => !e.alt && (/\+/.test(String(e.id)) || /two mistakes|two things|an earlier step/i.test(String(e.why))), p = L.filter(isPair); if (!p.length) return L;
+  const key = (e) => JSON.stringify([e.step, e.wrong, e.over]), had = new Set(p.map(key)), rest = L.filter((e) => !isPair(e)).map((e) => (e.alt ? { ...e, lib: e.lib.filter((x) => !isPair(x) || !had.has(key(x))) } : e));
+  const i = rest.findIndex((e) => e.alt && e.fine), at = rest.findIndex((e) => e.alt);
+  if (i >= 0) return rest.map((e, j) => (j === i ? { ...e, lib: [...e.lib, ...p] } : e));
+  const fine = { alt: { ...ref.cells }, names: {}, lib: p }; return at < 0 ? [...rest, fine] : [...rest.slice(0, at), fine, ...rest.slice(at)];
+}]));
+export default apart(last(Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)])), ELEVEN));

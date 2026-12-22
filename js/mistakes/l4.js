@@ -2519,11 +2519,62 @@ const NINE = {
   'payback': (ex, d, ref) => ['J2', 'J3'].flatMap((s) => { const f = String(ref.cells[s]).slice(1), w = 'Your answer is a whole number of years. But the cash comes in evenly during the year, so the money is back before the year is over. Then only a part of that year counts.', F = 'Full years before the money is back + the amount still missing ÷ the cash flow of the next year.'; return ['UP', 'DOWN'].map((u) => ({ id: `n9-${u}-${s}`, step: s, wrong: `=ROUND${u}(${f},0)`, why: w, fix: F })); }),
 };
 // ==== round 11 (see last.js) ====
+// a table with a factor for every year in a cell of its own (and perhaps the growth factor 1 + rate too): the slip is made in the factor, not in the present value
+const facRows = (r, c, ans, end, o = {}) => {
+  const T = c.length - 1, ys = Array.from({ length: T }, (_, i) => i + 1), M = (t) => `M${70 + t}`, N = (t) => `N${70 + t}`, F = 'Discount factor of a year = 1 / (1 + rate)^year. The power is the number of the year.', cells = {}, names = {}, lib = [];
+  ys.forEach((t) => { cells[M(t)] = `=1/(1+${r})^${t}`; names[M(t)] = `Discount factor of year ${t}: 1 divided by (1 + rate) to the power of ${t}`; cells[N(t)] = `=${c[t]}*${M(t)}`; names[N(t)] = `Present value of the year ${t} cash flow: the cash flow times the discount factor`;
+    const one = (i, f, w) => lib.push(e11(`fac-${i}-${t}`, M(t), `=${f}`, w, F));
+    one('more', `1/(1+${r})^${t + 1}`, `The power in this factor is one too high. The money comes after ${t} year${t > 1 ? 's' : ''}, so the power is ${t}.`);
+    one('grown', `(1+${r})^${t}`, `This factor makes the money of year ${t} bigger. Later money is worth LESS today, so the factor is 1 divided by (1 + rate)^${t}.`);
+    if (t > 1) one('simple', `1/(1+${r}*${t})`, `You multiplied the rate by the year. That is simple interest. The year must be the power.`); });
+  cells[ans] = `=SUM(${N(1)}:${N(T)})${end}`;
+  return { alt: { ...cells, ...(o.alt || {}) }, names: { ...names, ...(o.names || {}) }, lib };
+};
+const growCell = (r, c, ans, end, o = {}) => {
+  const T = c.length - 1, ys = Array.from({ length: T }, (_, i) => i + 1), N = o.N || ((t) => `N${80 + t}`), G = 'L80', F = 'Growth factor of one year = 1 + rate.', cells = { [G]: `=1+${r}` }, names = { [G]: 'Growth factor of one year: 1 plus the rate' };
+  ys.forEach((t) => { cells[N(t)] = `=${c[t]}/${G}^${t}`; names[N(t)] = `Present value of the year ${t} cash flow: the cash flow divided by the growth factor to the power of ${t}`; });
+  if (ans) cells[ans] = `=SUM(${N(1)}:${N(T)})${end}`;
+  return { alt: { ...cells, ...(o.alt || {}) }, names: { ...names, ...(o.names || {}) }, lib: [
+    e11('grow-minus', G, `=1-${r}`, 'You took the rate off. Money grows with the rate, so the growth factor is 1 PLUS the rate. To discount, you then divide by this factor.', F),
+    e11('grow-rate', G, `=${r}`, 'This is only the rate. The growth factor needs the 1 too: 1 is the money itself, the rate is what comes on top.', F),
+    e11('grow-inverse', G, `=1/(1+${r})`, 'This is already the discount factor. If you divide by it, the money gets bigger instead of smaller.', F) ] };
+};
+// the text about one year of the table: also right when the power stands in a factor cell
+const lateSub = (c) => c.slice(2).map((_, i) => { const t = i + 2, old = `You discounted the cash flow of year ${t} one year too little. Its power is the number of its year.`; return { sub: [old, `You discounted the cash flow of year ${t} one year too little, with the discount factor of year ${t - 1}. The power must be the number of its own year: ${t}. If your discount factors stand in cells of their own, look at the factor of year ${t}: the power is wrong there.`] }; });
 const ELEVEN = {
+  'npv-irr': (ex, d) => { const r = d.at(/Required return/), c = yearCells(d); return [...lateSub(c), facRows(r, c, 'D1', `+${c[0]}`), growCell(r, c, 'D1', `+${c[0]}`)]; },
+  'multiple-irr': (ex, d) => { const r = d.at(/Required return/), c = yearCells(d); return [...lateSub(c), facRows(r, c, 'D7', `+${c[0]}`), growCell(r, c, 'D7', `+${c[0]}`)]; },
+  'mutually-exclusive': (ex, d) => {
+    const i0 = +d.at(/^0$/).slice(1), n = d.rows, r = d.at(/Discount rate/), c = (q) => Array.from({ length: n - i0 + 1 }, (_, i) => `${q}${i0 + i}`), A = c('B'), B = c('C'), T = A.length - 1, npv = (x) => `=NPV(${r},${x[1]}:${x[T]})`, F = 'Each machine has only its own cost. You buy one machine, not two.';
+    return [e11('gap-added', 'D5', '=D1+D1-D2', 'You added the difference between the two machines to the NPV of machine A, but the difference is taken the wrong way round (A minus B). You do not need it: the firm buys the machine with the HIGHER NPV, so just take the higher number.', 'Use MAX of the two NPVs.'),
+      ...lateSub(A), facRows(r, A, 'D1', `+${A[0]}`), facRows(r, B, 'D2', `+${B[0]}`), growCell(r, A, 'D1', `+${A[0]}`), growCell(r, B, 'D2', `+${B[0]}`),
+      { alt: { R81: npv(A), R82: npv(B), R83: `=-${A[0]}`, R84: `=-${B[0]}`, D1: '=R81-R83', D2: '=R82-R84' }, names: { R81: 'Present value of the later cash flows of machine A', R82: 'Present value of the later cash flows of machine B', R83: 'Cost of one machine: the year 0 cash flow, made positive', R84: 'Cost of machine B: the year 0 cash flow, made positive' }, lib: [e11('cost-of-both', 'R83', { R83: `=-${A[0]}-${B[0]}`, R84: `=-${A[0]}-${B[0]}` }, 'You added the costs of both machines. The firm buys only one of them, so each NPV gets only the cost of its own machine.', F)] }];
+  },
+  'payback': (ex, d, ref) => {
+    const r = d.at(/Required return/), c = yearCells(d), v = c.map((q) => +d.raw[q]), rr = parseFloat(d.raw[r]) / 100, out = [growCell(r, c, '', '', { N: (t) => `F${t + 2}` })];
+    let s = v[0], y = 0; const run = [s]; for (let t = 1; t < v.length; t++) { s += v[t]; run.push(s); if (!y && s >= 0) y = t; }
+    if (y > 1) out.push(e11('disc-mixed', 'J3', `=${y - 1}+(-D${y + 1})/F${y + 2}`, 'You mixed two kinds of money. The amount still missing comes from the NORMAL cash flows, but you divided it by a DISCOUNTED cash flow. Discounted cash flows are smaller, so more money is still missing, and the payback comes later.', 'Discount every cash flow first. Then add up the discounted ones until the cost is paid back, and use only discounted numbers in the division.'));
+    return out;
+  },
+  'crossover': (ex, d) => {
+    const n = d.rows, w = 'You left out the cost of year 0. NPV() only gives the value of the later cash flows.', q = 'You rounded the crossover rate. Click the cell with the rate, so that all its decimals are used.', F = 'NPV of the plan = its year 0 cash flow + NPV(crossover rate, year 1 to the last year).', X = 'Use IRR on the yearly differences (plan A minus plan B), from year 0 to the last year.';
+    const df = Array.from({ length: n - 1 }, (_, i) => +d.raw[`B${i + 2}`] - +d.raw[`C${i + 2}`]), g = (x) => df.reduce((s, v, t) => s + v / (1 + x) ** t, 0); let lo = 0.0001, hi = 3; const s0 = Math.sign(g(lo)); for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (Math.sign(g(m)) === s0) lo = m; else hi = m; }
+    const rates = Math.sign(g(3)) === s0 && lo > 2.9 ? [] : [...new Set([2, 3, 4].map((k) => +lo.toFixed(k)))];
+    return [...['B', 'C'].flatMap((p) => rates.map((x, k) => e11(`x-round-nocost-${p}${k}`, 'F3', `=NPV(${x},${p}3:${p}${n})`, two(w, q), F))), { sub: [X, `${X} If you have no column with these differences yet, make it first: one cell for each year.`] }];
+  },
+  'npv-operating': (ex, d) => {
+    const S = d.at(/Resale value/), r = d.at(/Return on si/), n = d.at(/^Years/), I = d.at(/Equipment cost/), F = 'Annuity factor = (1 − 1 / (1 + rate)^years) / rate.', K = 'R91', f = (i, x, w) => e11(`af-${i}`, K, `=${x}`, w, F);
+    return [{ alt: { [K]: `=(1-(1+${r})^-${n})/${r}`, R92: `=D1*${K}`, R93: `=${S}/(1+${r})^${n}`, D3: `=R92+R93-${I}` }, names: { [K]: 'Annuity factor: the value today of 1 krone every year', R92: 'Present value of the yearly cash flows: yearly cash flow times the annuity factor', R93: 'Present value of the resale value: divided by (1 + rate) to the power of the years' }, lib: [
+      f('no-one', `(1+${r})^-${n}/${r}`, 'The "1 −" at the start is missing in this annuity factor. You take the discount factor of the last year off 1 first, and then divide by the rate.'), f('no-minus', `(1-(1+${r})^${n})/${r}`, 'The minus sign in the power is missing. The factor needs 1 / (1 + rate)^years, and that is the same as the power −years.'), f('single', `1/(1+${r})^${n}`, 'This is the discount factor for ONE payment at the end. The money comes every year, so you need the annuity factor.'), f('no-divide', `1-(1+${r})^-${n}`, 'You did not divide by the rate. That last step is missing in the annuity factor.'), f('years', n, 'You used the number of years, so the money of later years is not discounted.'), f('forever', `1/${r}`, 'This is the factor for money that comes for ever. Here it stops after some years.'), f('growth', `((1+${r})^${n}-1)/${r}`, 'This factor gives the value at the END of the last year. The NPV needs the value today.')] }];
+  },
   'npv-capm': (ex, d) => {
     const b = d.at(/^Beta/), f = d.at(/^Risk-free/), prem = d.has(/premium/), M = prem ? d.at(/premium/) : d.at(/Expected market return/), F = prem ? 'Discount rate (CAPM) = risk-free rate + beta × market risk premium.' : 'Discount rate (CAPM) = risk-free rate + beta × (expected market return − risk-free rate).';
-    if (prem) return [e11('capm-no-rf', 'D1', `=${b}*${M}`, 'You left out the risk-free rate. Beta times the premium is only the EXTRA return for the risk. The owners want the safe return too.', F)];
-    return [
+    const c = yearCells(d), T = c.length - 1, N = (t) => `N${90 + t}`, ys = Array.from({ length: T }, (_, i) => i + 1), P = prem ? M : `(${M}-${f})`, E = (g) => Object.fromEntries(ys.map((t) => [N(t), `=${c[t]}/(1+${g})^${t}`]));
+    const own = [e11('beta-on-rf', 'D1', `=${b}*${f}+${P}`, 'You multiplied beta by the risk-free rate. The safe rate has no risk, so beta does not belong to it. Beta must be multiplied by the market risk premium.', F),
+      ...[['near', 'ROUND(D1,2)'], ['down', 'ROUND(D1-0.005,2)'], ['near3', 'ROUND(D1,3)']].map(([i, g]) => ({ alt: { ...E('D1'), D2: `=SUM(${N(1)}:${N(T)})+${c[0]}` }, names: Object.fromEntries(ys.map((t) => [N(t), `Present value of the year ${t} cash flow: divided by (1 + discount rate) to the power of ${t}`])), lib: [e11(`pv-rounded-${i}`, N(1), E(g), 'You used a rounded discount rate here, not the exact one from your own cell. A small difference in the rate moves the NPV.', 'Click the cell with the discount rate instead of typing the rate.')] })),
+      ...lateSub(c), facRows('D1', c, 'D2', `+${c[0]}`), growCell('D1', c, 'D2', `+${c[0]}`)];
+    if (prem) return [e11('capm-no-rf', 'D1', `=${b}*${M}`, 'You left out the risk-free rate. Beta times the premium is only the EXTRA return for the risk. The owners want the safe return too.', F), ...own];
+    return [...own,
       e11('all-added', 'D1', `=${f}+${b}+${M}`, two('You added beta. Beta is not a percent: it says how strongly the investment moves with the market, so you multiply by it.', 'You used the whole market return. The risk-free rate must be taken off it first.'), F), e11('beta-on-sum', 'D1', `=(${f}+${M})*${b}`, two('You added the risk-free rate to the market return. It must be taken off, because beta belongs only to the EXTRA return of the market.', 'You multiplied the risk-free rate by beta too. The safe rate is added by itself.'), F),
       e11('beta-times-market', 'D1', `=${b}*${M}`, 'You multiplied beta by the whole market return. A part of the market return is the safe rate, and beta has nothing to do with that part. Beta only belongs to the EXTRA return of the market: market return minus risk-free rate. The risk-free rate is then added.', F),
       e11('market-plus-rf', 'D1', `=${f}+${b}*${M}`, 'You multiplied beta by the whole market return. The risk-free rate is then counted twice: once by itself and once inside the market return. Beta belongs to the difference: market return minus risk-free rate.', F),
@@ -2538,6 +2589,8 @@ const ELEVEN = {
       e11('pi-turned', 'D3', '=D2/D1', 'The fraction is upside down. The index says how much value you get for each krone invested, so the cost stands below the line.', F),
       e11('pi-minus-one', 'D3', '=D1/D2-1', 'You subtracted 1. Then you have the NPV for each krone invested. The index itself keeps the 1: it is the present value divided by the cost.', F),
       e11('pi-cost-in', 'D3', '=(D1+D2)/D2', 'You added the cost to the present value. The index only compares the two: present value divided by cost.', F),
+      ...lateSub(c), facRows(r, c, 'D1', ''), growCell(r, c, 'D1', ''),
+      { sub: ['Your NPV is discounted one year too much. This happens when year 0 stands inside the NPV range: NPV thinks that its first number comes after one year. But the cost of year 0 is paid today and must not be discounted.', 'Your NPV is discounted one year too much. If your formula ends with a division by (1 + rate), take this division out: the present value and the cost are both values of today already. If year 0 stands inside your NPV range, take it out of the range: NPV thinks that its first number comes after one year, but the cost is paid today.'] },
       e11('npv-added', 'D4', '=D1+D2', 'You added the cost. The cost is money that goes OUT, so it is taken off the present value.', 'NPV = present value of the future cash flows − cost.'),
       e11('npv-sum-cost', 'D4', `=${S}-D2`, 'You used the plain sum of the cash flows minus the cost. The NPV uses the PRESENT value of the cash flows.', 'NPV = present value of the future cash flows − cost.'),
       e11('npv-cost-back', 'D4', `=D1-D2/(1+${r})`, 'You discounted the cost. It is paid today, so it already is a value of today.', 'NPV = present value of the future cash flows − cost.'),

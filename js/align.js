@@ -572,6 +572,9 @@ export function stepPath(raw, data, ref, ai, ansRef = null, bad = []) {
     // two steps can show the same number always (dividend yield = required return minus growth): the cell that is written like
     // the step belongs to that step, whatever comes first
     const bare = (f) => String(f).replace(/[\s$]/g, '').replace(/[A-Z]{1,2}\d+(?![\d(])/g, (x) => (data[x] !== undefined ? x : '#')), isF = (c) => data[c] === undefined && String(raw[c])[0] === '=', eq0 = (c, q) => isF(c) && same(S.num(c), M.num(q), 1e-9), ok = (c, q) => eq0(c, q) && !used.has(c) && !dirty(c) && follows(c, q) && deep(c, q) && firm(c, q), first = {};
+    // 0, 1 or 2 is the same number by chance in many places: then the cell must be made from the same numbers of the question. A sheet with typed
+    // numbers cannot be tested with other numbers: a number that two steps share says nothing about which step it is
+    const twinStep = (q) => deps.some((x) => x !== q && same(M.num(x), M.num(q), 1e-9)), vagueHit = (c, q) => (Math.abs(M.num(q)) <= 2 && Number.isInteger(M.num(q)) && !sameData(c, q)) || (fair && still(c) && twinStep(q) && Object.keys(raw).filter((x) => isF(x) && eq0(x, q)).length > 1 && c !== Object.keys(raw).find((x) => isF(x) && eq0(x, q)));
     deps.forEach((q) => { const t = bare(ref.cells[q]); if (!/[-+*/^(]/.test(t.slice(1))) return; const c = Object.keys(raw).find((x) => isF(x) && bare(raw[x]) === t && ok(x, q)); if (c) { first[q] = c; used.add(c); } });
     // a step that the student works out inside another formula is not missing
     let parts = null; const inner = (v) => { if (v === 0 || v === 1) return false; if (!parts) { parts = []; Object.keys(raw).filter(isF).slice(0, 60).forEach((c) => (function go(n, top) { if (!n) return; if (n.k === 'num' && !Number.isInteger(n.v)) parts.push(n.v); if (!top && (n.k === 'bin' || n.k === 'fn')) { const u = new Sheet({ ...raw, Z199: '=' + ser(n) }).num('Z199'); if (isNum(u)) parts.push(u); } [n.l, n.r, n.e, ...(n.args || [])].forEach((x) => go(x, false)); })(ast(String(raw[c])), true)); } return parts.some((u) => same(u, v, 1e-9)); };
@@ -579,6 +582,7 @@ export function stepPath(raw, data, ref, ai, ansRef = null, bad = []) {
       const v = M.num(q), good = (c) => ok(c, q);
       // a cell on the way to the student's own answer first: another cell may show the same number by chance
       const mine = first[q] || (mineChain.find(good) || (mineChain.length ? null : Object.keys(raw).find(good)));
+      if (mine && !first[q] && vagueHit(mine, q)) return { ref: q, name: ref.names && ref.names[q], formula: ref.cells[q], value: v, cell: null, chance: true };
       if (mine) used.add(mine);
       return { ref: q, name: ref.names && ref.names[q], formula: ref.cells[q], value: v, cell: mine || null, chance: !mine && (Object.keys(raw).some((c) => eq0(c, q) && !bad.includes(c)) || inner(v)) };
     }).filter((p) => p.cell || !(p.value === 0 && /^=(0$|IF\([^,]*,\s*IF\()/i.test(String(p.formula).trim())));
