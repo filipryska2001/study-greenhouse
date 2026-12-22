@@ -7,7 +7,7 @@ import { esc, close, parseAnswer, candidates } from './core.js';
 import { makeCx, findFixes, setStop, ast as astOf, ser as serOf, nf, tidy, chainOf, dataOf } from './diagnose.js';
 import { alignFix, sev, dirtAfter, stepPath, strong, stepNamesOf, numText } from './align.js';
 import { helper, layouts } from './refs/helper.js';
-import { libMatch, mapFormula, linkNumbers, linkFormula } from './libcheck.js';
+import { libMatch, typedSlip, alsoWrong, mapFormula, linkNumbers, linkFormula } from './libcheck.js';
 import { rootCause, sturdy, moveUp, steps2, copySlip, untype, shift, spoilsRight, lockRows, rowMates, shift as shiftOf, moved, wide, wideAll, helperSlip, firmFix } from './rootcause.js';
 import { sumDiff, partText, ideaText, guessLine, bigIdea } from './reasons.js';
 import { findAfter, swapAfter } from './rx.js';
@@ -195,6 +195,7 @@ function errNotes(cell, model, cells) {
 }
 
 // ---- main ----
+let typedAs = null; // the cell that the student typed as a number, while its known mistake is explained
 // ex: generated exercise, ai: index of the answer, model: the student's SheetModel, typed: text in the answer box, dataRaw: the given cells
 export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
   let tip = ''; const ref0 = refSheet; if (refSheet && globalThis.__XP_LINK !== 0) refSheet = linkNumbers(refSheet, dataRaw);
@@ -210,6 +211,15 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
     const typedNo = chainOf({ ...model.raw }, c0).filter((c) => dataRaw[c] === undefined).some((c) => findAfter(model.raw[c], 'A-Z$\\d.:', '\\d+(?:\\.\\d+)?%?(?!\\()').map((t) => (t.endsWith('%') ? parseFloat(t) / 100 : +t)).some((v) => ![0, 1, 2, 12, 100].includes(v) && gv.some((g) => [1, 100, 0.01].some((k) => Math.abs(g * k - v) <= 1e-9 * Math.abs(v)))));
     if (typedNo) { const full = (R) => [R, ...(R.alts || [])].some((r) => { const m = libMatch({ raw: { ...model.raw }, data: dataRaw, ref: r, ai, ansRef: c0 }); return m && m.full; }); if (!full(refSheet) && full(ref0)) refSheet = ref0; }
   } catch (_) {}
+  // a wrong step typed as a number: when it is exactly the number of one known mistake, explain that mistake
+  if (refSheet && globalThis.__XP_TYPEDSLIP !== 0) try {
+    const c0 = String(typed || '').replace(/[=$\s]/g, '').toUpperCase(), ts = /^[A-Z]\d{1,3}$/.test(c0) && typedSlip({ raw: { ...model.raw }, data: dataRaw, refs: [refSheet, ...(refSheet.alts || [])], ai, ansRef: c0 });
+    if (ts) {
+      typedAs = ts; setStop(Date.now() + 1100 * (globalThis.__XP_SLOW || 1)); let h = '';
+      try { h = explainSheet(ex, ai, new SheetModel({ ...model.raw, ...ts.set }), typed, dataRaw, refSheet); } finally { typedAs = null; setStop(Infinity); }
+      if (/^<div class="xp" data-dx="lib1/.test(h) && h.includes(`cell <b>${ts.cell}</b><p class="xp-what">`)) return h.replace('data-dx="lib1:', 'data-dx="lib1:typed-');
+    }
+  } catch (er) { typedAs = null; if (globalThis.__XP_DEBUG) throw er; }
   setStop(Date.now() + 1100 * (globalThis.__XP_SLOW || 1));
   try { const h = explainSheet(ex, ai, model, typed, dataRaw, refSheet); return tip && /^<div class="xp" data-dx="(lib|root|copy|fix|step)/.test(h) ? h.replace(/<\/div>$/, `${tip}</div>`) : h; } finally { setStop(Infinity); }
 }
@@ -377,7 +387,7 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
     }
     // the other rows: listed below already, or not there at all
     { const REST = / ?Correct the (?:other|later) (?:rows|years) in the same way\.(?!\w)/g; if (whatWrong.some((t) => t.search(REST) >= 0) && ((set && set[cell] && mates && Object.keys(mates).length) || !sameShape1(cell))) whatWrong = whatWrong.map((t) => t.replace(REST, '')); }
-    const c = cells[cell], was = c ? (c.err ? esc(c.err) : typeof c.v === 'number' ? nf(c.v) : '') : '';
+    const c = cells[cell], was = typedAs && typedAs.cell === cell ? nf(typedAs.v) : c ? (c.err ? esc(c.err) : typeof c.v === 'number' ? nf(c.v) : '') : '';
     const newRaw = set && set[cell], nv = set ? afterVal(cell, set, prior) : '';
     const out = [`<div class="xp-bad"><b>${title}</b> cell <b>${cell}</b>`];
     out.push(`<p class="xp-what"><b>What is wrong:</b> ${whatWrong.join(' ')}</p>`);
@@ -566,7 +576,11 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
         if (Math.abs(mine - 1 - target) < 1e-6) return { sure: true, t: `<b>Still 1 too much.</b> You typed ${nf(mine)}. That is a growth factor (1 + the rate). Take away 1 to get ${the}: ${nf(mine)} − 1 = ${nf(mine - 1)}.` };
         const dg = (String(mine).split('.')[1] || '').length;
         if (Math.abs(mine / target - 1) < 0.35 && (Math.abs(mine - target) > 0.5001 * 10 ** -dg || String(mine).replace(/^[-0.]+/, '').length < 2) && guessUsed(cell) && !givenNums.some((g) => Math.abs(g - mine) <= 1e-9 * Math.max(1, Math.abs(g)))) return { sure: true, t: GUESS(nf(mine), the, exact) };
-        if (Math.abs(mine / target - 1) < 0.05) return { sure: true, t: `<b>Rounded too early.</b> You typed ${nf(mine)} by hand. The exact number is ${exact}. A small rounding in the middle of the work moves the final answer. So let Excel work out ${the} with a formula and keep all decimals.` };
+        if (Math.abs(mine / target - 1) < 0.005 || (Math.abs(mine / target - 1) < 0.05 && Math.abs(mine - target) <= 1.0001 * 10 ** -dg)) return { sure: true, t: `<b>Rounded too early.</b> You typed ${nf(mine)} by hand. The exact number is ${exact}. A small rounding in the middle of the work moves the final answer. So let Excel work out ${the} with a formula and keep all decimals.` };
+        if (mine !== 0 && Math.abs(mine / target + 1) < 0.005) return { sure: true, t: `<b>Wrong sign.</b> You typed ${nf(mine)}. The size is right, but ${the} is a ${target > 0 ? 'plus' : 'minus'} number: ${exact}. Work it out with a formula from the numbers of the question.` };
+        // the typed number is the exact result of another step: say which one
+        const dn = String(+Math.abs(mine).toPrecision(12)).replace(/^0\.0*|\./g, '').length, twin = refSheet && dn >= 3 && !givenNums.some((g) => Math.abs(g - mine) <= 1e-9 * Math.max(1, Math.abs(g))) ? [...new Set(Object.keys(refSheet.cells).filter((R) => { const w = mainStepVal(R); return R !== step && typeof w === 'number' && refName(R) && refName(R) !== name && Math.abs(w - mine) <= Math.max(1e-9 * Math.abs(w), 0.5001 * 10 ** -dg); }).map(refName))] : [];
+        if (twin.length === 1) return { sure: true, t: `<b>This is another number.</b> You typed ${nf(mine)}. That is the ${esc(twin[0])}. This cell needs ${the}, and that is ${exact}. Work it out with a formula from the numbers of the question.` };
         return { sure: true, t: `<b>Typed number.</b> You typed ${nf(mine)} here, but ${the} is ${exact}. Work it out with a formula from the numbers of the question.` };
       }
       if (o && n) { const sp = spots(o, n); if (sp.length && sp.length <= 2 && sp.every(([x, y]) => isN(numV(x)) && x.k !== 'ref' && y.k === 'ref')) return { sure: true, t: sp.map(([x, y]) => `<b>Typing mistake.</b> You typed ${nf(numV(x))}. This place needs ${say(bare(y))}.`).join(' ') + ' Click the cell instead of typing the number, then this cannot happen.' }; }
@@ -760,6 +774,25 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
     for (const b of [...new Set(bad)]) { const re = ['A-Z$\\d:', `\\$?${b[0]}\\$?${b.slice(1)}(?![\\d:(])`]; if (findAfter(f, ...re).length !== 1) continue; for (const y of ups) { if (y === b || new RegExp(`(?:^|[^A-Z$])\\$?${y[0]}\\$?${y.slice(1)}(?!\\d)`).test(f)) continue; const g = swapAfter(f, ...re, y), set = { [X]: g }; if (rightAt(set) && ![0, 1].includes(model.value(y)) && sturdy({ raw: { ...model.raw, ...(untype({ raw: { ...model.raw, ...set }, data: dataRaw, ref: refSheet, ansRef: ansCell.ref }) || {}) }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref, set }) === true) good.push({ cell: X, raw: g, was: b, now: y }); } }
     return good.length === 1 ? good[0] : null;
   };
+  // a helper cell that only repeats another cell (=D1), while one step of the solution is missing: that step belongs here
+  const copyCell = () => { if (!ansCell || !refSheet || globalThis.__XP_COPYCELL === 0) return null; try {
+    const R0 = { ...model.raw }, up = chainOf(R0, ansCell.ref).filter((c) => c !== ansCell.ref && dataRaw[c] === undefined && /^=\s*\$?[A-Z]\$?\d{1,3}\s*$/.test(String(R0[c]))).sort((x, y) => chainOf(R0, x).length - chainOf(R0, y).length).slice(0, 4), t0 = Date.now(), way = new Set(chainOf({ ...dataRaw, ...refSheet.cells }, refSheet.answers[ai]));
+    for (const c of up) {
+      const X = String(R0[c]).replace(/[=$\s]/g, ''), v = model.value(c), good = [];
+      if (Object.values(refSheet.cells).some((f) => { const y = String(f).replace(/[=$\s]/g, ''); return /^[A-Z]\d{1,3}$/.test(y) && (y === X || mainStepVal(y) === v); })) continue; // the solution copies this cell too
+      if (Object.keys(R0).some((q) => q !== c && dataRaw[q] === undefined && chainOf(R0, q).includes(X) && String(R0[q]).replace(/[=$\s]/g, '') === X)) continue; // the same copy in several cells: a table, no lost step
+      for (const R of Object.keys(refSheet.cells)) {
+        if (Date.now() - t0 > 300) break; if (!way.has(R) || R === refSheet.answers[ai]) continue; const w = mainStepVal(R); if (typeof w !== 'number' || Math.abs(w - v) <= 1e-9 * Math.max(1e-6, Math.abs(w)) || !rightAt({ [c]: String(w) })) continue;
+        const f = mapFormula(refSheet, dataRaw, R0, R, c); if (!f || !new RegExp(`(?:^|[^A-Z])${X}(?!\\d)`).test(f.replace(/\$/g, ''))) continue; const set = { [c]: f };
+        if (Object.keys(R0).some((q) => q !== c && dataRaw[q] === undefined && String(R0[q])[0] === '=' && steps2(String(R0[q]), f).d === 0)) continue;
+        if (rightAt(set) && sturdy({ raw: R0, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref, set }) === true && !spoilsRight({ raw: R0, data: dataRaw, ref: refSheet, set })) good.push({ cell: c, step: R, raw: f, d: steps2(String(R0[c]), f).d });
+      }
+      if (good.length) return good.sort((x, y) => x.d - y.d)[0];
+    }
+    return null;
+  } catch (er) { if (globalThis.__XP_DEBUG) throw er; return null; } };
+  let stepM; const mainStepVal = (R) => { try { return (stepM || (stepM = new SheetModel({ ...dataRaw, ...refSheet.cells }))).value(R); } catch (_) { return NaN; } };
+  const copyHtml = (cc) => `<div class="xp" data-dx="root1:copycell"><h4>Let's find the mistake in "${esc(a.label)}"</h4><p>Your answer cell ${ansCell.ref} builds on ${cc.cell}. The mistake is in ${cc.cell}.</p>${stepCard('Where it goes wrong:', cc.cell, [differs(model.raw[cc.cell], cc.raw, cc.step, cc.cell).t.replace(/^<b>This (?:is another number|formula works out something else)\.<\/b>/, `<b>A step is missing.</b> You only copied cell ${String(model.raw[cc.cell]).replace(/[=$\s]/g, '')}.`)], refSheet.names && refSheet.names[cc.step], { [cc.cell]: cc.raw }, null, null)}${pathHtml([cc.cell])}<p class="xp-check">✓ I tried this on your own sheet. With this change, ${ansCell.ref} gives the right answer.</p><p class="muted small">This check compares the cells of your spreadsheet with a model solution. It cannot see work done outside the sheet.</p></div>`;
   let ptr = null;
   let rowFix = null;
   if (ansCell && refSheet && !hit(ansCell.v, myCp) && globalThis.__XP_MODE !== 'diag') {
@@ -797,12 +830,17 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
         if (r1 && !toldThere && !lm.hits.some((h) => h.cell === r1.cell) && String(model.raw[r1.cell])[0] === '=' && steps2(String(model.raw[r1.cell]), r1.raw).d <= 2 && sturdy({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref, set: { [r1.cell]: r1.raw } }) === true) lm = null;
       } catch (_) {}
     }
+    if (!lm || !lm.full || lm.hits.length === 1) {
+      const cc = typedAs ? null : copyCell(); if (cc && (lm && lm.full ? lm.hits[0].cell !== cc.cell && !(lm.hits[0].over && lm.hits[0].over[cc.step]) && chainOf({ ...model.raw }, lm.hits[0].cell).includes(cc.cell) : !(rootOf() && rootOf().fixes.some((f) => f.cell === cc.cell)))) return copyHtml(cc);
+    }
+    if (lm && lm.full && lm.hits.length === 1 && !typedAs && (lm.hits[0].cells || []).length < 2 && globalThis.__XP_ALSO !== 0) { const h = lm.hits[0], q = alsoWrong({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref, hit: h }); if (q) lm = { ...lm, hits: [q, h] }; }
     if (lm && lm.full) {
       const k = lm.hits.length, o = [];
       if (globalThis.__XP_LOG) globalThis.__XP_LOG(lm, slipFor);
-      let one = null; if (k === 1 && globalThis.__XP_SLIP !== 0) { try { one = sharpen(lm.hits[0]); } catch (er) { if (globalThis.__XP_DEBUG) throw er; } }
+      let one = null; if (k === 1 && !typedAs && globalThis.__XP_SLIP !== 0) { try { one = sharpen(lm.hits[0]); } catch (er) { if (globalThis.__XP_DEBUG) throw er; } }
       if (one) lm.hits[0] = { ...lm.hits[0], ...one };
-      if (k === 1 && !lm.hits[0].helper && !lm.hits[0].mates && (lm.hits[0].cells || []).length < 2) { const h = lm.hits[0], hs = inHelper(h.cell); if (hs) { const { [hs.cell]: _, ...m } = hs.set, d = differs(model.raw[hs.cell], hs.raw, hs.step, hs.cell); lm.hits[0] = { ...h, cell: hs.cell, step: hs.step || h.step, helper: !hs.step, raw: hs.raw, mates: Object.keys(m).length ? m : null, slip: d.sure ? d.t : '', slipLast: true }; } }
+      if (typedAs && lm.hits[0].cell === typedAs.cell) { const h = lm.hits[0]; lm.hits[0] = { ...h, why: typedAs.was[0] === '=' ? h.why : `You typed ${nf(typedAs.v)} here by hand. That is the number you get with this mistake: ${h.why}`, fix: `${h.fix || ''} Click the cells instead of typing the number${typedAs.was[0] === '=' ? 's' : ''}.`.trim() }; }
+      if (k === 1 && !typedAs && !lm.hits[0].helper && !lm.hits[0].mates && (lm.hits[0].cells || []).length < 2) { const h = lm.hits[0], hs = inHelper(h.cell); if (hs) { const { [hs.cell]: _, ...m } = hs.set, d = differs(model.raw[hs.cell], hs.raw, hs.step, hs.cell); lm.hits[0] = { ...h, cell: hs.cell, step: hs.step || h.step, helper: !hs.step, raw: hs.raw, mates: Object.keys(m).length ? m : null, slip: d.sure ? d.t : '', slipLast: true }; } }
       if (k > 1) o.push(`<p>There are <b>${k} mistakes</b> on the way to your answer in ${ansCell.ref}. Fix them in this order: the answer only comes out right when all of them are fixed.</p>`);
       else if (lm.hits[0].cell !== ansCell.ref) o.push(`<p>Your answer cell ${ansCell.ref} builds on ${lm.hits[0].cell}. The mistake is in ${lm.hits[0].cell}.</p>`);
       const fixed = {};
@@ -840,7 +878,7 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
       });
       if (k === 1 && lm.hits[0].cell === ansCell.ref) { const no = lm.hits.flatMap((h) => [h.cell, ...(h.cells || []).map((x) => x.cell), ...Object.keys(h.mates || {})]), rc2 = rightCells().find((c) => !chainOf({ ...model.raw }, c).concat(c).some((x) => no.includes(x)) && firmCell(c)); if (rc2) o.push(`<p>Your cell ${rc2} already shows the right number, ${nf(model.value(rc2))}. You can also give ${rc2} as your answer.</p>`); }
       o.push(pathHtml(lm.hits.flatMap((h) => [h.cell, ...Object.keys(h.mates || {})])));
-      o.push(`<p class="xp-check">✓ Your number${k > 1 ? 's match' : ' matches'} exactly ${k > 1 ? 'these known mistakes' : 'this known mistake'}, also when I change the numbers of the question a little.</p>`);
+      o.push(`<p class="xp-check">✓ Your number${k > 1 ? 's match' : ' matches'} exactly ${k > 1 ? 'these known mistakes' : 'this known mistake'}${typedAs ? '' : ', also when I change the numbers of the question a little'}.</p>`);
       return `<div class="xp" data-dx="lib${k}:${lm.hits.map((h) => h.id || 'x').join('+')}"><h4>Let's find the mistake in "${esc(a.label)}"</h4>${o.join('')}<p class="muted small">This check compares the cells of your spreadsheet with a model solution. It cannot see work done outside the sheet.</p></div>`;
     }
   }
