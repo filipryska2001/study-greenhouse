@@ -120,7 +120,7 @@ const realPremium = {
         { t: `The nominal return is the plain average of the yearly returns: (${a.map(pct).join(' + ')}) / ${k}`, v: p(m) },
         { t: `The real return removes inflation. Divide the growth of your money by the growth of prices: (1 + ${s(m, 4)}) / (1 + ${h}) − 1`, v: p(real) },
         { t: `The risk premium is the extra return over the safe investment. Subtract the Treasury bill return: ${p(m)} − ${pct(tb)}`, v: p(prem) },
-        { t: `What it means: ${real > 0 ? `with shares you could buy about ${p(real)} more each year` : `with shares you could buy about ${p(-real)} less each year, because prices rose more than your money`}. ${prem > 0 ? `Shares gave ${s(prem * 100, 2)} percentage points more per year than the safe investment. That was the reward for the risk.` : prem < 0 ? `Shares gave ${s(-prem * 100, 2)} percentage points less per year than the safe investment. So in these years the risk was not rewarded.` : 'Shares gave the same as the safe investment.'}` },
+        { t: `What it means: ${real > 0 ? `in an average year your money in shares could buy about ${p(real)} more` : `in an average year your money in shares could buy about ${p(-real)} less, because prices rose more than your money`}. ${prem > 0 ? `Shares gave ${s(prem * 100, 2)} percentage points more per year than the safe investment. That was the reward for the risk.` : prem < 0 ? `Shares gave ${s(-prem * 100, 2)} percentage points less per year than the safe investment. So in these years the risk was not rewarded.` : 'Shares gave the same as the safe investment.'}` },
       ],
     };
   },

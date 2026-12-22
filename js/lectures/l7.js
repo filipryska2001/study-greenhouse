@@ -73,9 +73,9 @@ const homemade = {
       ],
       steps: [
         { t: `First find what is left for the shareholders of ${fl} after interest. Net income = ${n(ebit, 0)} − ${ps(rd)} × ${n(D, 0)} = ${n(ebit - rd * D, 0)}` },
-        { t: `The investor owns shares worth ${n(X, 0)} out of ${n(E, 0)}, so the investor gets that part of the net income: ${n(ebit - rd * D, 0)} × ${n(X, 0)} / ${n(E, 0)}`, v: n(cash) },
+        { t: `The investor owns shares worth ${n(X, 0)} out of ${n(E, 0)}, so the investor gets that part of the net income (EBIT minus interest): (${n(ebit, 0)} − ${ps(rd)} × ${n(D, 0)}) × ${n(X, 0)} / ${n(E, 0)}`, v: n(cash) },
         { t: `The return is the cash received divided by the money invested: ${n(cash)} / ${n(X, 0)}`, v: p(ret) },
-        { t: `To copy the firm, borrow in the same proportion as the firm. Its D/E is ${s(D / E, 3)}, so borrow ${n(X, 0)} × ${s(D / E, 3)}`, v: n(borrow) },
+        { t: `To copy the firm, borrow in the same proportion as the firm. Its D/E is ${n(D, 0)} / ${n(E, 0)}, so borrow ${n(X, 0)} × ${n(D, 0)} / ${n(E, 0)}`, v: n(borrow) },
         { t: `Check that it works: use your own ${n(X, 0)} and the borrowed ${n(borrow)} to buy shares in ${fu} for ${n(X + borrow)} in total. ${fu} is worth ${n(V, 0)} and earns ${n(ebit, 0)}, so your shares earn ${n(X + borrow)} × ${n(ebit, 0)} / ${n(V, 0)} = ${n((X + borrow) * reU)}. Pay interest of ${ps(rd)} × ${n(borrow)} = ${n(borrow * rd)} on your loan. You keep ${n((X + borrow) * reU - borrow * rd)}, the same cash as before.` },
         { t: `${fu} has no debt, so its shareholders get the whole EBIT. Cost of equity = EBIT / V = ${n(ebit, 0)} / ${n(V, 0)}`, v: p(reU) },
       ],

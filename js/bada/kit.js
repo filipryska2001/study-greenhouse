@@ -158,7 +158,7 @@ export function pick(r, label, options, extra = {}) {
 // a yes/no style question where the right option depends on the numbers: right = index in the fixed list
 export const choose = (label, options, right, extra = {}) => ({ label, kind: 'choice', options: options.map((x) => x[0]), why: options.map((x) => x[1] || ''), value: right + 1, ...extra });
 // a last hint for a "pick one" question: one wrong answer less
-const crossOut = (q) => { if (q.options.length < 3) return 'Compare the numbers you worked out above. Which answer do they support?'; const i = q.options.findIndex((_, j) => j !== q.value - 1); return `You can cross out this one: <i>${esc(q.options[i])}</i>. ${q.why[i]}`; };
+const crossOut = (q) => { if (q.options.length < 3) return 'Compare the numbers from the text and from your own work. Which answer do they support?'; const i = q.options.findIndex((_, j) => j !== q.value - 1); return `You can cross out this one: <i>${esc(q.options[i])}</i>. ${q.why[i]}`; };
 // say it in your own words, then compare with the points a good answer has
 export const talk = (label, points, model, extra = {}) => ({ label, kind: 'talk', points, model, value: 1, ...extra,
   hints: ['Answer in this order: first the advice, then the number behind it, then one thing that could change it.', `A good answer has ${points.length} points. The first one: <i>${points[0]}</i>`, `All points of a good answer:<ul>${points.map((x) => `<li>${x}</li>`).join('')}</ul>Now say them in your own words.`] });

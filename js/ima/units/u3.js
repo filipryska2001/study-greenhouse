@@ -31,7 +31,7 @@ export default {
       <p>People skip questions. What should you do?</p>
       <ul><li><b>Less than 5% missing</b> for a question: you can put in the average of that question. This is called <b>mean replacement</b>.</li>
       <li><b>5% or more</b> missing for a question: better leave the person out (<b>casewise deletion</b>), or use a smarter method. First check that you do not lose one special group of people.</li>
-      <li>One <b>person</b> skipped more than about <b>15%</b> of the questions: take this person out. Somebody who skipped only a few questions stays.</li></ul>
+      <li>One <b>person</b> skipped more than about <b>15%</b> of the questions: take this person out. Somebody who skipped fewer normally stays. The only exception is a gap in a question that 5% or more of all people skipped (the rule above).</li></ul>
       <p>So you check two things: how much is missing for each <b>person</b> (15%) and how much is missing for each <b>question</b> (5%). A person who stays can still have a gap. You fill it with the mean if less than 5% of all people skipped that question.</p>
       <p>Mean replacement makes the spread look smaller than it is, because every answer you fill in sits exactly on the mean. That is why you only use it when little is missing.</p>` },
     { t: 'Strange answers and outliers', c: '3-straight', h: `

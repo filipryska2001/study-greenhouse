@@ -168,6 +168,7 @@ export function formulaNotes(f0) {
       if (fn === 'PMT' && zero(args[2])) out.push('The 0 means that you start with nothing.');
       if (['PV', 'FV'].includes(fn) && args.length === 5 && zero(args[3])) out.push('The 0 means that there is no extra amount besides the payments.');
       if (args.length === 5 && args[4] === '1') out.push('The 1 at the end means that you pay at the start of each period. Without it, Excel thinks you pay at the end.');
+      if (args.length === 5 && zero(args[4])) out.push('The 0 at the end means that you pay at the end of each period.');
       if (fn === 'RATE' || fn === 'NPER') { if (amounts.some((i) => neg(args[i]))) out.push('The minus sign marks money you pay. The amounts without a minus are money you get. Excel needs both signs here, or it shows an error.'); }
       else if (amounts.some((i) => neg(args[i])) || neg(before.slice(-1))) out.push(SIGN);
       else if (amounts.some((i) => /^PMT\(/.test(args[i]))) out.push('PMT gives a number with a minus. So here the result comes out as a plus without an extra minus sign.');

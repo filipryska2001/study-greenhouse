@@ -11,7 +11,7 @@ export default {
       <div class="imaex">Older books (also the 2nd edition of the PLS-SEM book) say 5,000 samples. The newer advice is 10,000.</div>` },
     { t: 'Read the bootstrap result', c: '9-size', h: `
       <p>t = value ÷ bootstrap standard error. A high t means: the value is big compared with how much it jumps around, so it is hardly luck. The limits are the same as before (two-sided): <b>1.65</b> for 10%, <b>1.96</b> for 5% and <b>2.58</b> for 1%.</p>
-      <div class="imaex">Weight 0.30, standard error 0.10: t = 0.30 ÷ 0.10 = 3.0. This is above 1.96, so the weight is significant at the 5% level.</div>
+      <div class="imaex">A <b>weight</b> shows how much one question adds to its construct (more in check 3). Weight 0.30, standard error 0.10: t = 0.30 ÷ 0.10 = 3.0. This is above 1.96, so the weight is significant at the 5% level.</div>
       <p>Or use the 95% interval: if zero is <b>not</b> inside, it is significant. The <b>percentile method</b> is the normal choice. It simply takes the middle 95% of all the bootstrap results.</p>
       <p>Two easy rules: each bootstrap sample has the <b>same size</b> as your real sample. And the number of bootstrap samples must be bigger than the number of people. Why? With only a few samples, the p-values change every time you run it. With many samples they stay almost the same. 10,000 is enough for nearly every study.</p>` },
     { t: 'Formative check 1: convergent validity', c: '9-redund', h: `
