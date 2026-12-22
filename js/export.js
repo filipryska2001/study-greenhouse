@@ -48,7 +48,7 @@ function zip(files) {
 }
 
 // ---------- xlsx parts ----------
-const x = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+const x = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
 const colName = (i) => { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
 // styles: 0 normal, 1 bold, 2 title, 3 percent, 4 two decimals, 5 wrapped text, 6 table header, 7 green, 8 red, 9 muted, 10 section heading
 const S = { bold: 1, title: 2, pct: 3, num2: 4, wrap: 5, head: 6, ok: 7, bad: 8, muted: 9, section: 10 };
@@ -236,9 +236,8 @@ function exerciseSheet(name, title, ex, st, extra, notes) {
   const raw = st?.sheet || {};
   const model = new SheetModel(raw);
   // the student's own formats from the ribbon (saved data, so cleaned first)
-  const fmt = {}, merges = [];
+  const fmt = {}, merges = SheetModel.cleanMerges?.(st?.fmt?._m) || [];
   Object.entries(st?.fmt || {}).forEach(([k, v]) => { if (/^[A-Z]\d{1,3}$/.test(k)) { const c = cleanFmt(v); if (Object.keys(c).length) fmt[k] = c; } });
-  (Array.isArray(st?.fmt?._m) ? st.fmt._m : []).forEach((g) => { if (g && [g.c1, g.r1, g.c2, g.r2].every((n) => Number.isInteger(n) && n >= 0 && n < 200) && g.c2 < 26 && (g.c2 > g.c1 || g.r2 > g.r1)) merges.push(g); });
   for (const ref in raw) {
     const m = ref.match(/^([A-Z])(\d+)$/); if (!m) continue;
     const col = m[1].charCodeAt(0) - 65, row = +m[2] - 1, r = closeBrackets(raw[ref]);
@@ -269,7 +268,7 @@ function exerciseSheet(name, title, ex, st, extra, notes) {
   let lastCol = 7;
   for (const ref of [...Object.keys(raw), ...Object.keys(fmt)]) { const m = ref.match(/^([A-Z])\d+$/); if (m) lastCol = Math.max(lastCol, m[1].charCodeAt(0) - 65); }
   merges.forEach((g) => { lastCol = Math.max(lastCol, g.c2); });
-  for (let c = 0; c <= lastCol; c++) { const px = st?.sizes?.cols?.[c]; ws.width(c, px ? Math.max(4, Math.round(px / 7)) : c === 0 ? 26 : 14); }
+  for (let c = 0; c <= lastCol; c++) { const px = +st?.sizes?.cols?.[c]; ws.width(c, px > 0 ? Math.max(4, Math.round(px / 7)) : c === 0 ? 26 : 14); }
   const J = lastCol + 2; let r = 0;
   ws.width(J - 1, 3); ws.width(J, 34); ws.width(J + 1, 18); ws.width(J + 2, 18); ws.width(J + 3, 12);
   ws.set(J, r++, title, S.title);
