@@ -7,7 +7,8 @@
 import { esc } from '../core.js';
 
 // ---- numbers ----
-const noMinusZero = (x, d) => (+x.toFixed(d) === 0 ? 0 : x).toFixed(d);
+// a last 5 is rounded up, like at school (0.5475 gives 0.548), although the computer stores it as a bit less
+const noMinusZero = (x0, d) => { const x = x0 + Math.sign(x0) * 1e-9; return (+x.toFixed(d) === 0 ? 0 : x).toFixed(d); };
 export const f3 = (x) => noMinusZero(x, 3);
 export const f2 = (x) => noMinusZero(x, 2);
 export const num = (x, d = 4) => String(+(+x).toFixed(d)); // drops zeros at the end

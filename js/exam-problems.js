@@ -473,7 +473,7 @@ function mmTax(r) {
       [`Who is paid first, the lenders or the shareholders? What does that do to the risk of what is left for the shareholders?`, `What can happen to a firm with very large interest payments in a bad year? The model leaves that out.`, `Is there a point where one more krone of debt costs more than the tax it saves?`],
     ],
     intro: `<p>${f} has never had interest-bearing debt. The board wants to know what borrowing would do to the value of the company and to the return shareholders require. Assume that the Modigliani–Miller propositions with corporate taxes hold.</p>
-<ul><li>Expected EBIT: ${n(ebit, 0)} million DKK per year, for ever.</li><li>Corporate tax rate: ${ps(t)}.</li><li>Required return on equity today, with no debt: ${ps(ru)}.</li><li>Plan: issue ${n(D, 0)} million DKK of perpetual debt at ${ps(rd)} before tax and use the money to buy back shares.</li></ul><p>Give values in million DKK.</p>`,
+<ul><li>Expected EBIT: ${n(ebit, 0)} million DKK per year, for ever.</li><li>Corporate tax rate: ${ps(t)}.</li><li>Required return on equity today, with no debt: ${ps(ru)}.</li><li>Plan: issue ${n(D, 0)} million DKK of perpetual debt (debt that stays for ever) at ${ps(rd)} before tax and use the money to buy back shares.</li></ul><p>Give values in million DKK.</p>`,
     data: [['EBIT (m)', ebit], ['Tax rate', ps(t)], ['Required return, no debt', ps(ru)], ['New debt (m)', D], ['Cost of debt', ps(rd)]],
     parts: [
       { w: 7, text: 'Calculate the value of the company today (unlevered) and its yearly net income.', answers: [
@@ -912,7 +912,7 @@ function familyPlan(r) {
         'Interest is charged every year on the debt that is left. An extra payment makes the debt smaller at once, so every later year has less interest.',
         'Because interest is "interest on a balance", the saving grows over time: a krone paid back early saves interest in every remaining year (compounding works for you instead of against you).',
         `(i) Total interest falls. (ii) The normal payment stays the same, but more of it now pays off debt, so the loan ends earlier.`,
-        `For example, with these numbers: without extra payments the interest is ${N} payments minus the loan: ${N} × ${n(P, 0)} − ${n(M, 0)} = about ${n(int0, 0)} DKK. With them the last payment is smaller and comes in year ${yearsX}, and the interest is about ${n(intX, 0)} DKK. (We found these last two numbers with a table, one row for each year. You do not need them in your answer.)`,
+        `For example, with these numbers: without extra payments the interest is ${N} payments minus the loan: ${N} × ${n(P)} − ${n(M, 0)} = about ${n(int0, 0)} DKK. With them the last payment is smaller and comes in year ${yearsX}, and the interest is about ${n(intX, 0)} DKK. (We found these last two numbers with a table, one row for each year. You do not need them in your answer.)`,
         `Time value of money: paying ${n(X, 0)} DKK now "earns" the mortgage rate of ${ps(mr)} without risk, because it removes debt that would cost that rate.`]),
       explain(4, `Explain in a short paragraph why it is better to start the study savings now than in 5 years, even if their income will probably be higher later. Use compounding and the opportunity cost of capital.`, [
         'Money paid in early earns a return for more years, and the return itself earns a return (compounding). So each early krone grows into much more than a late krone.',

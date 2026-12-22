@@ -48,8 +48,8 @@ export default {
       'Use a multigroup analysis (MGA). It gives a p-value for the difference between the two paths.', 'You need a p-value for the difference.'),
     mc('12-micom', 'What do you check with MICOM?', 'If a construct means the same in both groups', [
       ['If a path is stronger in one of the two groups', 'This is MGA. It comes after MICOM.'],
-      ['If there are hidden groups in the whole sample', 'There is another tool for that: FIMIX-PLS. It comes later in this unit.'],
-      ['If a manager should work on service or on price', 'There is another tool for that: IPMA. It comes later in this unit.']],
+      ['If there are hidden groups in the whole sample', 'There is another tool for that: FIMIX-PLS. It looks for hidden groups.'],
+      ['If a manager should work on service or on price', 'There is another tool for that: IPMA. It shows what to improve first.']],
       'It is the check for measurement invariance. If it fails, a difference between countries may come from the questions.', 'Remember "equivalence" from unit 1.'),
     read('12-micomread', 'What does MICOM allow?', (r) => {
       const all = r.shuffle([['Step 1 yes, step 2 no', 0, 'Without step 2 the construct is built in different ways. Do not compare.'], ['Step 1 yes, step 2 yes, step 3 no', 1, 'This is partial invariance. You may compare the paths.'], ['All three steps yes', 2, 'This is full invariance. You may also put the data together.']]);

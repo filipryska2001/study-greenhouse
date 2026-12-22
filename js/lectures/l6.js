@@ -251,7 +251,7 @@ const riskAdj = {
       ],
       steps: [
         { t: `First turn D/E into weights. Think of E as 1 and D as ${s(de, 1)}: E/V = 1/(1 + ${s(de, 1)}) = ${s(1 / (1 + de), 4)}; D/V = ${s(de / (1 + de), 4)}` },
-        { t: `Multiply each cost by its weight and add. The cost of debt is already after tax: WACC = ${s(1 / (1 + de), 4)} × ${ps(re)} + ${s(de / (1 + de), 4)} × ${ps(rda)}`, v: p(wacc) },
+        { t: `Multiply each cost by its weight and add. The weight of equity is 1 / (1 + ${s(de, 1)}) and the weight of debt is ${s(de, 1)} / (1 + ${s(de, 1)}). The cost of debt is already after tax: WACC = ${s(1 / (1 + de), 4)} × ${ps(re)} + ${s(de / (1 + de), 4)} × ${ps(rda)}`, v: p(wacc) },
         { t: `The project is riskier than the firm, so add the extra for risk: ${p(wacc)} + ${ps(adj)}`, v: p(k) },
         { t: `The savings grow for ever, so use the growing perpetuity formula. Divide the first saving by (rate − growth): PV = ${s(C, 1)} / (${s(k, 6)} − ${g})`, v: n(pv) + ' million' },
         { t: `What to do: ${n(pv)} million is what the savings are worth today. If the project costs less, the firm should say yes. If it costs more, the firm should say no.` },

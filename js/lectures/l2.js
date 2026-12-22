@@ -98,7 +98,7 @@ const savings = {
       steps: [
         { t: `First find what the deposits grow to if they go in at the end of each year (the normal annuity). FV = C × [(1 + r)^t − 1] / r = ${n(C, 0)} × [(1 + ${rr})^${t} − 1] / ${rr}`, x: `=FV(${rr}, ${t}, -${C})`, v: n(fo) },
         ...(due ? [{ t: `Here the deposits go in at the start of each year. So every deposit earns one more year of interest. Multiply by (1 + r): ${n(fo)} × ${1 + rr}`, x: `=FV(${rr}, ${t}, -${C}, 0, 1)`, v: n(fd) }] : []),
-        { t: `To get the value in today's money, move the end amount back ${t} years. PV today = FV / (1 + r)^t = ${n(ans)} / (1 + ${rr})^${t}`, x: `=PV(${rr}, ${t}, -${C}, 0, ${due ? 1 : 0})`, v: n(ans / Math.pow(1 + rr, t)) },
+        { t: `To get the value in today's money, move the end amount back ${t} years. PV today = FV / (1 + r)^t = ${n(ans)} / (1 + ${rr})^${t}. Excel can also do it in one go from the yearly deposit. The result is the same`, x: `=PV(${rr}, ${t}, -${C}, 0, ${due ? 1 : 0})`, v: n(ans / Math.pow(1 + rr, t)) },
       ],
     };
   },
