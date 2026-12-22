@@ -437,7 +437,7 @@ const base = {
       why: 'You subtracted the equipment cost twice. You pay for the equipment only once, today.',
       fix: 'Subtract the equipment cost once: NPV = present value − equipment cost.' });
     add({ id: 'cost-added', step: 'D3', wrong: `=D2+${cost}`,
-      why: 'You added the equipment cost instead of subtracting it. The cost is money you pay out, so it lowers the NPV.',
+      why: 'Your formula adds the equipment cost. The cost is money you pay out, so it must make the NPV smaller. When a cell already shows the cost with a minus, one more minus in front of it makes it a plus.',
       fix: 'NPV = present value − equipment cost.' });
     // ---- D4: IRR
     add({ id: 'irr-simple-return', step: 'D4', wrong: `=(D1*${yrs}+${resale}-${cost})/${cost}`,
@@ -502,16 +502,16 @@ const base = {
       fix: fxN });
     add({ id: 'simple-interest', step: 'D1', wrong: `=${cf0}${yrs.slice(1).map((c, i) => `+${c}/(1+${i + 1}*${k})`).join('')}`,
       why: 'You discounted with simple interest: (1 + years × rate). Discounting must be compound: each year the money is divided by (1 + rate) again, so use (1 + rate) to the power of the year.',
-      fix: 'Divide each cash flow by (1 + rate)^year, or use ' + fxN });
+      fix: 'Divide each cash flow by (1 + rate)^year, or use NPV. ' + fxN });
     if (T >= 2) add({ id: 'last-not-discounted', step: 'D1', wrong: `=NPV(${k},${cf1}:${yrs[T - 1]})+${last}+${cf0}`,
       why: 'You added the last cash flow at its full amount without discounting it. It comes in the last year, so it must be discounted for all those years like the others.',
       fix: 'Keep the last year inside the NPV range. ' + fxN });
     if (T >= 2) add({ id: 'last-power-short', step: 'D1', wrong: `=${cf0}${yrs.slice(1).map((c, i) => `+${c}/(1+${k})^${i + 1 === T ? T - 1 : i + 1}`).join('')}`,
       why: 'You discounted the last cash flow with the power of the year before. A cash flow in year t must be divided by (1 + rate) to the power t.',
-      fix: 'Give each cash flow the power of its own year, or use ' + fxN });
+      fix: 'Give each cash flow the power of its own year, or use NPV. ' + fxN });
     if (T >= 2) add({ id: 'power-bracket', step: 'D1', wrong: `=${cf0}${yrs.slice(1).map((c, i) => i + 1 === 2 ? `+${c}/(1+${k}^2)` : `+${term(i + 1)}`).join('')}`,
       why: 'In the year 2 term the bracket is in the wrong place: you wrote 1+rate^2, so only the rate is squared. The whole (1 + rate) must be raised to the power.',
-      fix: 'Write the discount as (1+rate)^2, with the brackets around 1+rate, or use ' + fxN });
+      fix: 'Write the discount as (1+rate)^2, with the brackets around 1+rate, or use NPV. ' + fxN });
     if (T >= 2) add({ id: 'first-year-left-out', step: 'D1', wrong: `=NPV(${k},${yrs[2]}:${last})+${cf0}`,
       why: 'Your NPV range starts at year 2, so the year 1 cash flow is missing. Excel also treats the first cell in the range as year 1, so all the other years are discounted one year too little.',
       fix: 'The NPV range must start at year 1 and end at the last year. ' + fxN });
@@ -2258,7 +2258,7 @@ const five = {
       o('z-two', 'D3', { [Z(N)]: '=D1', D3: `=NPV(${r},${all})` }, `There are two mistakes here. One: ${y0[0].toLowerCase()}${y0.slice(1)} Two: ${no[0].toLowerCase()}${no.slice(1)}`, `${f0} ${fS}`),
     ].filter(Boolean) },
     { alt: { D1: `=${rv}-${cc}`, K39: '=D1', D2: `=-PV(${r},${n},K39,${S})` }, names: { K39: 'Cash flow of one normal year: revenue minus cash costs, without the resale value' }, lib: [
-      o('k-each-no-fv', 'K39', { K39: `=D1+${S}`, D2: `=-PV(${r},${n},K39)` }, `${every} In PV it has its own place at the end: the fourth number.`, 'Use the yearly cash flow without the resale value, and give the resale value to PV as the fourth number (FV).'), o('k-each', 'K39', { K39: `=D1+${S}` }, `${every} And in PV it is counted once more, as the fourth number.`, 'Use the yearly cash flow without the resale value.'),
+      o('k-each-no-fv', 'K39', { K39: `=D1+${S}`, D2: `=-PV(${r},${n},K39)` }, `${every}`, 'Use the yearly cash flow without the resale value in all normal years. Count the resale value only once: in the last row of your table, or in PV as the fourth number (FV).'), o('k-each', 'K39', { K39: `=D1+${S}` }, `${every} And in PV it is counted once more, as the fourth number.`, 'Use the yearly cash flow without the resale value.'),
       o('k-spread', 'K39', { K39: `=D1+${S}/${n}` }, 'You spread the resale value over all the years. The money comes in once, at the end of the last year.', 'Use the yearly cash flow without the resale value.'), o('k-spread-no-fv', 'K39', { K39: `=D1+${S}/${n}`, D2: `=-PV(${r},${n},K39)` }, 'You spread the resale value over all the years. The money comes in once, at the end of the last year.', 'Give the resale value to PV as the fourth number (FV).'),
       o('k-dep', 'K39', { K39: `=D1-${I}/${n}` }, 'You took a part of the equipment cost off every year (depreciation). No money leaves the firm for that. The cost is paid today, all at once, and is subtracted at the end.', 'Yearly cash flow = revenue − cash costs.'), o('k-dep-resale', 'K39', { K39: `=D1-(${I}-${S})/${n}` }, 'You took depreciation off every year. No money leaves the firm for that. The cost is paid today, all at once.', 'Yearly cash flow = revenue − cash costs.'),
     ] }];
@@ -2473,6 +2473,22 @@ const seven = {
 // 1.7 typed for (1 + 7%)
 seven['npv-capm'] = (l, ex, d, ref) => { const c = yearCells(d), T = c.length - 1, R = new SheetModel({ ...d.raw, ...ref.cells }).value('D1'), g = +(1 + 10 * R).toPrecision(12); if (!(R > 0 && R < 0.1)) return l; const f = (x) => `=${c.slice(1).map((q, i) => `${q}/${x}^${i + 1}`).join('+')}+${c[0]}`;
   return [{ ...o6('g7-ten', 'D2', f(g).slice(1), `You wrote ${g} for 1 + the rate. That would be a rate of ${+(1000 * R).toPrecision(6)}%. Your rate is ${+(100 * R).toPrecision(6)}%, and that is ${+R.toPrecision(6)}. So 1 + the rate is ${+(1 + R).toPrecision(7)}.`, 'Use the cell with the rate instead of typing the number. Then the point cannot go to the wrong place.') }, ...l]; };
-const withSeven = (id, l, ex, d, ref) => (seven[id] ? seven[id](l, ex, d, ref) : l);
+// ---- round 8 ----
+// CAPM as a plain sum, with the beta read as a percentage (1.4 as 1.4%)
+const eight = {
+  'npv-operating': (l, ex, d) => { const a = d.at(/Revenue per year/), b = d.at(/Cash costs/), n = d.at(/^Years/), E = o6('c8-per-year', 'D1', `(${a}-${b})/${n}`, 'You divided by the number of years. But the revenue and the cash costs in the question already are the amounts of ONE year, and this money comes in every year.', 'Yearly cash flow = revenue per year − cash costs per year.');
+    return [E, ...l.map((e) => (e.alt && /^=[A-Z]\d+-[A-Z]\d+$/.test(String(e.alt.D1)) ? { ...e, lib: [...e.lib, E] } : e))]; },
+  // minus year 0 in a cell of its own, and the root written in one cell
+  'multiple-irr': (l, ex, d) => { const [a, b, c] = yearCells(d), r = d.at(/Required return/), F = 'Square root of: (year 1)^2 − 4 × year 0 × year 2.', rule = 'The rule for a quadratic equation is: b^2 − 4 × a × c.';
+    const root = [['two', `${b}^2-2*H1*-${c}`, `You wrote 2 instead of 4 under the root. ${rule}`], ['no4', `${b}^2-H1*-${c}`, `The 4 is missing under the root. ${rule}`], ['plus', `${b}^2+4*H1*-${c}`, 'You added 4 × a × c under the root. It is subtracted there.'], ['noc', `${b}^2-4*H1`, 'The cash flow of year 2 is missing under the root.'], ['noa', `${b}^2-4*-${c}`, 'The cash flow of year 0 is missing under the root.']].map(([i, f, w]) => o6('h8-' + i, 'D4', `SQRT(${f})`, w, F));
+    const one = [['D1', '-', 'lower'], ['D2', '+', 'higher']].flatMap(([st, sg, nm]) => [o6('h8-no1-' + st, st, `(${b}${sg}D4)/(2*H1)`, 'You did not subtract 1 at the end. The formula gives 1 + the rate, for example 1.08. The rate itself is only the part above 1.', 'Subtract 1 at the end.'), o6('h8-a-' + st, st, `(${b}${sg}D4)/H1-1`, 'You divided by a only. The formula divides by 2 times a.', `The ${nm} rate = (b ${sg === '-' ? '−' : '+'} root) ÷ (2 × a) − 1.`)]);
+    return [...l, { alt: { H1: `=-${a}`, D4: `=SQRT(${b}^2-4*H1*-${c})`, D1: `=(${b}-D4)/(2*H1)-1`, D2: `=(${b}+D4)/(2*H1)-1`, D7: `=${a}+${b}/(1+${r})+${c}/(1+${r})^2` }, names: { H1: 'The cost of year 0 without its minus' }, lib: [...root, ...one] }]; },
+  'npv-capm': (l, ex, d) => { const b = d.at(/^Beta/), f = d.at(/^Risk-free/), p = d.has(/premium/) ? d.at(/premium/) : `(${d.at(/Expected market/)}-${f})`, F = 'Discount rate = risk-free rate + beta × market risk premium.', w = 'Beta is not a percentage and it is not added. It says how strongly the share moves with the market, so you multiply the premium by it.';
+    const E = [o6('b8-sum-pct', 'D1', `${f}+${b}/100+${p}`, `You added beta as if it was a percentage. ${w}`, F), o6('b8-pct', 'D1', `${f}+${b}/100*${p}`, 'You divided beta by 100. Beta is a plain number and not a percentage, so with your formula almost nothing is added for risk.', F), o6('b8-rf-pct', 'D1', `${f}+${b}/100`, `You added beta as if it was a percentage, and the market risk premium is missing. ${w}`, F)];
+    // beta times the premium in a cell of its own is a right number: it must not be named as the mistake when only the NPV uses the wrong rate
+    const T = (e) => (e.alt.M21 && !e.alt.H2 ? { H2: `=${b}*${p}`, ...e.alt } : e.alt), nm = { H2: 'Reward for the risk of this investment: beta times the market risk premium' };
+    return [...E, ...l.map((e) => (e.alt && e.alt.D1 ? { ...e, alt: T(e), names: { ...nm, ...e.names }, lib: [...e.lib, ...E] } : e))]; },
+};
+const withSeven = (id, l0, ex, d, ref) => { const l = seven[id] ? seven[id](l0, ex, d, ref) : l0; return eight[id] ? eight[id](l, ex, d, ref) : l; };
 // both lists together
 export default Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = trim(join(L, [...M, ...X], place[id]), L); const out = [...all, ...typed(all, d, ref, L)]; return withSeven(id, withSix(id, five[id] ? withFive(id, out, five[id](ex, d, ref).filter(Boolean)) : out, ex, d, ref), ex, d, ref); }]));

@@ -1,6 +1,7 @@
 // Typical mistakes for lecture 9 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l9.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
+import { SheetModel } from '../sheet.js';
 import { slots, extend, typos } from './slots.js';
 import { findAfter, swapAfter } from '../rx.js';
 
@@ -431,7 +432,7 @@ const lib = {
       { id: 'val-intrinsic', step: 'D6', wrong: `=MAX(${S}-${E},0)`,
         why: nS > nE
           ? 'You gave the value of using the option right now (value today minus price). The option still has time to run and property values move, so it is worth more than that; Black-Scholes measures this.'
-          : 'Your option value is 0, the value of using the option right now (the property is worth less than the price today). But the option still has time to run and the value can rise above the price, so it is worth more than 0. A 0 also comes out when the formula points to empty N(d1) and N(d2) cells.',
+          : 'Your option value is 0. You looked at one price of the property only, and with that price the option brings nothing. But the value of the property can still rise above the purchase price before the option ends. This chance is worth money, so the option is worth more than 0. How much depends on the standard deviation: the bigger the ups and downs, the bigger the chance. That is why you need d1 and d2. (A 0 also comes out when the formula points to empty cells for N(d1) and N(d2).)',
         fix: `Option value = ${BS}.` },
       nS * (1 + ng) ** nT > nE && { id: 'val-grow-nodisc', step: 'D6', wrong: `=MAX(${S}*(1+${g})^${T}-${E},0)`,
         why: 'You grew the value at the average growth rate and took the payoff, without discounting it. Black-Scholes does not use the expected growth, and the result must be in today\'s money.',
@@ -887,7 +888,7 @@ const lib = {
         why: 'You grew the parity put forward in time before comparing it with the market put. Both prices are today\'s prices, so compare them as they are.',
         fix: 'Profit = ABS(market put − parity put).' },
       { id: 'market-put-discounted', step: 'D4', wrong: `=ABS(D3-${Pm}*EXP(-${rf}*D1))`,
-        why: 'You discounted the market put price. It is a price you pay or receive today, so it needs no discounting.',
+        why: 'You discounted the market put price. It is a price of today, so it needs no discounting.',
         fix: 'Profit = ABS(market put − parity put).' },
       { id: 'profit-twice', step: 'D4', wrong: `=2*ABS(${Pm}-D3)`,
         why: 'You counted the profit twice. Buying the cheap side and selling the expensive side together give the gap between the two put prices once.',
@@ -1485,7 +1486,7 @@ const badRates = (ref, r, T) => [
   ...swapAll(ref, r, 'rate-ln', `LN(1+${r})`, 'You changed the rate with LN first. That is only needed for a normal yearly rate. The rate in the question already is continuously compounded.', RATE)
     .map((e) => (Object.keys(e.over).length > 1 ? e : { ...e, why: 'Your discount treats the rate as a normal yearly rate, with interest added once a year: that is the same as dividing by (1 + rate) to the power of the years. The rate in the question is continuously compounded, which means that interest is added all the time. Then the discount factor is e to the power of minus rate times years.', fix: 'Multiply the exercise price by EXP(minus rate times years).' })),
   ...swapAll(ref, r, 'rate-exp', `EXP(${r})-1`, 'You changed the rate into a normal yearly rate first. The formula needs the continuously compounded rate, and that is what the question gives.', RATE),
-  ...swapAll(ref, r, 'rate-tenth', `${r}/10`, 'Your rate is ten times too small. The decimal point or the % sign went wrong.', 'Click the cell with the rate instead of typing it.'),
+  ...swapAll(ref, r, 'rate-tenth', `${r}/10`, 'Your rate is ten times too small. The decimal point is in the wrong place.', 'Click the cell with the rate instead of typing it.'),
 ];
 // one step that has the whole present value inside
 const badTimes = (step, f) => [
@@ -1680,7 +1681,9 @@ const more2 = {
       ...(call ? [
         f1('solved-put', 'D3', `=${P}+D2-${S}`, 'You solved put-call parity for the put, with the put price in the place of the call. Here the put is known and the call is wanted, so the share price is added and the exercise price is subtracted.', F),
         e1('call-is-put', 'D3', `=${P}`, 'You gave the call the same price as the put. They only have the same price when the share price equals the value today of the exercise price.', F),
-        e1('call-gap-pv', 'D3', `=MAX(${S}-D2,0)`, 'You left out the put price.', F),
+        ...(numOf(ex, /Share price/) <= numOf(ex, /Exercise price/) ? [f1('call-intr-0', 'D3', `=MAX(${S}-${E},0)`, 'Your call price is 0. That is what the call brings when it is used today: the share costs less than the exercise price. But the call still has time to run, and the share price can rise in that time, so it is worth more than 0. The price of the put tells how much: put-call parity uses it, and in your formula it is missing.', F)]
+          : [f1('call-intr', 'D3', `=MAX(${S}-${E},0)`, 'You gave what the call brings when it is used today: share price minus exercise price. But the call still has time to run, so it is worth more than that. The price of the put tells how much: put-call parity uses it, and in your formula it is missing. The exercise price is also paid later, so it must be discounted.', F)]),
+        e1('call-gap-pv', 'D3', `=MAX(${S}-D2,0)`, 'You left out the put price. Put-call parity says: call + value today of the exercise price = put + share. So the put price must be added.', F),
         e1('call-half', 'D3', `=(${S}+${P}-D2)/2`, 'You divided the result by 2. Put-call parity gives the full price of the call.', F),
         e1('call-grown', 'D3', `=(${S}+${P}-D2)*EXP(${r}*D1)`, 'You moved the call price to the end of the option. The question asks for the price today.', F),
         e1('call-share-put', 'D3', `=${S}-${P}`, 'You took the put price off the share price. The exercise price is missing.', F),
@@ -1936,4 +1939,31 @@ Object.entries({
     return out;
   },
 }).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...(f ? f(ex, d, ref) : []), ...g(ex, d, ref)]; });
-export default extend(lib, more, more2, { 'parity-solve': { chain: 0 }, 'black-scholes': tight, 'real-option': tight, 'executive-options': { ...tight, pairs: 130, chain: 90 } });
+// ---- round 8 ----
+Object.entries({
+  'parity-monthly': (ex, d) => { const C = d.at(/^Call price/), S = d.at(/^Share price/), F = 'Put price = call price + value today of the exercise price − share price.'; return [f1('n8-call-turned', 'D2', `=D1-${C}-${S}`, 'You subtracted the call price. Here it must be added.', F)]; },
+  'real-option': (ex, d) => [f1('n8-pay-turned', 'D8', `=${d.at(/^Purchase price/)}-${d.at(/^Value at expiry/)}-D6`, 'You turned the two numbers round. The firm has the right to BUY: it gets the value at expiry and pays the purchase price for it.', 'Profit = MAX(value at expiry − purchase price, 0) − option value from (a).')],
+  'executive-options': (ex, d) => { const r = d.at(/^Risk-free/), T = d.at(/^Years/); return [f1('n8-no-var', 'D2', `=${r}*${T}/(D1*SQRT(${T}))`, 'You left the variance out of the top part. The formula adds HALF the variance to the risk-free rate, and then multiplies by the years.', 'd1 = (rate + variance ÷ 2) × years ÷ (standard deviation × SQRT(years)). The LN part is 0 here, because both prices are the same.')]; },
+}).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...g(ex, d, ref), ...(f ? f(ex, d, ref) : [])]; });
+const all = extend(lib, more, more2, { 'parity-solve': { chain: 0 }, 'black-scholes': tight, 'real-option': tight, 'executive-options': { ...tight, pairs: 130, chain: 90 } });
+
+// ---- round 8: the discount factor in a cell of its own, with the mistakes that stand in it. The long list of two mistakes in one
+// formula gets this cell too: then the app can name both cells when the student has them
+[['parity-put', /^Exercise price/, /^Risk-free rate/], ['parity-solve', /Exercise price/, /Risk-free/], ['arbitrage', /Exercise price/, /Risk-free rate/]].forEach(([id, re, rr]) => {
+  const f = all[id];
+  all[id] = (ex, d, ref) => {
+    const L = f(ex, d, ref); if (!d.has(re) || !/EXP\(/.test(String(ref.cells.D2))) return L;
+    const F = 'Discount factor = EXP(−rate × months ÷ 12).', mm = d.at(/Months to expiry/), last = String(ref.answers[0]);
+    const main = L.findIndex((e) => e.alt && JSON.stringify(e.alt) === JSON.stringify(ref.cells)), plain0 = L.filter((e) => e.wrong && e.step === last && last !== 'D2' && !/\+/.test(e.id) && !/two mistakes/i.test(e.why));
+    // the same for the layout with typed numbers
+    return L.map((e, i) => {
+      const p = e.alt && String(e.alt.D2).match(/^=([\w.]+)\*EXP\(-([\w.%]+)\*D1\)$/); if (!p || (i !== main && !(e.lib || []).some((q) => /^px-/.test(q.id)))) return e;
+      const [, E, r] = p, m = i === main ? mm : String(d.raw[mm]), cells = {}; Object.keys(e.alt).forEach((c) => { if (c === 'D2') cells.N2 = `=EXP(-${r}*D1)`; cells[c] = c === 'D2' ? `=${E}*N2` : e.alt[c]; });
+      const lib = discs(r, 'D1', m).filter((x) => x && !['no-disc', 'rate-whole'].includes(x[0])).map(([k, v, why]) => f1('n8-' + k, 'N2', `=${v}`, why.replace('so the exercise price is discounted for one whole year', 'so this is the factor for one whole year. The option runs for months ÷ 12 years'), F));
+      const val = (o, c) => { try { return new SheetModel({ ...d.raw, ...cells, ...o }).value(c); } catch (_) { return NaN; } }, v0 = val({}, 'N2'), plain = i === main ? [...plain0] : [], q3 = String(e.alt.D3).match(/^=([\w.]+)\+D2-([\w.]+)$/);
+      if (id === 'parity-put' && q3) plain.push(f1('n8-call-turned', 'D3', `=D2-${q3[1]}-${q3[2]}`, 'You subtracted the call price. Here it must be added.', 'Put price = call price + value today of the exercise price − share price.'), f1('n8-call-out', 'D3', `=D2-${q3[2]}`, 'You left the call price out of put-call parity.', 'Put price = call price + value today of the exercise price − share price.'));
+      return { ...e, alt: cells, names: { ...e.names, N2: 'Discount factor: e to the power of minus rate times years' }, lib: [...lib.filter((q) => { const v = val({ N2: q.wrong }, 'N2'); return Number.isFinite(v) && Math.abs(v - v0) > 1e-9; }), ...e.lib, ...plain.filter((q) => !e.lib.some((x) => x.id === q.id))] };
+    });
+  };
+});
+export default all;

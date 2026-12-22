@@ -290,7 +290,7 @@ const LIB = {
         why: 'You took the square root twice. One square root of the variance is the standard deviation; a second root makes it wrong.',
         fix: 'Take the square root only once: =SQRT of the variance cell.' },
       { id: 'sd-half', step: 'D3', wrong: '=D2^1/2',
-        why: 'Excel works out the power before the division, so ^1/2 means "the variance divided by 2", not the square root.',
+        why: 'You divided the variance by 2. That is not the square root. (Writing ^1/2 also does this: the sheet takes the power 1 first and then divides by 2.)',
         fix: 'Put brackets around the power, ^(1/2), or simply use =SQRT of the variance cell.' },
       { id: 'sd-roots-weighted', step: 'D3', wrong: `=${sum((i) => `B${i}*SQRT((C${i}-D1)^2)`)}`,
         why: 'You took the square root of each squared distance first and weighted the roots afterwards. The root must be taken once, of the whole probability-weighted sum (the variance).',
@@ -765,7 +765,7 @@ const LIB = {
         fix: 'Point to the risk-free rate cell, or type it with a % sign.' },
       // D4/D5: forecast - required
       { id: 'gap-vs-rf', step: 'D4', wrong: `=${fA}-${rf}`,
-        why: 'You compared the forecast with the risk-free rate. The share is cheap or dear compared with the return CAPM requires for its risk, so subtract the required return.',
+        why: 'You compared the forecast with the risk-free rate. The question is if the share pays enough for ITS risk. So compare with the return that CAPM requires, and subtract that.',
         fix: 'Forecast − required return (the CAPM result for this share).' },
       { id: 'gap-vs-market', step: 'D4', over: { D4: `=${fA}-${rm}`, D5: `=${fB}-${rm}` },
         why: 'You compared each forecast with the market return. Each share has its own required return that depends on its beta; that is what the forecast must be compared with.',
@@ -1413,7 +1413,7 @@ const MORE = {
     const Y = 'Dividend yield = dividend per share / purchase price.', C = 'Capital-gains yield = (price today − purchase price) / purchase price.', T = 'Total return = dividend yield + capital-gains yield.', G = 'Total gain = number of shares × (price today − purchase price + dividend per share).';
     return [
       m1('dy-inverted', 'D1', `=${P0}/${D}`, 'Your division is upside down. A yield says how much you got for each unit of money you paid, so the dividend belongs on top.', Y),
-      m1('dy-all-shares', 'D1', `=${N}*${D}/${P0}`, 'You divided the dividends of ALL your shares by the price of ONE share. Both parts must be for one share, or both for all of them.', Y),
+      m1('dy-all-shares', 'D1', `=${N}*${D}/${P0}`, 'You divided the dividends of ALL your shares by the price of ONE share. Use one share in both parts.', Y),
       m1('dy-one-share-all-cost', 'D1', `=${D}/(${N}*${P0})`, 'You divided the dividend of ONE share by the cost of ALL your shares. The dividend is per share, so both parts must be for one share, or both for all of them.', Y),
       m1('dy-over-gain', 'D1', `=${D}/(${P1}-${P0})`, 'You divided the dividend by the price change. A yield is measured on the money you paid at the start.', Y),
       m1('dy-over-total', 'D1', `=${D}/(${P1}-${P0}+${D})`, 'You worked out the dividend as a part of the whole gain. A yield is measured on the money you paid at the start.', Y),
@@ -1422,7 +1422,7 @@ const MORE = {
       m1('cg-minus-dividend', 'D2', `=(${P1}-${P0}-${D})/${P0}`, 'You took the dividend off the price change. The capital-gains yield only looks at the two prices.', C),
       m1('cg-inverted', 'D2', `=${P0}/${P1}-1`, 'You divided the old price by the new one. Growth is measured from the start, so the purchase price belongs below.', C),
       m1('cg-money', 'D2', `=${P1}-${P0}`, 'You gave the price change in money. A yield is a percentage of what you paid, so divide by the purchase price.', C),
-      m1('cg-all-shares', 'D2', `=${N}*(${P1}-${P0})/${P0}`, 'You divided the gain of ALL your shares by the price of ONE share. Both parts must be for one share, or both for all of them.', C),
+      m1('cg-all-shares', 'D2', `=${N}*(${P1}-${P0})/${P0}`, 'You divided the gain of ALL your shares by the price of ONE share. Use one share in both parts.', C),
       m1('cg-average-price', 'D2', `=(${P1}-${P0})/AVERAGE(${P0},${P1})`, 'You divided by the average of the two prices. The return is measured on what you paid, the purchase price.', C),
       m1('cg-is-total-minus', 'D2', `=${P1}/${P0}-1-D1`, 'You took the dividend yield off the price growth. The price growth is already without the dividend.', C),
       m1('tr-minus', 'D3', '=D2-D1', 'You subtracted the dividend yield. You received the dividend, so it adds to your return.', T),
@@ -1560,11 +1560,11 @@ const MORE = {
       { alt: { H2: '=B2*C2', H3: '=B3*C3', H4: '=B4*C4', H5: '=SUM(H2:H4)', H6: '=SUM(B2:B5)', D6: '=H5/H6' }, names: { H2: 'Tech share: its amount times its beta', H3: 'Utility share: its amount times its beta', H4: 'Bank share: its amount times its beta', H5: 'The three products added up', H6: 'Total amount of money in the portfolio, with the Treasury bills', D6: 'Portfolio beta: the sum of amount times beta divided by the total amount' },
         lib: [
           m1('t-no-tbills', 'H6', '=SUM(B2:B4)', 'You left the Treasury bills out of the total. They have a beta of 0, but the money in them is part of the portfolio.', 'Add up all four amounts.'),
-          m1('t-tbill-beta-one', 'H5', '=SUM(H2:H4)+B5', 'You counted the Treasury bills with a beta of 1. They are safe and do not move with the market, so their beta is 0.', 'Add only the products of the three shares.'),
+          m1('t-tbill-beta-one', 'H5', '=SUM(H2:H4)+B5', 'You counted the Treasury bills with a beta of 1, so their full amount is in your sum. But a beta of 1 means: moves like the market. Treasury bills are safe and do not move with the market, so their beta is 0.', 'Add only the products of the three shares.'),
           m1('t-over-count', 'D6', '=H5/4', 'You divided by the number of investments. A weighted average is divided by the total amount of money.', 'Divide by the total amount.'),
           m1('t-over-betas', 'D6', '=H5/SUM(C2:C4)', 'You divided by the sum of the betas. A weighted average is divided by the sum of the WEIGHTS, here the total amount of money.', 'Divide by the total amount.'),
         ] },
-      { alt: { H2: '=D2*C2', H3: '=D3*C3', H4: '=D4*C4', H5: '=D5*0', D6: '=SUM(H2:H5)' }, names: { H2: 'Tech share: its weight times its beta', H3: 'Utility share: its weight times its beta', H4: 'Bank share: its weight times its beta', H5: 'Treasury bills: their weight times a beta of 0', D6: 'Portfolio beta: the parts added up' }, lib: [m1('part-tbill-one', 'H5', '=D5*1', 'You gave the Treasury bills a beta of 1, so your sum includes their full weight. They are safe and do not move with the market, so their beta is 0.', 'Use beta 0 for the Treasury bills.')] },
+      { alt: { H2: '=D2*C2', H3: '=D3*C3', H4: '=D4*C4', H5: '=D5*0', D6: '=SUM(H2:H5)' }, names: { H2: 'Tech share: its weight times its beta', H3: 'Utility share: its weight times its beta', H4: 'Bank share: its weight times its beta', H5: 'Treasury bills: their weight times a beta of 0', D6: 'Portfolio beta: the parts added up' }, lib: [m1('part-tbill-one', 'H5', '=D5*1', 'Look at the part of the Treasury bills. Your sum includes their full weight, as if their beta were 1. But a beta of 1 means: moves like the market. Treasury bills are safe and do not move with the market, so their beta is 0 and their part is 0.', 'Weight × beta of the Treasury bills = weight × 0 = 0. When this part stands in a cell of its own, multiply by 0 there. Then only the parts of the three shares are left in the sum.')] },
       { alt: { H2: `=${rf}+C2*${p}`, H3: `=${rf}+C3*${p}`, H4: `=${rf}+C4*${p}`, H5: `=${rf}`, D7: '=D2*H2+D3*H3+D4*H4+D5*H5' }, names: { H2: 'Required return of the tech share: risk-free rate plus its beta times the premium', H3: 'Required return of the utility share: risk-free rate plus its beta times the premium', H4: 'Required return of the bank share: risk-free rate plus its beta times the premium', H5: 'Return of the Treasury bills: the risk-free rate', D7: 'Expected return of the portfolio: each return times its weight, added up' },
         lib: [
           m1('ret-plain-average', 'D7', '=AVERAGE(H2:H5)', 'You took the plain average of the returns. The amounts are not equal, so each return must be multiplied by its weight.', 'Multiply each return by its weight and add up.'),
@@ -1870,7 +1870,7 @@ const MORE2 = {
       m2('c2-times-100', 'D2', `=(${P1}-${P0})/${P0}*100`, 'You multiplied by 100, so the cell is 100 times too big. The spreadsheet reads the plain division as a percentage.', C),
       m2('c2-old-over-new', 'D2', `=${P0}/${P1}`, 'You divided the old price by the new one and did not subtract. A capital gain is the CHANGE in price as a part of the old price.', C),
       m2('t2-dividend-once', 'D3', `=(${N}*(${P1}-${P0})+${D})/(${N}*${P0})`, 'You counted the dividend of only one share, but the price gain and the cost of all your shares. Every share paid the dividend.', T),
-      m2('t2-all-dividends', 'D3', `=(${P1}-${P0}+${N}*${D})/${P0}`, 'You mixed the dividends of all the shares with the price of one share. Use one share everywhere, or all the shares everywhere.', T),
+      m2('t2-all-dividends', 'D3', `=(${P1}-${P0}+${N}*${D})/${P0}`, 'You mixed the dividends of all the shares with the price of one share. Use one share everywhere.', T),
       m2('t2-ratio', 'D3', '=D2/D1', 'You divided one yield by the other. The two are both parts of your return, so they are added.', T),
       m2('t2-price-over-net', 'D3', `=${P1}/(${P0}-${D})-1`, 'You took the dividend off the price you paid. The dividend is part of what you GOT, so it belongs on top, together with the price today.', T),
       m2('t2-ln', 'D3', `=LN((${P1}+${D})/${P0})`, 'You used LN (a logarithm). That gives a rate for growth that is added every moment. The question wants the plain total return.', T),
@@ -2156,7 +2156,7 @@ function pairs(list, cells, skip, raw, must) {
       if (a === b || a.step === b.step || !U.has(a.step) || !uses.has(a.step)) continue;
       const oa = over1(a); if (Object.keys(oa).some((c) => ob[c] !== undefined)) continue;
       if (SAME.has(`${b.id}/after/${a.id}`)) continue;
-      out.push({ b: b.id, at: a.step, av: oa, id: `${b.id}/after/${a.id}`, step: b.step, over: { ...oa, ...ob }, why: `${b.why} This number also contains the earlier mistake: ${first(a.why)}`, fix: b.fix });
+      out.push({ b: b.id, at: a.step, av: oa, id: `${b.id}/after/${a.id}`, step: b.step, over: { ...oa, ...ob }, why: `${b.why} An earlier step inside this number is wrong too: ${first(a.why)}`, fix: b.fix });
     }
   }
   // a number that is just a number of the question, that one mistake gives alone, or that two different stories give,
@@ -2171,7 +2171,7 @@ function pairs(list, cells, skip, raw, must) {
 // a mistake in an early step, seen in a later cell that does both steps in one formula
 function later(list, cells, skip) {
   const up = (c, seen = new Set()) => { for (const r of refsOf(cells[c])) if (cells[r] !== undefined && !seen.has(r)) { seen.add(r); up(r, seen); } return seen; };
-  const out = []; for (const s of Object.keys(cells)) { if (skip && skip(s)) continue; const U = up(s); for (const a of list) if (U.has(a.step) && !over1(a)[s] && !SAME.has(`${s}/in/${a.id}`)) out.push({ id: `${s}/in/${a.id}`, step: s, over: over1(a), why: a.why, fix: a.fix }); }
+  const out = []; for (const s of Object.keys(cells)) { if (skip && skip(s)) continue; const U = up(s); for (const a of list) if (U.has(a.step) && !over1(a)[s] && !SAME.has(`${s}/in/${a.id}`)) out.push({ id: `${s}/in/${a.id}`, step: s, over: { ...over1(a), [s]: cells[s] }, why: a.why, fix: a.fix }); }
   return out;
 }
 function typed(list, cells, raw, skip) {
@@ -2274,14 +2274,14 @@ const SIX = {
   },
   'portfolio-beta': (ex, d) => {
     const n = ex.data.findIndex((r) => /Treasury bills/i.test(String(r[0]))) + 1, S = Array.from({ length: n - 2 }, (_, i) => i + 2), rf = d.at(/Risk-free/), p = d.at(/Market risk premium/), T = `SUM(B2:B${n})`, T0 = `SUM(B2:B${n - 1})`, A = [...S, n], F = 'Portfolio beta = amount ÷ total amount × beta of each investment, added up. Treasury bills have beta 0.', nm = (r) => String(d.raw['A' + r]).toLowerCase(), L = [], sum = (g) => '=' + S.map(g).join('+'), t = (r, k = T, b = r) => `B${r}/${k}*C${b}`;
-    const one = 'You gave the Treasury bills a beta of 1, so your sum includes their full weight. But a beta of 1 means: moves like the market. Treasury bills are safe and do not move with the market, so their beta is 0.', no = (r) => `You divided the amount of the ${nm(r)} by the total WITHOUT the Treasury bills. The money in the bills is part of the portfolio too, so the total is all four amounts.`;
+    const one = 'Look at the part of the Treasury bills. Your sum includes their full weight, as if their beta were 1. But a beta of 1 means: moves like the market. Treasury bills are safe and do not move with the market, so their beta is 0 and their part is 0.', no = (r) => `You divided the amount of the ${nm(r)} by the total WITHOUT the Treasury bills. The money in the bills is part of the portfolio too, so the total is all four amounts.`;
     const lay = { alt: { ...Object.fromEntries(S.map((r) => ['D' + r, '=' + t(r)])), ['D' + n]: `=B${n}/${T}*0`, D6: `=SUM(D2:D${n})` }, names: { ...Object.fromEntries(S.map((r) => ['D' + r, `Part of the beta from the ${nm(r)}: amount divided by the total, times its beta`])), ['D' + n]: 'Part of the beta from the Treasury bills: their weight times a beta of 0' }, lit: true, lib: [m2('t6-bill-rf', 'D' + n, `=B${n}/${T}*${rf}`, 'You used the risk-free rate as the beta of the Treasury bills. A beta is not a return. The bills do not move with the market, so their beta is 0.', 'Beta of the Treasury bills = 0, so this part is 0.')] };
     if (n < 6) S.forEach((r) => { const x = (i, f, w) => lay.lib.push(m2(`t6-${i}-${r}`, 'D' + r, f, w, 'Amount ÷ total amount × beta of the same investment.')); x('w', `=B${r}/${T}`, 'This is only the weight. It must still be multiplied by the beta of this investment.'); x('sub', '=' + t(r, T0), no(r)); x('raw', `=B${r}*C${r}`, 'You did not divide by the total amount. A weight is the amount divided by all the money.'); x('beta', `=C${r}`, 'This is only the beta. It must be multiplied by the weight of this investment.'); S.filter((q) => q !== r).forEach((q) => x('b' + q, '=' + t(r, T, q), `You used the beta of the ${nm(q)} in the row of the ${nm(r)}. Each investment has its own beta.`)); });
     if (n < 6) lay.lib.push(m2('t6-all-w', 'D2', Object.fromEntries(S.map((r) => ['D' + r, `=B${r}/${T}`])), 'In these rows you have only the weights: amount divided by total. The betas are never used. Each weight must be multiplied by the beta of its own investment.', 'Amount ÷ total amount × beta of the same investment.'), m2('t6-all-sub', 'D2', Object.fromEntries(S.map((r) => ['D' + r, '=' + t(r, T0)])), 'You divided by the total WITHOUT the Treasury bills. The money in the bills is part of the portfolio too, so the total is all the amounts.', 'Amount ÷ total amount × beta of the same investment.'));
     S.forEach((r) => { L.push(m2('t6-one-sub-' + r, 'D6', sum((q) => t(q, q === r ? T0 : T)), no(r), F), m2('t6-miss-' + r, 'D6', sum((q) => (q === r ? '0' : t(q))).replace('=0+', '=').replace(/\+0(?=\+|$)/, ''), `The ${nm(r)} is missing. It is part of the portfolio, so its weight times its beta must be in the sum.`, F)); if (n < 6) L.push(m2('t6-d-sub-' + r, 'D' + r, `=B${r}/${T0}`, no(r), 'Weight = amount ÷ total of all the amounts.')); });
     S.slice(1).forEach((r) => L.push(m2('t6-swap-' + r, 'D6', sum((q) => t(q, T, q === r ? r - 1 : q === r - 1 ? r : q)), `You swapped the betas of the ${nm(r - 1)} and the ${nm(r)}. Each amount must be multiplied by the beta of its own investment.`, F)));
     if (n < 6) L.push(m2('t6-w-sub', 'D2', Object.fromEntries(S.map((r) => ['D' + r, `=B${r}/${T0}`])), 'You divided by the total WITHOUT the Treasury bills. The money in the bills is part of the portfolio too, so the total is all the amounts.', 'Weight = amount ÷ total of all the amounts.'));
-    const F7 = 'Expected return = risk-free rate + portfolio beta × market risk premium.'; L.push(m2('t6-bill-one', 'D6', `${sum((q) => t(q))}+B${n}/${T}*1`, one, 'Give the Treasury bills a beta of 0. Then their part is weight × 0 = 0, and only the parts of the shares are left in the sum.'), m2('r6-no-rf', 'D7', `=D6*${p}`, 'The risk-free rate is missing. Beta times the premium is only the EXTRA return for the risk. It comes on top of the risk-free rate.', F7), m2('r6-prem', 'D7', `=${rf}+D6*(${p}-${rf})`, 'You took the risk-free rate off the market risk premium. The premium is already the market return minus the risk-free rate, so nothing more is taken off.', F7), m2('r6-bracket', 'D7', `=(${rf}+D6)*${p}`, 'You added the risk-free rate to the beta first. Beta multiplies only the premium. The risk-free rate is added on its own.', F7), m2('r6-both', 'D7', `=D6*(${rf}+${p})`, 'You multiplied the risk-free rate by beta too. Beta multiplies only the premium. The risk-free rate is added in full.', F7), m2('r6-nobeta', 'D7', `=${rf}+${p}`, 'The beta is not used. Then you get the return of the whole market, and not that of this portfolio.', F7), m2('r6-swap', 'D7', `=${p}+D6*${rf}`, 'You swapped the risk-free rate and the premium. Beta multiplies the premium.', F7));
+    const F7 = 'Expected return = risk-free rate + portfolio beta × market risk premium.'; L.push(m2('t6-bill-one', 'D6', `${sum((q) => t(q))}+B${n}/${T}*1`, one, 'Weight × beta of the Treasury bills = weight × 0 = 0. When this part stands in a cell of its own, multiply by 0 there. Then only the parts of the three shares are left in the sum.'), m2('r6-no-rf', 'D7', `=D6*${p}`, 'The risk-free rate is missing. Beta times the premium is only the EXTRA return for the risk. It comes on top of the risk-free rate.', F7), m2('r6-prem', 'D7', `=${rf}+D6*(${p}-${rf})`, 'You took the risk-free rate off the market risk premium. The premium is already the market return minus the risk-free rate, so nothing more is taken off.', F7), m2('r6-bracket', 'D7', `=(${rf}+D6)*${p}`, 'You added the risk-free rate to the beta first. Beta multiplies only the premium. The risk-free rate is added on its own.', F7), m2('r6-both', 'D7', `=D6*(${rf}+${p})`, 'You multiplied the risk-free rate by beta too. Beta multiplies only the premium. The risk-free rate is added in full.', F7), m2('r6-nobeta', 'D7', `=${rf}+${p}`, 'The beta is not used. Then you get the return of the whole market, and not that of this portfolio.', F7), m2('r6-swap', 'D7', `=${p}+D6*${rf}`, 'You swapped the risk-free rate and the premium. Beta multiplies the premium.', F7));
     return [...L, lay];
   },
   'mix-riskfree': (ex, d) => {
@@ -2339,6 +2339,32 @@ const SEVEN = {
   },
 };
 Object.keys(SEVEN).forEach((id) => { const f = SIX[id]; SIX[id] = (ex, d, ref) => { const n = SEVEN[id](ex, d, ref), o = f ? f(ex, d, ref) : []; return id === 'geometric' ? [...o, ...n] : [...n, ...o]; }; });
+// ---- round 8 ----
+const EIGHT = {
+  'portfolio-scenario': (ex, d) => {
+    const W = Object.keys(d.raw).find((c) => c[0] === 'A' && /^weights?$/i.test(String(d.raw[c]).trim())); if (!W) return [];
+    const r = W.slice(1), cs = ['C', 'D', 'E', 'F'].filter((c) => pn5(d.raw[c + r]) > 0), w = cs.map((c) => pn5(d.raw[c + r])), F = 'Return in one state = the weight of each share × its return, added up.';
+    return cs.flatMap((c, i) => Array.from({ length: 19 }, (_, k) => +((k + 1) / 20).toFixed(2)).filter((x) => w.every((y) => Math.abs(x - y) > 1e-9)).map((x) => m2(`k8-w-${c}-${x}`, 'F2', '=' + cs.map((q, j) => `${j === i ? x : w[j]}*${q}2`).join('+'), `The weight of share ${d.raw[c + '1']} is typed in as ${x}, but the question gives ${w[i]}.`, F + ' Click the cells with the weights instead of typing them.')));
+  },
+  'portfolio-beta': (ex, d) => {
+    const R = Array.from({ length: ex.data.length - 1 }, (_, i) => i + 2).filter((r) => d.raw['A' + r] && +String(d.raw['B' + r]).replace(/,/g, '') > 100), n = R[R.length - 1], S = R.filter((r) => String(d.raw['C' + r] ?? '').trim() !== ''), am = (r) => +String(d.raw['B' + r]).replace(/,/g, ''), nm = (r) => String(d.raw['A' + r]).toLowerCase(), T = `SUM(B${R[0]}:B${n})`;
+    const swap = S.length > 1 ? S.flatMap((r) => R.filter((q) => q !== r && am(q) !== am(r)).map((q) => m2(`r8-row-${r}-${q}`, 'D6', '=' + S.map((x) => `B${x === r ? q : x}/${T}*C${x}`).join('+'), `The beta of the ${nm(r)} is multiplied by the weight of the ${nm(q)}. Every beta must go with the weight of its OWN investment, so look at the cell where you worked out the weight of the ${nm(r)}: it must use the amount in B${r}.`, `Weight of the ${nm(r)} = B${r} ÷ total amount.`))) : [];
+    const w = (r) => am(r) / R.reduce((s, x) => s + am(x), 0), rnd = [1, 2].map((k) => S.map((r) => +w(r).toFixed(k))).filter((v) => v.some((x, i) => Math.abs(x - w(S[i])) > 1e-9)).map((v, i) => m2('r8-round-' + i, 'D6', '=' + v.map((x, j) => `${x}*C${S[j]}`).join('+'), `You typed weights that are rounded (${v.join(', ')}). The rounding makes your portfolio beta a little wrong, and the next step works with it again.`, 'Weight = amount ÷ total amount. Let the sheet work it out instead of typing it.'));
+    return [...swap, ...rnd, { patch: 'beta-average-with-tbill', why: 'You gave every investment the same weight, so you have the plain average of the four betas (with 0 for the Treasury bills). But the amounts are different. An investment with more money in it must count more.', fix: 'Weight of each investment = its amount ÷ the total amount. Multiply each beta by its own weight and add these up.' }];
+  },
+  'mix-riskfree': (ex, d) => {
+    const w = pn5(d.raw[d.at(/Target portfolio beta/)]) / pn5(d.raw[d.at(/Beta of the share/)]);
+    const one = m2('w8-less-one', 'D1', `=${d.at(/Target portfolio beta/)}/${d.at(/Beta of the share/)}-1`, 'You subtracted 1. Target beta ÷ share beta already is the weight in the share. Only the weight of the risk-free part uses a 1: it is 1 minus this weight.', 'Weight in the share = target portfolio beta ÷ beta of the share.');
+    return w > 1 ? [one, { patch: 'r-share-part-only', why: 'You counted only the share part. The weight in the share is above 100%, so you put in more money than you have: the rest is borrowed. You pay interest on the borrowed money, and this cost is missing in your formula.', fix: 'Add (1 − weight) × risk-free rate. Here 1 − weight is negative, so this part takes the interest off.' }] : [one];
+  },
+  'scenario': (ex, d) => {
+    const R = Array.from({ length: ex.data.length - 1 }, (_, i) => i + 2).filter((r) => /%/.test(String(d.raw['C' + r]))), nm = (r) => String(d.raw['A' + r]).toLowerCase(), F = 'Probability × (return − expected return)^2.', L = R[R.length - 1];
+    const lib = R.flatMap((r) => { const o = (i, x, w) => m2(`k8-${i}-${r}`, 'K' + r, '=' + x, w, F), h = `(C${r}-D1)`, s = `In the row of the state “${nm(r)}” `, sq = 'The variance needs the SQUARE of the distance (the distance times itself). Then a distance below the average becomes positive too, and a big distance counts more.';
+      return [o('nosq', `B${r}*${h}`, s + 'the distance from the expected return is not squared. ' + sq), o('nosq-neg', `-B${r}*${h}`, s + 'you put a minus in front to make the number positive, and the distance is not squared. ' + sq), o('nop', `${h}^2`, s + 'the probability is missing. A state counts only as much as it is likely, so multiply the squared distance by the probability.'), o('neg', `-B${r}*${h}^2`, s + 'there is a minus in front. A squared distance is never negative, and all the parts of the variance are added.'), o('nomean', `B${r}*C${r}^2`, s + 'you squared the return itself. First take the expected return off, then square.'), o('pin', `(B${r}*${h})^2`, s + 'you squared the probability too. Only the distance is squared.'), o('dbl', `B${r}*${h}*2`, s + 'you multiplied the distance by 2. Squaring means the distance times itself.')]; });
+    return [{ alt: { ...Object.fromEntries(R.map((r) => ['K' + r, `=B${r}*(C${r}-D1)^2`])), D2: `=SUM(K2:K${L})` }, names: { ...Object.fromEntries(R.map((r) => ['K' + r, `Part of the variance, ${nm(r)}: the probability times the squared distance from the expected return`])), D2: 'Variance: the parts of all states added up' }, lib }];
+  },
+};
+Object.keys(EIGHT).forEach((id) => { const f = SIX[id]; SIX[id] = (ex, d, ref) => [...EIGHT[id](ex, d, ref), ...(f ? f(ex, d, ref) : [])]; });
 // SUM of all the amounts typed as one number (160000)
 const lit5 = (id, alts, own, cells, raw) => {
   if (id !== 'portfolio-beta') return []; const m = /SUM\((B2:B\d+)\)/.exec(cells.D2 || ''); if (!m) return []; const n = +m[1].split('B')[2], num = (k) => { let s = 0; for (let r = 2; r <= k; r++) s += +String(raw['B' + r]).replace(/,/g, ''); return +s.toPrecision(12); };
@@ -2352,7 +2378,7 @@ Object.keys(SIX).forEach((id) => { const f = FIVE[id]; FIVE[id] = (ex, d, ref) =
 const withFive = (id, ex, d, ref, own0) => { const l = (FIVE[id] ? FIVE[id](ex, d, ref) : []).filter(Boolean), P = l.filter((e) => e.patch); return { own: [...l.filter((e) => !e.patch && !e.alt), ...own0], alts: l.filter((e) => e.alt), txt: (e) => { const p = P.find((q) => q.patch === e.id); return p ? { ...e, why: p.why, fix: p.fix } : e; } }; };
 const r12 = (x) => +x.toPrecision(12);
 // two turned signs give the right number again
-const TWICE = /^mkt-minus-order\/after\/xr-turned$|^c7-rf-plus\/after\/c7-prem-sign$/;
+const TWICE = /^D3\/in\/k8-|^mkt-minus-order\/after\/xr-turned$|^c7-rf-plus\/after\/c7-prem-sign$/;
 const extend = (id, f) => (ex, d, ref) => {
   const five = withFive(id, ex, d, ref, f(ex, d, ref) || []), own0 = five.own, more = MORE[id] ? MORE[id](ex, d, ref) : [], ids = new Set();
   const L = [...own0, ...more, ...(MORE2[id] ? MORE2[id](ex, d, ref) : [])].filter((e) => e.alt || (!ids.has(e.id) && ids.add(e.id))).concat(five.alts).map((e) => (e.alt ? e : five.txt(e))), own = L.filter((e) => !e.alt), alts = L.filter((e) => e.alt), skip = NOPAIR[id];
@@ -2370,7 +2396,7 @@ const extend = (id, f) => (ex, d, ref) => {
       // here a cell can stand before the one it follows in the model: a mistake written with a later cell does not fit then
       const fit = a.alone ? [] : own.filter((e) => { if (a.lit && e.step === 'D7' && /D[2-5]/.test(String(over1(e).D7))) return false; const o = over1(e), w = { ...cells, ...o }; return !upsOf(w, e.step).has(e.step); });
       return { ...a, lib: [...al, ...fit, ...later([...al, ...fit], cells, skip), ...pairs([...al, ...fit.filter((e) => !e.solo || e.pair)], cells, skip, d.raw, new Set(al.map((e) => e.id)))].filter((e) => !TWICE.test(e.id)) }; }), ...lit5(id, alts, own, ref.cells, d.raw)];
-  // the premium is an answer of its own here: a wrong premium must not come into the text of the first answer (see alsoWrong in libcheck.js: it skips ids with a +)
-  return id === 'capm-solve' && ref.answers.length === 2 ? out.map((a) => ({ ...a, lib: a.lib.map((e) => (e.step === 'D1' && !/\+/.test(e.id) ? { ...e, id: e.id + '+' } : e)) })) : out;
+  // the premium is an answer of its own here: a wrong premium must not come into the text of the first answer (see alsoWrong in libcheck.js: it skips entries with over)
+  return id === 'capm-solve' && ref.answers.length === 2 ? out.map((a) => ({ ...a, lib: a.lib.map((e) => (e.step === 'D1' && !/\+/.test(e.id) ? { ...e, wrong: undefined, over: over1(e) } : e)) })) : out;
 };
 export default Object.fromEntries(Object.entries(LIB).map(([id, f]) => [id, extend(id, f)]));

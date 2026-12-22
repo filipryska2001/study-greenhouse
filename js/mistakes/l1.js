@@ -2463,8 +2463,87 @@ const R8 = {
   },
 };
 Object.entries(R8).forEach(([id, f]) => { const g = NEW[id], o = OLD7[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n.filter((e) => e.first && !e.alt), ...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id)), ...n.filter((e) => !(e.first && !e.alt))]; }; OLD7[id] = (ex, d, ref) => new Set([...(o ? o(ex, d, ref) : []), ...f(ex, d, ref).filter((e) => !e.alt).map((e) => e.id)]); });
-const half8 = {};
+const half8 = { 'dupont': (d) => (d.has(/Return on equity/) ? { full: [[d.at(/Return on equity/)]] } : {}) };
 // ---- end of round 8 ----
+// ==== round 9: a percent typed wrong by hand (rounded, without the % sign, the decimal point in another place), alone and
+// together with one of the known mistakes. The list stands in a copy of the model of its own.
+const slip9 = (ref, d, list, max = 350) => {
+  const pct = Object.keys(d.raw).filter((c) => /^\s*-?\d+(\.\d+)?\s*%\s*$/.test(String(d.raw[c])) && parseFloat(d.raw[c]) > 0), cells = ref.cells, out = [], pairs = []; if (!pct.length) return [];
+  const rx = (c) => new RegExp(`(^|[^A-Z$\\d])${c}(?![\\d(])`, 'g'), has = (f, c) => rx(c).test(f), low = (t) => (/^(You|The|This|There|In|It|A|An|Your|With|Without|After|That|Only) /.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+  const flat = (o, c, k = 0) => (k > 6 ? '' : String(o[c]).slice(1).replace(/[A-Z]+\d+/g, (x) => (o[x] !== undefined && x !== c ? `(${flat(o, x, k + 1)})` : x)));
+  // every step written out: the same wrong percent then stands everywhere
+  const deep = (f, k = 0) => (k > 8 || f.length > 400 ? '' : f.replace(/[A-Z]+\d+/g, (x) => (cells[x] !== undefined ? `(${deep(String(cells[x]).slice(1), k + 1)})` : x)));
+  const all = list.filter((e) => e && !e.alt && !e.two && !e.typo && cells[e.step] !== undefined && (e.wrong || e.over) && !/^swapped-amounts$|^negative-sign$|[+]|100|hundred|whole-n|percent|thousand/.test(String(e.id)) && !/two mistakes|two things|three mistakes|two slips|by hand|percent sign/i.test(String(e.why))).map((e) => [e, flat(e.over || { [e.step]: e.wrong }, e.step)]);
+  pct.forEach((c) => {
+    const v = parseFloat(d.raw[c]), no = (x) => +x.toPrecision(10), says = `The question says ${v}%.`, fix = 'Click the cell with the percent instead of typing it.';
+    const lits = [[`(${v})`, `Without the percent sign, Excel reads ${v} as ${no(v * 100)}%. ${says}`], [`(${no(v / 10)})`, `Excel reads the number ${no(v / 10)} as ${no(v * 10)}%. ${says}`], [`(${no(v / 10)}%)`, `Your percent is ten times too small: ${no(v / 10)}%. The decimal point is in the wrong place. ${says}`],
+      ...[...new Set([Math.floor(v), Math.ceil(v)])].filter((x) => x > 0 && x !== v).map((x) => [`(${x}%)`, `You typed the rounded number ${x}% by hand. ${says} A small difference in a percent moves the result a lot.`])];
+    lits.forEach(([t, say], i) => {
+      const put = (f) => f.replace(rx(c), (m, a) => a + t);
+      Object.keys(cells).forEach((s) => { if (has(String(cells[s]), c)) out.push({ id: `slip-${c}-${i}`, step: s, wrong: put(String(cells[s])), own: 1, why: say, fix }); });
+      all.forEach(([e, f]) => { const g = /[A-Z]\d+:/.test(f) ? f : deep(f); [f, ...(g !== f && g.length < 300 && !g.includes('()') && has(g, c) ? [g] : [])].forEach((h, j) => { if (has(h, c)) pairs.push({ id: `${e.id}+slip-${c}-${i}${j ? 'a' : ''}`, step: e.step, wrong: '=' + put(h), own: 1, two: true, why: `There are two mistakes. One: ${low(e.why)} Two: ${low(say)}`, fix: `${e.fix || ''} ${fix}`.trim() }); }); });
+    });
+  });
+  const M = new SheetModel({ ...d.raw, ...cells }), at = (m, c) => { try { return m.value(c); } catch (_) { return NaN; } }, live = (e) => { const w = at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step), v = at(M, e.step); return typeof w === 'number' && isFinite(w) && Math.abs(w - v) > 1e-7 * Math.max(1e-6, Math.abs(v)); };
+  // the same number twice: only the first text stays (the order of the list decides, as for a single mistake)
+  const seen = new Set(), only = pairs.filter((e) => { const k = e.step + '|' + (+at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step)).toPrecision(9); return seen.has(k) ? false : seen.add(k); });
+  const thin = only.length <= max ? only : only.filter((_, i) => Math.floor((i * max) / only.length) !== Math.floor(((i - 1) * max) / only.length));
+  return [{ alt: { ...cells }, names: {}, lib: [...out, ...thin].filter(live) }];
+};
+const R9 = {
+  'solve-t': (ex, d) => {
+    const v = d.at(/today/), w = d.at(/wanted/), r = d.at(/Return per year/), F = 'Years = LN(amount wanted / amount today) / LN(1 + return).', FN = 'NPER(yearly return, 0, −amount today, amount wanted), or years = LN(amount wanted / amount today) / LN(1 + return).';
+    const pay = 'You put the amount today in the second place of NPER. That is the place for a payment that is made EVERY year. So your formula saves this amount again each year. The money is there only once, today, so it belongs in the third place, and the yearly payment is 0.', miss = 'You used only the money that is still MISSING (amount wanted minus amount today) as the goal. But the money you have already is part of the goal: it grows to the whole amount wanted.', rate = 'you divided by the return itself. The bottom must be the logarithm of (1 + return).';
+    return first([
+      { ...q('one-outside-log', 'D2', `=1+LN(${r})`, 'You added the 1 outside the logarithm. One year of growth is 1 + return, so the 1 belongs inside: first add, then take the logarithm.', 'Take LN of (1 + return).'), own: 1 },
+      q('nper-pay-slot', 'D3', `=NPER(${r},-${v},0,${w})`, pay, FN),
+      q('nper-pay-slot-missing', 'D3', `=NPER(${r},-${v},0,${w}-${v})`, `There are two mistakes. ${pay} And the goal is the whole amount wanted, not only the money that is still missing.`, FN),
+      q('gain-not-growth', 'D3', `=LN((${w}-${v})/${v})/D2`, miss, 'Divide the whole amount wanted by the amount today, and take the logarithm of that.'),
+      q('gain-log-over-rate', 'D3', `=LN(${w}/${v}-1)/${r}`, `There are two mistakes. One: on top you used only the money that is still MISSING (amount wanted minus amount today, divided by the amount today). It must be the whole amount wanted, divided by the amount today. Two: ${rate}`, F),
+      q('simple-twelfth', 'D3', `=(${w}-${v})/(${v}*${r})/12`, 'There are two mistakes. You divided the missing money by the interest of one year. That is simple interest: it forgets that the interest also earns interest. And you divided by 12, but the return is per year, so the time is in years already.', F),
+      q('ln-gain-money-log-rate', 'D3', `=LN(${w}-${v})/LN(${r})`, 'There are two mistakes. One: you subtracted inside the first logarithm. It needs how many TIMES bigger the money must get, so divide: amount wanted / amount today. Two: the 1 is missing in the second logarithm. One year of growth is 1 + return.', F),
+      q('ln-gain-money-rate', 'D3', `=LN(${w}-${v})/${r}`, `There are two mistakes. One: you subtracted inside the logarithm. It needs how many TIMES bigger the money must get, so divide: amount wanted / amount today. Two: ${rate}`, F),
+      q('log-turned-over-log-rate', 'D3', `=LN(${w}/${v})/LN(${r})`, 'The 1 is missing in the second logarithm. Each year the money is multiplied by 1 + return, so the logarithm of (1 + return) is needed.', F),
+      { ...q('h9-first-minus', 'D1', `=LN(${w}-${v})`, 'You subtracted inside the logarithm. That is the missing money in kroner. The logarithm needs how many TIMES bigger the money must get, so divide.', 'Take LN of (amount wanted / amount today).'), own: 1 },
+      { ...q('h9-second-no-one', 'D2', `=LN(${r})`, 'The 1 is missing. Each year the money is multiplied by 1 + return, so the logarithm of (1 + return) is needed.', 'Take LN of (1 + return).'), own: 1 },
+    ]);
+  },
+  'solve-r': (ex, d) => {
+    const p = d.at(/paid/), g = d.at(/received/), t = d.at(/Years/), G = +(plainNo(d, g) - plainNo(d, p)).toPrecision(12), F = 'Yearly return = (price received / price paid)^(1/years) − 1.', avg = 'You worked out the average gain per year in kroner and divided it by a price. That is simple growth. The money also earns a return on the earlier gains, so you need a root.';
+    return first([
+      q('log-ten-over-years', 'D3', `=LOG10(${g}/${p})/${t}`, 'You divided the LOG10 of the growth by the years. That is still a logarithm, not a return. You have to turn it back: 10 to the power of this number is the growth factor of one year, and then you take off 1.', 'Yearly return = 10^(LOG10(price received / price paid) / years) − 1.'),
+      q('one-off-again', 'D3', '=D2-2', 'You took 1 off, but the yearly return was already ready. RATE gives the return itself, and in the formula with the root the 1 is taken off only once.', 'Leave out this last −1.'),
+      q('average-gain-typed', 'D3', `=(${G})/${t}/${p}`, avg, F), q('average-gain-typed-received', 'D3', `=(${G})/${t}/${g}`, `There are two mistakes. ${avg} And a return is measured against the price PAID, not the price received.`, F),
+      q('root-gain-typed', 'D3', `=((${G})/${p})^(1/${t})`, 'You took the root of the gain only. The root must be taken of the whole growth: 1 plus gain / price paid. At the end the 1 comes off again.', F),
+    ]);
+  },
+  'simple-compound': (ex, d) => {
+    const P = d.at(/lent|Loan|Amount/), r = d.at(/rate|Interest/), n = d.at(/Years/), F2 = 'Simple final amount = amount lent × (1 + rate × years).';
+    return first([
+      q('comp-year-short', 'D1', `=${P}*(1+${r})^(${n}-1)`, 'Your amount has interest for one year too few. The money earns interest in every year, also in the first and in the last one. If you made a table: the first row, with only the amount lent, is today (year 0). So the table needs one more row than there are years.', 'Let the amount lent grow for the full number of years.'),
+      q('simp-rate-power', 'D2', `=${P}*(1+${r}^${n})`, 'You raised the rate to the power of the years. With simple interest the same interest is paid every year, so multiply the rate by the years.', F2),
+      q('simp-power-both', 'D2', `=${P}*(1+${r})^${n}`, 'You used a power, so interest is added on earlier interest. That is contract A. In contract B the interest is the same amount every year, so multiply the rate by the years.', F2),
+    ]);
+  },
+  'cf-identity': (ex, d) => {
+    const ocf = d.at(/Cash flow from operations/), cx = d.at(/fixed assets/), wc = d.at(/working capital/), int = d.at(/Interest paid/), div = d.at(/Dividends paid/), neq = d.at(/New shares/), F = 'Net new borrowing = interest + dividends − new shares − cash flow from assets.', W = plainNo(d, wc), N = plainNo(d, neq);
+    const idea = 'Money that goes out minus money that comes in is a good way to find the new borrowing.', noInt = 'the INTEREST is missing. It is paid to the lenders, so it is money that goes out.', noNew = 'the NEW SHARES are missing. The shareholders paid for them, so it is money that comes in and must be taken off.', noWc = 'the rise in net working capital is missing. It ties up cash, so it counts as money that goes out.';
+    const inv = [[`${cx}+${wc}`, []], ...(W ? [[`${cx}`, [noWc]]] : [])], pay = [[`+${div}-${neq}`, [noInt]], ...(N ? [[`+${int}+${div}`, [noNew]], [`+${div}`, [noInt, noNew]]] : []), ...(W ? [[`+${int}+${div}-${neq}`, []]] : [])], word = ['', 'One thing is missing: ', 'Two things are missing: ', 'Three things are missing: '];
+    return first([{ ...q('interest-twice', 'D4', `=${int}+${int}-D3`, 'You added the interest two times. The firm paid it only once, so it counts only once.', 'Net new borrowing = interest paid + cash flow to shareholders − cash flow from assets.'), own: 1 }, { ...q('outs-no-ocf', 'D4', `=${cx}+${wc}+${int}+${div}-${neq}`, 'You added up what the firm had to pay for, but you did not take off the cash flow from operations. That is money the firm earned itself. It only has to borrow the rest.', F), own: 1 }, ...inv.flatMap(([a, x], i) => pay.map(([b, y], j) => { const l = [...x, ...y]; return l.length ? { ...q(`out-in-${i}-${j}`, 'D4', `=${a}${b}-${ocf}`, `${idea} But look at what you counted. ${word[l.length]}${l.join(' And ')}`, F), own: 1 } : null; }).filter(Boolean))]);
+  },
+  'two-year': () => {
+    const f1 = 'Working capital of one year = current assets − current liabilities of the SAME year.';
+    return first([
+      { id: 'nwc-years-crossed', step: 'D3', wrong: '=C2-B4', over: { D2: '=B2-C4', D3: '=C2-B4' }, why: 'You mixed up the two years. For each year you took the current liabilities of the OTHER year. Both numbers in one subtraction must come from the same balance sheet.', fix: f1, own: 1 },
+      { ...q('nwc2-old-debt', 'D3', '=C2-B4', 'You took the current liabilities of year 1 off the current assets of year 2. Both numbers must come from year 2.', f1), own: 1 },
+      { ...q('nwc1-new-debt', 'D2', '=B2-C4', 'You took the current liabilities of year 2 off the current assets of year 1. Both numbers must come from year 1.', f1), own: 1 },
+    ]);
+  },
+  'ratios': () => first([{ ...q('roe-no-turnover', 'D2', '=D1*D3', 'You multiplied only the profit margin and the equity multiplier. The third part is missing: the asset turnover (sales / total assets).', 'ROE = profit margin × asset turnover × equity multiplier. The short way is net income / total equity.'), own: 1 }]),
+  'tobin': (ex, d) => { const D = d.at(/^Debt/), A = d.at(/^Total assets/); return first([{ ...q('q-debt-minus-after', 'D3', `=D1/${A}-${D}`, 'There are two mistakes. You subtracted the debt, but it must be added: the whole firm belongs to the owners AND the lenders. And you did it after the division, so only the equity was divided by the total assets.', "Tobin's Q = (market value of equity + debt) / total assets, with the brackets."), own: 1 }]); },
+};
+Object.entries(R9).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n.filter((e) => e.first && !e.alt), ...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id)), ...n.filter((e) => !(e.first && !e.alt))]; }; });
+// ---- end of round 9 ----
 // the cells that a cell builds on, directly and through other cells
 const under = (cells, c, seen = new Set()) => { (String(cells[c] || '').match(/[A-Z]\d+/g) || []).forEach((x) => { if (cells[x] !== undefined && !seen.has(x)) { seen.add(x); under(cells, x, seen); } }); return seen; };
 // a formula with every step written out, so that only the numbers of the question are left
@@ -2490,12 +2569,12 @@ const typedCopy = (d, cells, lib, names = {}) => {
 };
 const all = (id) => (ex, d, ref) => {
   const own = OWN[id] || [], drop = DROP[id] || [], tag = (l) => l.filter((e) => !drop.includes(e.id)).map((e) => (e.lib ? { ...e, lib: tag(e.lib) } : own.includes(e.id) ? { ...e, own: 1 } : e));
-  const old7 = OLD7[id] ? OLD7[id](ex, d, ref) : new Set(), list = tag(same(id, [...[...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : [])].filter((e) => !old7.has(e.id)), ...(NEW[id] ? NEW[id](ex, d, ref) : [])])), main = lift(ref.cells, list.filter((e) => !e.alt));
+  const old7 = new Set([...(OLD7[id] ? OLD7[id](ex, d, ref) : []), ...(R9[id] ? R9[id](ex, d, ref).filter((e) => !e.alt).map((e) => e.id) : [])]), list = tag(same(id, [...[...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : [])].filter((e) => !old7.has(e.id)), ...(NEW[id] ? NEW[id](ex, d, ref) : [])])), main = lift(ref.cells, list.filter((e) => !e.alt));
   list.filter((e) => e.alt && e.typed).forEach((e) => list.push(typedCopy(d, { ...ref.cells, ...e.alt }, [...(e.lib || []), ...list.filter((x) => !x.alt)], e.names)));
   if (TYPED.includes(id)) list.push(typedCopy(d, ref.cells, list));
   const alts = list.filter((e) => e.alt).reduce((l, e) => { const k = JSON.stringify(e.alt), o = l.find((x) => JSON.stringify(x.alt) === k); if (o) o.lib = [...e.lib, ...o.lib]; else l.push({ ...e }); return l; }, []).map((e) => ({ ...e, lib: lift({ ...ref.cells, ...e.alt }, e.lib || []) }));
   // every answer in one cell: a helper cell of the student that is no step then does not get in the way
   const one = {}; ref.answers.forEach((c) => { if (under(ref.cells, c).size) one[c] = '=' + spell(ref.cells, String(ref.cells[c]).slice(1)); });
-  return [...main, ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, list)];
+  return [...main, ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, list), ...slip9(ref, d, main)];
 };
 export default Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)]));

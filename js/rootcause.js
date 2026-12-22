@@ -477,3 +477,60 @@ export function firmFix({ raw, data, ref, ai, ansRef, set }) {
   let n = 0; for (const q of [101, 211, 307, 401, 503, 601, 701, 809]) { const d = wideAll(data, q * 7919), m = at(new SheetModel({ ...data, ...ref.cells, ...d }), ref.answers[ai]); if (!isNum(m)) continue; n++; if (!same(at(new SheetModel({ ...raw, ...set, ...d }), ansRef), m)) return false; }
   return n ? true : null;
 }
+
+// Two small mistakes in two cells: one in a helper cell H, one in cell X that uses H. Each is one small change of the student's own
+// formula. Only when both together give the right answer, also with other question numbers, and when one alone does not.
+// extraX(H, f) gives more formulas for X (the step of the solution written with the repaired helper). Returns { H, fH, X, fX, cost } or null
+export function pairRepair({ raw, data, ref, ai, ansRef, X, parts = [], extraX = null, budgetMs = 300 }) {
+  try {
+    if (Object.keys(data).some((c) => String(raw[c] ?? '') !== String(data[c]))) return null;
+    const t0 = Date.now(), W = [data, moved(data, 7), moved(data, 29), moved(data, 53, 1), wide(data, 101 * 7919), wideAll(data, 307 * 7919)], base = { ...data, ...ref.cells }, tv = (S, c) => { try { return S.value(c); } catch (_) { return NaN; } };
+    const goal = W.map((d) => tv(new Trial({ ...base, ...d }), ref.answers[ai])); if (!isNum(goal[0])) return null;
+    const isF = (c) => data[c] === undefined && String(raw[c] ?? '')[0] === '=', bare = (x) => String(x).replace(/\$/g, ''), S0 = new Trial(raw), N = (v) => ({ k: 'num', v }), RF = (v) => ({ k: 'ref', v }), Bn = (op, l, r) => ({ k: 'bin', op, l, r });
+    const givens = Object.keys(data).filter((c) => isNum(tv(S0, c))).slice(0, 14);
+    const edits = (c, top) => {
+      const t = ast(String(raw[c])); if (!t) return []; const out = [], seen = new Set([bare(raw[c]).replace(/\s/g, '')]), below = (y) => y === c || chainOf(raw, y).includes(c), own = Object.keys(raw).filter((y) => isF(y) && !below(y) && isNum(tv(S0, y))).slice(0, 10);
+      const add = (path, nn, cost) => { let f; try { f = '=' + ser(put(t, path, nn)); } catch (_) { return; } if (!seen.has(f)) { seen.add(f); out.push({ f, cost }); } };
+      nodes(t).forEach(({ n, path }) => {
+        if (n.k === 'ref') { givens.concat(own).forEach((y) => { if (y !== bare(n.v)) add(path, RF(y), 1); }); const v = tv(S0, bare(n.v)); if (v > 0 && v < 1) { add(path, Bn('-', N(1), n), 1.1); add(path, Bn('+', N(1), n), 1.1); } }
+        if (n.k === 'num' || (n.k === 'pct' && n.e.k === 'num')) { const v = n.k === 'num' ? n.v : n.e.v / 100; givens.forEach((y) => { const g = tv(S0, y); if (Math.abs(g * 100 - v) < 1e-9 || Math.abs(g - v * 100) < 1e-9) add(path, RF(y), 0.4); }); if (v === 1) add(path, N(0), 0.8); }
+        if (n.k === 'bin') {
+          if ('+-*/'.includes(n.op)) '+-*/'.split('').filter((o) => o !== n.op).forEach((o) => add(path, { ...n, op: o }, 1));
+          if (n.op === '+' && n.l.k !== 'num' && n.r.k !== 'num') add(path, { k: 'fn', name: 'MAX', args: [n.l, n.r] }, 1.1);
+          if ('+-*/^'.includes(n.op)) { add(path, n.l, 0.9); add(path, n.r, 1.1); } if ('-/'.includes(n.op)) add(path, { ...n, l: n.r, r: n.l }, 1);
+          if ('+-'.includes(n.op) && n.r.k === 'bin' && '*/'.includes(n.r.op)) add(path, Bn(n.r.op, Bn(n.op, n.l, n.r.l), n.r.r), 0.7);
+          if ('+-'.includes(n.op) && n.l.k === 'bin' && '*/'.includes(n.l.op)) add(path, Bn(n.l.op, n.l.l, Bn(n.op, n.l.r, n.r)), 0.7);
+          if ('+*'.includes(n.op)) { const g = n.r.k === 'num' ? givens.find((y) => Math.abs(tv(S0, y) * 100 - n.r.v) < 1e-9 || Math.abs(tv(S0, y) - n.r.v) < 1e-12) : n.r.k === 'ref' && Math.abs(tv(S0, bare(n.r.v))) < 1 ? bare(n.r.v) : ''; if (g) add(path, Bn('*', n.l, Bn('+', N(1), RF(g))), 0.9); }
+        }
+        if (n.k === 'fn' && /^(MAX|MIN|SUM|AVERAGE)$/.test(n.name)) ['MAX', 'MIN', 'SUM', 'AVERAGE'].forEach((x) => { if (x !== n.name) add(path, { ...n, name: x }, 1.1); });
+        if (n.k === 'fn' && n.name === 'EXP' && n.args.length === 1) givens.forEach((y) => { const v = tv(S0, y); if (v > 1 && v < 60 && Number.isInteger(v)) add(path, { ...n, args: [Bn('/', Bn('*', n.args[0], RF(y)), N(12))] }, 1.2); });
+      });
+      if (top) givens.forEach((y) => { ['*', '/', '-', '+'].forEach((o) => add([], Bn(o, t, RF(y)), 1.5)); const v = tv(S0, y); if (v > 0 && v < 1) ['*', '/'].forEach((o) => add([], Bn(o, t, Bn('+', N(1), RF(y))), 1.5)); });
+      parts.forEach((p) => { const f = '=' + p.f, d = steps2(String(raw[c]), f); if (d.d <= 4 && !seen.has(f)) { seen.add(f); out.push({ f, cost: 0.5 + 0.35 * d.d }); } });
+      return out;
+    };
+    const inM = (v, i) => parts.some((p) => same((p.w || (p.w = W.map((d) => tv(new Trial({ ...data, ...d, Z199: '=' + p.f }), 'Z199'))))[i], v));
+    const hs = chainOf(raw, X).filter((c) => c !== X && isF(c) && /[A-Z]\$?\d/.test(raw[c]) && !KEEP.has(c) && !rowMates(raw, data, c).length).slice(0, 5), xs = edits(X, true); let best = null;
+    const good = (set) => { let n = 0; for (let i = 0; i < W.length; i++) { if (!isNum(goal[i])) continue; n++; if (!same(tv(new Trial({ ...raw, ...W[i], ...set }), ansRef), goal[i])) return false; } return n >= 3; };
+    const trees = new Map(), tr = (f) => { if (!trees.has(f)) trees.set(f, ast(f)); return trees.get(f); };
+    if (globalThis.__XP_PD) globalThis.__XP_PD(X, hs, xs.length, parts.map((p) => p.f));
+    for (const H of hs) {
+      const h0 = tv(S0, H); let more = 0;
+      for (const e of edits(H, false).sort((x, y) => x.cost - y.cost)) {
+        if (Date.now() - t0 > budgetMs) return best; if (best && e.cost + 0.4 > best.cost) break;
+        const v = tv(new Trial({ ...raw, Z199: e.f }), 'Z199'); if (!isNum(v) || v === 0 || same(v, h0)) continue;
+        const known = inM(v, 0) && same(tv(new Trial({ ...raw, ...W[1], Z199: e.f }), 'Z199'), parts.find((p) => same(p.w[0], v)).w[1]), cH = e.cost + (known ? 0 : 0.7), S = new Trial({ ...raw, [H]: e.f });
+        if (same(tv(S, ansRef), goal[0])) continue; // this one repair would do
+        const list = known && extraX && more < 3 ? (more++, (extraX(H, e.f) || []).map((f) => ({ f, cost: 0.6 + 0.2 * steps2(String(raw[X]), f).d }))) : [];
+        if (globalThis.__XP_PD && known) globalThis.__XP_PD(H, e, list);
+        for (const x of list.concat(xs)) {
+          const cost = cH + x.cost; if (best && cost >= best.cost) continue; if (!chainOf({ ...raw, [X]: x.f }, X).includes(H) || bare(x.f).includes('Z199')) continue;
+          let u; if (X === ansRef) { try { u = S.evalAst(tr(x.f), new Set()); } catch (_) { continue; } } else u = tv(new Trial({ ...raw, [H]: e.f, [X]: x.f }), ansRef);
+          if (!same(u, goal[0])) continue; const set = { [H]: e.f, [X]: x.f }; if (!good(set) || good({ [H]: e.f }) || good({ [X]: x.f })) continue;
+          best = { H, fH: e.f, X, fX: x.f, cost };
+        }
+      }
+    }
+    return best;
+  } catch (er) { if (globalThis.__XP_DEBUG) throw er; return null; }
+}

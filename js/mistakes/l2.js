@@ -2162,7 +2162,7 @@ const R6 = {
           q(`one-forward-${y}`, cell(y), `=${a[y]}*(1+${r})^${y}`, 'You multiplied. That moves the money forward in time. To get the value today you must divide.', F(y)),
           q(`one-extra-${y}`, cell(y), `=${a[y]}/(1+${r})^${y + 1}`, `You moved the payment of year ${y} back one year too many. The power is the year of the payment itself.`, F(y)),
         ]),
-        { id: 'all-single-simple', step: 'D1', over: Object.fromEntries([...kn.map((y) => [cell(y), `=${a[y]}/(1+${r}*${y})`]), ['D1', one]]), why: 'You multiplied the rate by the years when you moved the known payments back. That is simple interest. Interest is also earned on earlier interest, so the year must be a power.', fix: 'Value today of each payment = payment / (1 + rate)^its year.', first: 1 },
+        { id: 'all-single-simple', step: cell(last), over: Object.fromEntries([...kn.map((y) => [cell(y), `=${a[y]}/(1+${r}*${y})`])]), why: 'You multiplied the rate by the years when you moved the known payments back. That is simple interest. Interest is also earned on earlier interest, so the year must be a power.', fix: 'Value today of each payment = payment / (1 + rate)^its year.', first: 1 },
         ...(k > 2 || mid !== 3 ? [] : [q('one-year-less-last', cell(last), `=${a[last]}/(1+${r})^${last - 1}`, `You counted only the payments that you know. This one comes in year ${last}, also when the payment of year ${k} is missing. So the power is ${last}.`, F(last))]),
       ] },
       { typed: 1, alt: { E30: `=(1+${r})^${k}`, D3: '=D2*E30' }, names: { E30: `Growth over ${k} year${k > 1 ? 's' : ''}: (1 + rate) to the power of ${k}` }, lib: [
@@ -2419,6 +2419,50 @@ const old8 = (id, ex, d, ref) => new Set(R8[id] ? R8[id](ex, d, ref).filter((e) 
 Object.entries(R8).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n.filter((e) => e.first && !e.alt), ...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id)), ...n.filter((e) => !(e.first && !e.alt))]; }; });
 const half8 = { 'missing-cf': () => ({ full: ['pct'] }), 'growing': () => ({ full: ['pct'] }), 'savings': () => ({ full: ['pct'] }), 'fee-loan': (d) => ({ full: [[d.at(/Years/)], [d.at(/yearly rate/), d.at(/Years/)]] }) };
 // ---- end of round 8 ----
+// ==== round 9: a percent typed wrong by hand (rounded, without the % sign, the decimal point in another place), alone and
+// together with one of the known mistakes. The list stands in a copy of the model of its own.
+const slip9 = (ref, d, list, max = 350) => {
+  const pct = Object.keys(d.raw).filter((c) => /^\s*-?\d+(\.\d+)?\s*%\s*$/.test(String(d.raw[c])) && parseFloat(d.raw[c]) > 0), cells = ref.cells, out = [], pairs = []; if (!pct.length) return [];
+  const rx = (c) => new RegExp(`(^|[^A-Z$\\d])${c}(?![\\d(])`, 'g'), has = (f, c) => rx(c).test(f), low = (t) => (/^(You|The|This|There|In|It|A|An|Your|With|Without|After|That|Only) /.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+  const flat = (o, c, k = 0) => (k > 6 ? '' : String(o[c]).slice(1).replace(/[A-Z]+\d+/g, (x) => (o[x] !== undefined && x !== c ? `(${flat(o, x, k + 1)})` : x)));
+  // every step written out: the same wrong percent then stands everywhere
+  const deep = (f, k = 0) => (k > 8 || f.length > 400 ? '' : f.replace(/[A-Z]+\d+/g, (x) => (cells[x] !== undefined ? `(${deep(String(cells[x]).slice(1), k + 1)})` : x)));
+  const all = list.filter((e) => e && !e.alt && !e.two && !e.typo && cells[e.step] !== undefined && (e.wrong || e.over) && !/^swapped-amounts$|^negative-sign$|[+]|100|hundred|whole-n|percent|thousand/.test(String(e.id)) && !/two mistakes|two things|three mistakes|two slips|by hand|percent sign/i.test(String(e.why))).map((e) => [e, flat(e.over || { [e.step]: e.wrong }, e.step)]);
+  pct.forEach((c) => {
+    const v = parseFloat(d.raw[c]), no = (x) => +x.toPrecision(10), says = `The question says ${v}%.`, fix = 'Click the cell with the percent instead of typing it.';
+    const lits = [[`(${v})`, `Without the percent sign, Excel reads ${v} as ${no(v * 100)}%. ${says}`], [`(${no(v / 10)})`, `Excel reads the number ${no(v / 10)} as ${no(v * 10)}%. ${says}`], [`(${no(v / 10)}%)`, `Your percent is ten times too small: ${no(v / 10)}%. The decimal point is in the wrong place. ${says}`],
+      ...[...new Set([Math.floor(v), Math.ceil(v)])].filter((x) => x > 0 && x !== v).map((x) => [`(${x}%)`, `You typed the rounded number ${x}% by hand. ${says} A small difference in a percent moves the result a lot.`])];
+    lits.forEach(([t, say], i) => {
+      const put = (f) => f.replace(rx(c), (m, a) => a + t);
+      Object.keys(cells).forEach((s) => { if (has(String(cells[s]), c)) out.push({ id: `slip-${c}-${i}`, step: s, wrong: put(String(cells[s])), own: 1, why: say, fix }); });
+      all.forEach(([e, f]) => { const g = /[A-Z]\d+:/.test(f) ? f : deep(f); [f, ...(g !== f && g.length < 300 && !g.includes('()') && has(g, c) ? [g] : [])].forEach((h, j) => { if (has(h, c)) pairs.push({ id: `${e.id}+slip-${c}-${i}${j ? 'a' : ''}`, step: e.step, wrong: '=' + put(h), own: 1, two: true, why: `There are two mistakes. One: ${low(e.why)} Two: ${low(say)}`, fix: `${e.fix || ''} ${fix}`.trim() }); }); });
+    });
+  });
+  const M = new SheetModel({ ...d.raw, ...cells }), at = (m, c) => { try { return m.value(c); } catch (_) { return NaN; } }, live = (e) => { const w = at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step), v = at(M, e.step); return typeof w === 'number' && isFinite(w) && Math.abs(w - v) > 1e-7 * Math.max(1e-6, Math.abs(v)); };
+  // the same number twice: only the first text stays (the order of the list decides, as for a single mistake)
+  const seen = new Set(), only = pairs.filter((e) => { const k = e.step + '|' + (+at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step)).toPrecision(9); return seen.has(k) ? false : seen.add(k); });
+  const thin = only.length <= max ? only : only.filter((_, i) => Math.floor((i * max) / only.length) !== Math.floor(((i - 1) * max) / only.length));
+  return [{ alt: { ...cells }, names: {}, lib: [...out, ...thin].filter(live) }];
+};
+const R9 = {
+  'growing': (ex, d) => {
+    if (!d.has(/[Rr]ent just paid/)) return [];
+    const P = d.at(/[Rr]ent just paid/), g = d.at(/increase/), G = +(plainNo(d, g) * 100).toPrecision(8);
+    return first([q('plus-kroner', 'D1', `=${P}+(${G})`, `You added ${G} to the rent, as if the increase was ${G} kroner. The increase is ${G} PERCENT of the rent, so the rent must be multiplied.`, "Next year's rent = rent just paid × (1 + yearly increase).")]);
+  },
+  'ear': (ex, d) => {
+    const out = [];
+    [['A', 'D1'], ['B', 'D2']].forEach(([b, s]) => {
+      const r = d.at(new RegExp(`Bank ${b} quoted`)), n = d.at(new RegExp(`Bank ${b} compounding`)), F = 'Effective rate = (1 + quoted rate / times per year)^(times per year) − 1.';
+      out.push(q(`${b}-rate-times-growth`, s, `=${r}/${n}*(1+${r}/${n})^${n}`, 'You multiplied the rate of one period by the growth of the whole year. The growth of the year already holds the money you put in (the 1) and all the interest. To keep only the interest, take 1 off.', F),
+        q(`${b}-power-less`, s, `=(1+${r}/${n})^(${n}-1)-1`, 'You used one period too few. Interest is added in every period of the year, also in the last one.', F),
+        q(`${b}-power-more`, s, `=(1+${r}/${n})^(${n}+1)-1`, 'You used one period too many. The power is the number of times per year.', F));
+    });
+    return first(out);
+  },
+};
+Object.entries(R9).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n.filter((e) => e.first && !e.alt), ...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id)), ...n.filter((e) => !(e.first && !e.alt))]; }; });
+// ---- end of round 9 ----
 // the cells that a cell builds on, directly and through other cells
 const under = (cells, c, seen = new Set()) => { (String(cells[c] || '').match(/[A-Z]\d+/g) || []).forEach((x) => { if (cells[x] !== undefined && !seen.has(x)) { seen.add(x); under(cells, x, seen); } }); return seen; };
 // a formula with every step written out, so that only the numbers of the question are left
@@ -2444,12 +2488,12 @@ const typedCopy = (d, cells, lib, names = {}) => {
 };
 const all = (id) => (ex, d, ref) => {
   const own = OWN[id] || [], drop = DROP[id] || [], tag = (l) => l.filter((e) => !drop.includes(e.id)).map((e) => (e.lib ? { ...e, lib: tag(e.lib) } : own.includes(e.id) ? { ...e, own: 1 } : e));
-  const gone7 = new Set([...old7(id, ex, d, ref), ...old8(id, ex, d, ref)]), list = tag(same(id, [...[...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : [])].filter((e) => !gone7.has(e.id)), ...(NEW[id] ? NEW[id](ex, d, ref) : [])])), main = lift(ref.cells, list.filter((e) => !e.alt));
-  list.filter((e) => e.alt && e.typed).forEach((e) => list.push(typedCopy(d, { ...ref.cells, ...e.alt }, [...(e.lib || []), ...list.filter((x) => !x.alt)], e.names)));
+  const gone7 = new Set([...old7(id, ex, d, ref), ...old8(id, ex, d, ref), ...(R9[id] ? R9[id](ex, d, ref).filter((e) => !e.alt).map((e) => e.id) : [])]), list = tag(same(id, [...[...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : [])].filter((e) => !gone7.has(e.id)), ...(NEW[id] ? NEW[id](ex, d, ref) : [])])), main = lift(ref.cells, list.filter((e) => !e.alt));
+  list.filter((e) => e.alt && e.typed).forEach((e) => list.push(typedCopy(d, { ...(id === 'missing-cf' ? e.alt : {}), ...ref.cells, ...e.alt }, [...(e.lib || []), ...list.filter((x) => !x.alt)], e.names)));
   if (TYPED.includes(id)) list.push(typedCopy(d, ref.cells, list));
   const alts = list.filter((e) => e.alt).map((e) => ({ ...e, lib: lift({ ...ref.cells, ...e.alt }, e.lib || []) }));
   // every answer in one cell: a helper cell of the student that is no step then does not get in the way
   const one = {}; ref.answers.forEach((c) => { if (under(ref.cells, c).size) one[c] = '=' + spell(ref.cells, String(ref.cells[c]).slice(1)); });
-  return [...main, ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, list)];
+  return [...main, ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, list), ...slip9(ref, d, main)];
 };
 export default Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)]));

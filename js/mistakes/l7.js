@@ -1949,7 +1949,7 @@ const semi8 = (ref, d, o8 = {}, lib = []) => {
   return [...full, ...made.map((o) => ({ alt: { ...ref.cells, ...o }, names: {}, lib: [] })).filter((a) => keys.some((c) => a.alt[c] !== own[c] && (String(own[c]).match(/[A-Z]\d+/g) || []).some((x) => { const v = isNo(x) ? parseFloat(d.raw[x]) : NaN; return !isNo(x) || /%/.test(d.raw[x]) || !Number.isInteger(v) || Math.abs(v) >= 100; })))].filter((a) => { const k = JSON.stringify(a.alt); if (seen.has(k)) return false; seen.add(k); return true; });
 };
 const half8 = {
-  'mm2-tax': (d) => { const a = d.at(/^Debt-equity ratio$/), t = d.at(/^Tax rate$/), b = d.at(/^New debt-equity r/); return { sets: [{ D1: true, D2: true, D3: true, D5: true }], full: [[a, t], [a, t, b]] }; },
+  'mm2-tax': (d) => { const a = d.at(/^Debt-equity ratio$/), t = d.at(/^Tax rate$/), b = d.at(/^New debt-equity r/); return { sets: [{ D1: true, D2: true, D3: true, D5: true }], full: [[a, t], [a, t, b], [a]] }; },
   'mm2-no-tax': (d) => ({ full: [[d.at(/Debt share now/), d.at(/Debt share later/)]] }),
   'homemade': (d) => ({ full: [[d.at(/holding/), d.at(/Equity of levered/), d.at(/Debt of levered/)]] }),
 };
@@ -1961,5 +1961,48 @@ const head8 = {
     return Object.keys(o).length ? [{ alt: { ...ref.cells, ...o }, names: {}, lib: [] }] : [];
   },
 };
+// ==== round 9: a percent typed wrong by hand (rounded, without the % sign, the decimal point in another place), alone and
+// together with one of the known mistakes. The list stands in a copy of the model of its own.
+const slip9 = (ref, d, list, max = 350) => {
+  const pct = Object.keys(d.raw).filter((c) => /^\s*-?\d+(\.\d+)?\s*%\s*$/.test(String(d.raw[c])) && parseFloat(d.raw[c]) > 0), cells = ref.cells, out = [], pairs = []; if (!pct.length) return [];
+  const rx = (c) => new RegExp(`(^|[^A-Z$\\d])${c}(?![\\d(])`, 'g'), has = (f, c) => rx(c).test(f), low = (t) => (/^(You|The|This|There|In|It|A|An|Your|With|Without|After|That|Only) /.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+  const flat = (o, c, k = 0) => (k > 6 ? '' : String(o[c]).slice(1).replace(/[A-Z]+\d+/g, (x) => (o[x] !== undefined && x !== c ? `(${flat(o, x, k + 1)})` : x)));
+  // every step written out: the same wrong percent then stands everywhere
+  const deep = (f, k = 0) => (k > 8 || f.length > 400 ? '' : f.replace(/[A-Z]+\d+/g, (x) => (cells[x] !== undefined ? `(${deep(String(cells[x]).slice(1), k + 1)})` : x)));
+  const all = list.filter((e) => e && !e.alt && !e.two && !e.typo && cells[e.step] !== undefined && (e.wrong || e.over) && !/^swapped-amounts$|^negative-sign$|[+]|100|hundred|whole-n|percent|thousand/.test(String(e.id)) && !/two mistakes|two things|three mistakes|two slips|by hand|percent sign/i.test(String(e.why))).map((e) => [e, flat(e.over || { [e.step]: e.wrong }, e.step)]);
+  pct.forEach((c) => {
+    const v = parseFloat(d.raw[c]), no = (x) => +x.toPrecision(10), says = `The question says ${v}%.`, fix = 'Click the cell with the percent instead of typing it.';
+    const lits = [[`(${v})`, `Without the percent sign, Excel reads ${v} as ${no(v * 100)}%. ${says}`], [`(${no(v / 10)})`, `Excel reads the number ${no(v / 10)} as ${no(v * 10)}%. ${says}`], [`(${no(v / 10)}%)`, `Your percent is ten times too small: ${no(v / 10)}%. The decimal point is in the wrong place. ${says}`],
+      ...[...new Set([Math.floor(v), Math.ceil(v)])].filter((x) => x > 0 && x !== v).map((x) => [`(${x}%)`, `You typed the rounded number ${x}% by hand. ${says} A small difference in a percent moves the result a lot.`])];
+    lits.forEach(([t, say], i) => {
+      const put = (f) => f.replace(rx(c), (m, a) => a + t);
+      Object.keys(cells).forEach((s) => { if (has(String(cells[s]), c)) out.push({ id: `slip-${c}-${i}`, step: s, wrong: put(String(cells[s])), own: 1, why: say, fix }); });
+      all.forEach(([e, f]) => { const g = /[A-Z]\d+:/.test(f) ? f : deep(f); [f, ...(g !== f && g.length < 300 && !g.includes('()') && has(g, c) ? [g] : [])].forEach((h, j) => { if (has(h, c)) pairs.push({ id: `${e.id}+slip-${c}-${i}${j ? 'a' : ''}`, step: e.step, wrong: '=' + put(h), own: 1, two: true, why: `There are two mistakes. One: ${low(e.why)} Two: ${low(say)}`, fix: `${e.fix || ''} ${fix}`.trim() }); }); });
+    });
+  });
+  const M = new SheetModel({ ...d.raw, ...cells }), at = (m, c) => { try { return m.value(c); } catch (_) { return NaN; } }, live = (e) => { const w = at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step), v = at(M, e.step); return typeof w === 'number' && isFinite(w) && Math.abs(w - v) > 1e-7 * Math.max(1e-6, Math.abs(v)); };
+  // the same number twice: only the first text stays (the order of the list decides, as for a single mistake)
+  const seen = new Set(), only = pairs.filter((e) => { const k = e.step + '|' + (+at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step)).toPrecision(9); return seen.has(k) ? false : seen.add(k); });
+  const thin = only.length <= max ? only : only.filter((_, i) => Math.floor((i * max) / only.length) !== Math.floor(((i - 1) * max) / only.length));
+  return [{ alt: { ...cells }, names: {}, lib: [...out, ...thin].filter(live) }];
+};
+const nine = {
+  'homemade': (ex, d) => {
+    const E = d.at(/Equity of levered/), D = d.at(/Debt of levered/), X = d.at(/holding/), I = d.at(/^EBIT/), f = "Loan = holding × (debt / equity) of the levered firm.";
+    return [
+      e1('borrow-equity-share', 'D4', `=${X}*${E}/(${E}+${D})`, 'You multiplied the holding by the EQUITY share of the levered firm. The loan must copy the debt: for each krone of own money the investor borrows as much as the firm has debt for each krone of equity.', f),
+      e1('return-over-ebit', 'D3', `=D2/${I}`, 'You divided by the EBIT of the firm. The return says what the investor gets for each krone of own money, so divide by the holding.', "Return = cash flow to the investor / holding."),
+    ];
+  },
+  'mm2-no-tax': (ex, d) => {
+    const W = d.at(/^WACC/), B = d.at(/[Bb]orrowing rate/), a = d.at(/Debt share now/), b = d.at(/Debt share later/), why = 'The brackets are missing. Excel multiplies first, so only the borrowing rate is multiplied by debt-to-equity. The whole difference (WACC − borrowing rate) must be multiplied by it.', f = 'Cost of equity = WACC + (WACC − borrowing rate) × debt-to-equity, with the brackets.';
+    return [['D3', 'D1', a, 'now'], ['D4', 'D2', b, 'later']].flatMap(([s, k, x, n]) => [e1(`no-gap-bracket-${n}`, s, `=${W}+${W}-${B}*${k}`, why, f), e1(`no-gap-bracket-share-${n}`, s, `=${W}+${W}-${B}*${x}`, `There are two mistakes. ${why} And you used the debt SHARE. Debt-to-equity is debt share / (1 − debt share).`, f)]);
+  },
+  'mm2-tax': (ex, d) => {
+    const kd = d.at(/cost of debt/), f = '(Cost of equity + cost of debt × ratio after tax) / (1 + ratio after tax).';
+    return [e1('ru-plain-average', 'D6', `=D1*D4+D2*${kd}`, 'You took the average of the cost of equity and the cost of debt, with their shares in the firm. That gives the cost of equity with no debt only in a world WITHOUT taxes. Here the debt also saves tax, so the ratio must be taken after tax: debt-equity ratio × (1 − tax rate).', f)];
+  },
+};
+// ---- end of round 9 ----
 const list8 = extend(lib, more, more2);
-export default Object.fromEntries(Object.entries(list8).map(([id, f]) => [id, (ex, d, ref) => { const l = f(ex, d, ref); return [...l, ...(head8[id] ? head8[id](ex, d, ref) : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, l)]; }]));
+export default Object.fromEntries(Object.entries(list8).map(([id, f]) => [id, (ex, d, ref) => { const n9 = nine[id] ? nine[id](ex, d, ref) : [], ids = new Set(n9.map((e) => e.id)), l = [...n9, ...f(ex, d, ref).filter((e) => !ids.has(e.id))]; return [...l, ...(head8[id] ? head8[id](ex, d, ref) : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, l), ...slip9(ref, d, l)]; }]));
