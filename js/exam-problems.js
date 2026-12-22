@@ -84,7 +84,7 @@ const MC = [
   ['A project has cash flows −100, +230, −132. What is special about it?', ['The sign changes twice, so there can be two IRRs', 'It has no NPV', 'Its IRR must be negative', 'Its payback period is longer than its life'], 'When the sign of the cash flows changes more than once, there can be more than one IRR. The NPV rule still works.'],
   ['Market interest rates rise. What happens to the price of an existing fixed-coupon bond?', ['It falls', 'It rises', 'It does not change, because the coupon is fixed', 'It jumps to its face value'], 'The fixed payments are discounted at a higher rate, so their present value falls.'],
   ['Two bonds have the same coupon and yield. One matures in 3 years, the other in 25. Which reacts more to a change in interest rates?', ['The 25-year bond', 'The 3-year bond', 'Both react by the same percentage', 'Neither reacts, because the yields are equal'], 'Longer maturity means more interest-rate risk.'],
-  ['A bond sells for more than its face value. What must be true?', ['Its coupon rate is higher than the market yield', 'Its coupon rate is lower than the market yield', 'It is close to default (not being able to pay its lenders)', 'It has no coupons'], 'The bond pays a higher coupon than the market requires, so investors pay extra for it (a premium bond).'],
+  ['A bond sells for more than its face value. What must be true?', ['Its coupon rate is higher than the market yield', 'Its coupon rate is lower than the market yield', 'It is close to default', 'It has no coupons'], 'The bond pays a higher coupon than the market requires, so investors pay extra for it (a premium bond).'],
   ['In the dividend growth model, what happens to the share price if the required return rises and nothing else changes?', ['The price falls', 'The price rises', 'The price is unchanged', 'The dividend falls by the same percentage'], 'P = D1 / (R − g): a larger R makes the denominator bigger.'],
   ['Which statement about an ordinary annuity and an annuity due with the same payments is correct?', ['The annuity due is worth more, because each payment comes one period earlier', 'The ordinary annuity is worth more', 'They always have the same present value', 'The annuity due has one payment fewer'], 'Annuity due = ordinary annuity × (1 + r).'],
   ['A bank quotes 12% per year, compounded monthly. What is true about the effective annual rate?', ['It is higher than 12%', 'It is exactly 12%', 'It is lower than 12%', 'It is 1%'], 'Effective annual rate = (1 + 0.12/12)^12 − 1 = 12.68%. Interest is earned on interest during the year.'],
@@ -671,7 +671,7 @@ function pensionMonthly(r) {
         { value: need / n1, msg: 'You divided the target by the number of months. The payments earn interest too, so much less is needed. Use the annuity formula (PMT).' },
         { value: -F.pmt(rm, n1, need), msg: 'You put the target in as a value today. It is a value in the future (the 4th input of PMT). The value today is 0.' },
         { value: -F.pmt(q, ret - age, 0, need) / 12, msg: 'Do not calculate a yearly payment and divide by 12. Use the monthly rate and the number of months.' }] }] },
-      { w: 6, text: `New information: at the age of ${ga}, ${who} expects to receive ${n(G, 0)} DKK ${source}. The money goes into the pension account on the same day. (i) What will this amount have grown to at ${ret}? (ii) What is the new monthly payment? ${who} still pays at the end of every month, from now until retirement.`, answers: [
+      { w: 6, text: `New information: at the age of ${ga}, ${who} expects to receive ${n(G, 0)} DKK ${source}. The money goes into the pension account on the same day. (i) What will this amount have grown to at ${ret}? (ii) What is the new monthly payment, paid at the end of every month from now until retirement?`, answers: [
         { label: `Value of the extra amount at ${ret}`, value: gfv, kind: 'money', mistakes: [{ value: G * Math.pow(1 + q, ret - ga), msg: 'You compounded once a year. The account adds interest every month, so use the monthly rate and the number of months.' }, { value: G * Math.pow(1 + rm, n1), msg: `The money arrives at ${ga}, not today. It only grows from ${ga} to ${ret}.` }] },
         { label: 'New monthly payment', value: c2, kind: 'money', mistakes: [{ value: -F.pmt(rm, n1, 0, need - G), msg: 'The extra amount grows in the account before retirement. Subtract what it has grown to, not the amount itself.' }, { value: c, msg: 'That is the payment without the extra amount. The extra amount covers part of the target, so less has to be saved.' }] }] },
       explain(4, `Explain in your own words what compound interest does in this plan. Look at the plan without the extra amount: how much of the money in the account at ${ret} has ${who} paid in, and where does the rest come from? Why does the extra amount at ${ga} lower the monthly payment so much?`, [
@@ -1146,6 +1146,17 @@ function shortCases(r, g) {
   parts.push({ ...explain(4, q, model), hints });
   return { title: G.title, pool: 'short-' + g, cases: cases.map((c) => c.id), lectures: [...new Set(cases.map((c) => c.lec))].sort(), intro, data, parts, steps };
 }
+
+// ---------------------------------------------------------------- the words of the real exam
+// The lessons explain every word and short name. The real papers do not, so the mock exam leaves these explanations out
+// (the study exam keeps them). Only help goes: facts that the answer depends on must stay in the text.
+const HELP = ['a number that follows the prices of many shares together', 'a fund that buys shares for many people', 'the number on the balance sheet', 'the average cost of (?:all )?its financing', 'the average cost of capital',
+  'profit before interest and tax', 'debt that stays for ever', 'the return (?:the )?shareholders require', 'safe government paper', 'a safe investment', 'several shares held together', 'at face value', 'the fixed price in the option',
+  'the right to (?:buy|sell) at a fixed price', 'the right to sell the property at the same price', 'an exchange of interest payments', 'a right, not a duty', 'the part on top of EURIBOR', 'used', 'at expiry', 'all the options together',
+  "also measured in today's money", 'moved back to today with this rate', 'the difference between the two amounts', 'move the negative cash flow to year 0 at the discount rate'];
+const HELP_RE = new RegExp(` \\((?:${HELP.join('|')})\\)`, 'g');
+const SHORT_RE = /(?:net present value|present value|future value|average cost of capital|internal rate of return|average accounting return|effective annual rate|earnings per share|profit before interest and tax) \(([A-Z]{2,4})\)/gi;
+export const examWords = (t) => String(t).replace(/margin \(the part on top of EURIBOR\)/g, 'margin over EURIBOR').replace(/\(2 × the half-year yield\)/g, '(compounded semi-annually)').replace(HELP_RE, '').replace(SHORT_RE, '$1');
 
 // ---------------------------------------------------------------- assembling an exam
 // Six subject groups. An exam takes each group at most once, so its problems always come from different lectures.
