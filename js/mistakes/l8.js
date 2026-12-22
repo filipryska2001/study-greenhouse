@@ -2,7 +2,7 @@
 // step = a cell of the model solution in js/refs/l8.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
 import { slots, extend, typos } from './slots.js';
-import { last, e11 } from './last.js';
+import { last, e11, before } from './last.js';
 
 const lib = {
   'option-profit': function lib(ex, d, ref) {
@@ -1269,4 +1269,24 @@ const ELEVEN = {
     return [...parts, e11('cost-plus-low', 'D7', `=${lo}+G1`, w, F), e11('cost-plus-high', 'D7', `=${hi}+G2`, w, F)];
   },
 };
+// ---- round 12 ----
+before(ELEVEN, {
+  // the total payoff of all the shares in a cell of its own
+  'option-profit': (ex, d) => {
+    const c = d.at(/^Contracts/), n = d.at(/^Shares per contract/), p = d.at(/^Premium per share/), F = 'Total profit = total payoff − premium per share × all the shares.';
+    const one = 'You took off the premium of only ONE share. But the payoff in your number is for ALL the shares, and the premium is paid for every share too.';
+    return [{ drop: /^premium-not-scaled$/, has: /-[A-Z]\d+$/ }, { alt: { E71: `=D1*${c}*${n}`, D2: `=E71-${p}*${c}*${n}` }, names: { E71: 'Total payoff: the payoff for one share times all the shares' }, lib: [
+      e11('total-one-premium', 'D2', `=E71-${p}`, one, F), e11('total-no-premium', 'D2', '=E71', 'You left out the premium. This is only what the options pay at the end. The buyer also PAID the premium at the start, for every share, so it must be taken off.', F),
+      e11('total-one-contract', 'D2', `=E71-${p}*${n}`, 'You took off the premium of only ONE contract. The premium is paid for every share in ALL the contracts.', F), e11('total-only-contracts', 'D2', `=E71-${p}*${c}`, 'You multiplied the premium only by the number of contracts. One contract has many shares, and the premium is paid for every share.', F),
+      e11('total-plus-premium', 'D2', `=E71+${p}*${c}*${n}`, 'You added the premium. The buyer PAYS the premium, so it is taken off.', F)] },
+      { alt: { E72: `=${c}*${n}`, D2: '=(D1-' + p + ')*E72' }, names: { E72: 'Number of shares in all contracts: contracts times shares per contract' }, lib: [e11('all-one-premium', 'D2', `=D1*E72-${p}`, `${one} Take the premium off for each share first, in brackets, and then multiply.`, 'Total profit = (payoff for one share − premium for one share) × all the shares.')] }];
+  },
+  // the gap to the strike price counted in both options: most often one of them has no MAX
+  'synthetic-forward': (ex, d) => {
+    const K = d.at(/^Strike price/), lo = d.at(/^Low price/), hi = d.at(/^High price/), q = d.at(/^Quantity/), F = 'Total payoff = (MAX(market price − strike price, 0) − MAX(strike price − market price, 0)) × quantity.', pay = (x) => `=(MAX(${x}-${K},0)-MAX(${K}-${x},0))*${q}`;
+    const low = 'Your loss at the low price is twice as big as it should be: the gap between the strike price and the market price is counted two times. Look at your call first. Does it have MAX(…, 0)? Nobody uses a call when the market price is below the strike price, so here the call must bring 0. Without MAX it shows the same loss as the put. If your call is 0 already, you counted the put itself two times.';
+    const high = 'Your gain at the high price is twice as big as it should be: the gap between the market price and the strike price is counted two times. Look at your put first. Does it have MAX(…, 0)? Nobody uses a put when the market price is above the strike price, so here the put must be 0. Without MAX it shows the same gain as the call. If your put is 0 already, you counted the call itself two times.';
+    return [{ drop: /^low-put-twice$/ }, e11('low-two-times', 'D3', `=2*(${lo}-${K})*${q}`, low, F, { raw: pay(lo) }), e11('high-two-times', 'D6', `=2*(${hi}-${K})*${q}`, high, F, { raw: pay(hi) })];
+  },
+});
 export default last(NINE_IN(NINE, extend(lib, more, more2)), ELEVEN);

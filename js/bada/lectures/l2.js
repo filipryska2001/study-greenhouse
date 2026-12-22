@@ -513,6 +513,10 @@ const flip = {
       text: `<p>${f} can make a new app. If it works, the firm earns ${n(win, 0)}. If it fails, it loses ${n(lose, 0)}. The team can also do a safe job for a customer and earn ${n(safe, 0)} for sure (all in 1,000 DKK). The boss guesses that the app works with a chance of ${ps(guess)}.</p><p>What is the EMV of the app with this guess? What if the chance is only ${ps(low)}? How big must the chance be, for the app to be just as good as the safe job?</p>`,
       how: 'The EMV of the app depends on the chance <b>p</b>: p × gain − (1 − p) × loss. Here 1 − p is the chance that the app fails. For the first box, put in the guess of the boss.',
       vars: `Gain = ${n(win, 0)} · loss = ${n(lose, 0)} · safe job = ${n(safe, 0)} · guess p = ${ps(guess)}, low guess = ${ps(low)}`,
+      // a list of chances on the sheet, and the answer picks one row of it
+      ways: ({ ai, val, text, mine, same }) => { if (ai !== 2) return null; const row = (d) => [d[0] + (+d.slice(1) - 1), d[0] + (+d.slice(1) + 1)].filter((c) => mine.includes(c) && Math.abs(val(c) - val(d)) < 0.21 && Math.abs(val(c) - val(d)) > 1e-9);
+        const c = mine.find((k) => { const m = text(k).match(/^=([A-Z]\d+)$/); return m && mine.includes(m[1]) && row(m[1]).length && val(k) > 0 && val(k) < 1; }); if (!c) return null; const v = val(c), emv = v * win - (1 - v) * lose;
+        return [{ cell: c, why: `You picked the chance ${ps(v)} from your list. But with ${ps(v)} the EMV of the app is ${s(emv, 2)}, and the safe job brings ${safe}. That is not the same. The list only moves in steps, and the point where both are equal lies between two rows. The list itself can stay as it is.`, fix: 'Work the chance out: (safe money + loss) ÷ (gain + loss).', f: '=(B3+B2)/(B1+B2)' }]; },
       data: [['Gain if it works', K('w', win)], ['Loss if it fails', K('l', lose)], ['Safe job', K('s', safe)], ['Chance, guess', K('p', guess)], ['Chance, low guess', K('q', low)]],
       steps: [
         S('e1', 'EMV with the guess', '{p}*{w}-(1-{p})*{l}', 'chance of success times gain, minus chance of failure times loss', 'num'),

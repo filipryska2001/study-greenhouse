@@ -2,7 +2,7 @@
 // step = a cell of the model solution in js/refs/l1.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
 import { SheetModel } from '../sheet.js';
-import { last, e11, two } from './last.js';
+import { last, e11, two, typedToo, before } from './last.js';
 const LIB = {
   // <lib cf-identity>
 'cf-identity': function lib(ex, d, ref) {
@@ -2716,6 +2716,36 @@ const TWELVE = {
   // </12>
 };
 Object.entries(TWELVE).forEach(([id, f]) => { const g = ELEVEN[id]; ELEVEN[id] = (ex, d, ref) => [...f(ex, d, ref), ...(g ? g(ex, d, ref) : [])].filter(Boolean); });
+// ---- round 12 ----
+before(ELEVEN, {
+  // depreciation and interest are the same amount: EBIT − tax and net income + depreciation then give one number, so the text holds for both
+  'income': (ex, d) => {
+    const n = (rx) => plainNo(d, d.at(rx)); if (n(/^Depreciation/) !== n(/^Interest/)) return [];
+    const why = 'Your number is too small by one amount. In this question the depreciation and the interest are the same amount, so look at how you started. If you started from net income: the interest is still subtracted in it. OCF is the cash from running the firm, before the bank gets its interest, so start from EBIT. If you started from EBIT: the depreciation still has to be added back, because no cash left the firm for it.', F = 'OCF = EBIT + depreciation − tax.';
+    return typedToo(d, [e11('ocf-same-amount', 'D5', `=D4+${d.at(/^Depreciation/)}`, why, F), e11('ocf-same-amount-2', 'D5', '=D1-D3', why, F)]);
+  },
+  // the lump sum in the payment place of PV or FV, with a rate or a number of periods per month
+  'lump': (ex, d) => {
+    const fwd = d.has(/Amount today/), P = fwd ? d.at(/Amount today/) : d.at(/Amount needed later/), r = d.at(/per year/), n = d.at(/Years/), fn = fwd ? 'FV' : 'PV', F = fwd ? 'Amount later = amount today × (1 + rate)^years.' : 'Present value = amount needed later / (1 + rate)^years.';
+    const pay = `The third place of ${fn} is for a payment that comes again EVERY period. But here ${fwd ? 'you put money in only once, today' : 'the goal is one amount, reached once, at the end'}. So your formula counts the whole amount again and again.`;
+    // the growth of one year in a cell of its own, typed with a wrong percent there, and the years used in a wrong way in the next cell
+    const v = plainNo(d, r) * 100, no = (x) => +x.toPrecision(10), FG = 'Growth factor = (1 + yearly rate)^years.', F1 = 'Growth of one year = 1 + the yearly rate. Click the cell with the percent instead of typing it.', own = [[v * 10, 'ten'], [v / 10, 'tenth']].map(([x, k]) => e11(`own-one-year-${k}`, 'E81', `=${no(1 + x / 100)}`, `1 plus ${no(v)}% is ${no(1 + v / 100)}. Your number ${no(1 + x / 100)} stands for 1 plus ${no(x)}%, and that is another rate. The decimal point is in the wrong place.`, F1));
+    const oneYear = { take: /^(?:factor|fv|pv)-(?:times-years|simple|year-short|year-extra)\+slip-[A-Z]\d+-\da?@D[12]$/, alt: { E81: `=1+${r}`, D1: `=E81^${n}`, D2: fwd ? `=${P}*D1` : `=${P}/D1` }, names: { E81: 'Growth of one year: 1 plus the yearly rate' }, lib: [...own,
+      e11('one-times-years', 'D1', `=E81*${n}`, 'You multiplied the growth of one year by the years. The money grows again every year, also on the earlier interest. So the years belong in a power (^).', FG), e11('one-year-short', 'D1', `=E81^(${n}-1)`, 'You counted one year too few in the power. The money stays in the account for all the years of the question.', FG), e11('one-year-extra', 'D1', `=E81^(${n}+1)`, 'You counted one year too many in the power. The money stays in the account for exactly the years of the question.', FG)] };
+    const m1 = 'You divided the yearly rate by 12, but you still counted years. Rate and periods must fit together. Here both are per year, so do not divide the rate.', m2 = 'You counted months, but the rate is per year. Rate and periods must fit together. Here both are per year.', m3 = 'You worked with months. The interest is added once per year here, so use the yearly rate and the years.';
+    return [oneYear, ...typedToo(d, [['a', `${r}/12`, n, m1], ['b', r, `${n}*12`, m2], ['c', `${r}/12`, `${n}*12`, m3]].flatMap(([k, a, b, m]) => [['', '-'], ['-neg', '']].map(([q, s]) => e11(`pay-place-${k}${q}`, 'D2', `=${fn}(${a},${b},${s}${P})`, two(pay, m), F))))];
+  },
+  'cf-identity': (ex, d) => {
+    const i = d.at(/^Interest paid/); return [e11('last-no-brackets+', 'D4', `=${i}-D1-D2`, 'The cash of the shareholders (the dividends) is subtracted here. It must be ADDED. Why? The lenders got: cash flow from assets − cash of the shareholders. You take this whole difference off the interest, so it needs brackets. Without brackets, or when you open them, the second minus must turn into a plus.', 'Net new borrowing = interest paid − (cash flow from assets − cash flow to shareholders).')];
+  },
+  // the same slip in the working capital of both years
+  'two-year': (ex, d, ref) => {
+    const m = [ref.cells.D2, ref.cells.D3].map((f) => /^=([BC]\d+)-([BC]\d+)$/.exec(String(f || ''))); if (!m[0] || !m[1]) return [];
+    const F = 'Net working capital of a year = current assets − current liabilities, both of that year.', put = (id, f, why) => e11(id, 'D3', { D2: f(m[0][1], m[0][2]), D3: f(m[1][1], m[1][2]) }, why, F);
+    return [put('both-nwc-assets', (a) => `=${a}`, 'In both years you used only the current assets. The word "net" means that the current liabilities are taken off. Do this in both years, before you compare the two years.'),
+      put('both-nwc-plus', (a, b) => `=${a}+${b}`, 'In both years you added the current liabilities. They must be paid soon, so they are taken OFF the current assets.')];
+  },
+});
 // A text about two mistakes in one cell is only right when the student did both in one cell. The same holds for a mistake of an
 // earlier step that is looked for in a later cell (up: 1). So these texts stand in ONE layout, the one with the most helper steps
 // (fine: 1), next to the texts for each single mistake. Then two mistakes in two cells are named in their own cells.

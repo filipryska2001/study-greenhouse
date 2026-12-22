@@ -159,6 +159,9 @@ const runs = {
       text: `<p>${f} wants to run a pop-up shop for one month. The price is ${pr} per item and the rent is ${n(fc, 0)}. Two things are uncertain:</p><ul><li><b>Demand</b> is normal with mean ${mu} and standard deviation ${sd}.</li><li><b>Cost per item</b> is between ${a} and ${b}, all values equally likely.</li></ul><p>The sheet has random numbers for ten runs: column A for demand, column B for cost. A random number (u) becomes a demand or a cost in the same way as in the lesson. Do not round the demand. Work out the profit in every run. What is the profit in run 1, the average profit, and the share of runs with a loss?</p>`,
       how: 'Make one row for each run with three new columns: demand, cost per item, profit. Profit = (price − cost per item) × demand − rent. When row 1 is right, fill it down. Then describe the ten profits.',
       vars: `Price = ${pr} · rent = ${n(fc, 0)} · demand: mean ${mu}, sd ${sd} · cost: ${a} to ${b}`,
+      // demand = mean + u × standard deviation, in a column of its own: the mistake is there and not in the profit
+      ways: ({ val, text, mine, same }) => { const D1 = mine.find((c) => c.endsWith('8') && u.every((x, i) => same(val(c[0] + (8 + i)), mu + x * sd))); if (!D1) return null;
+        return [{ cell: D1, last: `${D1[0]}17`, why: `You took the mean plus the random number times the standard deviation: ${mu} + ${u[0]} × ${sd}. A random number is never below 0, so this demand is never below the mean. But a normal demand is below the mean in half of all cases. The random number is a chance: it says how far up in the bell curve the demand of this run lies.`, fix: 'NORM.INV turns this chance into a demand. It needs the random number, the mean and the standard deviation. The profit formula can stay as it is.', f: '=NORM.INV(A8,$B$3,$B$4)' }]; },
       data: [['Price', K('p', pr)], ['Rent', K('f', fc)], ['Mean demand', K('m', mu)], ['Standard deviation', K('sd', sd)], ['Lowest cost', K('a', a)], ['Highest cost', K('b', b)], ['u for demand', 'u for cost'], ...u.map((x, i) => [K(`u.${i + 1}`, x), K(`w.${i + 1}`, w[i])])],
       along: 'u',
       steps: [
@@ -533,6 +536,10 @@ const flaw = {
       text: `<p>${f} makes fresh lunch boxes. The kitchen can make at most ${cap} a day. Each box sells for ${pr} and costs ${c} to make. The kitchen costs ${n(fc, 0)} a day. Boxes are made to order, so there is no waste. The demand on ${N} typical days is on the sheet.</p><p>The owner puts the <b>average demand</b> into the model. What profit does the owner expect? What is the <b>true average profit</b> over the ${N} days?</p>`,
       how: 'First do what the owner does: average the demand, then work out one profit. Then do it the right way: work out the profit for every day, and average at the end. On each day you sell the smaller number: demand or kitchen limit.',
       vars: `Limit = ${cap} a day · price = ${pr} · cost per box = ${c} · kitchen = ${n(fc, 0)} a day`,
+      // the days cut at the limit in a column of their own, and the owner's average taken from that column
+      ways: ({ ai, val, text, mine, same }) => { if (ai === 1) return null; const cut = x.map((v) => Math.min(v, cap)), L = [...'CDEFGHIJKLMNOP'].find((k) => cut.every((v, i) => same(val(k + (6 + i)), v))), avg = cut.reduce((t, v) => t + v, 0) / N; if (!L) return null;
+        const c = mine.find((k) => same(val(k), avg) && text(k).includes(`${L}6`)); if (!c) return null;
+        return [{ cell: c, why: `This is the average of column ${L}, where each day is already cut at the kitchen limit of ${cap}. That is the average of the boxes <b>sold</b>. But the owner puts the average <b>demand</b> into the model: first the average of the demand as it stands on the sheet, and only then the limit. When you cut the days first, you get the true average profit twice, and the gap is gone.`, fix: `Take the average of the eight demands in column A. Column ${L} itself is not wrong: you need it only for the true average profit.`, f: '=AVERAGE(A6:A13)' }]; },
       data: [['Kitchen limit', K('k', cap)], ['Price', K('p', pr)], ['Cost per box', K('c', c)], ['Kitchen per day', K('f', fc)], ['Demand'], ...x.map((v, i) => [K(`d.${i + 1}`, v)])],
       along: 'd',
       steps: [
@@ -589,6 +596,7 @@ const flaw = {
         ];
       },
       slips: [
+        { id: 'ad-cut', at: 'ad', wrong: 'AVERAGE(MIN({d.1},{k}),MIN({d.2},{k}),MIN({d.3},{k}),MIN({d.4},{k}),MIN({d.5},{k}),MIN({d.6},{k}),MIN({d.7},{k}),MIN({d.8},{k}))', why: 'You cut each day at the kitchen limit first and then took the average. That is the average of the boxes sold. But the owner does something simpler: first the average of the demand as it is, and only then the kitchen limit.', fix: 'Take the average of the eight demands on the sheet first. The kitchen limit comes after that.' },
         { id: 'gap-sum', at: 'gap', wrong: '{own}-SUM({g})', why: 'You added the true profits of all eight days, but the owner’s number is for one day.', fix: 'Take the average of the daily profits, not their sum.' },
         { id: 'own-nof-typed', at: 'own', wrong: `${pr - c}*MIN({ad},${cap})`, why: 'You forgot the cost of the kitchen.', fix: 'Subtract the kitchen cost of one day.' },
         { id: 'g-fper', at: 'g', wrong: (i) => `({$p}-{$c}-{$f})*MIN({d.${i}},{$k})`, why: 'You took the kitchen cost of the whole day off every single box. But it is paid once a day.', fix: 'Multiply price minus cost by the boxes sold first. Then subtract the kitchen cost once.' },

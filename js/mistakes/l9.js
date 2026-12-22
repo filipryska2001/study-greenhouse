@@ -1,7 +1,7 @@
 // Typical mistakes for lecture 9 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l9.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
-import { last, e11, two } from './last.js';
+import { last, e11, two, typedToo, before } from './last.js';
 import { SheetModel } from '../sheet.js';
 import { slots, extend, typos } from './slots.js';
 import { findAfter, swapAfter } from '../rx.js';
@@ -2023,7 +2023,7 @@ const ELEVEN = {
         e11('hundred-1', 'D3', `=(${C}+${E}*EXP(-${r}*(${m}/12))-E1)*100`, h, F),
       ] },
       e11('hundred', 'D3', `=(${C}+D2-${S})*100`, h, F),
-      e11('share-back-only', 'D3', `=${C}+${E}-${S}*EXP(-${r}*D1)`, sh, F),
+      e11('share-back-only+', 'D3', `=${C}+${E}-${S}*EXP(-${r}*D1)`, sh, F),
       e11('share-back-100', 'D3', `=(${C}+${E}-${S}*EXP(-${r}*D1))*100`, two(sh, h), F),
       yr(e11('year-linear', 'D2', `=${E}*(1-${r})`, two(wholeYear, 'You took the rate off as a simple percent. With continuous interest you multiply by EXP(−rate × time).'), F2)), yr(e11('year-disc', 'D2', `=${E}/(1+${r})`, two(wholeYear, 'You used (1 + rate). The rate is continuous, so you multiply by EXP(−rate × time).'), F2)), yr(e11('year-exp', 'D2', `=${E}*EXP(-${r})`, wholeYear, F2)),
     ];
@@ -2057,6 +2057,32 @@ const ELEVEN = {
     ];
   },
 };
+// ---- round 12 ----
+before(ELEVEN, {
+  'arbitrage': (ex, d) => {
+    const S = d.at(/^Share price/), E = d.at(/^Exercise price/), P = d.at(/^Put price in the market/), F = 'Profit = ABS(put price in the market − put price according to parity).', w = 'You worked out what you get when you buy the put and use it right away: exercise price − share price − put price. That is not the arbitrage. The profit here comes from a put with the WRONG price: compare its market price with the price that parity gives.';
+    return typedToo(d, [e11('use-now', 'D4', `=MAX(${E}-${S},0)-${P}`, w, F), e11('use-now-plain', 'D4', `=${E}-${S}-${P}`, w, F), e11('use-now-abs', 'D4', `=ABS(${E}-${S}-${P})`, w, F), e11('use-now-turned', 'D4', `=${P}-(${E}-${S})`, 'You took the exercise price minus the share price off the put price. That compares the put with using it right away. Compare its market price with the price that parity gives.', F)]);
+  },
+  // the share price discounted in the cell that should hold the value today of the exercise price
+  'parity-put': (ex, d) => {
+    const C = d.at(/^Call price/), E = d.at(/^Exercise price/), F = 'Put price = call price + value today of the exercise price − share price.';
+    return [e11('moved-off', 'D3', `=${C}+${E}-D2`, 'You added the exercise price as it is and took the discounted number off. It must be the other way round: ADD the value today of the exercise price, and take off the share price as it is.', F)];
+  },
+  // the put price moved in time in a cell of its own
+  'parity-solve': (ex, d, ref) => {
+    if (!d.has(/^Put price/) || !d.has(/^Share price/)) return []; const P = d.at(/^Put price/), S = d.at(/^Share price/), r = d.at(/^Risk-free rate/); if (String(ref.cells.D3) !== `=${S}+${P}-D2`) return []; const F = 'Use the put price as it is in the question.', s = 'It already is a price of today: this is what the put costs now. Only the exercise price is paid later, so only the exercise price is discounted.';
+    return [{ take: /^sx-.*put-disc.*@D3$/, alt: { ...ref.cells, E61: `=${P}`, D3: `=${S}+E61-D2` }, names: { E61: 'Put price of today, as given' }, lib: [e11('own-put-back', 'E61', `=${P}*EXP(-${r}*D1)`, `You discounted the put price. ${s}`, F), e11('own-put-forward', 'E61', `=${P}*EXP(${r}*D1)`, `You let the put price grow with interest. ${s}`, F)] }];
+  },
+  // the value of today, grown, in a cell of its own
+  'real-option': (ex, d, ref) => {
+    const V = d.at(/^Value today/), n = d.at(/^Years/), g = d.at(/^Average yearly growth/), rf = d.at(/^Risk-free rate/), F = 'Use the value of today as it is in the question.';
+    const w = 'You let the value of today grow. But the option formula (Black-Scholes) needs the value of TODAY, as it is. That price already counts what people expect for the future. The growth rate is not used in the formula at all.', w2 = 'You let the value of today grow with the risk-free rate. The option formula (Black-Scholes) needs the value of TODAY, as it is. The formula uses the risk-free rate by itself in d1 and in the discount factor.';
+    const use = (f) => String(f).replace(new RegExp(`${V}(?!\\d)`, 'g'), 'E61');
+    return [{ alt: { ...ref.cells, E61: `=${V}`, D1: use(ref.cells.D1), D6: use(ref.cells.D6) }, names: { E61: 'Value of the property today, as given' }, lib: [
+      e11('own-grown', 'E61', `=${V}*(1+${g})^${n}`, w, F), e11('own-grown-exp', 'E61', `=${V}*EXP(${g}*${n})`, w, F), e11('own-grown-simple', 'E61', `=${V}*(1+${g}*${n})`, w, F), e11('own-grown-one', 'E61', `=${V}*(1+${g})`, w, F), e11('own-grown-rf', 'E61', `=${V}*(1+${rf})^${n}`, w2, F), e11('own-grown-rf-exp', 'E61', `=${V}*EXP(${rf}*${n})`, w2, F),
+      e11('own-back-rf', 'E61', `=${V}*EXP(-${rf}*${n})`, 'You discounted the value of today. It already is a value of today. Only the purchase price is paid later, so only that one is discounted.', F)] }];
+  },
+});
 // a profit of 0 in the last cell must not be read as an option value of 0: that idea is looked at only when no other known mistake fits
 { const f = all['real-option']; all['real-option'] = (ex, d, ref) => { const l = f(ex, d, ref), out = l.filter((e) => !e.alt && e.id === 'val-intrinsic'); return out.length ? [...l.filter((e) => !out.includes(e)), { alt: { ...ref.cells }, names: {}, lib: out }] : l; }; }
 export default last(NINE_IN(NINE, all), ELEVEN);
