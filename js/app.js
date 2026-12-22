@@ -215,6 +215,13 @@ function gradeOne(a, parsed) {
   if (!parsed || parsed.error) return { ok: false, empty: true, cellErr: !!parsed?.cellErr, msg: parsed?.error || 'Enter a number (or a cell reference like C5).' };
   const cands = candidates(parsed, a.kind);
   const close = (u, c, k) => closeTo(u, c, k, a.dp);
+  // The tolerance is there for rounding. The result of a known wrong method can land inside it (a semi-annual bond priced
+  // with yearly coupons is often only 0.03% off). So an answer that hits a known mistake to the shown decimals, and does
+  // not hit the right value, is a mistake.
+  const exact = (u, v) => Math.abs(u - v) <= (a.dp ? 0.6 * 10 ** -a.dp : a.kind === 'pct' ? 0.000051 : a.kind === 'money' ? 0.0051 : 0.00051);
+  const right = (u) => exact(u, a.value) || (a.kind !== 'pct' && !a.dp && Math.abs(u - +(+a.value).toFixed(2)) < 1e-9);
+  const known = !cands.some(right) && (a.mistakes || []).find((m) => isFinite(m.value) && cands.some((c) => exact(c, m.value) && Math.abs(c - m.value) < Math.abs(c - a.value)));
+  if (known) return { ok: false, msg: known.msg };
   if (cands.some((c) => close(c, a.value, a.kind))) return { ok: true, msg: `Correct: ${fmtAnswer(a.value, a.kind)}` };
   const mistake = (a.mistakes || []).find((m) => isFinite(m.value) && !close(m.value, a.value, a.kind) && cands.some((c) => close(c, m.value, a.kind)));
   if (mistake) return { ok: false, msg: mistake.msg };
