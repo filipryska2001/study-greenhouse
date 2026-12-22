@@ -1289,7 +1289,8 @@ function tabOf(hash) {
 // An error while drawing a page is a mistake in the site or in the saved data, not in the internet: say so, with a way out.
 function crashed(e) {
   console.error(e);
-  app.innerHTML = `<p>Sorry, this page could not open. Reload the page to try again.</p><p><a class="btn ghost" href="${placeOf(location.hash) ? course.home : '#/'}">Back to ${placeOf(location.hash) ? esc(courseName()) : 'the start page'}</a></p>`;
+  const inCourse = placeOf(location.hash) && location.hash !== course.home;
+  app.innerHTML = `<p>Sorry, this page could not open. Reload the page to try again.</p><p><a class="btn ghost" href="${inCourse ? course.home : '#/'}">Back to ${inCourse ? esc(courseName()) : 'the start page'}</a></p>`;
 }
 const LATER = 'later'; // drawPage() returns this when the page itself comes a moment later, after its files
 function route() { try { return drawPage(); } catch (e) { crashed(e); } }
