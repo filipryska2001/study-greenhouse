@@ -2,6 +2,7 @@
 // step = a cell of the model solution in js/refs/l8.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
 import { slots, extend, typos } from './slots.js';
+import { last, e11 } from './last.js';
 
 const lib = {
   'option-profit': function lib(ex, d, ref) {
@@ -1218,7 +1219,7 @@ Object.entries(more6).forEach(([id, g]) => { const f = more2[id]; more2[id] = (e
   return [...(f ? f(ex, d, ref) : []), { alt: { ...ref.cells, D7: `=${hi}-D6/${q}` }, names: { D7: 'Effective cost for one unit: the high price minus the option payoff for one unit' }, lib: [e1('h8-turned', 'D6', `=(${K}-${hi})*${q}`, 'At the high price your options show a loss, but they should show a gain. The firm BOUGHT the call. When the price ends above the strike price, the call pays the firm the difference.', F)] }]; }; }
 { const f = more2['hedge-with-options']; more2['hedge-with-options'] = (ex, d, ref) => [f1('h8-plus-b', 'D4', `=${d.at(/^High price/)}+${d.at(/^Premium/)}`, 'You added the premium. The firm PAID it when it bought the put, also when it does not use the put later. So it makes the price that the firm gets smaller.', 'Net price = market price − premium.'), ...(f ? f(ex, d, ref) : [])]; }
 // ---- round 9: these come first ----
-const NINE_IN = (nine, all) => Object.fromEntries(Object.entries(all).map(([id, f]) => [id, !nine[id] ? f : (ex, d, ref) => { const L = f(ex, d, ref); let N = []; try { N = nine[id](ex, d, ref, L).filter(Boolean); } catch (_) { N = []; } return [...N, ...L]; }]));
+const NINE_IN = (nine, all) => Object.fromEntries(Object.entries(all).map(([id, f]) => [id, !nine[id] ? f : (ex, d, ref) => { const L = f(ex, d, ref); let N = []; try { N = nine[id](ex, d, ref, L).filter(Boolean); } catch (x) { if (globalThis.__XP_STRICT) throw x; N = []; } return [...N, ...L]; }]));
 const NINE = {
   'forward-hedge': (ex, d) => { const a = d.at(/^Amount/), f = d.at(/^Forward rate/), m = d.at(/^Exchange rate/), low = parseFloat(d.raw[m]) < parseFloat(d.raw[f]);
     return [e1('n9-wrong-way', 'D2', `=${a}*(${f}+(${f}-${m}))`, `You went from the forward rate in the wrong direction. The exchange rate in three months is ${low ? 'LOWER' : 'HIGHER'} than the forward rate, and it stands in the question. So you do not have to work it out.`, 'Without the forward: amount × exchange rate in three months.')]; },
@@ -1228,4 +1229,11 @@ const NINE = {
     const lay = { alt: { ...Object.fromEntries(K.map((k, i) => [k, `=${g(i + 1)}*${z}*${c}`])), D1: '=K2', D2: '=K1+K2+K3' }, names: Object.fromEntries(K.map((k, i) => [k, `Money added or taken on day ${i + 1}: the price change of this day, times contract size, times contracts`])), lib: [
       o('only3', 'K3', 'You gave only the money of day 3. The account is settled every day, so the money of day 1 and day 2 counts too.'), o('no1', 'K2+K3', 'The money of day 1 is missing. The total starts on the first day.'), o('no3', 'K1+K2', 'The money of day 3 is missing. The question asks for the total AFTER day 3.'), o('avg', '(K1+K2+K3)/3', 'You took the average of the three days. The total is the sum of the three days.')] }; return [lay]; },
 };
-export default NINE_IN(NINE, extend(lib, more, more2));
+// ==== round 11 (see last.js) ====
+const ELEVEN = {
+  'synthetic-forward': (ex, d) => {
+    const lo = d.at(/^Low price/), hi = d.at(/^High price/), F = 'Cost per unit = market price − what the options pay per unit.', w = 'You added what the options pay to the market price. Money that you GET makes the cost lower, so it is taken off. When the options cost you money, their number is below zero, and taking it off makes the cost higher.';
+    return [e11('cost-plus-low', 'D7', `=${lo}+G1`, w, F), e11('cost-plus-high', 'D7', `=${hi}+G2`, w, F)];
+  },
+};
+export default last(NINE_IN(NINE, extend(lib, more, more2)), ELEVEN);

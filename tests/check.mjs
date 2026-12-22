@@ -102,7 +102,7 @@ for (const f of readdirSync(new URL('js/', root), { recursive: true })) if (Stri
 // ---- "Explain my mistake": the list of typical mistakes must load for every version of a Finance question ----
 // (a crash in such a list is hidden on the site: the student then gets a much weaker explanation)
 {
-  const { helper } = await js('refs/helper.js'); let lists = 0;
+  const { helper } = await js('refs/helper.js'); let lists = 0; globalThis.__XP_STRICT = true;
   for (let n = 1; n <= 9; n++) {
     const refs = (await js(`refs/l${n}.js`)).default, lib = (await js(`mistakes/l${n}.js`)).default;
     for (const e of (await js(`lectures/l${n}.js`)).default.exercises) if (refs[e.id] && lib[e.id]) for (let s = 1; s <= Math.min(SEEDS, 8); s++) {

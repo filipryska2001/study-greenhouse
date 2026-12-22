@@ -1,6 +1,7 @@
 // Typical mistakes for lecture 4 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l4.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
+import { last, e11, two } from './last.js';
 import { SheetModel } from '../sheet.js';
 const base = {
   // <lib payback>
@@ -2447,7 +2448,7 @@ const seven = {
     return [o6('p7-minus-index', 'D4', 'D1-D3', 'You subtracted the profitability index. The index is only a ratio, not an amount of money. The NPV is the present value minus the COST.', 'NPV = present value of the future cash flows − cost.'), o6('p7-minus-index2', 'D4', 'D3-D2', 'You started with the profitability index. The index is only a ratio, not an amount of money. The NPV is the PRESENT VALUE minus the cost.', 'NPV = present value of the future cash flows − cost.'), ...shadow(l, S, Object.fromEntries(Object.keys(S).map((q) => [q, 'NPV: the present value of the future cash flows minus the cost'])))]; },
   'multiple-irr': (l, ex, d) => { const [a, b, c] = yearCells(d), g = `${a}:${c}`, A = `(-${a})`, C = `(-${c})`, F = 'Square root of: (year 1)^2 − 4 × year 0 × year 2.', o = (i, f, w) => ({ ...o6('q7-' + i, 'D4', `SQRT(${f})`, w, F) });
     const root = [o('no4', `${b}^2-${A}*${C}`, 'The 4 is missing under the root. The rule for a quadratic equation is: b^2 − 4 × a × c.'), o('plus', `${b}^2+4*${A}*${C}`, 'You added 4 × a × c under the root. It is subtracted there.'), o('two', `${b}^2-2*${A}*${C}`, 'You wrote 2 instead of 4 under the root. The rule for a quadratic equation is: b^2 − 4 × a × c.'), o('noc', `${b}^2-4*${A}`, 'The cash flow of year 2 is missing under the root.'), o('noa', `${b}^2-4*${C}`, 'The cash flow of year 0 is missing under the root.'), o('nosq', `ABS(${b}-4*${A}*${C})`, 'You did not square the cash flow of year 1 under the root.')];
-    const low = { id: 'irr7-lower', step: 'D2', over: { D2: `=IRR(${g},0)` }, nopair: true, why: 'This is the lower IRR once more. The cash flows change sign twice, so there are two different IRRs. IRR() finds the one that is closest to its starting guess, and with a low guess (or no guess) that is always the lower one.', fix: 'Give IRR() a high starting guess, for example 0.8. Then it finds the higher IRR.' };
+    const low = { id: 'irr7-lower', step: 'D2', over: { D2: `=IRR(${g},0)` }, nopair: true, raw: `=IRR(${g},0.8)`, why: 'This is the lower IRR once more. The cash flows change sign twice, so there are two different IRRs. IRR() finds the one that is closest to its starting guess, and with a low guess (or no guess) that is always the lower one.', fix: 'Give IRR() a high starting guess, for example 0.8. Then it finds the higher IRR.' };
     // the formula for the two rates written in one cell or with typed numbers (50000 for minus year 0)
     const N = (q) => String(Math.abs(+d.raw[q])), bits = [0, 1], inl = [], r0 = d.at(/Required return/), g1 = +(1 + parseFloat(d.raw[r0]) / 100).toPrecision(12), FQ = 'Rate = (b ± root of (b^2 − 4 × a × c)) ÷ (2 × a) − 1. Here a is the cost, b is the cash flow of year 1 and c is the payment of year 2, all without a minus. Minus the root gives the lower rate, plus the root the higher one.';
     [['D1', '-'], ['D2', '+']].forEach(([st, sg]) => bits.forEach((ta) => bits.forEach((tc) => bits.forEach((t1) => bits.forEach((t2) => { const a1 = ta ? N(a) : A, c1 = tc ? N(c) : C, b1 = t1 ? N(b) : b, b2 = t2 ? N(b) : b, rt = (k) => `SQRT(${b2}^2-${k}${a1}*${c1})`, o1 = (i, f, w) => inl.push({ ...o6(`v7-${i}-${st}-${ta}${tc}${t1}${t2}`, st, f, w, FQ) });
@@ -2492,7 +2493,7 @@ const eight = {
 const withSeven = (id, l0, ex, d, ref) => { const l = seven[id] ? seven[id](l0, ex, d, ref) : l0; return eight[id] ? eight[id](l, ex, d, ref) : l; };
 // both lists together
 // ---- round 9: these come first ----
-const NINE_IN = (nine, all) => Object.fromEntries(Object.entries(all).map(([id, f]) => [id, !nine[id] ? f : (ex, d, ref) => { const L = f(ex, d, ref); let N = []; try { N = nine[id](ex, d, ref, L).filter(Boolean); } catch (_) { N = []; } return id === 'payback' ? [...L, ...N] : [...N, ...L]; }]));
+const NINE_IN = (nine, all) => Object.fromEntries(Object.entries(all).map(([id, f]) => [id, !nine[id] ? f : (ex, d, ref) => { const L = f(ex, d, ref); let N = []; try { N = nine[id](ex, d, ref, L).filter(Boolean); } catch (x) { if (globalThis.__XP_STRICT) throw x; N = []; } return id === 'payback' ? [...L, ...N] : [...N, ...L]; }]));
 const LAST = Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = trim(join(L, [...M, ...X], place[id]), L); const out = [...all, ...typed(all, d, ref, L)]; return withSeven(id, withSix(id, five[id] ? withFive(id, out, five[id](ex, d, ref).filter(Boolean)) : out, ex, d, ref), ex, d, ref); }]));
 // the same layout with the numbers of the question typed into the formulas
 const typedLay = (a, raw) => { const t = (f) => String(f).replace(/(^|[^A-Z$\d:])([A-Z]\d+)(?![\d:])/g, (m, p, c) => (/^\s*-?[\d.]+\s*%?\s*$/.test(raw[c] ?? '') ? p + (raw[c].trim()[0] === '-' ? `(${raw[c].trim()})` : raw[c].trim()) : m)), o = (x) => Object.fromEntries(Object.entries(x).map(([c, f]) => [c, t(f)])); return { alt: o(a.alt), names: a.names, lib: a.lib.map((e) => ({ ...e, ...(e.over ? { over: o(e.over) } : { wrong: t(e.wrong) }) })) }; };
@@ -2517,4 +2518,30 @@ const NINE = {
   // whole years only
   'payback': (ex, d, ref) => ['J2', 'J3'].flatMap((s) => { const f = String(ref.cells[s]).slice(1), w = 'Your answer is a whole number of years. But the cash comes in evenly during the year, so the money is back before the year is over. Then only a part of that year counts.', F = 'Full years before the money is back + the amount still missing ÷ the cash flow of the next year.'; return ['UP', 'DOWN'].map((u) => ({ id: `n9-${u}-${s}`, step: s, wrong: `=ROUND${u}(${f},0)`, why: w, fix: F })); }),
 };
-export default NINE_IN(NINE, LAST);
+// ==== round 11 (see last.js) ====
+const ELEVEN = {
+  'npv-capm': (ex, d) => {
+    const b = d.at(/^Beta/), f = d.at(/^Risk-free/), prem = d.has(/premium/), M = prem ? d.at(/premium/) : d.at(/Expected market return/), F = prem ? 'Discount rate (CAPM) = risk-free rate + beta × market risk premium.' : 'Discount rate (CAPM) = risk-free rate + beta × (expected market return − risk-free rate).';
+    if (prem) return [e11('capm-no-rf', 'D1', `=${b}*${M}`, 'You left out the risk-free rate. Beta times the premium is only the EXTRA return for the risk. The owners want the safe return too.', F)];
+    return [
+      e11('all-added', 'D1', `=${f}+${b}+${M}`, two('You added beta. Beta is not a percent: it says how strongly the investment moves with the market, so you multiply by it.', 'You used the whole market return. The risk-free rate must be taken off it first.'), F), e11('beta-on-sum', 'D1', `=(${f}+${M})*${b}`, two('You added the risk-free rate to the market return. It must be taken off, because beta belongs only to the EXTRA return of the market.', 'You multiplied the risk-free rate by beta too. The safe rate is added by itself.'), F),
+      e11('beta-times-market', 'D1', `=${b}*${M}`, 'You multiplied beta by the whole market return. A part of the market return is the safe rate, and beta has nothing to do with that part. Beta only belongs to the EXTRA return of the market: market return minus risk-free rate. The risk-free rate is then added.', F),
+      e11('market-plus-rf', 'D1', `=${f}+${b}*${M}`, 'You multiplied beta by the whole market return. The risk-free rate is then counted twice: once by itself and once inside the market return. Beta belongs to the difference: market return minus risk-free rate.', F),
+      e11('premium-only', 'D1', `=${b}*(${M}-${f})`, 'You left out the risk-free rate. Beta times (market return − risk-free rate) is only the EXTRA return for the risk. The owners want the safe return too.', F),
+    ];
+  },
+  'pi': (ex, d) => {
+    const r = d.at(/Required return/), c = yearCells(d), T = c.length - 1, rg = `${c[1]}:${c[T]}`, F = 'Profitability index = present value of the future cash flows / cost.', S = `SUM(${rg})`;
+    return [
+      e11('pi-npv-by-cost', 'D3', '=(D1-D2)/D2', 'You divided the NPV by the cost. The cost is then already taken off, so your number is exactly 1 too low. The index uses the present value BEFORE the cost is taken off.', F),
+      e11('pi-sum-cost', 'D3', `=${S}/D2`, 'You used the plain sum of the cash flows. Money that comes later is worth less today, so the index uses the PRESENT value of the cash flows.', F),
+      e11('pi-turned', 'D3', '=D2/D1', 'The fraction is upside down. The index says how much value you get for each krone invested, so the cost stands below the line.', F),
+      e11('pi-minus-one', 'D3', '=D1/D2-1', 'You subtracted 1. Then you have the NPV for each krone invested. The index itself keeps the 1: it is the present value divided by the cost.', F),
+      e11('pi-cost-in', 'D3', '=(D1+D2)/D2', 'You added the cost to the present value. The index only compares the two: present value divided by cost.', F),
+      e11('npv-added', 'D4', '=D1+D2', 'You added the cost. The cost is money that goes OUT, so it is taken off the present value.', 'NPV = present value of the future cash flows − cost.'),
+      e11('npv-sum-cost', 'D4', `=${S}-D2`, 'You used the plain sum of the cash flows minus the cost. The NPV uses the PRESENT value of the cash flows.', 'NPV = present value of the future cash flows − cost.'),
+      e11('npv-cost-back', 'D4', `=D1-D2/(1+${r})`, 'You discounted the cost. It is paid today, so it already is a value of today.', 'NPV = present value of the future cash flows − cost.'),
+    ];
+  },
+};
+export default last(NINE_IN(NINE, LAST), ELEVEN);

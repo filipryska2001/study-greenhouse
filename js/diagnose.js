@@ -4,7 +4,7 @@
 // A change only counts when the sheet then gives the right answer. So every finding is checked, never guessed.
 // Several mistakes in one sheet are found one after the other: a repair may first make a helper cell match a step
 // of the solution, and the search then goes on from the repaired sheet until the answer is right.
-import { SheetModel, parse, parseLiteral, FUNC_HELP } from './sheet.js';
+import { SheetModel as Model, parse, parseLiteral, FUNC_HELP } from './sheet.js';
 import { esc, close } from './core.js';
 
 // ---------- formula tree helpers ----------
@@ -25,7 +25,7 @@ export function ser(n, pp = 0, right = false) {
 }
 const astMemo = new Map();
 export function ast(raw) {
-  const key = String(raw);
+  const key = String(raw); work += 1 + (key.length >> 3);
   if (astMemo.has(key)) return astMemo.get(key);
   let out = null;
   try { out = parse(key.replace(/^\s*=/, '')); } catch (e) { out = null; }
@@ -73,11 +73,34 @@ export function refsOf(a) {
   return [...out];
 }
 
-// a sheet that reuses parsed formulas (thousands of trial sheets are evaluated)
-export class Trial extends SheetModel {
-  constructor(raw) { super(null); this.raw = raw; }
+// The clock of one explanation. It counts WORK (cells worked out, sheets built), not time: so the same sheet gets the same
+// text on a fast and on a slow computer, and also when the computer is busy. The real clock is only the emergency brake.
+const UNIT = 0.002, BRAKE = 2.5; // one unit of work in ms on a normal computer; so many times slower than that is still fine
+let work = 0, from = 0, began = 0;
+export const startWork = () => { work = 0; from = 1; began = Date.now(); };
+export const clock = () => Math.max(from + work * UNIT, from + (Date.now() - began) / BRAKE);
+export const tick = (n) => { work += n; };
+export const workDone = () => work * UNIT;
+// something that is worked out once and then kept: it does not count, or a second click would get another text than the first
+export const free = (fn) => { const w = work; try { return fn(); } finally { work = w; } };
+// the sheet with its formulas parsed only once
+export class SheetModel extends Model {
+  constructor(raw) { super(raw); for (const _ in this.raw) work++; }
   value(ref, stack = new Set()) {
-    if (ref in this.cache) return this.cache[ref];
+    if (ref in this.cache) return this.cache[ref]; work += 3;
+    const raw = this.raw[ref]; if (typeof raw !== 'string' || raw[0] !== '=' || stack.has(ref)) return super.value(ref, stack);
+    const t = ast(raw); if (!t) return super.value(ref, stack); let out; work += raw.length >> 2;
+    stack.add(ref);
+    try { out = this.evalAst(t, stack); if (Array.isArray(out)) out = out[0]; if (typeof out === 'number' && !isFinite(out)) out = { error: '#NUM!' }; }
+    catch (e) { if (e && e.code) { if (e.code === '#CIRC!' && stack.size > 1) { stack.delete(ref); throw e; } out = { error: e.code }; } else out = { error: '#ERROR!' }; }
+    stack.delete(ref); this.cache[ref] = out; return out;
+  }
+}
+// a sheet that reuses parsed formulas (thousands of trial sheets are evaluated)
+export class Trial extends Model {
+  constructor(raw) { super(null); this.raw = raw; work += 4; }
+  value(ref, stack = new Set()) {
+    if (ref in this.cache) return this.cache[ref]; work += 4;
     if (stack.has(ref)) { const e = new Error('#CIRC!'); e.code = '#CIRC!'; throw e; }
     const raw = this.raw[ref];
     let out;
@@ -218,7 +241,7 @@ export function chainOf(raw, ansRef) {
     if (typeof raw[ref] === 'string' && raw[ref][0] === '=') refsOf(ast(raw[ref])).forEach(go);
     out.push(ref);
   })(ansRef);
-  return out;
+  work += 2 + 3 * out.length; return out;
 }
 
 // ---------- all the small repairs of one sheet ----------
@@ -259,7 +282,7 @@ const round = (x) => { const a = Math.abs(x); return a === 0 || sigDigits(+a.toP
 // one clock for everything that runs for one explanation (set by explain.js)
 let STOP = Infinity;
 export const setStop = (t) => { STOP = t; };
-export const late = (extra = 0) => Date.now() > STOP + extra; // is the time up? (extra: a little more time, in ms)
+export const late = (extra = 0) => clock() > STOP + extra; // is the time up? (extra: a little more time, in ms)
 function editsOf(cx, raw, opts = {}) {
   const out = [], seenRaw = new Map();
   const chain = chainOf(raw, cx.ansRef), model = new Trial(raw);
@@ -268,7 +291,7 @@ function editsOf(cx, raw, opts = {}) {
   const numCells = Object.keys(raw).filter((r) => isNum(V(r)));
   const strongT = cx.targets.filter((t) => t.strong);
   chain.slice().reverse().forEach((ref) => {
-    if (Date.now() > STOP) return;
+    if (clock() > STOP) return;
     const cur = V(ref);
     if (ref !== cx.ansRef && isNum(cur) && !cx.givens.some((g) => tight(g.v, cur)) && ((cx.hit(cur) || {}).strong || cx.softs.some((q) => sigDigits(q.v) >= 3 && Math.abs(cur - q.v) <= Math.max(q.tol >= 0.5 ? 0 : q.tol, 1e-9 * Math.abs(q.v)))) && !opts.all) return; // this cell already shows a value of the solution
     // a repair must not lean on an empty cell, or switch a part of the formula off with ×1, /1, ^1, +0 or −0: such changes can hit any answer by luck
@@ -604,7 +627,7 @@ function editsOf(cx, raw, opts = {}) {
 // ---------- the search ----------
 const apply = (raw, e) => ({ ...raw, ...e.set });
 export function findFixes(cx, budgetMs = 700 * (globalThis.__XP_SLOW || 1)) {
-  const t0 = Date.now(), over = () => { const n = Date.now(); return n - t0 > budgetMs || n > STOP; };
+  const t0 = clock(), over = () => { const n = clock(); return n - t0 > budgetMs || n > STOP; };
   const ok = (raw, loose) => { const v = val(raw, cx.ansRef); return loose ? cx.okLoose(v) : cx.okAns(v); };
   const rank = (e) => e.cost + (e.ref === cx.ansRef ? 0 : 0.5);
   const best = (list) => list.slice().sort((x, y) => rank(x) - rank(y))[0];
@@ -620,7 +643,7 @@ export function findFixes(cx, budgetMs = 700 * (globalThis.__XP_SLOW || 1)) {
   const single = (raw, depth) => {
     const eds = editsOf(cx, raw).filter((e) => depth === 0 || solid(e));
     if (STOP < Infinity) eds.sort((x, y) => rank(x) - rank(y)); // cheap repairs first, for when the time is up
-    let k = 0, up = false; const stop = () => (up ||= (++k % 40 === 0 && Date.now() > STOP));
+    let k = 0, up = false; const stop = () => (up ||= (++k % 40 === 0 && clock() > STOP));
     let hits = eds.filter((e) => !stop() && ok(apply(raw, e), e.loose) && !(e.risky && e.inner && e.ref !== cx.ansRef));
     // an answer of exactly 0 is easy to hit by luck: only plain repairs count
     if (Math.abs(cx.a.value) < 1e-9) hits = hits.filter((e) => e.kind === 'max0' || (!e.wrap && !['wrongcell', 'wrongnum', 'shift', 'swaprefs', 'typed', 'dropl', 'dropr'].includes(e.kind)));
@@ -636,7 +659,7 @@ export function findFixes(cx, budgetMs = 700 * (globalThis.__XP_SLOW || 1)) {
     // one change makes a helper cell show a value of the solution: take it and go on from there
     const order = chainOf(raw, cx.ansRef), inter = [], per = {};
     eds.forEach((e) => {
-      if (Date.now() > STOP || e.ref === cx.ansRef || !solid(e) || cx.hit(val(raw, e.ref))) return;
+      if (clock() > STOP || e.ref === cx.ansRef || !solid(e) || cx.hit(val(raw, e.ref))) return;
       const t = cx.hit(val(apply(raw, e), e.ref));
       if (t && t.strong) inter.push({ ...e, target: t });
     });
@@ -683,7 +706,7 @@ export function tidy(raw) {
     if (!n) return n;
     if (n.k === 'bin') {
       const l = go(n.l), r = go(n.r);
-      if (l.k === 'num' && r.k === 'num' && (n.op === '*' || n.op === '+' || n.op === '-')) { const v = n.op === '*' ? l.v * r.v : n.op === '+' ? l.v + r.v : l.v - r.v; if (v >= 0 && Number.isInteger(v)) return { k: 'num', v }; }
+      if (l.k === 'num' && r.k === 'num' && Number.isInteger(l.v) && Number.isInteger(r.v) && Math.abs(l.v) <= 100 && Math.abs(r.v) <= 100 && (n.op === '*' || n.op === '+' || n.op === '-')) { const v = n.op === '*' ? l.v * r.v : n.op === '+' ? l.v + r.v : l.v - r.v; if (v >= 0 && Number.isInteger(v)) return { k: 'num', v }; }
       if (n.op === '*' && isN(r, 1)) return l;
       if (n.op === '*' && isN(l, 1)) return r;
       if (n.op === '/' && isN(r, 1)) return l;

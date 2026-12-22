@@ -78,6 +78,13 @@ const profitModel = {
               { id: 'food-one', step: 'M1', wrong: fill('{v}'), why: 'This is the food and packing for one box only. The step “times the boxes sold” is missing.', fix: 'Multiply it by the boxes sold.' },
               { id: 'food-price', step: 'M1', wrong: fill('{p}*{q}'), why: 'You used the price per box instead of the food and packing.', fix: 'Multiply the food and packing per box by the boxes sold.' },
               { id: 'food-minus', step: at.cost, wrong: fill('M1-{f}'), why: 'You subtracted the rent and staff.', fix: 'They are a cost too, so add them.' } ] },
+          { alt: { M2: fill('{p}-{v}'), [at.prof]: fill('M2*{q}-{f}') }, names: { M2: 'Unit margin: price minus food and packing of one box', [at.prof]: 'Profit: unit margin times boxes sold, minus rent and staff' },
+            lib: [
+              { id: 'unit-plus', step: 'M2', wrong: fill('{p}+{v}'), why: 'You added the food and packing to the price. But they cost money, so a box leaves less than its price, not more.', fix: 'Take the price minus the food and packing.' },
+              { id: 'unit-turn', step: 'M2', wrong: fill('{v}-{p}'), why: 'You subtracted the wrong way round.', fix: 'Take the price minus the food and packing.' },
+              { id: 'unit-share', step: 'M2', wrong: fill('({p}-{v})/{p}'), why: 'You made the margin a share of the price. But the boxes must be multiplied by an amount in DKK.', fix: 'Stop after price minus food and packing.' },
+              { id: 'unit-nofix', step: at.prof, wrong: fill('M2*{q}'), why: 'The unit margin of all boxes must still pay the rent and staff. This step is missing.', fix: 'Subtract the rent and staff once.' },
+              { id: 'unit-one', step: at.prof, wrong: fill('M2-{f}'), why: 'You took the rent and staff of the month off the margin of one box.', fix: 'Multiply the unit margin by the boxes first. Then subtract the rent and staff.' } ] },
           { alt: { M1: fill('({p}-{v})*{q}'), [at.prof]: fill('M1-{f}') },
             names: { M1: 'Margin on all boxes: unit margin times boxes sold', [at.prof]: 'Profit: margin on all boxes minus rent and staff' },
             lib: [
@@ -131,7 +138,7 @@ const profitModel = {
         { at: 'prof', wrong: '{rev}-{f}', why: 'You took away the rent and staff, but not the food and packing.', fix: 'Subtract the total cost: fixed cost plus variable cost.' },
         { at: 'mar', wrong: '{prof}/{q}', why: 'This is the average profit per box, after the fixed cost.', fix: 'The unit margin looks at one more box only: price minus the variable cost of that box.' },
         // more (round 7)
-        { id: 'rev-m1', at: 'rev', wrong: '({p}-{v})*{q}', why: 'You took the food and packing off already. Then the cost is taken off twice later.', fix: 'Revenue is all the money that comes in: price times boxes.' },
+        { id: 'rev-m1', at: 'rev', wrong: '({p}-{v})*{q}', why: price === 2 * vc ? 'You did not multiply the boxes by the full price. The food and packing do not belong in the revenue at all.' : 'You took the food and packing off already. Then the cost is taken off twice later.', fix: 'Revenue is all the money that comes in: price times boxes.' },
         { id: 'rev-m2', at: 'rev', wrong: '{p}*{q}-{f}', why: 'You took the rent and staff off already.', fix: 'Revenue is all the money that comes in, before any cost: price times boxes.' },
         { id: 'rev-m3', at: 'rev', wrong: '{v}*{q}', why: 'You used the cost of a box, not its price.', fix: 'Multiply the price per box by the boxes sold.' },
         { id: 'rev-m4', at: 'rev', wrong: '{p}+{q}', why: 'You added the price and the boxes.', fix: 'Every box brings in the price, so multiply.' },
@@ -299,6 +306,12 @@ const targetPrice = {
       answers: [{ label: 'Profit today', of: 'prof', kind: 'money' }, { label: 'Price that reaches the target', of: 'price', kind: 'money', how: 'Work backwards. How much money must come in to pay all costs <b>and</b> leave the target? Costs plus target profit is the money that must come in. Divide it by the number of services.' }, { label: 'Increase from today (%)', of: 'up', kind: 'pct', how: 'Compare the new price with the old one: new ÷ old − 1. The 1 stands for the old price (100%). Take it away, and only the increase is left.' }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          { alt: { M1: fill('{g}-{prof}'), M2: fill('M1/{q}'), [at.price]: fill('{p}+M2'), [at.up]: fill('M2/{p}') },
+            names: { M1: 'Profit that is still missing: target minus profit today', M2: 'Extra money per service: missing profit shared over the services', [at.price]: 'Price needed: price today plus the extra per service', [at.up]: 'Price increase: extra money per service as a share of the price today' },
+            lib: [
+              { id: 'extra-margin', step: 'M2', wrong: fill('M1/({p}-{v})'), why: 'You divided the missing profit by the unit margin of today. That gives a number of extra services, not an amount per service.', fix: 'Share the missing profit over the services of the month.' },
+              { id: 'extra-parts', step: at.up, wrong: fill('M2/{v}'), why: 'You compared the extra money with the parts cost. But the question asks how much the price goes up.', fix: 'Divide the extra money by the price of today.' },
+              { id: 'extra-new', step: at.up, wrong: fill('M2/{price}'), why: 'You divided by the new price. A change in percent is always measured from the old number.', fix: 'Divide the extra money by the price of today.' } ] },
           { alt: { M1: fill('{g}-{prof}'), M2: fill('M1/{q}'), [at.price]: fill('{p}+M2') },
             names: { M1: 'Profit that is still missing: target minus profit today', M2: 'Extra money per service: missing profit shared over the services', [at.price]: 'Price needed: price today plus the extra per service' },
             lib: [
