@@ -63,7 +63,7 @@ export function build(def, r) {
   const shown = (st, v) => (typeof v === 'number' ? (FMT[st.fmt] || FMT.num)(v) : String(v && v.error ? v.error : v));
   if (best) {
     const q = e.solver, sg = best.set;
-    steps.push({ key: '_model', t: `<b>Write the model with formulas.</b> The decisions are in ${sg.changing} (${q.names.join(', ')}). ${best.cells.every((c) => +raw[c] === 0) ? 'Start them at 0.' : 'Start with the numbers that stand there now.'} All other cells below are formulas that use them.` });
+    steps.push({ key: '_model', t: `<b>Write the model with formulas.</b> The decisions are in ${sg.changing} (${q.names.join(', ')}). ${best.cells.every((c) => +raw[c] === 0) ? 'Start them at 0.' : 'Start with the numbers that stand there now.'} All other cells below are formulas that use them. <b>The results below are the ones you see after Solver has run</b> (the last step). Before that, your cells show other numbers.` });
     var solverStep = { key: '_solve', t: `<b>Run Solver</b> (the Solver button, or Data &gt; Solver). Set objective: <b>${sg.objective}</b>, ${sg.sense === 'max' ? 'Max' : 'Min'}. By changing: <b>${sg.changing}</b>. Constraints: ${best.rules.map((x) => (x.op === 'int' ? `${x.l} whole numbers` : x.op === 'bin' ? `${x.l} yes or no (0 or 1)` : `${x.l} ${{ '<=': '≤', '>=': '≥', '=': '=' }[x.op]} ${x.r}`)).join('; ') || 'none'}. Changing cells cannot be negative. Method: ${{ lp: 'Simplex LP', grg: 'GRG Nonlinear', evo: 'Evolutionary' }[sg.method]}.<br>Best plan: ${q.names.map((x, i) => `${esc(x)} = <b>${plain(best.x[i])}</b>`).join(', ')}.` };
   }
   (e.steps || []).forEach((st) => {
@@ -174,7 +174,7 @@ export const wrap = (def) => ({ id: def.id, title: def.title, ch: def.ch, gen(r)
 // a quiz: some questions picked from a bank. bank = [[question, [[option, why], ...]], ...], right option first
 export const quiz = (id, title, bank, count = 4) => ({ id, title, ch: 'Quiz', done: true, gen(r) {
   const qs = r.shuffle(bank).slice(0, count).map(([label, o]) => pick(r, label, o));
-  qs.forEach((q) => { q.hints = ['Read the lesson once more (press <b>Lesson</b>). Every answer is in there.', 'Cross out the answers you are sure are wrong. Which ones are left?', crossOut(q)]; });
+  qs.forEach((q) => { q.hints = ['Read the lesson once more (press <b>Lesson</b>). It has the ideas you need.', 'Cross out the answers you are sure are wrong. Which ones are left?', crossOut(q)]; });
   return { text: `<p>${count} short questions. There is no calculation here. Pick the best answer for each one, then press Check. You see why an answer is right or wrong.</p>`, data: [], answers: qs, quiz: true,
     steps: qs.map((q) => ({ t: `<b>${esc(q.label)}</b><br>${esc(q.options[q.value - 1])}. ${q.why[q.value - 1]}` })) };
 } });

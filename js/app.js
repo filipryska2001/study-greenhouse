@@ -24,7 +24,7 @@ const LAZY = { exam: () => import('./exam.js'), explain: () => import('./explain
 const lazyDone = {};
 const lazy = (k) => (lazyDone[k] ||= LAZY[k]().catch((e) => { delete lazyDone[k]; throw e; }));
 import { SITE } from './site.js';
-import { namesIn, namesHTML, askText, withNotes, noteHTML, hintNotes } from './plain.js';
+import { namesIn, namesHTML, lessonNames, askText, withNotes, noteHTML, hintNotes } from './plain.js';
 import { mountGreenhouse, syncCritters, animalAt, playWithAnimal, animalsMoving } from './greenhouse.js';
 import { lbEnabled, lbAward, lbFlush, lbSettingsHTML, wireLbSettings, renderLeaderboard, renderLbPreview } from './leaderboard.js';
 import { renderPrivacy } from './privacy.js';
@@ -274,7 +274,7 @@ function questionHTML(ex, inputs, extra = '') {
           <h3>Step-by-step solution</h3>
           <ol>${withNotes(ex.steps).map((s) => `<li><div>${s.t}</div>${s.x ? `<code class="xl">${esc(s.x)}</code>${noteHTML(s.w)}` : ''}${s.v ? `<div class="sv">= <b>${s.v}</b></div>` : ''}</li>`).join('')}</ol>
           ${namesHTML(namesIn(course.id, ex.steps.map((s) => s.t).join(' ; '), askText(ex)))}
-          <div class="final">${ex.answers.map((a) => `<div>${esc(a.label)}${a.kind === 'talk' ? '' : ':'} <b>${a.kind === 'choice' ? esc(a.options[a.value - 1]) : a.kind === 'talk' ? '' : fmtAnswer(a.value, a.kind)}</b>${a.kind === 'talk' ? `<p>${esc(a.model)}</p>` : ''}</div>`).join('')}</div>
+          <div class="final">${ex.answers.map((a) => `<div>${esc(a.label)}${a.kind === 'talk' ? '' : ':'} <b>${a.kind === 'choice' ? esc(a.options[a.value - 1]) : a.kind === 'talk' ? '' : fmtAnswer(a.value, a.kind)}</b>${a.kind === 'talk' ? `<p>${esc(a.model)}</p>` : ''}${a.kind === 'choice' && !ex.quiz && a.why?.[a.value - 1] ? `<p class="muted">${esc(a.why[a.value - 1])}</p>` : ''}</div>`).join('')}</div>
         </div>
       </div>
       <div class="rightcol">
@@ -679,7 +679,7 @@ function renderLecture(l) {
       ${ring(st.done / st.total, { size: 104, w: 9, label: `${Math.round((100 * st.done) / st.total)}%`, cls: 'bigring' })}
     </section>
 
-    ${l.lesson ? `<details class="panel recap lesson" ${st.done ? '' : 'open'}><summary>Lesson: read this first</summary><div class="recapbody">${l.recap}</div></details>` : ''}
+    ${l.lesson ? `<details class="panel recap lesson" ${st.done ? '' : 'open'}><summary>Lesson: read this first</summary><div class="recapbody">${l.recap}${lessonNames(l.course.id, l.recap)}</div></details>` : ''}
 
     <section class="panel testbox">
       <div class="testintro">
@@ -693,7 +693,7 @@ function renderLecture(l) {
       ${cur ? `<a class="btn ghost resume" href="${lecHref(l, 'test')}">Resume your test (question ${(+cur.i || 0) + 1} of ${+cur.items?.length || 0})</a>` : ''}
     </section>
 
-    ${l.lesson ? '' : `<details class="panel recap"><summary>Formula recap</summary><div class="recapbody">${l.recap}</div></details>`}
+    ${l.lesson ? '' : `<details class="panel recap"><summary>Formula recap</summary><div class="recapbody">${l.recap}${lessonNames(l.course.id, l.recap)}</div></details>`}
 
     <h2>Practise by exercise type</h2>
     <div class="exlist">
@@ -767,7 +767,7 @@ function renderTest(l) {
     ${questionHTML(ex, item.inputs)}
     <p class="reportrow">${reportButton()}</p>
     ${feedbackBar(`<button class="btn primary big" id="checkBtn">Submit answer</button><button class="btn primary big hidden" id="nextBtn">${last ? 'See my score →' : 'Next question →'}</button>`)}
-    <dialog id="recapDlg"><div class="dlghead"><b>${esc(recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}</div></dialog>
+    <dialog id="recapDlg"><div class="dlghead"><b>${esc(recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}${lessonNames(l.course.id, l.recap)}</div></dialog>
   `));
   document.body.classList.add('hasbar');
   setFeedback('', 'One try per question', '<span class="kbd">Enter ↵</span> submits. Hints are allowed, and counted.');
@@ -939,7 +939,7 @@ function renderExercise(l, e) {
     ${questionHTML(ex, st.inputs, notesHTML(k))}
     <p class="reportrow">${reportButton()}</p>
     ${feedbackBar(`<button class="btn ghost big" id="solBtn" title="Show solution (S)">Show solution</button><button class="btn primary big" id="checkBtn">Check</button>${nextEx ? `<a class="btn primary big hidden" id="goNext" href="${lecHref(l, nextEx.id)}">Next exercise →</a>` : `<a class="btn primary big hidden" id="goNext" href="${lecHref(l)}">Back to ${unit(l).toLowerCase()} →</a>`}`)}
-    <dialog id="recapDlg"><div class="dlghead"><b>${esc(recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}</div></dialog>
+    <dialog id="recapDlg"><div class="dlghead"><b>${esc(recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}${lessonNames(l.course.id, l.recap)}</div></dialog>
   `));
   document.body.classList.add('hasbar');
 

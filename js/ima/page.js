@@ -1,6 +1,7 @@
 // International Market Analytics: all pages of the course. app.js hands every address under #/ima to render().
 import { newSeed, parseAnswer, candidates } from '../core.js';
 import { UNITS, PARTS, ITEMS, byId, KIND, makeQ, S, reload, save, level, due, mark, unitStats, pickItems, buildTest, testQ } from './bank.js';
+import { imaWords, wordsHTML } from '../plain.js';
 import { checkCalc, hintsFor, fmt, num, minus } from './kit.js';
 
 // the course's own stylesheet; wait for it (at most 2 seconds) so that nothing flashes without style
@@ -117,7 +118,7 @@ function lesson(u, i) {
   app.innerHTML = `${crumbs(uLink(u), 'Lesson')}
     <div class="imalesson"><p class="eyebrow">Unit ${u.n} · step ${i + 1} of ${u.lesson.length}</p>
     <div class="imadots" role="navigation" aria-label="Steps">${u.lesson.map((x, k) => `<a href="#/ima/u/${u.n}/learn/${k + 1}" class="${k === i ? 'cur' : S.seen[u.n].includes(k) ? 'on' : ''}" aria-label="Step ${k + 1}: ${x.t}" ${k === i ? 'aria-current="step"' : ''}></a>`).join('')}</div>
-    <h1>${l.t}</h1><div class="panel imatext prose">${l.h}</div>
+    <h1>${l.t}</h1><div class="panel imatext prose">${l.h}${wordsHTML(imaWords(l.h, { before: u.n }))}</div>
     <h2 class="imaq">Quick question</h2><div id="q"></div></div>
     ${ctx.feedbackBar(`${i ? `<a class="btn ghost big" href="#/ima/u/${u.n}/learn/${i}">← Back</a>` : ''}<button class="btn primary big" id="check">Check</button><a class="btn primary big hidden" id="next" href="${last ? `#/ima/u/${u.n}` : `#/ima/u/${u.n}/learn/${i + 2}`}">${last ? 'Finish the lesson' : 'Next step'} →</a>`)}`;
   const seen = () => { if (!S.seen[u.n].includes(i)) { S.seen[u.n].push(i); save(); } };
@@ -133,24 +134,25 @@ function ask(x, { onDone = () => {}, focus = true } = {}) {
   const say = { mc: 'Pick one answer', calc: 'Work it out and type the number', read: 'Pick one answer in every line', order: 'Tap the steps in the right order' }[q.kind];
   ctx.setFeedback('', say, q.kind === 'mc' ? '<span class="kbd">1</span>–<span class="kbd">' + q.o.length + '</span> picks, <span class="kbd">Enter ↵</span> checks' : '<span class="kbd">Enter ↵</span> checks');
   const body = { mc: mcHTML, calc: calcHTML, read: readHTML, order: orderHTML }[q.kind](q);
-  box.innerHTML = `<div class="panel imaq1 prose"><p class="imaqt">${q.q}</p>${q.fig || ''}${q.table || ''}${body}<div class="imafb" id="fb" role="status"></div></div>
+  const seen = [q.q, q.label, q.table, ...(q.o || []).map((o) => o.t), ...(q.parts || []).flatMap((p) => [p.label, ...p.o]), ...(q.list || [])].join(' ; '); // what stands on the page before the answer
+  box.innerHTML = `<div class="panel imaq1 prose"><p class="imaqt">${q.q}</p>${q.fig || ''}${q.table || ''}${body}${wordsHTML(imaWords(seen, { before: it.u }))}<div class="imafb" id="fb" role="status"></div></div>
     <div id="hints"></div><p class="reportrow">${ctx.reportButton()}</p>`;
   const rep = document.getElementById('reportBtn'); if (rep) rep.onclick = () => ctx.openReport(`Market Analytics unit ${it.u} · ${plain(it.title).slice(0, 80)} (${x.id})`, x.seed);
   const drawHints = () => {
     const el = $('#hints'); if (!hints.length || locked) { el.innerHTML = ''; return; }
     const name = hints.length === 3 ? ['Where to start', 'What is what', 'The steps'] : ['A small push'];
-    el.innerHTML = `<div class="panel hints"><h3>Hints</h3>${hints.map((t, i) => (i < open ? `<div class="hint open"><span class="hn">${i + 1}</span><div>${t}</div></div>` : `<button type="button" class="hint closed" ${i === open ? '' : 'disabled'}><span class="hn">${i + 1}</span><span>${i === open ? 'Show hint' : 'Hint'}${hints.length > 1 ? ` ${i + 1}` : ''}</span><span class="hk">${name[i]}</span></button>`)).join('')}</div>`;
+    el.innerHTML = `<div class="panel hints"><h3>Hints</h3>${hints.map((t, i) => (i < open ? `<div class="hint open"><span class="hn">${i + 1}</span><div>${t}${wordsHTML(imaWords(t, { before: it.u, skip: seen }))}</div></div>` : `<button type="button" class="hint closed" ${i === open ? '' : 'disabled'}><span class="hn">${i + 1}</span><span>${i === open ? 'Show hint' : 'Hint'}${hints.length > 1 ? ` ${i + 1}` : ''}</span><span class="hk">${name[i]}</span></button>`)).join('')}</div>`;
     const b = $('.hint.closed:not([disabled])', el); if (b) b.onclick = () => { open++; drawHints(); };
   };
   drawHints();
-  const fb = $('#fb');
+  const fb = $('#fb'), told = imaWords(seen, { before: it.u });
   const finish = (ok, title, text) => {
     if (first) { first = false; const give = mark(x.id, ok); if (give && ctx.recordSolve(give)) ctx.celebrate(); onDone(ok); }
     ctx.setFeedback(ok ? 'ok' : 'bad', title, text);
     next.classList.remove('hidden');
   };
   const lock = () => { locked = true; btn.classList.add('hidden'); drawHints(); next.focus({ preventScroll: true }); };
-  const show = (html, cls) => { fb.className = 'imafb ' + cls; fb.innerHTML = html; };
+  const show = (html, cls) => { fb.className = 'imafb ' + cls; fb.innerHTML = html + wordsHTML(imaWords(html).filter((w) => !told.includes(w))); };
 
   let check;
   if (q.kind === 'mc') {
