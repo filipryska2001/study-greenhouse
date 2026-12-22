@@ -144,7 +144,7 @@ const protect = {
         { at: 'y', wrong: '{m}', why: 'You protected the average demand.', fix: 'That is only right when the high price is exactly double the low price.' },
         { at: 'T', wrong: '{P}', why: 'This is the number of protected rooms.', fix: 'Subtract it from all rooms.' },
       ],
-      meaning: (v) => `The hotel should keep ${v('P')} rooms for business guests and sell ${v('T')} rooms to tourists. A late guest pays ${s(hi / lo, 2)} times as much as an early one. Why look at double? If the high price were exactly double, low ÷ high would be 50%, and the hotel would keep the average number of rooms: demand is above the average on half of the nights. Here the high price is ${v('k') < 0.5 ? 'more' : 'less'} than double, ${v('P') === mu ? `but only by a little. So after rounding, the hotel protects as many rooms as the average business demand (${mu})` : `so the hotel protects ${v('P') > mu ? 'more' : 'fewer'} rooms than the average business demand (${mu})`}.`,
+      meaning: (v) => `The hotel should keep ${v('P')} rooms for business guests and sell ${v('T')} rooms to tourists. A late guest pays ${s(hi / lo, 2)} times as much as an early one. Compare this with a price that is exactly double. Then low ÷ high would be 50%, and the hotel would keep the average number of rooms: demand is above the average on half of the nights. Here the high price is ${v('k') < 0.5 ? 'more' : 'less'} than double, ${v('P') === mu ? `but only by a little. So after rounding, the hotel protects as many rooms as the average business demand (${mu})` : `so the hotel protects ${v('P') > mu ? 'more' : 'fewer'} rooms than the average business demand (${mu})`}.`,
     };
   },
 };

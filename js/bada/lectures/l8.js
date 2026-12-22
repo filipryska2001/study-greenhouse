@@ -146,7 +146,7 @@ const setup = {
         ...nm.map((q, i) => S(`l${i + 1}`, `Limit for ${q.toLowerCase()}`, `{M.${i + 1}}*{v.${i + 4}}`, 'the most you can sell if you start it, and 0 if not', 'num')),
       ],
       solver: { goal: 'z', vars: 'v', names: [...nm, ...nm.map((q) => `Start ${q.toLowerCase()}`)], rules: [{ l: '{u}', op: '<=', r: '{H}', name: 'Machine hours', unit: 'hours' }, ...nm.map((q, i) => ({ l: `{v.${i + 1}}`, op: '<=', r: `{l${i + 1}}`, name: `${q} (most we can sell, and 0 if you do not start it)`, unit: 'boxes' })), { l: '{v.4}:{v.6}', op: 'bin' }] },
-      check: (v, q) => v('z') > 200 && q.x.slice(3).reduce((a, b) => a + b, 0) === 2,
+      check: (v, q) => v('z') > 200 && q.x.slice(3).reduce((a, b) => a + b, 0) === 2 && onePlan(m, h, F, M, H),
       answers: [...nm.map((q, i) => ({ label: `Boxes of ${q.toLowerCase()}`, of: `v.${i + 1}` })), { label: 'Profit after the set-up fees', of: 'z', kind: 'money', how: 'Margins of all boxes minus the fees of the products you start.' }],
       slips: [{ at: 'z', wrong: 'SUMPRODUCT({v.1}:{v.3},{m})', why: 'You forgot the set-up fees.', fix: 'Subtract the fee of every product you start.' }, { at: 'z', wrong: 'SUMPRODUCT({v.1}:{v.3},{m})-SUM({f})', why: 'You paid all three fees.', fix: 'Only pay the fee of a product you really start: SUMPRODUCT(yes/no cells, fees).' }],
       meaning: (q) => { const on = nm.map((t, i) => [t.toLowerCase(), q(`v.${i + 1}`), q(`v.${i + 4}`)]), o = on.findIndex((t) => t[2] < 0.5), t = on[o][0], all = m[o] * M[o], free = Math.max(0, H - q('u')), box = Math.min(M[o], free / h[o]);
@@ -164,5 +164,17 @@ const bank = [
   ['In a transport model, what does the total of a column tell?', [['How much one shop gets', 'It must cover what the shop needs.'], ['How much one warehouse sends', 'That is the total of a row.'], ['The cost of one way', 'The cost comes from amounts times costs.'], ['The number of trucks', 'The table holds amounts, not trucks.']]],
   ['Adding a whole-number rule to a maximum problem makes the best profit', [['the same or lower', 'A rule can only take plans away.'], ['the same or higher', 'A rule never adds new plans.'], ['always lower', 'It stays the same if the plan was whole already.'], ['impossible to compare', 'You can always compare: fewer plans to choose from.']]],
 ];
+
+// two plans that earn the same would make the answer unfair: fill the hours in every order and compare the best two plans
+function onePlan(m, h, F, M, H) {
+  const plans = new Map();
+  [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].forEach((order) => [1, 2, 3].forEach((many) => {
+    const x = [0, 0, 0]; let left = H, z = 0;
+    order.slice(0, many).forEach((i) => { x[i] = Math.min(M[i], left / h[i]); left -= x[i] * h[i]; if (x[i] > 0) z += x[i] * m[i] - F[i]; });
+    plans.set(x.map((v) => v.toFixed(3)).join(), z);
+  }));
+  const [a, b] = [...plans.values()].sort((p, q) => q - p);
+  return a - b > 1;
+}
 
 export default topic(8, 'Bigger plans and yes/no decisions', 'Transport · months · whole numbers · big-M', recap, [transport, months, staff, budget, setup, quiz('quiz-ip', 'Quick quiz: yes/no decisions', bank)]);

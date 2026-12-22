@@ -305,7 +305,7 @@ const tobin = {
     return {
       text: `<p>${firm(r)} is listed on the stock exchange. There are ${s(shares, 2)} million shares, and each trades at ${s(price, 2)}. The balance sheet shows total assets of ${n(ta, 0)} million and debt of ${n(debt, 0)} million.</p><p>What is the market value of the equity (in millions), and what is Tobin's Q? Use the book value of the assets (the number on the balance sheet) as an estimate of what it would cost to replace them, and the book value of debt as its market value.</p>`,
       how: `Tobin's Q compares two things. On top: what investors pay for the whole firm today. Below: what it would cost to buy all its assets again. What investors pay is the value of all shares (number of shares × share price) plus the debt. Do <b>not</b> use the equity from the balance sheet.`,
-      vars: `Number of shares = ${s(shares, 2)} million · share price = ${s(price, 2)} · debt from the balance sheet = ${n(debt, 0)} million · total assets from the balance sheet = ${n(ta, 0)} million (used as the cost to replace the assets)`,
+      vars: `Number of shares = ${s(shares, 2)} million · share price = ${s(price, 2)} · debt from the balance sheet = ${n(debt, 0)} million · total assets from the balance sheet = ${n(ta, 0)} million (used as the cost to replace the assets)${debt > ta ? '. The debt is bigger than the assets here. That can happen after years with losses. It does not change the formula' : ''}`,
       data: [['Number of shares (m)', shares], ['Share price', price], ['Debt on the balance sheet (m)', debt], ['Total assets on the balance sheet (m)', ta]],
       answers: [
         { label: 'Market value of equity (m)', value: mve, kind: 'money' },

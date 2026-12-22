@@ -20,7 +20,7 @@ export default {
       <ul><li><b>Kaiser rule</b>: keep factors with an eigenvalue <b>above 1</b>. A factor below 1 explains less than one single question.</li>
       <li><b>Scree plot</b>: look for the bend (the "elbow"). Keep the factors before the line gets flat.</li>
       <li><b>Theory</b>: do the groups make sense?</li></ul>
-      ${scree([4.1, 2.3, 1.4, 0.7, 0.5, 0.4], 'Three factors are above 1, and the line gets flat after the third. Keep three. Made-up data.')}
+      ${scree([4.1, 2.3, 1.4, 0.7, 0.5, 0.4], 'Three factors are above 1, and the line gets flat after the third. Keep three. Only the six biggest are shown. Made-up data.')}
       <p><b>Explained variance</b> of a factor = eigenvalue ÷ number of questions. It is the share of all the differences between the answers that this factor explains.</p>
       <div class="imaex">Eigenvalue 3 and 12 questions: 3 ÷ 12 = 0.25. The factor explains 25% of the variance.</div>` },
     { t: 'Loadings: which question belongs where?', c: '6-loading', h: `
@@ -65,7 +65,7 @@ export default {
       'H0 says that the questions are not correlated. You want to reject this.', 'H0: "the questions are not correlated". Do you want this to be true?'),
     mcg('6-kaiser', 'Kaiser rule', (r) => {
       const k = r.int(2, 4), hi = [4.2, 2.6, 1.8, 1.2].slice(0, k), all = [...hi, 0.91, 0.62, 0.44, 0.3].slice(0, 6);
-      return { q: `The eigenvalues are: <b>${all.map((x) => x.toFixed(2)).join(' · ')}</b>. How many factors do you keep with the Kaiser rule?`, right: String(k), wrong: [[String(k + 1), 'You counted 0.91 too. It is close to 1, but it must be <b>above</b> 1.'], ['6', 'This is all of them. Then you have not made anything simpler.'], [String(k - 1), 'You stopped too early. Every value above 1 counts.']],
+      return { q: `You have ${k === 2 ? 10 : 12} questions. The six biggest eigenvalues are: <b>${all.map((x) => x.toFixed(2)).join(' · ')}</b>. How many factors do you keep with the Kaiser rule?`, right: String(k), wrong: [[String(k + 1), 'You counted 0.91 too. It is close to 1, but it must be <b>above</b> 1.'], ['6', 'Then you also keep the weak ones, and you have not made anything simpler.'], [String(k - 1), 'You stopped too early. Every value above 1 counts.']],
         why: `${k} values are above 1. A factor below 1 explains less than one single question.`, hint: 'Count the values above 1.' }; }),
     mc('6-eigen', 'Why do we drop factors with an eigenvalue below 1?', 'They explain less than one single question', [
       ['They always have a negative correlation with Y', 'There is no Y in factor analysis.'],
@@ -74,7 +74,7 @@ export default {
       'You wanted to make things simpler. A factor that is worth less than one question does not help.', 'An eigenvalue is counted in "questions".'),
     mcg('6-scree', 'Read a scree plot', (r) => {
       const k = r.int(2, 3), v = k === 2 ? [3.9, 2.4, 0.8, 0.6, 0.5, 0.4] : [3.6, 2.5, 1.7, 0.6, 0.5, 0.4];
-      return { q: 'How many factors does this scree plot suggest?', fig: scree(v, 'Made-up data.'), right: `${k} factors`, wrong: [[`${k + 1} factors`, 'The next factor is already on the flat part of the line.'], ['1 factor', 'The next one is still high above the flat part.'], ['6 factors', 'Then you keep everything and make nothing simpler.']],
+      return { q: 'How many factors does this scree plot suggest?', fig: scree(v, 'Only the six biggest are shown. Made-up data.'), right: `${k} factors`, wrong: [[`${k + 1} factors`, 'The next factor is already on the flat part of the line.'], ['1 factor', 'The next one is still high above the flat part.'], ['6 factors', 'Then you also keep the weak ones on the flat part.']],
         why: `After factor ${k} the line becomes flat. Also, ${k} eigenvalues are above 1. Both rules agree.`, hint: 'Find the place where the line becomes flat. Keep what comes before.' }; }),
     cal('6-explained', 'Explained variance of a factor', (r) => {
       const m = r.pick([8, 10, 12, 15]), e = r.step(2.1, 4.8, 0.1);

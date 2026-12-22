@@ -178,7 +178,7 @@ const taxShield = {
       text: `<p>${f} earns an EBIT (profit before interest and tax) of ${n(ebit, 0)} million a year. It pays ${ps(t)} corporate tax. It has a debt of ${n(D, 0)} million that it will keep for ever, at ${ps(rd)} interest.</p>
 <p>(a) How much tax does the debt save each year? (b) What are all the future tax savings worth today? (c) How much cash goes to shareholders and lenders together each year? (All in millions.)</p>`,
       how: `Interest is taken off the profit before tax is calculated. So every krone of interest saves t kroner of tax. The saving each year is t × interest. This is called the tax shield. The debt stays for ever, so the saving comes every year for ever (a perpetuity). Its value today is the yearly saving divided by the interest rate: (t × R<sub>D</sub> × D) / R<sub>D</sub> = t × D.`,
-      vars: `D (debt) = ${n(D, 0)} · R<sub>D</sub> (interest rate) = ${ps(rd)}, so interest = ${n(rd * D)} · t (tax rate) = ${ps(t)} · EBIT = ${n(ebit, 0)} (you only need it for part c)`,
+      vars: `D (debt) = ${n(D, 0)} · R<sub>D</sub> (interest rate) = ${ps(rd)}, so interest = ${n(rd * D)} · t (tax rate) = ${ps(t)} · EBIT = ${n(ebit, 0)} (you only need it for the last question: the cash to shareholders and lenders)`,
       data: [['EBIT (m)', ebit], ['Tax rate', ps(t)], ['Debt (m)', D], ['Interest rate', ps(rd)]],
       answers: [
         { label: 'Yearly tax saving (millions)', value: t * rd * D, kind: 'money', mistakes: [{ value: rd * D, msg: 'That is the interest the firm pays. The tax saved is only a part of it: tax rate × interest.' }, { value: rd * D * (1 - t), msg: 'That is what the interest costs the firm after the tax saving. The saving itself is t × interest.' }] },
