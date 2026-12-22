@@ -104,8 +104,8 @@ export default {
       ['Ask fewer people but faster', 'Fewer people means more noise and less power.'],
       ['Write a longer null hypothesis', 'Power depends on numbers: how many people, how big the effect, how strict the level. How long your sentence is does not change them.']],
       'With more people there is less noise, so a real effect is easier to see.', 'What makes the noise smaller?'),
-    mc('4-big', 'With 50,000 answers you find p < 0.001 for a difference of 0.02 points on a 7-point scale. What is the best conclusion?', 'It is real, but too small to matter', [
-      ['It is a very important difference', 'A small p does not mean a big effect. 0.02 of 7 points is almost nothing.'],
+    mc('4-big', 'With 50,000 answers you find p < 0.001 for a difference of 0.05 points on a 7-point scale. What is the best conclusion?', 'It is real, but too small to matter', [
+      ['It is a very important difference', 'A small p does not mean a big effect. 0.05 of 7 points is almost nothing.'],
       ['It is only luck and not a real result', 'If nothing was going on, luck would give such a result in less than 1 of 1,000 samples. So luck is not a good explanation.'],
       ['The test is wrong, use fewer people', 'The test is fine. You just have to look at the size too.']],
       'With a huge sample even tiny differences are significant. Always look at the effect size too.', 'Ask two questions: is it real, and is it big?'),

@@ -33,7 +33,7 @@ const LV = ['New', 'Tried', 'Practised', 'Mastered'];
 const segs = (lv) => `<div class="segs">${lv.map((v) => `<i class="lv${v}"></i>`).join('')}</div>`;
 const crumbs = (...x) => `<nav class="crumbs"><a href="#/ima">Market Analytics</a>${x.map((c) => ` <span>/</span> ${c}`).join('')}</nav>`;
 const uLink = (u) => `<a href="#/ima/u/${u.n}">Unit ${u.n}</a>`;
-const plain = (t) => t.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
+const plain = (t) => t.replace(/<br>/g, ' ').replace(/<\/?[a-z][^>]*>/gi, '');
 
 export const calm = (rest) => ['run', 'q', 'cards', 'oral'].includes(rest[0]) || (rest[0] === 'u' && !!rest[2]) || (rest[0] === 'exam' && !!rest[1]);
 export const search = () => [

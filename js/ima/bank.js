@@ -95,6 +95,6 @@ export function buildTest(n) {
 export function testQ(x) {
   const q = makeQ(x.id, x.seed), r = rng(x.seed + 7);
   if (q.kind === 'calc') return asChoice(q, r);
-  if (q.kind === 'read') { const p = q.parts[x.part % q.parts.length]; return { kind: 'mc', q: `${q.q}<br><b>${p.label}</b>`, table: q.table, fig: q.fig, why: p.why, o: p.o.map((t, i) => ({ t, ok: i === p.a, why: '' })) }; }
+  if (q.kind === 'read') { const p = q.parts[x.part % q.parts.length]; return { kind: 'mc', q: `${q.q}<br><b>${p.label}</b>`, table: q.table, fig: q.fig, why: p.why, o: p.o.map((t, i) => ({ t, ok: i === p.a, why: (i !== p.a && p.no?.[i]) || '' })) }; }
   return q;
 }

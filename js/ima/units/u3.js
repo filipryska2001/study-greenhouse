@@ -129,7 +129,7 @@ export default {
       ['Stop the study, the data cannot be used', 'A few unusual people do not break a study. All the other answers are still good, and the unusual ones can teach you something.']],
       'They are real. They may be firms that rent out bikes. You can study them on their own, or show the results with and without them.', 'They are real customers. Who could they be?'),
     mcg('3-skew', 'Skewness and kurtosis', (r) => {
-      const bad = r.pick([-1.31, 1.24, 1.45, -1.42]), k = r.pick([0.32, 0.41, 0.58]);
+      const bad = r.pick([-2.31, 2.24, 2.45, -2.42]), k = r.pick([0.32, 0.41, 0.58]);
       return { q: `A question has skewness <b>${String(bad).replace('-', '−')}</b> and kurtosis <b>${String(k).replace('-', '−')}</b>. What do you conclude?`, right: 'The data is not normal, because of the skewness', wrong: [['The data is not normal, because of the kurtosis', `The kurtosis lies between −1 and +1, so it is fine. Look at the skewness.`], ['The data is normal, both values are fine', `Only the kurtosis is fine. The skewness ${String(bad).replace('-', '−')} is outside −1 to +1, and both numbers must be fine.`], ['Nothing, you need the mean to say this', 'The mean only tells where the middle is, not what the shape looks like. For the shape you check if both numbers lie between −1 and +1.']],
         why: 'The rule: between −1 and +1 is fine. The skewness is outside. The data is pulled to one side.', hint: 'Both numbers should lie between −1 and +1.' }; }),
     read('3-clean', 'Keep or take out?', (r) => {
