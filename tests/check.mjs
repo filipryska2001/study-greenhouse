@@ -46,14 +46,15 @@ const checkAnswers = (x, id, seed) => {
 };
 
 // ---- Finance and Business Analytics: exercises with a spreadsheet ----
-const page = read('finance/index.html');
-const course = async (name, dir, link) => {
+// list: the plain page that names every exercise (for search engines), base: address in front of the lecture number
+const course = async (name, dir, list, base) => {
+  const page = read(list);
   let types = 0, made = 0;
   const files = readdirSync(new URL('js/' + dir, root)).filter((f) => /^l\d+\.js$/.test(f));
   for (const f of files) for (const e of (await js(dir + f)).default.exercises) {
     const l = f.slice(1, -3), id = `${name} ${l}/${e.id}`;
     types++;
-    if (link && !page.includes(`#/l/${l}/${e.id}"`)) fail(`${id}: missing on finance/index.html`);
+    if (!page.includes(`#/${base}/${l}/${e.id}"`)) fail(`${id}: missing on ${list}`);
     const t0 = performance.now();
     for (let s = 1; s <= SEEDS && (s <= 15 || performance.now() - t0 < SLOW); s++) {
       const seed = seedOf(s);
@@ -63,8 +64,8 @@ const course = async (name, dir, link) => {
   if (!types) fail(`${name}: no exercises found`);
   console.log(`${name}: ${types} exercise types, ${made} exercises.`);
 };
-await course('Finance', 'lectures/', true);
-await course('Business Analytics', 'bada/lectures/', false);
+await course('Finance', 'lectures/', 'finance/index.html', 'l');
+await course('Business Analytics', 'bada/lectures/', 'bada/index.html', 'bada');
 
 // ---- the mock exam ----
 const { buildExam } = await js('exam-problems.js');

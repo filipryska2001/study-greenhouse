@@ -1348,6 +1348,9 @@ function drawPage() {
   const at = placeOf(location.hash);
   if (at) { useCourse(at.course); chosen = true; }
   document.documentElement.dataset.course = at ? at.course.id : '';
+  // the footer links to the plain list of all exercises (folder with the name of the course): of this course, or of all on the start page
+  const footAll = document.getElementById('footAll');
+  if (footAll) footAll.innerHTML = COURSES.filter((c) => c.status === 'live' && (!at || c === at.course)).map((c) => `<a href="${c.id}/">${esc(courseName(c))}</a>`).join(' · ');
   // the greenhouse is bright while browsing and calms down while you work on an exercise, a test or the exam
   document.documentElement.classList.toggle('gh-calm', !!at && ((at.page === 'lecture' && !!at.rest[1]) || at.page === 'exam' || (at.page === 'own' && !!loaded[at.course.id]?.calm?.(at.rest))));
   syncCritters();
