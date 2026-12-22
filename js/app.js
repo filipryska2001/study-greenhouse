@@ -801,7 +801,7 @@ function wireDownload(l) {
 // ---------- tests ----------
 function startTest(l, size) {
   const was = tests[l.id]?.current;
-  if (was && !was.finished && was.items?.some((it) => it.result || hasWork(it)) && !window.confirm(`You have an unfinished test (question ${(+was.i || 0) + 1} of ${was.items.length}). Start a new one? The unfinished test is then deleted.`)) return;
+  if (was && !was.finished && Array.isArray(was.items) && was.items.some((it) => it?.result || hasWork(it)) && !window.confirm(`You have an unfinished test (question ${(+was.i || 0) + 1} of ${was.items.length}). Start a new one? The unfinished test is then deleted.`)) return;
   const ids = l.exercises.filter((e) => !e.oral).map((e) => e.id);
   const types = [];
   while (types.length < size) types.push(...rng(newSeed()).shuffle(ids));
@@ -817,7 +817,12 @@ const dotsHTML = (t) => `<div class="steps">${t.items.map((it, j) => `<span clas
 function renderTest(l) {
   const t = tests[l.id]?.current;
   if (!t) { location.hash = `${lecHref(l)}`; return; }
+  // a saved test with an exercise that the site no longer has (after an update), or a damaged one, can never open again: let go of it
+  if (!Array.isArray(t.items) || !t.items.length || !t.items.every((it) => l.exercises.some((e) => e.id === it?.id))) {
+    delete tests[l.id].current; save(TKEY, tests); location.replace(lecHref(l)); toast('This saved test does not fit the site any more. Please start a new one.'); return;
+  }
   if (t.finished) return renderTestResult(l, t);
+  t.i = Math.min(t.items.length - 1, Math.max(0, Math.trunc(+t.i) || 0));
   const item = t.items[t.i];
   openTest = l.id;
   const e = l.exercises.find((x) => x.id === item.id);
