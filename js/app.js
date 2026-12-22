@@ -451,7 +451,9 @@ function wireQuestion(ex, st, persist, where = null) {
   const renderHints = () => {
     const ai = firstOpen();
     if (ai < 0) { hintsEl.innerHTML = `<h3>Hints</h3><p class="muted small">${blind() ? 'You have an answer everywhere. Look at them once more, then submit.' : 'All your answers are correct, so there is nothing left to hint at.'}</p>`; return; }
-    const list = hintsFor(ex, ai);
+    let list = hintsFor(ex, ai);
+    // before a test question is handed in: the last hints of "pick one" and "your own words" hold the right numbers of the other answers
+    if (blind() && !ex.quiz && Array.isArray(ex.answers[ai].hints)) list = list.slice(0, { talk: 1, choice: 2 }[ex.answers[ai].kind] || list.length);
     // exercise-wide hints keep one shared counter; per-answer hints count per answer
     const hk = Array.isArray(ex.answers[ai].hints) || !Array.isArray(ex.hints) ? ai : 'ex';
     const open = Math.min(st.hintsOpen[hk] || 0, list.length);
