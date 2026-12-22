@@ -990,7 +990,11 @@ function renderExercise(l, e) {
     const sol = document.getElementById('solution');
     sol.classList.remove('hidden'); sol.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  const newNumbers = () => { state[k] = { seed: newSeed() }; persist(); renderExercise(l, e); window.scrollTo(0, 0); };
+  const newNumbers = () => {
+    const old = state[k];
+    state[k] = { seed: newSeed() }; persist(); renderExercise(l, e); window.scrollTo(0, 0);
+    if (hasWork(old)) toastUndo(ex.quiz ? 'New questions.' : 'New numbers.', k, old, lecHref(l, e.id));
+  };
   document.getElementById('newBtn').onclick = newNumbers;
   document.getElementById('reportBtn').onclick = () => openReport(`${reportCourse(l)}${unit(l)} ${l.n} · ${e.title} (${e.id})`, st.seed);
   wireNotes(k);
@@ -1048,7 +1052,20 @@ function toast(html, ms = 3200) {
   const t = document.createElement('div');
   t.className = 'toast'; t.innerHTML = html;
   box.appendChild(t);
-  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ms);
+  const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 300); };
+  setTimeout(close, ms);
+  return { el: t, close };
+}
+// "New numbers" replaces the whole exercise: for some seconds the student can go back to the old one
+const hasWork = (st) => !!st && (Object.values(st.inputs || {}).some((v) => String(v ?? '').trim()) || Object.keys(st.sheet || {}).length > 0);
+let undoToast = null;
+function toastUndo(text, k, old, href) {
+  undoToast?.close();
+  const t = undoToast = toast(`${text} `, 10000), b = document.createElement('button');
+  b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'Undo';
+  b.style.cssText = 'color:inherit;font-weight:700;padding:0 4px;text-decoration-color:currentColor;pointer-events:auto'; // toasts let clicks through, this button must not
+  b.onclick = () => { t.close(); undoToast = null; state[k] = old; save(SKEY, state); if (location.hash === href) { route(); window.scrollTo(0, 0); } else location.hash = href; };
+  t.el.appendChild(b);
 }
 
 // ----- search palette (Ctrl+K or /) -----
@@ -1138,7 +1155,8 @@ document.addEventListener('keydown', (ev) => {
   const k = ev.key;
   if (k === '/') { ev.preventDefault(); openSearch(); }
   else if (k === '?') showShortcuts();
-  else if ((k === 'r' || k === 'R') && !course.page) loadCourse().then(() => { location.hash = surprise(); }, () => {});
+  else if ((k === 'r' || k === 'R') && !course.page && !app.querySelector('#quitBtn, #quitExam')) // not in the middle of a test or an exam
+    loadCourse().then(() => { location.hash = surprise(); }, () => {});
   else if (k === 'd' || k === 'D') document.getElementById('themeBtn')?.click();
   else if (pageKeys[k.toLowerCase()] || pageKeys[k]) { ev.preventDefault(); (pageKeys[k] || pageKeys[k.toLowerCase()])(); }
 });
