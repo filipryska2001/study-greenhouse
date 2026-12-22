@@ -12,3 +12,12 @@ export function helper(ex) {
   d.label = (ref) => String(ex.data[+ref.slice(1) - 1]?.[0] ?? '');
   return d;
 }
+
+// other good ways to build the same sheet (a column of discount factors instead of NPV). In the library they stand
+// between the mistakes: { alt: { E3: '=...', D4: '=...' }, names, lib }. The cells are laid over the model solution, so
+// every step gets its own name and its own typical mistakes.
+export function layouts(ref) {
+  const alts = (ref.lib || []).filter((e) => e && e.alt); ref.lib = (ref.lib || []).filter((e) => !(e && e.alt));
+  ref.alts = alts.map((e) => { const cells = { ...e.alt }; Object.keys(ref.cells).forEach((c) => { if (cells[c] === undefined) cells[c] = ref.cells[c]; }); return { ...ref, cells, names: { ...ref.names, ...e.names }, answers: e.answers || ref.answers, lib: [...(e.lib || []), ...ref.lib], alts: undefined }; });
+  return ref;
+}

@@ -1,7 +1,22 @@
 // Unit 10: check the structural model
-import { mc, mcg, cal, read, order, table, f3 } from '../kit.js';
+import { mc, mcg, cal, read, order, table, f3, runSteps } from '../kit.js';
 
 const f2lv = (v) => (v < 0.02 ? 0 : v < 0.15 ? 1 : v < 0.35 ? 2 : 3);
+// draws new numbers until all typical mistakes and half-way results are different, so that the student always gets the fitting text
+const apart = (m) => {
+  const far = (a, b, k) => Math.abs(a - b) > Math.max(1.7 * 10 ** -k, 0.004 * Math.max(Math.abs(a), Math.abs(b))), half = runSteps(m.steps).slice(0, -1);
+  return m.mist.every(([a], i) => m.mist.slice(i + 1).every(([b]) => far(a, b, Math.max(m.dp, 2))) && half.every((s) => far(a, s.v, 3)));
+};
+const clean = (make) => (r) => { let m; for (let i = 0; i < 80; i++) { m = make(r); if (apart(m)) break; } return m; };
+// why a wrong name for the f² value v of predictor x is wrong
+const f2No = (x, v) => {
+  const a = f2lv(v), s = f3(v), zeros = a === 0 ? ' Look at the zeros after the point.' : '', no = {
+    0: `"No effect" is only for an f² below 0.02. ${x} has ${s}, which is more.`,
+    1: a === 0 ? `"Small" starts at 0.02. ${x} has only ${s}.${zeros}` : `"Small" ends at 0.15. ${x} has ${s}, which is more.`,
+    2: a < 2 ? `"Medium" starts at 0.15. ${x} has only ${s}.${zeros}` : `"Medium" ends at 0.35. ${x} has ${s}, which is more.`,
+    3: `"Large" starts at 0.35. ${x} has only ${s}.${zeros}` };
+  delete no[a]; return no;
+};
 
 export default {
   n: 10, id: 'structural', title: 'Check the structural model', blurb: 'Now the arrows: paths, R², effect size f² and how well the model predicts.',
@@ -44,67 +59,83 @@ export default {
   items: [
     mcg('10-path', 'What a path means', (r) => {
       const v = r.pick([0.32, 0.41, 0.48, 0.55]);
-      return { q: `The path from quality to satisfaction is <b>${v}</b> and significant. What does it mean?`, right: `One standard deviation more quality goes with ${v} standard deviations more satisfaction`, wrong: [[`Quality explains exactly ${Math.round(v * 100)}% of the differences in satisfaction between the customers`, 'The explained share is R², not the path.'], [`One more satisfied customer goes with ${v} more quality points in the survey of the firm`, 'You turned the arrow around, and a path is not about the number of customers.'], [`The chance that quality has an effect on satisfaction is ${Math.round(v * 100)}% in this sample`, 'A path is not a chance.']], why: 'A path coefficient is standardized, like a beta in regression. The other predictors stay the same.', hint: 'Paths are standardized. Think in standard deviations.' }; }),
+      return { q: `The path from quality to satisfaction is <b>${v}</b> and significant. What does it mean?`, right: `One standard deviation more quality goes with ${v} standard deviations more satisfaction`, wrong: [[`Quality explains exactly ${Math.round(v * 100)}% of the differences in satisfaction between the customers`, 'You read the path as a share. The explained share is R². A path says how much satisfaction changes when quality goes up.'], [`One more satisfied customer goes with ${v} more quality points in the survey of the firm`, 'You turned the arrow around: it goes from quality to satisfaction. And a path counts in standard deviations, not in customers or points.'], [`The chance that quality has an effect on satisfaction is ${Math.round(v * 100)}% in this sample`, `A path is not a chance, so ${v} does not mean ${Math.round(v * 100)}%. It says how much satisfaction changes when quality goes up by one standard deviation.`]], why: 'A path coefficient is standardized, like a beta in regression. The other predictors stay the same.', hint: 'Paths are standardized. Think in standard deviations.' }; }),
     read('10-sig', 'Which arrows are significant?', (r) => {
       const n = r.shuffle(['Quality → Satisfaction', 'Price → Satisfaction', 'Satisfaction → Loyalty', 'Trust → Loyalty']), rows = r.shuffle([[0.42, 5.31, 0.27, 0.56], [-0.18, 2.44, -0.32, -0.04], [0.09, 1.21, -0.06, 0.23], [0.13, 1.78, -0.01, 0.27]]);
-      return { q: 'The level is 5% (two-sided). Judge each hypothesis "there is an effect".', table: table(['Arrow', 'Path', 't-value', '95% interval'], rows.map((x, i) => [n[i], f3(x[0]), x[1].toFixed(2), `[${f3(x[2])}; ${f3(x[3])}]`])), parts: rows.map((x, i) => ({ label: n[i], o: ['Significant', 'Not significant'], a: x[1] > 1.96 ? 0 : 1, why: x[1] > 1.96 ? `t = ${x[1]} is above 1.96, and zero is not in the interval.${x[0] < 0 ? ' The effect is negative, but this is still a real effect.' : ''}` : `t = ${x[1]} is below 1.96, and zero is in the interval.` })), hint: 't above 1.96, and no zero in the interval. A minus sign is no problem.' }; }),
-    cal('10-total', 'Total effect', (r) => {
+      return { q: 'The level is 5% (two-sided). Judge each hypothesis "there is an effect".', table: table(['Arrow', 'Path', 't-value', '95% interval'], rows.map((x, i) => [n[i], f3(x[0]), x[1].toFixed(2), `[${f3(x[2])}; ${f3(x[3])}]`])), parts: rows.map((x, i) => ({ label: n[i], o: ['Significant', 'Not significant'], a: x[1] > 1.96 ? 0 : 1,
+        no: x[1] > 1.96 ? { 1: x[0] < 0 ? 'Maybe the minus sign confused you. It only shows the direction: when one goes up, the other goes down.' : '"Not significant" would need a t-value below 1.96 and zero inside the interval. Here both are not true.' }
+          : { 0: x[1] > 1.65 ? `You may have used 1.65, but this is the limit for the 10% level. Here the level is 5%, so t must be above 1.96.` : 'For a significant path, t must be above 1.96 and zero must be outside of the interval.' }, why: x[1] > 1.96 ? `t = ${x[1]} is above 1.96, and zero is not in the interval.${x[0] < 0 ? ' The effect is negative, but this is still a real effect.' : ''}` : `t = ${x[1]} is below 1.96, and zero is in the interval.` })), hint: 't above 1.96, and no zero in the interval. A minus sign is no problem.' }; }),
+    cal('10-total', 'Total effect', clean((r) => {
       const a = r.step(0.25, 0.6, 0.05), b = r.step(0.3, 0.7, 0.05), c = r.step(0.05, 0.3, 0.05);
       return { q: `Quality → satisfaction: <b>${a}</b><br>Satisfaction → loyalty: <b>${b}</b><br>Quality → loyalty: <b>${c}</b><br>What is the <b>total effect</b> of quality on loyalty?`, label: 'Total effect', dp: 3, steps: [{ t: 'Find the indirect effect: multiply the two paths on the way', x: `${a} * ${b}` }, { t: 'Add the direct effect. The total tells how much loyalty changes (in standard deviations) when quality goes up by one standard deviation', x: `${c} + {1}` }],
-        mist: [[a + b + c, 'You added all three. The two paths on the way must be <b>multiplied</b>.'], [a * b * c, 'You multiplied all three. The direct effect is <b>added</b>.'], [c, 'This is only the direct effect. Add the way through satisfaction.']],
-        hints: ['There are two ways from quality to loyalty: direct, and through satisfaction. Count both.', `Direct way: ${c}. Way through satisfaction: ${a} and then ${b}. Multiply these two, because loyalty only gets a part (${b}) of the change in satisfaction (${a}).`] }; }),
+        mist: [[a + b + c, `You added all three. The two paths on the way must be <b>multiplied</b>: ${a} × ${b}. Then add ${c}.`], [a * b * c, `You multiplied all three. Multiply only the two paths on the way: ${a} × ${b}. Then <b>add</b> the direct effect ${c}.`], [c, `This is only the direct effect. Add the way through satisfaction to it: ${a} × ${b}.`],
+          [a + b, `You added the two paths on the way, and you left out the direct effect. Multiply them: ${a} × ${b}. Then add ${c}.`], [(a + b) * c, `You mixed up plus and times. Multiply the two paths on the way: ${a} × ${b}. Then <b>add</b> the direct effect ${c}.`]],
+        hints: ['There are two ways from quality to loyalty: direct, and through satisfaction. Count both.', `Direct way: ${c}. Way through satisfaction: ${a} and then ${b}. Multiply these two, because loyalty only gets a part (${b}) of the change in satisfaction (${a}).`] }; })),
     mcg('10-r2lv', 'Name the size of R²', (r) => {
       const [v, k] = r.pick([[0.77, 0], [0.79, 0], [0.51, 1], [0.54, 1], [0.27, 2], [0.26, 2]]), N = ['Substantial', 'Moderate', 'Weak'], L = ['0.75', '0.50', '0.25'];
-      return { q: `Loyalty has <b>R² = ${v}</b>. What do you call this, with the general guide for PLS-SEM?`, right: N[k], wrong: [...N.map((x, i) => [x, `${x} starts around ${L[i]}.`]).filter((_, i) => i !== k), ['Not significant', 'The size of R² says nothing about significance.']], why: `${v} is close to ${L[k]}. The guide is 0.75 substantial, 0.50 moderate, 0.25 weak. It always depends on the topic.`, hint: 'The guide has three marks: 0.75, 0.50 and 0.25. Which one is closest?' }; }),
+      return { q: `Loyalty has <b>R² = ${v}</b>. What do you call this, with the general guide for PLS-SEM?`, right: N[k], wrong: [...N.map((x, i) => [x, i < k ? `"${x}" is for values around ${L[i]} or more. ${v} is much lower.` : `"${x}" is for values around ${L[i]}. ${v} is much higher.`]).filter((_, i) => i !== k), ['Not significant', 'R² shows how much of loyalty the model explains. If something is significant, you see it in a p-value, not in the size of R².']], why: `${v} is a bit above ${L[k]}. The guide is 0.75 substantial, 0.50 moderate, 0.25 weak. These are rough marks, and it always depends on the topic.`, hint: 'The guide has three marks: 0.75, 0.50 and 0.25. Which one is closest?' }; }),
     mc('10-overfit', 'A model on the feelings of customers has R² = 0.94. What should you think?', 'It may fit this sample too well', [
-      ['It is a perfect model for all firms', 'For feelings, a number this high is a warning.'],
-      ['The sample must have been too big', 'Overfit is more common in small samples.'],
-      ['The paths cannot be significant now', 'R² does not decide this.']],
+      ['It is a perfect model for all firms', 'People are hard to predict, so 0.94 is a warning here, not a success. And one sample cannot show that the model is right for all firms.'],
+      ['The sample must have been too big', 'A big sample does not make R² this high. It is the other way: a model fits its own sample too well more often when the sample is small.'],
+      ['The paths cannot be significant now', 'R² does not decide if a path is significant. You see this in the t-value and the p-value. A very high R² is a warning about something else.']],
       'People are hard to predict. With 0.94 the model may copy the noise of this sample (overfit), or two constructs may be the same thing.', 'Are feelings so easy to explain?'),
-    cal('10-f2', 'Effect size f²', (r) => {
+    cal('10-f2', 'Effect size f²', clean((r) => {
       const R = r.step(0.45, 0.7, 0.01), d = r.pick([0.01, 0.03, 0.05, 0.08, 0.1, 0.13]), W = +(R - d).toFixed(2);
       return { q: `R² of loyalty is <b>${R}</b> with trust in the model and <b>${W}</b> without trust. What is the f² of trust?`, label: 'f²', dp: 3, steps: [{ t: 'Find how much R² falls', x: `${R} - ${W}` }, { t: 'Find the part that the full model does not explain', x: `1 - ${R}` }, { t: 'Divide step 1 by step 2. Then name the size: below 0.02 no effect, from 0.02 small, from 0.15 medium, from 0.35 large', x: '{1} / {2}' }],
-        mist: [[d / (1 - W), 'You used the R² <b>without</b> trust at the bottom. Use the R² <b>with</b> trust.'], [d / R, 'At the bottom you need 1 − R², not R².'], [(1 - R) / d, 'You turned the fraction around. The change in R² goes on top.']],
-        hints: ['f² shows how much one predictor adds. So you compare R² with and without it.', `R² with trust = ${R}. R² without trust = ${W}. Formula: (with − without) ÷ (1 − with).`] }; }),
+        limits: [0, 1e9, 'R² is higher with trust than without it, so f² cannot be negative here.'],
+        mist: [[d / (1 - W), `You used the R² <b>without</b> trust at the bottom. Use the R² <b>with</b> trust: 1 − ${R}.`], [d / R, `You divided by R². At the bottom you need the part that is <b>not</b> explained: 1 − ${R}.`], [(1 - R) / d, `You turned the fraction around. The change in R² (${R} − ${W}) goes on top, and 1 − ${R} goes at the bottom.`],
+          [d / W, `You divided by the R² without trust. At the bottom you need 1 minus the R² <b>with</b> trust: 1 − ${R}.`], [d * (1 - R), `You multiplied. You must divide the change in R² (${R} − ${W}) by 1 − ${R}.`]],
+        hints: ['f² shows how much one predictor adds. So you compare R² with and without it.', `R² with trust = ${R}. R² without trust = ${W}. Formula: (with − without) ÷ (1 − with).`] }; })),
     read('10-f2lv', 'Name the size of f²', (r) => {
       const n = r.shuffle(['Quality', 'Trust', 'Price', 'Service']), v = r.shuffle([r.pick([0.004, 0.011, 0.016]), r.pick([0.034, 0.078, 0.121]), r.pick([0.168, 0.214, 0.297]), r.pick([0.371, 0.448, 0.52])]);
-      return { q: 'How strong is the effect of each predictor on loyalty?', table: table(['Predictor', 'f²'], n.map((x, i) => [x, f3(v[i])])), parts: n.map((x, i) => ({ label: `${x} (${f3(v[i])})`, o: ['No effect', 'Small', 'Medium', 'Large'], a: f2lv(v[i]), why: ['Below 0.02.', 'From 0.02 up to 0.15.', 'From 0.15 up to 0.35.', '0.35 or more.'][f2lv(v[i])] })), hint: 'Below 0.02 is no effect. Small starts at 0.02, medium at 0.15 and large at 0.35.' }; }),
+      return { q: 'How strong is the effect of each predictor on loyalty?', table: table(['Predictor', 'f²'], n.map((x, i) => [x, f3(v[i])])), parts: n.map((x, i) => ({ label: `${x} (${f3(v[i])})`, o: ['No effect', 'Small', 'Medium', 'Large'], a: f2lv(v[i]), no: f2No(x, v[i]), why: ['Below 0.02 you say that there is no effect.', 'From 0.02 up to 0.15 the effect is small.', 'From 0.15 up to 0.35 the effect is medium.', 'From 0.35 the effect is large.'][f2lv(v[i])] })), hint: 'Below 0.02 is no effect. Small starts at 0.02, medium at 0.15 and large at 0.35.' }; }),
     mc('10-r2vsq2', 'What does R² <b>not</b> tell you?', 'How well the model works for new people', [
-      ['How much of an outcome the model explains', 'This is exactly what R² tells you.'],
-      ['How strong the model is for your own sample', 'R² tells you this.'],
-      ['How much is left that the model cannot explain', 'You get it with 1 − R².']],
+      ['How much of an outcome the model explains', 'This is exactly what R² <b>does</b> tell you. The question asks what it does <b>not</b> tell you.'],
+      ['How strong the model is for your own sample', 'R² <b>does</b> tell you this, because it looks at your own sample. The question asks what it does <b>not</b> tell you.'],
+      ['How much is left that the model cannot explain', 'R² <b>does</b> tell you this: it is 1 − R². The question asks what it does <b>not</b> tell you.']],
       'R² uses the same people for building and checking. For new people you need PLSpredict.', 'Which people does R² look at?'),
     mc('10-q2', 'What does Q²predict above 0 mean?', 'The model beats just guessing the mean', [
-      ['The model has a strong power to predict', 'Not yet. You must also compare it with the linear model (LM).'],
-      ['The model explains more than half of Y', 'This would be an R² above 0.50.'],
-      ['The model has no overlap of predictors', 'You check this with the VIF.']],
+      ['The model has a strong power to predict', 'Too early. Above 0 is only the first step. To say how strong the power is, you must also compare the errors with the linear model (LM).'],
+      ['The model explains more than half of Y', 'This would be an R² above 0.50. Q²predict is about predicting new people, not about explaining your own sample.'],
+      ['The model has no overlap of predictors', 'You check overlap with the VIF. Q²predict is about how well the model predicts new people.']],
       'It is only the first step: better than the simplest guess. Then compare the errors with the linear model.', 'What is the simplest guess you can make for a new person?'),
     read('10-plspredict', 'Read a PLSpredict table', (r) => {
       const n = r.pick([3, 4]), k = r.int(0, n), better = r.shuffle(Array.from({ length: n }, (_, i) => i < k));
       const rows = better.map((b, i) => { const lm = r.step(1.05, 1.6, 0.001), d = r.step(0.01, 0.06, 0.001); return [`Loyalty ${i + 1}`, f3(r.step(0.12, 0.38, 0.001)), f3(b ? lm - d : lm + d), f3(lm)]; });
       const lv = k === 0 ? 0 : k === n ? 3 : k * 2 >= n ? 2 : 1;
-      return { q: 'The outcome is loyalty. The errors are not strongly uneven, so you use RMSE.', table: table(['Question', 'Q²predict', 'RMSE PLS-SEM', 'RMSE LM'], rows), parts: [{ label: 'Is the first step passed (better than guessing the mean)?', o: ['Yes', 'No'], a: 0, why: 'All Q²predict values are above 0.' }, { label: 'For how many questions does PLS-SEM have the lower error?', o: Array.from({ length: n + 1 }, (_, i) => String(i)), a: k, why: `Compare the two RMSE columns row by row. PLS-SEM is lower in ${k} of ${n}.` }, { label: 'How strong is the power to predict?', o: ['None', 'Low', 'Medium', 'High'], a: lv, why: `Lower error in ${k} of ${n}: ${['none', 'only a few, so low', 'most or half, so medium', 'all, so high'][lv]}.` }], hint: 'Lower error is better. All = high, half or more = medium, fewer than half = low, none = none.' }; }),
+      return { q: 'The outcome is loyalty. The errors are not strongly uneven, so you use RMSE.', table: table(['Question', 'Q²predict', 'RMSE PLS-SEM', 'RMSE LM'], rows), parts: [{ label: 'Is the first step passed (better than guessing the mean)?', o: ['Yes', 'No'], a: 0, no: { 1: 'Look at the column Q²predict. A value above 0 means that the model is better than guessing the mean.' }, why: 'All Q²predict values are above 0, so the first step is passed.' }, { label: 'For how many questions does PLS-SEM have the lower error?', o: Array.from({ length: n + 1 }, (_, i) => String(i)), a: k,
+        no: Object.fromEntries(Array.from({ length: n + 1 }, (_, j) => j).filter((j) => j !== k).map((j) => [j, j === n - k ? `You may have turned it around and counted the rows where PLS-SEM has the <b>higher</b> error. Count the rows where its number is smaller.` : `You chose ${j}, but this is too ${j > k ? 'many' : 'few'}. Count the rows where the number of PLS-SEM is smaller than the number of LM.`])),
+        why: `Compare the two RMSE columns row by row. PLS-SEM is lower in ${k} of ${n}.` }, { label: 'How strong is the power to predict?', o: ['None', 'Low', 'Medium', 'High'], a: lv,
+        no: Object.fromEntries(['"None" is only right when PLS-SEM has the lower error for no question at all.', '"Low" means that PLS-SEM has the lower error for a few questions, at least one but less than half.', '"Medium" means that PLS-SEM has the lower error for half or most of the questions, but not for all.', '"High" is only right when PLS-SEM has the lower error for all questions.'].map((t, j) => [j, t]).filter(([j]) => j !== lv)), why: `Lower error in ${k} of ${n}: ${['none', 'only a few, so low', 'most or half, so medium', 'all, so high'][lv]}.` }], hint: 'Lower error is better. All = high, half or more = medium, fewer than half = low, none = none.' }; }),
     mc('10-folds', 'PLSpredict works with k = 10 folds. What happens?', 'Each tenth is predicted by a model from the other nine', [
-      ['The model is run on ten new samples from other countries', 'No new data is collected.'],
-      ['The ten best questions are picked and the rest is deleted', 'Questions are not deleted.'],
-      ['The ten people with the highest error are taken out of it', 'Nobody is taken out.']],
+      ['The model is run on ten new samples from other countries', 'No new data is collected. The ten folds are ten parts of the data that you already have.'],
+      ['The ten best questions are picked and the rest is deleted', 'No question is deleted. The folds are ten groups of <b>people</b>, not ten questions.'],
+      ['The ten people with the highest error are taken out of it', 'Nobody is taken out for good. Each tenth waits outside only once, so that the model can predict it.']],
       'So every person is predicted once by a model that has never seen this person.', 'A fold is one part of the data.'),
-    mc('10-bic', 'Three models explain the same outcome. Their BIC values are −210, −185 and −198. Which one do you choose?', 'The one with −210', [['The one with −185', 'This is the highest. For BIC the lowest is best.'], ['The one with −198', 'It is in the middle. Take the lowest.'], ['BIC cannot be negative', 'It can. The lowest number still wins.']],
+    mc('10-bic', 'Three models explain the same outcome. Their BIC values are −210, −185 and −198. Which one do you choose?', 'The one with −210', [['The one with −185', '−185 is the highest of the three. With a minus sign, the number that is further from zero is lower. For BIC the lowest is best.'], ['The one with −198', '−198 is in the middle. −210 is further below zero, so it is lower. For BIC you take the lowest.'], ['BIC cannot be negative', 'BIC can be negative, and this is no mistake. The rule stays the same: the lowest number wins.']],
       'Lowest BIC wins. −210 is lower than −198 and −185.', 'Lowest wins. Watch out for the minus signs.'),
     mc('10-vifstruct', 'Why do you check the VIF before you read the paths?', 'Strong overlap can make the paths wrong', [
       ['A high VIF makes the R² fall to zero', 'R² can still be high. The single paths are the problem.'],
-      ['A high VIF means the people lied to you', 'It only says that predictors are too much alike.'],
-      ['The VIF is needed to calculate the AVE', 'AVE comes from the loadings.']],
+      ['A high VIF means the people lied to you', 'The VIF cannot see if people told the truth. It only says that some predictors are too much alike.'],
+      ['The VIF is needed to calculate the AVE', 'You calculate the AVE from the loadings, without any VIF. The VIF shows how much the predictors overlap.']],
       'If two predictors overlap, the model cannot tell them apart. A path can even get the wrong sign.', 'What happens when two predictors tell the same story?'),
     mc('10-gof', 'A student wants to report the GoF index for a PLS-SEM model. What do you say?', 'Do not use it, it cannot spot bad models', [
-      ['Use it, but only if it is above 0.36', 'You may see this number in old articles, but the index is not advised.'],
-      ['Use it in place of the R² and the f²', 'R² and f² are the standard. GoF is not.'],
-      ['Use it, because every article has to', 'Good articles do not use it any more.']],
+      ['Use it, but only if it is above 0.36', 'You may see 0.36 as a limit in old articles. But a bad model can also get a high GoF, so no limit makes it useful.'],
+      ['Use it in place of the R² and the f²', 'It is the other way: you use R² and f², and you leave out the GoF.'],
+      ['Use it, because every article has to', 'No article has to use it. Good articles leave it out, because it does not find bad models.']],
       'The authors of the PLS-SEM book advise against it. Use R², f² and PLSpredict.', 'It is an old index. Can it tell a good model from a bad one?'),
     read('10-both', 'Significant and relevant?', (r) => {
       const n = r.shuffle(['Quality', 'Price', 'Trust']), rows = r.shuffle([[0.44, 0.001, 0.23, 0], [0.04, 0.03, 0.002, 1], [0.023, 0.21, 0.001, 2]]);
-      return { q: 'The sample has 2,400 people and the level is 5%. Here "important" means f² of 0.15 or more, and "tiny" means f² below 0.02. What do you tell the manager?', table: table(['Predictor of loyalty', 'Path', 'p-value', 'f²'], rows.map((x, i) => [n[i], f3(x[0]), f3(x[1]), f3(x[2])])), parts: rows.map((x, i) => ({ label: n[i], o: ['Real and important', 'Real but tiny', 'Not shown'], a: x[3], why: ['p is below 0.05 and f² is medium.', 'p is below 0.05, but f² is below 0.02. With 2,400 people, also tiny effects are significant.', 'p is above 0.05.'][x[3]] })), hint: 'First p: is it below 0.05? If not, the effect is not shown. If yes, look at f²: is it big or tiny?' }; }),
-    order('10-order', 'The order of the structural checks', 'Put the checks in the right order.', ['VIF of the predictors', 'Paths: significant and how big', 'R² of the outcomes', 'f² of each predictor', 'PLSpredict'], 'Overlap first, because it can spoil the paths. Then the arrows, then how much they explain together (R²) and one by one (f²). Prediction for new people comes last.', 'What could spoil the paths? Check this first.'),
+      return { q: 'The sample has 2,400 people and the level is 5%. Here "important" means f² of 0.15 or more, and "tiny" means f² below 0.02. What do you tell the manager?', table: table(['Predictor of loyalty', 'Path', 'p-value', 'f²'], rows.map((x, i) => [n[i], f3(x[0]), f3(x[1]), f3(x[2])])), parts: rows.map((x, i) => ({ label: n[i], o: ['Real and important', 'Real but tiny', 'Not shown'], a: x[3],
+        no: [{ 1: `The effect is not tiny. Its f² is ${f3(x[2])}, and tiny means below 0.02.`, 2: `"Not shown" is for a p above 0.05. Here p is ${f3(x[1])}, so the effect is shown.` },
+          { 0: `You looked only at p. The effect is real, but look at its size too: f² is only ${f3(x[2])}.`, 2: `"Not shown" is for a p above 0.05. Here p is ${f3(x[1])}, so the effect is shown. Only its size is the problem.` },
+          { 0: `Check p first. You can call an effect real only if p is below 0.05. Here p is ${f3(x[1])}.`, 1: `You looked at the small f² (${f3(x[2])}), but check p first. "Real" needs a p below 0.05, and here p is ${f3(x[1])}.` }][x[3]],
+        why: ['p is below 0.05 and f² is medium.', 'p is below 0.05, but f² is below 0.02. With 2,400 people, even a tiny effect can be significant.', 'p is above 0.05, so this can be luck. Even with 2,400 people the data does not show an effect.'][x[3]] })), hint: 'First p: is it below 0.05? If not, the effect is not shown. If yes, look at f²: is it big or tiny?' }; }),
+    order('10-order', 'The order of the structural checks', 'Put the checks in the right order.', ['VIF of the predictors', 'Paths: significant and how big', 'R² of the outcomes', 'f² of each predictor', 'PLSpredict'], 'Overlap first, because it can spoil the paths. Then the arrows, then how much they explain together (R²) and one by one (f²). Prediction for new people comes last.', 'What could spoil the paths? Check this first.', [
+      [0, 1, 'VIF comes before the paths. If two predictors overlap, the paths can be wrong and even get the wrong sign.'],
+      [1, 2, 'Look at the paths before R². First you check each single arrow. Then you see how much all arrows explain together.'],
+      [2, 3, 'R² comes before f². f² shows how much R² falls when you take one predictor out, so you need the R² first.'],
+      [3, 4, 'PLSpredict comes last. R² and f² look at the people you already have. Only after that do you test the model on new people.']]),
   ],
   cards: [
     ['R² in PLS-SEM: strong, medium, weak', '<b>0.75, 0.50, 0.25</b>', 1],

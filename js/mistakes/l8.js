@@ -1,7 +1,9 @@
 // Typical mistakes for lecture 8 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l8.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
-export default {
+import { slots, extend } from './slots.js';
+
+const lib = {
   'option-profit': function lib(ex, d, ref) {
     const call = /call option/i.test(ex.text);
     const c = d.at(/^Contracts$/), sh = d.at(/Shares per contract/), K = d.at(/Strike/), prem = d.at(/Premium/), S = d.at(/Share price at expiry/);
@@ -639,3 +641,238 @@ export default {
   },
   // END futures
 };
+
+// ---- more mistakes and other layouts (see slots.js) ----
+const e1 = (id, step, wrong, why, fix) => ({ id, step, wrong, why, fix });
+const more = {
+  'forward-hedge': (ex, d) => {
+    const X = d.at(/^Amount in/), F = d.at(/^Forward rate/), S = d.at(/^Exchange rate in 3 months/);
+    const F1 = 'Amount times the forward rate.', F2 = 'Amount times the market rate in three months.', F3 = '(Market rate minus forward rate) times the amount.';
+    const time = (id, step, base, fix) => [
+      e1(id + '-quarter', step, `=${base}*3/12`, 'You multiplied by 3/12 because the contract runs for three months. The rate is a price for the currency, not a yearly interest rate, so time does not come in.', fix),
+      e1(id + '-year', step, `=${base}*12/3`, 'You turned the amount into a yearly amount. The rate is a price for the currency, not an interest rate, so time does not come in.', fix),
+      e1(id + '-three', step, `=${base}*3`, 'You multiplied by the three months. The payment is made only once.', fix),
+      e1(id + '-thousand', step, `=${base}/1000`, 'You divided by a thousand. The answer must be in whole kroner.', fix),
+      e1(id + '-million', step, `=${base}/1000000`, 'You gave the answer in millions. It must be in whole kroner.', fix)];
+    return [
+      e1('hedged-difference', 'D1', `=${X}*(${S}-${F})`, 'You multiplied the amount by the gap between the two rates. That is the gain or loss on the contract, not the cost of the payment.', F1),
+      e1('hedged-sum', 'D1', `=${X}*(${F}+${S})`, 'You added the two rates. With the forward the firm pays only the forward rate.', F1),
+      e1('hedged-plus', 'D1', `=${X}+${F}`, 'You added the rate to the amount. The rate is the price of one unit, so you multiply.', F1),
+      e1('hedged-minus-gain', 'D1', `=${X}*${F}-(${S}-${F})*${X}`, 'You took the gain on the contract off the forward cost. The forward rate already is the full price the firm pays.', F1),
+      e1('hedged-both', 'D1', `=${X}*${F}*${S}`, 'You multiplied by both rates. Only one rate turns the foreign money into kroner.', F1),
+      e1('unhedged-average', 'D2', `=${X}*(${F}+${S})/2`, 'You used the average of the forward rate and the market rate. Without the forward the firm pays the market rate alone.', F2),
+      e1('unhedged-difference', 'D2', `=${X}*(${S}-${F})`, 'You multiplied the amount by the gap between the two rates. That is the gain or loss on the contract, not the cost of the payment.', F2),
+      e1('unhedged-sum', 'D2', `=${X}*(${F}+${S})`, 'You added the two rates. Without the forward the firm pays only the market rate.', F2),
+      e1('unhedged-rates-only', 'D2', `=${F}*${S}`, 'You multiplied the two rates with each other. The market rate must be multiplied by the amount of foreign money.', F2),
+      e1('unhedged-from-hedged', 'D2', `=D1*${S}`, 'You multiplied the cost with the forward by the market rate. That cost is already in kroner.', F2),
+      e1('unhedged-hedged-div', 'D2', `=D1/${S}`, 'You divided the cost with the forward by the market rate. The market rate must be multiplied by the amount of foreign money.', F2),
+      e1('unhedged-minus-gain', 'D2', `=${X}*${S}-(${S}-${F})*${X}`, 'You took the gain on the contract off. Without the forward there is no contract, so there is no gain.', F2),
+      e1('gain-sum-costs', 'D3', '=D1+D2', 'You added the two costs. The gain on the contract is the difference between them.', 'Cost without the forward minus cost with the forward.'),
+      e1('gain-is-unhedged', 'D3', `=${X}*${S}`, 'You gave the cost without the forward. The gain is how much cheaper the payment is with the forward.', F3),
+      e1('gain-is-hedged', 'D3', `=${X}*${F}`, 'You gave the cost with the forward. The gain is how much cheaper the payment is with the forward.', F3),
+      e1('gain-average', 'D3', `=(${S}-${F})/2*${X}`, 'You took only half of the gap between the rates. The contract gives the full gap.', F3),
+      e1('gain-twice', 'D3', `=2*(${S}-${F})*${X}`, 'You counted the gain twice.', F3),
+      e1('gain-plus-rates', 'D3', `=(${S}+${F})*${X}`, 'You added the two rates. The gain comes from the difference between them.', F3),
+      e1('gain-turned-foreign', 'D3', `=${X}/${F}-${X}/${S}`, 'You divided the amount by the rates. The rate is the price of one unit of foreign money, so the amount is multiplied by it.', F3),
+      ...time('t1', 'D1', `${X}*${F}`, F1), ...time('t2', 'D2', `${X}*${S}`, F2), ...time('t3', 'D3', `(${S}-${F})*${X}`, F3),
+      { alt: { E1: `=${S}-${F}`, D3: `=E1*${X}` }, names: { E1: 'Gain or loss for one unit of foreign money: market rate minus forward rate' },
+        lib: [e1('gap-turned', 'E1', `=${F}-${S}`, 'You took the market rate off the forward rate. The firm buys at the forward rate, so it gains when the market rate is higher.', 'Market rate minus forward rate.'),
+          e1('gap-percent', 'E1', `=(${S}-${F})/${F}`, 'You worked out the change in percent. The gain needs the difference in kroner for one unit.', 'Market rate minus forward rate, without dividing.'),
+          e1('gap-percent-s', 'E1', `=(${S}-${F})/${S}`, 'You divided the difference by the market rate, which gives a percentage. The gain needs the difference in kroner for one unit.', 'Market rate minus forward rate, without dividing.')] },
+      { alt: { D3: '=D2-D1' }, names: {}, lib: [] },
+    ];
+  },
+  'futures': (ex, d) => {
+    const n = d.at(/^Contracts$/), size = d.at(/Contract size/), P0 = d.at(/Price at start/), p1 = d.at(/^Day 1$/), p2 = d.at(/^Day 2$/), p3 = d.at(/^Day 3$/);
+    const short = /sells/.test(ex.text), dir = (x, y) => (short ? `(${x}-${y})` : `(${y}-${x})`), sc = `${size}*${n}`;
+    const side = short ? 'A seller gains when the price falls: earlier price minus later price.' : 'A buyer gains when the price rises: later price minus earlier price.';
+    const Q2 = `${side} For day 2 use the prices of day 1 and day 2.`, Q3 = `${side} For the total use the start price and the price of day 3.`;
+    const units = () => ({ n: [`*${n}`, ['no-n', '', 'You left out the number of contracts, so this is the money for one contract only.', 'Multiply by the number of contracts too.'], ['div-n', `/${n}`, 'You divided by the number of contracts. Every contract gains or loses the same, so you multiply.', 'Multiply by the number of contracts.'], ['n-one', `*(${n}+1)`, 'You counted one contract too many.', 'Multiply by the number of contracts.']],
+      s: [`*${size}`, ['no-size', '', 'You left out the contract size. The price is for one unit, and a contract is for many units.', 'Multiply by the contract size too.'], ['div-size', `/${size}`, 'You divided by the contract size. The price is for one unit, so you multiply by the units in a contract.', 'Multiply by the contract size.']] });
+    const V = (p) => `${p}*${sc}`;
+    return [
+      ...slots('dx', 'D1', (v) => `=${v.c}${v.s}${v.n}`, { ...units(), c: [dir(p1, p2),
+        ['turned', dir(p2, p1), short ? 'You counted a price rise as a gain. This person sold, so a price rise is a loss.' : 'You counted a price fall as a gain. This person bought, so a price fall is a loss.', side],
+        ['from-start', dir(P0, p2), 'You measured the change from the starting price. The account is settled every day, so day 2 only counts the change since day 1.', Q2],
+        ['day1', dir(P0, p1), 'You worked out the change of day 1. The question asks about day 2.', Q2],
+        ['day3', dir(p2, p3), 'You worked out the change of day 3. The question asks about day 2.', Q2],
+        ['to-day3', dir(p1, p3), 'You used the price of day 3 instead of day 2.', Q2],
+        ['total', dir(P0, p3), 'You worked out the change over all three days. The question asks about day 2 only.', Q2],
+        ['price', p2, 'You used the whole price of day 2. Only the change since the day before is paid in or out.', Q2]] }),
+      ...slots('tx', 'D2', (v) => `=${v.c}${v.s}${v.n}`, { ...units(), c: [dir(P0, p3),
+        ['turned', dir(p3, P0), short ? 'You counted a price rise as a gain. This person sold, so a price rise is a loss.' : 'You counted a price fall as a gain. This person bought, so a price fall is a loss.', side],
+        ['from-day1', dir(p1, p3), 'You left out the change of day 1. The total goes from the starting price to the price of day 3.', Q3],
+        ['to-day2', dir(P0, p2), 'You stopped at day 2. The total goes to the price of day 3.', Q3],
+        ['only-day1', dir(P0, p1), 'You counted only the change of day 1.', Q3],
+        ['only-day3', dir(p2, p3), 'You counted only the change of day 3. The total goes from the starting price to the price of day 3.', Q3],
+        ['cumulated', `(${dir(P0, p1)}+${dir(P0, p2)}+${dir(P0, p3)})`, 'You added three changes that are all measured from the starting price. So the early changes are counted again and again.', 'Take only the change from the starting price to day 3, or add the changes from day to day.'],
+        ['price', p3, 'You used the whole price of day 3. Only the change since the start is a gain or loss.', Q3]] }),
+      e1('day2-third', 'D1', `=${dir(P0, p3)}*${sc}/3`, 'You divided the total of the three days by 3, as if every day gave the same. The account is settled with the real price change of each day.', Q2),
+      e1('day2-half', 'D1', `=${dir(P0, p2)}*${sc}/2`, 'You shared the change of the first two days equally. The account is settled with the real price change of each day.', Q2),
+      e1('day2-pct-start', 'D1', `=${dir(p1, p2)}/${p1}*${P0}*${sc}`, 'You turned the price change into a percentage and multiplied it by the value at the starting price. The account is settled in money: the price change itself times the units.', 'Use the price change in money, without dividing by a price.'),
+      e1('day2-pct-only', 'D1', `=${dir(p1, p2)}/${p1}`, 'You worked out the price change in percent. The question asks for an amount of money.', 'Price change times contract size times number of contracts.'),
+      e1('day2-units-first', 'D1', `=${dir(p1, p2)}*(${size}+${n})`, 'You added the contract size and the number of contracts. Every contract has that many units, so you multiply them.', 'Contract size times number of contracts.'),
+      e1('total-units-first', 'D2', `=${dir(P0, p3)}*(${size}+${n})`, 'You added the contract size and the number of contracts. Every contract has that many units, so you multiply them.', 'Contract size times number of contracts.'),
+      e1('total-pct-sum', 'D2', `=(${dir(P0, p1)}/${P0}+${dir(p1, p2)}/${p1}+${dir(p2, p3)}/${p2})*${P0}*${sc}`, 'You added daily changes in percent and multiplied by the value at the start. Each percentage belongs to another price, so they cannot be added like this.', 'Use the price changes in money.'),
+      e1('total-average', 'D2', `=${dir(P0, p3)}*${sc}/3`, 'You divided the total by 3, which gives the average for one day. The question asks for the total.', 'Leave out the division by 3.'),
+      e1('total-three-days', 'D2', `=${dir(P0, p3)}*${sc}*3`, 'You multiplied by the three days. The price change from the start to day 3 already covers all three days.', 'Leave out the 3.'),
+      e1('total-three-day2', 'D2', '=D1*3', 'You multiplied the cash flow of day 2 by 3, as if every day gave the same.', Q3),
+      e1('total-pct-only', 'D2', `=${dir(P0, p3)}/${P0}`, 'You worked out the price change in percent. The question asks for an amount of money.', 'Price change times contract size times number of contracts.'),
+      { alt: { E1: `=${dir(P0, p1)}`, E2: `=${dir(p1, p2)}`, E3: `=${dir(p2, p3)}`, E4: `=${size}*${n}`, F1: '=E1*E4', F2: '=E2*E4', F3: '=E3*E4', D1: '=F2', D2: '=F1+F2+F3' },
+        names: { E1: 'Gain per unit on day 1', E2: 'Gain per unit on day 2: the change from the day 1 price to the day 2 price', E3: 'Gain per unit on day 3: the change from the day 2 price to the day 3 price', E4: 'Units in all contracts: contract size times number of contracts', F1: 'Cash flow on day 1: gain per unit times all units', F2: 'Cash flow on day 2: gain per unit times all units', F3: 'Cash flow on day 3: gain per unit times all units' },
+        lib: [e1('c2-start', 'E2', `=${dir(P0, p2)}`, 'You measured the change from the starting price. The account is settled every day, so each day only counts the change since the day before.', side + ' Use the price of the day before.'),
+          e1('c3-start', 'E3', `=${dir(P0, p3)}`, 'You measured the change of day 3 from the starting price. When you add the days, the early changes are then counted again.', 'Use the price of day 2 as the earlier price.'),
+          e1('c3-day1', 'E3', `=${dir(p1, p3)}`, 'You measured the change of day 3 from day 1. So the change of day 2 is counted twice.', 'Use the price of day 2 as the earlier price.'),
+          { id: 'c-all-start', step: 'D2', over: { E2: `=${dir(P0, p2)}`, E3: `=${dir(P0, p3)}`, D2: '=F1+F2+F3' }, why: 'You added three changes that are all measured from the starting price. So the early changes are counted again and again.', fix: 'Measure each day from the day before.' },
+          e1('u-sum', 'E4', `=${size}+${n}`, 'You added the contract size and the number of contracts. Every contract has that many units, so you multiply.', 'Contract size times number of contracts.'), e1('u-div', 'E4', `=${size}/${n}`, 'You divided the contract size by the number of contracts. Every contract has that many units, so you multiply.', 'Contract size times number of contracts.'),
+          e1('s-no-1', 'D2', '=F2+F3', 'You left the cash flow of day 1 out of the total.', 'Add the cash flows of all three days.'), e1('s-no-3', 'D2', '=F1+F2', 'You left the cash flow of day 3 out of the total.', 'Add the cash flows of all three days.'), e1('s-no-2', 'D2', '=F1+F3', 'You left the cash flow of day 2 out of the total.', 'Add the cash flows of all three days.'), e1('s-avg', 'D2', '=(F1+F2+F3)/3', 'You took the average of the three days. The question asks for the total.', 'Add the cash flows.')] },
+      ...(short ? [{ alt: { E1: `=${p1}-${P0}`, E2: `=${p2}-${p1}`, E3: `=${p3}-${p2}`, E4: `=${size}*${n}`, E5: '=E1+E2+E3', D1: '=-E2*E4', D2: '=-E5*E4' },
+        names: { E1: 'Price change on day 1', E2: 'Price change on day 2: day 2 price minus day 1 price', E3: 'Price change on day 3: day 3 price minus day 2 price', E4: 'Units in all contracts: contract size times number of contracts', E5: 'Price change over the three days: the sum of the daily changes' },
+        lib: [e1('ch2-start', 'E2', `=${p2}-${P0}`, 'You measured the change from the starting price. The account is settled every day, so day 2 only counts the change since day 1.', 'Day 2 price minus day 1 price.'),
+          { id: 'ch-all-start', step: 'E5', over: { E2: `=${p2}-${P0}`, E3: `=${p3}-${P0}`, E5: '=E1+E2+E3' }, why: 'You added three changes that are all measured from the starting price. So the early changes are counted again and again.', fix: 'Measure each day from the day before.' },
+          e1('no-minus-2', 'D1', '=E2*E4', 'You counted a price rise as a gain. This person sold, so a price rise is a loss.', 'Put a minus sign in front.'), e1('no-minus-t', 'D2', '=E5*E4', 'You counted a price rise as a gain. This person sold, so a price rise is a loss.', 'Put a minus sign in front.')] }] : []),
+      { alt: { E1: `=${V(P0)}`, E2: `=${V(p1)}`, E3: `=${V(p2)}`, E4: `=${V(p3)}`, D1: `=${dir('E2', 'E3')}`, D2: `=${dir('E1', 'E4')}` }, names: { E1: 'Value of all contracts at the starting price', E2: 'Value of all contracts at the day 1 price', E3: 'Value of all contracts at the day 2 price', E4: 'Value of all contracts at the day 3 price' }, lib: [] },
+    ];
+  },
+  'hedge-with-options': (ex, d) => {
+    const q = d.at(/Quantity/), k = d.at(/Strike price/), pr = d.at(/Premium per unit/), lo = d.at(/Low price/), hi = d.at(/High price/), put = /put options/.test(ex.text);
+    const a = put ? lo : hi, b = put ? hi : lo, sg = put ? '-' : '+', an = put ? '+' : '-', T = put ? 'gets' : 'pays', opt = put ? 'put' : 'call';
+    const F = put ? 'The larger of strike price and market price, minus the premium.' : 'The smaller of strike price and market price, plus the premium.';
+    const prem = () => [pr,
+      ['prem-none', '0', 'You left out the premium. The firm paid it for the option, whatever the price does.', F],
+      ['prem-turned', `(-${pr})`, put ? 'You added the premium. The firm paid it, so it lowers what the firm gets.' : 'You subtracted the premium. The firm paid it, so it makes each unit cost more.', F],
+      ['prem-half', `${pr}*6/12`, 'You took only half of the premium because the option runs for half a year. The premium is not a yearly cost. It is paid once, in full.', F],
+      ['prem-times6', `${pr}*6`, 'You multiplied the premium by the six months. The premium is paid only once.', F],
+      ['prem-month', `${pr}/6`, 'You divided the premium by the six months. The premium is paid once, in full.', F],
+      ['prem-year', `${pr}*12/6`, 'You turned the premium into a yearly amount. It is paid only once.', F],
+      ['prem-per-all', `${pr}/${q}`, 'You divided the premium by the quantity. It is already the price for one unit.', F],
+      ['prem-all', `${pr}*${q}`, 'You used the premium for the whole quantity, but the price is for one unit.', F]];
+    const P = (o, m, on) => [m,
+      ['strike-off', k, 'You used the strike price although the market price is better for the firm. An option is a right, so the firm does not use it when the market is better.', F],
+      ['market', o, `You used the market price although the ${opt} option gives a better price. The firm uses the option then.`, F],
+      ['worse', put ? `MIN(${k},${o})` : `MAX(${k},${o})`, 'You took the worse of the strike price and the market price. The option gives the firm the right to choose the better one.', F],
+      ['average', `(${k}+${o})/2`, 'You took the average of the strike price and the market price. The firm trades at only one of them, the better one.', F],
+      ['other', on, 'You used the market price of the other case.', F],
+      ['payoff', put ? `MAX(${k}-${o},0)` : `MAX(${o}-${k},0)`, 'You used only the gain on the option. The firm also gets or pays the market price itself.', F]];
+    return [
+      ...slots('ax', 'D2', (v) => `=${v.p}${sg}${v.c}`, { p: P(a, 'D1', 'D3'), c: prem() }),
+      ...slots('bx', 'D4', (v) => `=${v.p}${sg}${v.c}`, { p: P(b, 'D3', 'D1'), c: prem() }),
+      e1('b-strike-off-low', 'D4', `=D3${sg}${b === lo ? hi : lo}`, 'You copied the formula down without a $ sign, so a market price stands where the premium belongs.', 'Use the premium per unit.'),
+      e1('b-drag-low', 'D4', `=D3${sg}${lo}`, 'You used the low price where the premium belongs.', 'Use the premium per unit.'),
+      e1('a-prem-inside', 'D2', put ? `=MAX(${a}-${pr},${k})` : `=MIN(${a}+${pr},${k})`, 'You put the premium inside the choice between the two prices, next to the market price only. The premium is paid in every case.', F),
+      e1('b-prem-inside', 'D4', put ? `=MAX(${b},${k}-${pr})` : `=MIN(${b},${k}+${pr})`, 'You put the premium inside the choice between the two prices, next to the strike price only. The premium is paid in every case, also when the option is not used.', F),
+      e1('b-no-prem-unused', 'D4', `=${b}`, 'You left out the premium because the option is not used. The firm paid it at the start, so it counts in every case.', F),
+      ...slots('tx', 'D5', (v) => `=(${v.p}${sg}${v.c})*${v.q}`, { p: ['D1', ['market', a, 'You used the market price, as if the firm had no option.', F], ['other', 'D3', 'You used the price of the other case.', F], ['both', '(D1+D3)', 'You added the prices of both cases. Only one of them happens.', F]],
+        c: [pr, ['none', '0', 'You left out the premium. The firm paid it for every unit.', F], ['turned', `(-${pr})`, 'You used the premium with the wrong sign. It is a cost for the firm.', F], ['once', `${pr}/${q}`, 'You counted the premium for one unit only. It is paid for every unit.', 'Multiply the premium by the quantity too.']],
+        q: [q, ['half', `${q}/2`, 'You used only half of the quantity.', 'Multiply by the whole quantity.'], ['months', `${q}*6`, 'You multiplied by the six months. The quantity is traded once.', 'Multiply by the quantity only.'], ['k', `${q}/1000`, 'You divided by a thousand. The answer must be the full amount.', 'Leave out the division by 1000.']] }),
+      e1('total-both-cases', 'D5', `=(D2+D4)*${q}`, 'You added the net prices of both cases. Only one of the two prices can happen, and the question asks for one case.', 'Multiply only the net price of this case by the quantity.'),
+      e1('total-strike', 'D5', `=${k}*${q}`, 'You multiplied the quantity by the strike price and left out the premium.', 'Multiply the net price by the quantity.'),
+      e1('total-premium', 'D5', `=${pr}*${q}`, 'You gave only the cost of the options.', 'Multiply the net price by the quantity.'),
+      { alt: { E1: put ? `=MAX(${k}-${a},0)` : `=MAX(${a}-${k},0)`, D2: `=${a}${an}E1${sg}${pr}`, E2: put ? `=MAX(${k}-${b},0)` : `=MAX(${b}-${k},0)`, D4: `=${b}${an}E2${sg}${pr}` },
+        names: { E1: 'Gain on the option for one unit in the first case, never below zero', E2: 'Gain on the option for one unit in the second case, never below zero' },
+        lib: [e1('g-sign', 'D2', `=${a}${sg}E1${sg}${pr}`, `You counted the gain on the option against the firm. The option pays the firm, so it makes the price better.`, F), e1('g-turned', 'E1', put ? `=MAX(${a}-${k},0)` : `=MAX(${k}-${a},0)`, `You used the rule of the other kind of option.`, put ? 'Put: strike price minus market price, never below zero.' : 'Call: market price minus strike price, never below zero.'),
+          e1('g2-turned', 'E2', put ? `=${b}-${k}` : `=${k}-${b}`, 'You gave the option a value although the firm does not use it here.', 'The gain is zero when the market price is better.'), e1('g2-loss', 'E2', put ? `=${k}-${b}` : `=${b}-${k}`, 'You let the option make a loss. An option is a right, so the firm just does not use it and the gain is zero.', 'Put MAX(..., 0) around the difference.')] },
+      { alt: { E3: `=D1*${q}`, E4: `=${pr}*${q}`, D5: `=E3${sg}E4` }, names: { E3: 'Money for the whole quantity at the price used, before the premium', E4: 'Premium for the whole quantity' },
+        lib: [e1('m-market', 'E3', `=${a}*${q}`, 'You used the market price, as if the firm had no option.', 'Use the better of strike price and market price.'), e1('m-prem', 'E4', `=${pr}`, 'You counted the premium for one unit only.', 'Multiply it by the quantity.'), e1('m-half', 'E4', `=${pr}*${q}/2`, 'You took only half of the premium. It is paid once, in full.', 'Premium times quantity.')] },
+    ];
+  },
+  'option-profit': (ex, d) => {
+    const call = /call option/i.test(ex.text), c = d.at(/^Contracts$/), sh = d.at(/Shares per contract/), K = d.at(/Strike/), pr = d.at(/Premium/), S = d.at(/Share price at expiry/);
+    const pay = call ? `${S}-${K}` : `${K}-${S}`, opp = call ? `${K}-${S}` : `${S}-${K}`, pm = call ? '+' : '-';
+    const F = 'Buyer: (payoff for one share minus premium) times shares per contract times contracts.', FW = 'The writer gets exactly the opposite of the buyer.', FB = call ? 'Strike price plus premium.' : 'Strike price minus premium.';
+    const rule = call ? 'MAX(share price minus strike price, 0)' : 'MAX(strike price minus share price, 0)';
+    const nv = (re) => parseFloat(String((ex.data.find((r) => re.test(String(r[0]))) || [])[1])), worth = call ? nv(/Share price at expiry/) - nv(/Strike/) : nv(/Strike/) - nv(/Share price at expiry/), itm = worth > 0;
+    const pays = ['D1', !itm && ['other', `MAX(${opp},0)`, 'You used the payoff rule of the other kind of option.', `Use ${rule}.`], ['no-floor', `(${pay})`, 'You let the payoff go below zero. An option is a right, so nobody uses it at a loss.', `Use ${rule}.`], ['turned', `(${opp})`, 'You turned the two prices round.', `Use ${rule}.`], ['strike', K, 'You used the strike price as if it was the payoff.', `Use ${rule}.`], ['share', S, 'You used the whole share price as if it was the payoff. The buyer must pay the strike price for it.', `Use ${rule}.`], ['none', '0', 'Your number has no payoff in it, although the option is worth using at the end.', `Use ${rule}.`]];
+    const prem = [pr, itm && ['prem-none', '0', 'You left out the premium. The buyer paid it for the option.', F], ['prem-turned', `(-${pr})`, 'You used the premium with the wrong sign. The buyer pays it and the writer gets it.', F], ['prem-per-contract', `${pr}/${sh}`, 'You took the premium as the price for a whole contract. It is given for one share.', F]];
+    const sc = [`${sh}*${c}`, ['one', '1', 'You gave the profit for one share only.', 'Multiply by the shares per contract and by the number of contracts.'], ['no-shares', c, 'You left out that one contract is for many shares.', 'Multiply by the shares per contract too.'], ['no-contracts', sh, 'You gave the profit for one contract only.', 'Multiply by the number of contracts too.'], ['sum', `(${sh}+${c})`, 'You added the shares per contract and the contracts. Every contract has that many shares, so you multiply.', 'Shares per contract times contracts.'], ['div', `${sh}/${c}`, 'You divided the shares per contract by the contracts. Every contract has that many shares, so you multiply.', 'Shares per contract times contracts.']];
+    return [
+      ...slots('bx', 'D2', (v) => `=(${v.p}-${v.r})*${v.n}`, { p: pays, r: prem, n: sc }),
+      e1('floor-on-profit', 'D2', `=MAX(${pay}-${pr},0)*${sh}*${c}`, 'Your profit is zero, so the lost premium is not counted. Only the payoff stops at zero. The premium is paid in every case, so the buyer can lose it.', `Take ${rule} first, and subtract the premium after it, outside the MAX.`),
+      e1('buyer-other-side', 'D2', `=-(D1-${pr})*${sh}*${c}`, 'The sign is turned round, so this is the result of the writer. The buyer gets the payoff and pays the premium.', F),
+      ...slots('wx', 'D3', (v) => `=(${v.r}-${v.p})*${v.n}`, { p: ['D1', ...pays.slice(1).filter((x) => x && !['no-floor', 'turned', 'none'].includes(x[0]))], r: [pr, itm && ['prem-none', '0', 'You left out the premium. The writer keeps it.', FW], ['prem-turned', `(-${pr})`, 'You used the premium with the wrong sign. The writer gets it.', FW]], n: sc }),
+      e1('writer-gains-gap', 'D3', `=(${pr}+${call ? `${K}-${S}` : `${S}-${K}`})*${sh}*${c}`, 'You gave the writer the premium plus the gap between the share price and the strike price. When the buyer does not use the option, the writer only keeps the premium.', FW),
+      e1('writer-plus-payoff', 'D3', `=(${pr}+D1)*${sh}*${c}`, 'You added the payoff for the writer. The writer must pay it to the buyer.', FW),
+      e1('writer-floor', 'D3', `=MAX(-D2,0)`, 'You did not let the writer lose money. The writer must pay the payoff, also when it is more than the premium.', FW),
+      e1('writer-all-premium', 'D3', `=${pr}*${sh}*${c}`, 'You gave the writer the whole premium but forgot the payoff the writer must pay.', FW),
+      worth < nv(/Premium/) && e1('writer-zero', 'D3', '=0', 'You gave the writer no profit or loss. What one side loses, the other side wins.', FW),
+      e1('be-times-all', 'D4', `=(${K}${pm}${pr})*${sh}*${c}`, 'You multiplied by all the shares. A break-even price is the price of one share.', FB),
+      e1('be-prem-contracts', 'D4', `=${K}${pm}${pr}*${c}`, 'You multiplied the premium by the number of contracts. The break-even price is for one share, so the premium of one share counts.', FB),
+      e1('be-prem-minus', 'D4', `=${pr}-${K}`, 'You took the strike price off the premium.', FB),
+      e1('be-average', 'D4', `=(${K}+${S})/2`, 'You took the average of the strike price and the share price. Break even means that the payoff just pays for the premium.', FB),
+      e1('be-share-minus', 'D4', `=${S}${call ? '-' : '+'}${pr}`, 'You started from the share price. The payoff is measured from the strike price.', FB),
+      e1('be-premium', 'D4', `=${pr}`, 'You gave the premium itself. The share must also reach the strike price first.', FB),
+      e1('be-gap', 'D4', '=D1+' + pr, 'You added the premium to the payoff. The break-even price is measured from the strike price.', FB),
+      e1('be-with-loss', 'D4', `=${K}${pm}${pr}/${sh}*${c}`, 'You changed the premium with the number of shares and contracts. It is already the price for one share.', FB),
+      { alt: { E1: `=${sh}*${c}`, E2: '=D1*E1', E3: `=${pr}*E1`, D2: '=E2-E3', D3: '=E3-E2' }, names: { E1: 'Number of shares in all contracts: shares per contract times contracts', E2: 'Total payoff: payoff for one share times all shares', E3: 'Total premium: premium for one share times all shares' },
+        lib: [e1('n-sum', 'E1', `=${sh}+${c}`, 'You added the shares per contract and the contracts. Every contract has that many shares, so you multiply.', 'Shares per contract times contracts.'), e1('p-contracts', 'E3', `=${pr}*${c}`, 'You paid the premium once for each contract. It is given for one share, and a contract has many shares.', 'Premium times all shares.'), e1('p-shares', 'E3', `=${pr}*${sh}`, 'You counted the premium of one contract only.', 'Premium times all shares.'), e1('p-one', 'E3', `=${pr}`, 'You counted the premium for one share only.', 'Premium times all shares.'),
+          e1('plus-prem', 'D2', '=E2+E3', 'You added the premium. The buyer pays it.', 'Total payoff minus total premium.'), e1('g-contracts', 'E2', `=D1*${c}`, 'You left out that a contract is for many shares.', 'Payoff times all shares.')] },
+      { alt: { E1: `=D1-${pr}`, D2: `=E1*${sh}*${c}` }, names: { E1: 'Profit for one share: payoff minus premium' }, lib: [e1('one-floor', 'E1', `=MAX(${pay}-${pr},0)`, 'You put the premium inside the MAX, so the profit can never be negative. Only the payoff stops at zero. The premium is paid in every case, so the buyer can lose it.', 'Payoff minus premium, with the MAX only around the payoff.'), e1('one-plus', 'E1', `=D1+${pr}`, 'You added the premium. The buyer pays it.', 'Payoff minus premium.')] },
+    ];
+  },
+  'swap': (ex, d) => {
+    const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), nm = ex.data.slice(1).map((r) => String(r[0])).filter((l) => l !== 'Bank fee');
+    const at = (n, c) => d.at(new RegExp('^' + esc(n) + '$'), c), xA = at(nm[0], 'B'), lA = at(nm[0], 'C'), xB = at(nm[1], 'B'), lB = at(nm[1], 'C'), fee = d.at(/Bank fee/);
+    const FG = 'Gap between the fixed rates minus gap between the floating margins.', FS = '(Total gain minus bank fee) divided by 2.', F5 = 'Its own fixed rate minus its saving.', F6 = 'Its own margin over EURIBOR minus its saving.';
+    return [
+      e1('gain-fixed-only', 'D3', '=D1', 'You used only the gap between the fixed rates. The gain is what is left after the gap between the floating margins.', FG),
+      e1('gain-floating-only', 'D3', '=D2', 'You used only the gap between the floating margins. The gain is the gap between the fixed rates minus this gap.', FG),
+      e1('gain-half', 'D3', '=(D1-D2)/2', 'You already divided the gain by 2. The question asks for the total gain first.', FG),
+      e1('gain-half-fee', 'D3', `=(D1-D2-${fee})/2`, 'You already worked out the saving of one firm. The question asks for the total gain first.', FG),
+      e1('gain-plus-fee', 'D3', `=D1-D2+${fee}`, 'You added the bank fee. The total gain is worked out before the bank takes its part.', FG),
+      e1('gain-divided', 'D3', '=D1/D2', 'You divided the two gaps. The gain is the difference between them.', FG),
+      e1('gain-cross', 'D3', `=(${xB}-${lB})-(${lA}-${xA})`, 'You mixed the fixed rates and the margins of the two firms. Compare the two firms on the fixed rate, and then on the floating margin.', FG),
+      e1('gain-one-firm-a', 'D3', `=${xA}-${lA}`, 'You compared the two rates of one firm. The gain comes from comparing the two firms.', FG),
+      e1('gain-one-firm-b', 'D3', `=${xB}-${lB}`, 'You compared the two rates of one firm. The gain comes from comparing the two firms.', FG),
+      ...slots('sx', 'D4', (v) => `=(${v.g}-${v.f})${v.d}`, { g: ['D3', ['g-fixed', 'D1', 'You shared the gap between the fixed rates. It is not yet the total gain.', FS], ['g-sum', '(D1+D2)', 'You added the two gaps. The total gain is the first gap minus the second.', FS]],
+        f: [fee, ['fee-whole', `100*${fee}`, 'You typed the bank fee without the % sign, so it is a hundred times too big.', 'Click the cell with the bank fee, or type it with a % sign.'], ['fee-none', '0', 'You left out the bank fee. The bank takes its part first.', FS], ['fee-twice', `2*${fee}`, 'You took the bank fee off twice, once for each firm. The bank gets it only once, before the rest is shared.', FS], ['fee-added', `(-${fee})`, 'You added the bank fee. The bank takes it away from the gain.', FS], ['fee-half', `${fee}/2`, 'You took only half of the bank fee off the total gain. The whole fee comes off first, and then the rest is shared.', FS]],
+        d: ['/2', ['d-none', '', 'You did not divide by 2. The two firms share what is left.', FS], ['d-three', '/3', 'You divided by 3, as if the bank got an equal share. The bank gets its fee, and only the two firms share the rest.', FS], ['d-times', '*2', 'You multiplied by 2. The two firms share what is left, so each gets half.', FS]] }),
+      { ...e1('split-then-fee-first', 'D4', '=D3/2-' + fee, 'You first split the gain in two and then took the whole bank fee off each half. So the fee is paid twice. The bank gets it only once.', 'Take the fee off the total gain first, and then divide by 2.') },
+      ...slots('fx', 'D5', (v) => `=${v.b}${v.s}`, { b: [xB, ['b-other', xA, 'You started from the fixed rate of the other firm.', F5], ['b-float', lB, 'You started from its floating margin. This firm wants a fixed rate.', F5], ['b-none', '0', 'You left out the fixed rate it would pay without the swap.', F5]],
+        s: ['-D4', ['s-plus', '+D4', 'You added the saving. A saving makes the rate lower.', F5], ['s-fee', `-D4-${fee}`, 'You took the bank fee off once more. It is already in the saving.', F5], ['s-fee-plus', `-D4+${fee}`, 'You added the bank fee. It is already taken off in the saving.', F5], ['s-gain', '-D3', 'You took the whole gain off. This firm only gets its own part.', F5], ['s-half-gain', '-D3/2', 'You took half of the gain off, before the bank fee.', F5], ['s-gain-fee', `-(D3-${fee})`, 'You took the savings of both firms off. This firm only gets its own part.', F5], ['s-gapfix', '-D1', 'You took the gap between the fixed rates off.', F5]] }),
+      ...slots('mx', 'D6', (v) => `=${v.b}${v.s}`, { b: [lA, ['b-other', lB, 'You started from the margin of the other firm.', F6], ['b-fixed', xA, 'You started from its fixed rate. This firm wants a floating rate.', F6], ['b-none', '0', 'You left out the margin it would pay without the swap.', F6], ['b-fee', fee, 'You used the bank fee where its own floating margin belongs.', F6]],
+        s: ['-D4', ['s-plus', '+D4', 'You added the saving. A saving makes the rate lower.', F6], ['s-fee', `-D4-${fee}`, 'You took the bank fee off once more. It is already in the saving.', F6], ['s-fee-plus', `-D4+${fee}`, 'You added the bank fee. It is already taken off in the saving.', F6], ['s-gain', '-D3', 'You took the whole gain off. This firm only gets its own part.', F6], ['s-half-gain', '-D3/2', 'You took half of the gain off, before the bank fee.', F6], ['s-gain-fee', `-(D3-${fee})`, 'You took the savings of both firms off. This firm only gets its own part.', F6], ['s-d5', '-D5', 'You took the final fixed rate of the other firm off. Only the saving is taken off.', F6]] }),
+      e1('m-drag', 'D6', `=${fee}-D5`, 'You copied the formula of the other firm one row down, so the cells moved. The bank fee stands where the floating margin of this firm belongs, and the final rate of the other firm stands where the saving belongs.', F6),
+      e1('m-turned', 'D6', `=D4-${lA}`, 'You took the margin off the saving, so the sign is turned round.', F6),
+      { alt: { E1: `=D3-${fee}`, D4: '=E1/2' }, names: { E1: 'Gain left for the two firms: total gain minus bank fee' }, lib: [e1('l-plus', 'E1', `=D3+${fee}`, 'You added the bank fee. The bank takes it away from the gain.', 'Total gain minus bank fee.'), e1('l-hundred', 'E1', `=D3-100*${fee}`, 'You typed the bank fee without the % sign, so it is a hundred times too big.', 'Click the cell with the bank fee.')] },
+      { alt: { E1: '=D3/2', E2: `=${fee}/2`, D4: '=E1-E2' }, names: { E1: 'Half of the total gain', E2: 'Half of the bank fee' }, lib: [e1('h-fee', 'D4', `=E1-${fee}`, 'You split the gain in two and then took the whole bank fee off each half. So the fee is paid twice. The bank gets it only once.', 'Take only half of the fee off each half, or take the fee off before you divide by 2.')] },
+      { alt: { E1: `=${xB}+${lA}`, E2: `=${xA}+${lB}`, D3: '=E1-E2' }, names: { E1: 'What the two firms pay together without the swap: each borrows the kind of loan it wants', E2: 'What the two firms pay together with the swap: each borrows where it is relatively cheap' }, lib: [e1('t-turned', 'D3', '=E2-E1', 'You turned the two totals round, so the gain is negative.', 'Total without the swap minus total with the swap.')] },
+    ];
+  },
+  'synthetic-forward': (ex, d) => {
+    const q = d.at(/Quantity/), K = d.at(/Strike price/), lo = d.at(/Low price/), hi = d.at(/High price/);
+    const FP = '(Call payoff minus put payoff) times the quantity. Call: MAX(price minus strike, 0). Put: MAX(strike minus price, 0).', FC = 'Market price minus the option payoff for one unit.';
+    const payo = (P, O, r) => [r,
+      ['put-bought', `(MAX(${P}-${K},0)+MAX(${K}-${P},0))`, 'You counted the put payoff as money the firm gets. The firm SOLD the put, so it must pay when the price is below the strike.', FP],
+      ['call-sold', `(-MAX(${P}-${K},0)-MAX(${K}-${P},0))`, 'You counted the call payoff as money the firm pays. The firm BOUGHT the call, so it gets this money.', FP],
+      ['both-turned', `(MAX(${K}-${P},0)-MAX(${P}-${K},0))`, 'You turned both options round. The firm bought the call and sold the put, so it gains when the price is above the strike and pays when it is below.', FP],
+      ['no-put', `MAX(${P}-${K},0)`, 'You counted only the call. The firm also sold the put, and pays when the price is below the strike.', FP],
+      ['no-call', `(-MAX(${K}-${P},0))`, 'You counted only the put. The firm also bought the call.', FP],
+      ['strike-other', `(MAX(${P}-${O},0)-MAX(${O}-${P},0))`, 'You compared the price with the other market price. The payoff of an option is measured from the strike price.', FP],
+      ['price', P, 'You used the whole price. The payoff is only the gap between the price and the strike price.', FP],
+      ['other-price', `(${O}-${K})`, 'You used the price of the other case.', FP]];
+    const qty = () => [q, ['half', `${q}/2`, 'You used half of the quantity, as if each option covered one half. Both options are on the full quantity.', 'Multiply by the whole quantity.'], ['twice', `2*${q}`, 'You counted the quantity twice because there are two options. Each option has its own payoff for the same quantity.', 'Multiply by the quantity once.'],
+      ['quarter', `${q}*3/12`, 'You multiplied by 3/12 because the options run for three months. A payoff is not a yearly amount, so time does not come in.', 'Leave out the 3/12.'], ['months', `${q}*3`, 'You multiplied by the three months. The payoff comes only once.', 'Leave out the 3.'], ['one', '1', 'You gave the payoff for one unit only.', 'Multiply by the quantity.'], ['thousand', `${q}/1000`, 'You divided by a thousand. The answer must be the full amount.', 'Leave out the division by 1000.']];
+    const steps = [
+      e1('put-plus-lo', 'D2', `=MAX(${K}-${lo},0)`, 'You counted the put payoff as money the firm gets. The firm SOLD the put, so it must pay when the price is below the strike.', 'Put a minus sign in front of the put payoff.'),
+      e1('put-other-lo', 'D2', `=-MAX(${hi}-${lo},0)`, 'You measured the put payoff from the high price. It is measured from the strike price.', 'Strike price minus the low price, with a minus sign.'),
+      e1('call-strike-hi', 'D4', `=MAX(${hi}-${lo},0)`, 'You compared the high price with the low price. The payoff of the call is measured from the strike price. This happens when a formula is copied down without $ signs.', 'High price minus strike price. Write the strike cell with $ signs before you copy.'),
+      e1('call-minus-hi', 'D4', `=-MAX(${hi}-${K},0)`, 'You counted the call payoff as money the firm pays. The firm BOUGHT the call, so it gets this money.', 'Leave out the minus sign.'),
+      e1('call-price-hi', 'D4', `=${hi}`, 'You used the whole price as the payoff. The firm must pay the strike price for it.', 'High price minus strike price.'),
+      e1('no-floor-lo', 'D1', `=${lo}-${K}`, 'You let the call payoff go below zero. An option is a right, so the firm does not use the call when the price is below the strike.', 'Use MAX(price minus strike, 0).'),
+      e1('no-floor-hi', 'D5', `=-(${K}-${hi})`, 'You let the put payoff go below zero. The buyer of the put does not use it when the price is above the strike.', 'Use MAX(strike minus price, 0).')];
+    return [
+      ...steps,
+      ...slots('lx', 'D3', (v) => `=${v.p}*${v.q}`, { p: payo(lo, hi, '(D1+D2)'), q: qty() }),
+      ...slots('hx', 'D6', (v) => `=${v.p}*${v.q}`, { p: payo(hi, lo, '(D4+D5)'), q: qty() }),
+      ...slots('cx', 'D7', (v) => `=${v.b}${v.s}`, { b: [lo, ['hi', hi, 'You started from the high price. This is the case with the low price.', FC], ['none', '0', 'You left out the price the firm pays on the market.', FC], ['strike', K, 'You started from the strike price. The firm buys on the market at the market price, and the options change what it pays.', FC]],
+        s: ['-(D1+D2)', ['plus', '+(D1+D2)', 'You added the option payoff. Money from the options makes the purchase cheaper, and money paid on them makes it dearer.', FC], ['only-call', '-D1', 'You left out the put. The firm must pay on it when the price is below the strike.', FC], ['twice', '-2*(D1+D2)', 'You counted the option payoff twice.', FC], ['put-turned', `-MAX(${K}-${lo},0)`, 'You counted the put payoff as money the firm gets. The firm sold the put, so it must pay it.', FC], ['half', '-(D1+D2)/2', 'You counted only half of the option payoff.', FC], ['quarter', '-(D1+D2)*3/12', 'You multiplied the payoff by 3/12. A payoff is not a yearly amount.', FC], ['other', '-(D4+D5)', 'You used the option payoff of the high price.', FC]] }),
+      e1('cost-average', 'D7', `=(${lo}+${hi})/2`, 'You took the average of the two prices. The options fix the cost, so work it out for one case: market price minus the option payoff.', FC),
+      e1('cost-hi-turned', 'D7', `=${hi}+(D4+D5)`, 'You added the option payoff. Money from the options makes the purchase cheaper.', FC),
+      { alt: { E3: '=D1+D2', D3: `=E3*${q}`, E6: '=D4+D5', D6: `=E6*${q}`, D7: `=${lo}-E3` }, names: { E3: 'Payoff of both options for one unit at the low price', E6: 'Payoff of both options for one unit at the high price' },
+        lib: [e1('net-turned', 'E3', '=-(D1+D2)', 'You turned the sign of the payoff. The firm sold the put, so it must pay when the price is below the strike.', 'Call payoff minus put payoff.'), e1('net-turned-hi', 'E6', '=-(D4+D5)', 'You turned the sign of the payoff. The firm bought the call, so it gets money when the price is above the strike.', 'Call payoff minus put payoff.')] },
+      { alt: { E1: `=D1*${q}`, E2: `=D2*${q}`, D3: '=E1+E2', E4: `=D4*${q}`, E5: `=D5*${q}`, D6: '=E4+E5', E7: `=${lo}*${q}`, E8: '=E7-D3', D7: `=E8/${q}` }, names: { E1: 'Total call payoff at the low price', E2: 'Total put payoff at the low price, negative because the firm sold the put', E4: 'Total call payoff at the high price', E5: 'Total put payoff at the high price', E7: 'Cost on the market at the low price: price times quantity', E8: 'Cost with the options: market cost minus the total payoff' },
+        lib: [e1('cost-plus', 'E8', '=E7+D3', 'You added the option payoff to the cost. Money from the options makes the purchase cheaper, and money paid on them makes it dearer.', 'Market cost minus the total payoff.')] },
+    ];
+  },
+};
+export default extend(lib, more);

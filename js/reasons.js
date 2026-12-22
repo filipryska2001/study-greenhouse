@@ -46,8 +46,10 @@ export function sumDiff(o, n, { say, esc }) {
 }
 
 // one part x of the student's formula that must be y
-export function partText(x, y, { say, val, nf, esc }) {
+export function partText(x, y, { say, val, nf, esc, known }) {
   const code = (q) => (q.k === 'ref' ? say(key(q)) : `<code>${esc(ser(q))}</code>`), c1 = (q) => `<code>${esc(ser(q))}</code>`;
+  // the typed number is a rounded copy of another step: not a rounding slip, but the wrong step
+  const k = known && isN(lit(x)) && !near(lit(x), val(y)) ? known(lit(x), val(y)) : ''; if (k) return `<b>Wrong number.</b> You typed ${nf(lit(x))}. That is ${k}. This place needs ${code(y)}${y.k !== 'ref' && isN(val(y)) ? `, that is ${nf(val(y))}` : ''}.`;
   const t = typedWrong(lit(x), val(y), nf); if (t) return `${t} Use ${code(y)} instead of the typed number.`;
   if (isN(lit(x)) && y.k !== 'num') return `<b>Typed number.</b> You typed ${nf(lit(x))}. This place needs ${code(y)}${y.k !== 'ref' && isN(val(y)) ? `, that is ${nf(val(y))}` : ''}.`;
   if (y.k === 'fn' && y.name === 'SQRT' && y.args.length === 1 && (key(y.args[0]) === key(x) || (y.args[0].k === 'bin' && key(y.args[0].l) === key(x)))) return `<b>The square root is missing.</b> You wrote ${c1(x)}. It must be ${c1(y)}.`;
@@ -87,4 +89,14 @@ export function ideaText(o, n, all, { mine, target, nf, esc }) {
   const disc = (q) => fn('PV', 'NPV')(q) || (q.k === 'bin' && q.op === '/' && has(q.r, pow));
   if (!all.some((f) => { const q = ast(f); return q && (has(q, time) || has(q, simp)); }) && has(n, time)) return has(n, disc) ? '<b>Time is left out.</b> Money that comes later is worth less today. Nothing in your formula discounts the later money back to today.' : has(n, pow) && !has(n, fn('EXP')) ? '<b>Time is left out.</b> Your formula does not use how many years the money moves. That is what the power ^ in the right formula does.' : '';
   return '';
+}
+
+// a rate found with a straight line between two typed guesses
+export function guessLine(o, n, typed) {
+  const refs = new Set(), bare = (q) => q.v.replace(/\$/g, ''); let line = false;
+  (function walk(q) { if (q.k === 'ref') refs.add(bare(q)); if (q.k === 'bin' && q.op === '/' && q.r.k === 'bin' && q.r.op === '-' && q.r.l.k === 'ref' && q.r.r.k === 'ref') line = true; kids(q).forEach(walk); })(o);
+  if (!line || [...refs].filter(typed).length < 2) return '';
+  const f = has(n, (q) => q.k === 'fn' && q.name === 'IRR') ? 'IRR' : has(n, (q) => q.k === 'fn' && q.name === 'RATE') ? 'RATE' : '';
+  if (!f && !has(n, (q) => q.k === 'bin' && q.op === '^')) return '';
+  return `<b>A straight line between two guesses.</b> You tried two rates and drew a straight line between them. But the value does not change in a straight line when the rate changes, it follows a curve. So your number is close, but not exact. ${f ? `${f} finds the exact rate.` : 'Work the rate out with a root: ^(1/years).'}`;
 }

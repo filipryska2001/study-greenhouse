@@ -4,12 +4,12 @@
 // Rule of the house: say less rather than guess. A cell is only called wrong when there is a concrete finding.
 import { SheetModel, parse, FUNC_HELP } from './sheet.js';
 import { esc, close, parseAnswer, candidates } from './core.js';
-import { makeCx, findFixes, ast as astOf, ser as serOf, nf, tidy, chainOf } from './diagnose.js';
+import { makeCx, findFixes, setStop, ast as astOf, ser as serOf, nf, tidy, chainOf } from './diagnose.js';
 import { alignFix, sev, dirtAfter, stepPath, stepNamesOf, numText } from './align.js';
-import { helper } from './refs/helper.js';
+import { helper, layouts } from './refs/helper.js';
 import { libMatch, mapFormula } from './libcheck.js';
-import { rootCause, sturdy, moveUp, steps2 } from './rootcause.js';
-import { sumDiff, partText, ideaText } from './reasons.js';
+import { rootCause, sturdy, moveUp, steps2, copySlip, untype, shift, spoilsRight } from './rootcause.js';
+import { sumDiff, partText, ideaText, guessLine } from './reasons.js';
 
 // the model solution sheet of an exercise (refs/l<n>.js), or null
 // dir: the folder of a course other than Finance, e.g. 'bada/'
@@ -19,7 +19,30 @@ export async function loadRef(lec, id, ex, dir = '') {
   try { const m = await (dir ? import(`./${dir}refs/l${lec}.js`) : import(`./refs/l${lec}.js`)); const f = m.default[id]; ref = f ? f(ex, helper(ex)) : null; } catch (_) { return null; }
   // the library of typical mistakes for this exercise (js/mistakes/l<n>.js), if there is one
   if (ref) try { const m = await (dir ? import(`./${dir}mistakes/l${lec}.js`) : import(`./mistakes/l${lec}.js`)); const f = m.default[id]; ref.lib = f ? f(ex, helper(ex), ref) || [] : []; } catch (_) { ref.lib = []; }
+  if (ref) layouts(ref);
   return ref;
+}
+
+const sameV = (u, v) => typeof u === 'number' && typeof v === 'number' && Math.abs(u - v) <= 1e-7 * Math.max(1e-6, Math.abs(v));
+// which of the good ways did the student follow? First the one whose known mistakes explain the whole answer. Then the
+// one where the smallest change of the student's own formulas makes the answer right.
+function pickLayout(raw, data, ref, ai, ansRef) {
+  if (!ref || !ref.alts || !ref.alts.length || !ansRef) return ref;
+  const all = [ref, ...ref.alts], hits = all.map((r) => { try { const m = libMatch({ raw, data, ref: r, ai, ansRef }); return m && m.full ? m : null; } catch (_) { return null; } });
+  const S = new SheetModel(raw), val = (c) => { try { return S.value(c); } catch (_) { return NaN; } }, mine = chainOf(raw, ansRef).filter((c) => data[c] === undefined);
+  const known = all.map((r) => { const M = new SheetModel({ ...data, ...r.cells }), vs = chainOf({ ...data, ...r.cells }, r.answers[ai]).map((c) => { try { return M.value(c); } catch (_) { return NaN; } }); return mine.filter((c) => vs.some((v) => sameV(val(c), v))).length; });
+  const full = all.map((_, i) => i).filter((i) => hits[i]);
+  // the known mistake that sits earliest in the student's sheet
+  if (full.length) { const up = (i) => chainOf(raw, hits[i].hits[0].cell).length; full.sort((x, y) => hits[x].hits.length - hits[y].hits.length || up(x) - up(y) || known[y] - known[x] || x - y); return all[full[0]]; }
+  let best = null;
+  all.forEach((r, i) => {
+    let rc = null; try { rc = rootCause({ raw, data, ref: r, ai, ansRef, budgetMs: 200 }); } catch (_) { rc = null; }
+    if (!rc) return;
+    const list = rc.group ? rc.fixes.slice(0, 1) : rc.fixes, cost = list.reduce((t, f) => t + steps2(String(raw[f.cell]), f.raw).d, 0) + 2 * (list.length - 1);
+    if (!best || cost < best.cost - 1e-9) best = { r, cost };
+  });
+  if (best) return best.r;
+  return all[known.indexOf(Math.max(...known))];
 }
 
 const FIN = ['PV', 'FV', 'PMT', 'NPER', 'RATE', 'NPV', 'IRR', 'EFFECT', 'NOMINAL'];
@@ -54,7 +77,7 @@ function refsOf(ast) {
     if (n.k === 'ref') out.add(n.v);
     if (n.k === 'range') {
       const c1 = n.a.charCodeAt(0), c2 = n.b.charCodeAt(0), r1 = +n.a.slice(1), r2 = +n.b.slice(1);
-      if (Math.max(r1, r2) > 30) return;
+      if (Math.max(r1, r2) > 60) return;
       for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) out.add(String.fromCharCode(c) + r);
     }
   });
@@ -167,6 +190,21 @@ function errNotes(cell, model, cells) {
 // ---- main ----
 // ex: generated exercise, ai: index of the answer, model: the student's SheetModel, typed: text in the answer box, dataRaw: the given cells
 export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
+  let tip = '';
+  // a mistake from the library that is made with typed numbers must be matched on the sheet as it is
+  const known = (S, set) => { const c0 = String(typed).replace(/[=$\s]/g, '').toUpperCase(), full = (raw) => [refSheet, ...(refSheet.alts || [])].some((r) => { try { const m = libMatch({ raw, data: dataRaw, ref: r, ai, ansRef: c0 }); return m && m.full; } catch (_) { return false; } }); return full({ ...S.raw }) && !full({ ...S.raw, ...set }); };
+  if (refSheet && globalThis.__XP_TYPED !== 0) {
+    const cell = String(typed || '').replace(/[=$\s]/g, '').toUpperCase();
+    try { const set = /^[A-Z]\d{1,3}$/.test(cell) && untype({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ansRef: cell }); if (set && !known(model, set)) { model = new SheetModel({ ...model.raw, ...set }); const ks = Object.keys(set); tip = `<p class="muted small">Tip: you typed numbers by hand in ${ks.length > 3 ? 'several cells' : ks.join(' and ')}. I read them as the cells they come from. Click the cells instead of typing: then a wrong number is easier to see.</p>`; } } catch (er) { if (globalThis.__XP_DEBUG) throw er; }
+  }
+  setStop(Date.now() + 1100 * (globalThis.__XP_SLOW || 1));
+  try { const h = explainSheet(ex, ai, model, typed, dataRaw, refSheet); return tip && /^<div class="xp" data-dx="(lib|root|copy|fix|step)/.test(h) ? h.replace(/<\/div>$/, `${tip}</div>`) : h; } finally { setStop(Infinity); }
+}
+function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
+  if (refSheet && refSheet.alts && refSheet.alts.length && globalThis.__XP_ALT !== 0) {
+    const cell = String(typed || '').replace(/[=$\s]/g, '').toUpperCase();
+    try { refSheet = pickLayout({ ...model.raw }, dataRaw, refSheet, ai, /^[A-Z]\d{1,3}$/.test(cell) ? cell : null); } catch (er) { if (globalThis.__XP_DEBUG) throw er; }
+  }
   const a = ex.answers[ai], out = [];
   const given = new SheetModel(dataRaw), givenVals = new Set(Object.values(dataRaw).map(String));
   // numbers the student typed in themselves count as given when they equal a number from the question (6% and 0.06 are the same)
@@ -203,14 +241,14 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
     }
     return null;
   };
-  const hit = (v, c) => (c.exact !== undefined ? close(v, c.exact, c.kind) : near(v, c.value, c.tol));
+  const hit = (v, c) => (c.exact !== undefined ? close(v, c.exact, c.kind, c.ans !== undefined ? ex.answers[c.ans].dp : undefined) : near(v, c.value, c.tol));
   const myCp = cps.find((c) => c.ans === ai);
   const relevant = cps.filter((c) => c.j <= myCp.j);
   const matchAny = (v) => cps.find((c) => hit(v, c));
   const cellFor = (cp) => work.find((w) => hit(w.v, cp));
   // numbers that appear inside the text of the solution steps (helper values such as a monthly rate)
   const soft = [];
-  ex.steps.forEach((st) => (strip(st.t).replace(/−/g, '-').match(/-?\d[\d,]*(?:\.\d+)?%?/g) || []).forEach((s0) => {
+  ex.steps.forEach((st) => (st.x || st.v) && (strip(st.t).replace(/−/g, '-').match(/-?\d[\d,]*(?:\.\d+)?%?/g) || []).forEach((s0) => {
     const pct = s0.endsWith('%'), body = s0.replace(/[%,]/g, ''), dec = (body.split('.')[1] || '').length, v = parseFloat(body) / (pct ? 100 : 1);
     if (isFinite(v) && (Math.abs(parseFloat(body)) > 12 || dec > 0)) soft.push({ v, tol: 0.6 * Math.pow(10, -dec) / (pct ? 100 : 1) });
   }));
@@ -273,7 +311,7 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
   const stepCard = (title, cell, whatWrong, stepName, set0, prior, mates = null) => {
     // show the repair in its plainest form, as long as every changed cell still gives the same number
     let set = set0;
-    if (set0) { const t = {}; Object.keys(set0).forEach((r) => { t[r] = typeof set0[r] === 'string' && set0[r][0] === '=' ? tidy(set0[r]) : set0[r]; }); try { const A = new SheetModel({ ...model.raw, ...set0 }), B = new SheetModel({ ...model.raw, ...t }); if (Object.keys(set0).every((r) => { const u = A.value(r), w = B.value(r); return typeof u === 'number' && typeof w === 'number' && Math.abs(u - w) <= 1e-9 * Math.max(1, Math.abs(u)); })) set = t; } catch (_) {} }
+    if (set0) { const t = {}; Object.keys(set0).forEach((r) => { t[r] = typeof set0[r] === 'string' && set0[r][0] === '=' && !set0[r].includes('$') ? tidy(set0[r]) : set0[r]; }); try { const A = new SheetModel({ ...model.raw, ...set0 }), B = new SheetModel({ ...model.raw, ...t }); if (Object.keys(set0).every((r) => { const u = A.value(r), w = B.value(r); return typeof u === 'number' && typeof w === 'number' && Math.abs(u - w) <= 1e-9 * Math.max(1, Math.abs(u)); })) set = t; } catch (_) {} }
     const c = cells[cell], was = c ? (c.err ? esc(c.err) : typeof c.v === 'number' ? nf(c.v) : '') : '';
     const newRaw = set && set[cell], nv = set ? afterVal(cell, set, prior) : '';
     const out = [`<div class="xp-bad"><b>${title}</b> cell <b>${cell}</b>`];
@@ -289,7 +327,7 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
       const extra = Object.keys(set).filter((r) => r !== cell && !(mates && mates[r]));
       if (extra.length) li.push(`<li>It needs ${extra.length > 1 ? 'these helper cells' : 'a helper cell'} too: ${extra.map((r) => `${r} <code>${esc(set[r])}</code>`).join(', ')}.</li>`);
       li.push(`<li>Press Enter.${nv ? ` ${cell} now shows <b>${nv}</b>${was ? ` instead of ${was}` : ''}.` : ''}</li>`);
-      if (mates) { const ms = Object.keys(mates); li.push(`<li>The same mistake is in ${ms.length === 1 ? 'cell' : 'cells'} ${ms.join(', ')}. Fix ${ms.length === 1 ? 'it' : 'them'} the same way: ${ms.map((r) => `${r} <code>${esc(tidy(mates[r]))}</code>`).join(', ')}.</li>`); }
+      if (mates) { const ms = Object.keys(mates); li.push(`<li>The same mistake is in ${ms.length === 1 ? 'cell' : 'cells'} ${ms.join(', ')}. Fix ${ms.length === 1 ? 'it' : 'them'} the same way: ${ms.map((r) => `${r} <code>${esc(mates[r].includes('$') ? mates[r] : tidy(mates[r]))}</code>`).join(', ')}.</li>`); }
       if (ansCell && ansCell.ref !== cell) { const av = afterVal(ansCell.ref, mates ? { ...set, ...mates } : set, prior); if (av) li.push(`<li>Your answer cell ${ansCell.ref} then shows ${av}.</li>`); }
       out.push(`<p class="xp-how"><b>How to fix it, step by step:</b></p><ol class="xp-steps">${li.join('')}</ol>`);
     }
@@ -312,7 +350,10 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
   // it must still give what the model solution gives there.
   // a repair that does nothing in one of its parts: ×100%, ÷100%, B3-B3, B3/B3, --, MAX(B4-B4,0)
   const noop = (set) => Object.values(set).some((r) => { const x = String(r).replace(/\s|\$/g, '').toUpperCase(); return /[*/]100%/.test(x) || /--/.test(x) || /(?<![A-Z])([A-Z]{1,2}\d+)([-/])\1(?![\d])/.test(x) || /[*/]1(?![\d.%])/.test(x) || /\+0(?![\d.])/.test(x); });
+  // a typed number put right (0.1 -> 0.1%) stays a typed number: it cannot move along when the question's numbers move
+  const typedFix = (set) => Object.values(set).every((r) => String(r)[0] !== '=' && givenNums.some((g) => { const v = parseFloat(r) / (/%\s*$/.test(String(r)) ? 100 : 1); return Math.abs(g - v) <= 1e-9 * Math.max(1e-6, Math.abs(g)); }));
   const robust = (set) => {
+    if (typedFix(set)) return true;
     if (globalThis.__XP_NOOP !== 0 && noop(set)) return false;
     if (!refSheet || !ansCell || !Array.isArray(refSheet.answers) || !refSheet.answers[ai]) return true;
     const dataCells = Object.keys(dataRaw);
@@ -341,6 +382,10 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
   };
   // a repair at a cell that only patches what a helper cell gives (D4 -> D4*B1, D3 -> D2*B6) belongs IN that helper cell:
   // the mistake is there. Move it there when the sheet then still gives the right answer, also with changed numbers.
+  const lucky = (set) => { try {
+    // numbers of the question typed into the formulas do not move along: no fair test
+    const big = new Set(givenNums.map(Math.abs).filter((v) => v > 12 && v !== 100 && v !== 365)); if (chainOf({ ...model.raw, ...set }, ansCell.ref).some((c) => dataRaw[c] === undefined && (`${set[c] ?? ''} ${model.raw[c]}`.match(/(?<![A-Z$\d.])\d+(\.\d+)?/g) || []).some((t) => big.has(+t) || !Number.isInteger(+t)))) return false;
+    return !typedFix(set) && !!(refSheet && ansCell) && sturdy({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref, set, fair: true }) === false || Object.keys(set).some((c) => c !== ansCell.ref && dataRaw[String(model.raw[c]).replace(/[=$\s]/g, '')] !== undefined && /\^/.test(String(set[c]))) || spoilsRight({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, set }); } catch (_) { return false; } };
   const rightAt = (set) => { try { const mv = new SheetModel({ ...dataRaw, ...refSheet.cells }).value(refSheet.answers[ai]), sv = new SheetModel({ ...model.raw, ...set }).value(ansCell.ref); return typeof mv === 'number' && typeof sv === 'number' && Math.abs(mv - sv) <= 1e-6 * Math.max(1, Math.abs(mv)); } catch (_) { return false; } };
   const modelVals = (() => { try { const M = new SheetModel({ ...dataRaw, ...(refSheet ? refSheet.cells : {}) }); return refSheet ? Object.keys(refSheet.cells).map((c) => M.value(c)).filter((v) => typeof v === 'number') : []; } catch (_) { return []; } })();
   const pushDown = (cell, newRaw) => {
@@ -362,7 +407,7 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
     if (typeof v !== 'number' || isStep(model.value(R))) return null; // a helper that shows a step of the model is right: leave it
     // every other cell that shows a step of the model must still show it
     try { const A = new SheetModel({ ...model.raw, ...set }); if (Object.keys(model.raw).some((c) => c !== R && dataRaw[c] === undefined && isStep(model.value(c)) && !isStep(A.value(c)))) return null; } catch (_) { return null; }
-    return rightAt(set) && robust(set) ? { cell: R, raw: raw2, from: cell } : null;
+    return rightAt(set) && robust(set) && !lucky(set) ? { cell: R, raw: raw2, from: cell } : null;
   };
   // the smallest change of the student's OWN formulas that brings a cell to its model value: one named slip (a lost
   // bracket, a wrong sign, a swapped cell). It must also hold on the whole sheet and with moved question numbers.
@@ -379,6 +424,8 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
   const heavy = () => Object.keys(refSheet.cells).length + Object.keys(dataRaw).length > 48;
   let rcMemo; const rootOf = () => { if (rcMemo !== undefined) return rcMemo; rcMemo = null; if (refSheet && ansCell && !hit(ansCell.v, myCp) && globalThis.__XP_ROOT !== 0 && !heavy()) { try { rcMemo = rootCause({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref }); } catch (er) { if (globalThis.__XP_DEBUG) throw er; }
     if (rcMemo && !rcMemo.group && rcMemo.fixes.length === 1) { const f = rcMemo.fixes[0], up = moveUp({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref, cell: f.cell, good: f.raw, isStep: rcMemo.isStep }); if (up) rcMemo = { ...rcMemo, fixes: [{ cell: up.cell, step: up.step, raw: up.raw }], set: { [up.cell]: up.raw }, moved: true }; }
+    // a cell that shows the same number before and after is right: it is no mistake
+    if (rcMemo && !rcMemo.group && rcMemo.fixes.length > 1) { try { const S1 = new SheetModel({ ...model.raw, ...rcMemo.set }), keep = rcMemo.fixes.filter((f) => { const u = model.value(f.cell), w = S1.value(f.cell); return !(typeof u === 'number' && typeof w === 'number' && ![0, 1].includes(u) && Math.abs(u - w) <= 1e-9 * Math.max(1e-9, Math.abs(w))); }), set = Object.fromEntries(keep.map((f) => [f.cell, f.raw])); if (keep.length && keep.length < rcMemo.fixes.length && rightAt(set)) rcMemo = { ...rcMemo, fixes: keep, set, two: keep.length > 1 }; } catch (_) {} }
   } return rcMemo; };
   const refName = (R) => { const x = String((refSheet && refSheet.names && refSheet.names[R]) || ''), i = x.indexOf(':'); return (i > 0 && i < 70 ? x.slice(0, i) : x).replace(/^[A-Z](?=[a-z])/, (q) => q.toLowerCase()); };
   // what differs between the student's formula and the right one, in words
@@ -408,7 +455,9 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
       return { sure: false, t: `You typed the numbers of the question into this formula by hand, and the result ${isN(mine) ? `(${nf(mine)}) ` : ''}is not ${the}. Click the cells instead of typing: then you see which number goes where.` };
     }
     if (!n) return { sure: false, t: '' };
-    const T = { say, val, nf, esc }, ends = name ? `This cell should give ${the}.` : '';
+    // a typed number that is a rounded copy of another step of the solution
+    const known = (v, exact) => { const d = (String(v).split('.')[1] || '').length; if (!refSheet || (d < 2 && Math.abs(v) < 100)) return ''; const M = new SheetModel({ ...dataRaw, ...refSheet.cells }); const R = Object.keys(refSheet.cells).find((c) => { const w = M.value(c); return typeof w === 'number' && Math.abs(w - v) <= 0.5001 * 10 ** -d && Math.abs(w - v) * 10 < Math.abs(exact - v) && refName(c); }); return R ? `the ${esc(refName(R))}` : ''; };
+    const T = { say, val, nf, esc, known }, ends = name ? `This cell should give ${the}.` : '';
     if (o.k !== 'ref') { const s = sumDiff(o, n, T); if (s) return { sure: true, t: `${s} ${ends}` }; }
     const sp = spots(o, n), list = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`), whole = sp.length === 1 && sp[0][0] === o;
     if (sp.length && sp.length <= 4 && sp.every(([x, y]) => x.k === 'ref' && y.k === 'ref') && !whole && !sp.some(([x]) => sp.some(([, y]) => bare(x) === bare(y)))) {
@@ -431,7 +480,7 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
     if (sp.length && sp.length <= 3 && !whole && !sp.every(([x, y]) => x.k === 'fn' && y.k === 'fn' && x.name === y.name)) {
       const txt = sp.map(([x, y]) => partText(x, y, T)); const sum = o.k === 'bin' && '+-'.includes(o.op); if (txt.every(Boolean) && !(sum && txt.length > 1 && txt.some((t) => /too many|Plus and minus/.test(t)))) return { sure: true, t: [...new Set(txt)].join(' ') };
     }
-    const idea = isN(mine) && isN(target) ? ideaText(o, n, [String(oldRaw), ...chainOf({ ...model.raw }, cell).filter((c) => dataRaw[c] === undefined).map((c) => String(model.raw[c] || ''))], { mine, target, nf, esc }) : '';
+    const idea = isN(mine) && isN(target) ? guessLine(o, n, (r) => { const q = String(model.raw[r] ?? ''); return dataRaw[r] === undefined && q !== '' && !/[A-Z]\$?\d/.test(q) && isN(model.value(r)); }) || ideaText(o, n, [String(oldRaw), ...chainOf({ ...model.raw }, cell).filter((c) => dataRaw[c] === undefined).map((c) => String(model.raw[c] || ''))], { mine, target, nf, esc }) : '';
     if (idea) { const bh = behind(refs(o)), ms = /Time is|root is|Simple/.test(idea) ? refs(n).filter((r) => !bh.has(r) && dataRaw[r] !== undefined) : []; return { sure: true, t: `${idea}${ms.length && ms.length <= 3 ? ` ${list(ms.map(say))} ${ms.length === 1 ? 'is' : 'are'} missing in your formula.` : ''} ${ends}` }; }
     if (whole && o.k !== 'ref') { const w = partText(o, n, T); if (w) return { sure: true, t: `${w} ${ends}` }; }
     if (!whole && sp.length && sp.length <= 2) {
@@ -444,7 +493,7 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
     if (o.k === 'ref') return { sure: true, t: `<b>A step is missing.</b> You only copied ${say(bare(o))}. That is not yet ${the}.${few(miss) ? ` ${rn.includes(bare(o)) ? 'It still needs' : 'It is worked out from'} ${list(miss.map(say))}.` : ''}` };
     if (few(extra)) parts.push(`Your formula uses ${list(extra.map(say))}, but ${extra.length === 1 ? 'that number does' : 'those numbers do'} not belong in this step.`);
     if (few(miss)) parts.push(`${list(miss.map(say))} ${miss.length === 1 ? 'is' : 'are'} missing in your formula.`);
-    const gives = isN(mine) && isN(target) ? `This cell should give ${the}. That is ${nf(target)}, but your formula gives ${nf(mine)}. ` : `This cell should give ${the}. `;
+    const gives = isN(mine) && isN(target) && nf(mine) !== nf(target) ? `This cell should give ${the}. That is ${nf(target)}, but your formula gives ${nf(mine)}. ` : `This cell should give ${the}. `;
     if (parts.length) return { sure: true, t: gives + parts.join(' ') };
     return { sure: false, t: `${gives}You use the right numbers, but put them together in the wrong way. Compare your formula with the right one below, part by part.` };
   };
@@ -464,23 +513,43 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
       return { cell: f0.cell, step: f0.step, raw: f0.raw, slip: '', why: h.why, fix: h.cell === f0.cell || rc.fixes.some((f) => f.cell === h.cell) ? fix : '', mates };
     }
     const r1 = rc && !rc.two && rc.fixes.length === 1 ? rc.fixes[0] : null;
-    if (r1 && r1.cell !== h.cell && up.includes(r1.cell) && !isStep(r1.cell)) {
+    if (r1 && r1.cell !== h.cell && up.includes(r1.cell) && !isStep(r1.cell) && steps2(String(model.raw[r1.cell]), r1.raw).rel <= 0.5) {
       const sl = r1.step ? plainSlip(slipFor(r1.cell, new SheetModel({ ...dataRaw, ...refSheet.cells }).value(r1.step))) : null;
       const good = sl && sl.ref === r1.cell ? sl : null;
       return { cell: r1.cell, step: r1.step || h.step, helper: !r1.step, raw: good ? good.raw : r1.raw, slip: good ? good.say : '', why: good ? why : h.why, fix: good ? '' : fix };
     }
     const sl = plainSlip(slipFor(h.cell, h.right));
-    if (!sl) return null;
+    if (!sl || (sl.kind === 'unwrap' && !vague && /^=.*(EFFECT|NOMINAL)/i.test(String(model.raw[h.cell])))) return null;
     const TALK = { brackets: /bracket|parenthes/i, sign: /minus|sign|negative|positive|cash out/i, wrongfn: /[A-Z]{2,}/, minus1: /minus 1|subtract 1|take away 1|− ?1|- ?1/i, plus1: /plus 1|\+ ?1/i, swap: /order|place|swap/i, offby1: /year|period|month/i };
     if (!vague && TALK[sl.kind] && !TALK[sl.kind].test(strip(`${h.why} ${h.fix}`))) {
       // the reason in the library is about something else. Only when the small slip leads to the model formula itself is the slip the real reason
       const m = sl.ref === h.cell && mapFormula(refSheet, dataRaw, { ...model.raw }, h.step, h.cell);
       return m && ['brackets', 'sign', 'swap'].includes(sl.kind) && steps2(sl.raw, m).d <= 1 ? { raw: sl.raw, slip: sl.say, why: '', fix: '' } : null;
     }
-    if (sl.ref !== h.cell) { if (!rc || isStep(sl.ref)) return null; return { cell: sl.ref, helper: true, raw: sl.raw, slip: sl.say, why, fix: '' }; }
+    if (sl.ref !== h.cell) { if (!rc || isStep(sl.ref) || ['dropr', 'dropl'].includes(sl.kind)) return null; return { cell: sl.ref, helper: true, raw: sl.raw, slip: sl.say, why, fix: '' }; }
     if (!vague && !FORM.includes(sl.kind) && mapFormula(refSheet, dataRaw, { ...model.raw }, h.step, h.cell)) return null;
     return { raw: sl.raw, slip: sl.say, why, fix };
   };
+  // 0a. a formula copied without $ signs: the cell that had to stay moved along
+  if (ansCell && !hit(ansCell.v, myCp) && refSheet && globalThis.__XP_COPY !== 0) {
+    let cs = null; try { cs = copySlip({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref }); } catch (er) { if (globalThis.__XP_DEBUG) throw er; }
+    let rest = null;
+    if (cs && !cs.full) { try { const r = rootCause({ raw: { ...model.raw, ...cs.set }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref, budgetMs: 200 }); rest = r && !r.two && r.fixes.length === 1 && !cs.cells.includes(r.fixes[0].cell) && r.fixes[0].cell !== cs.from ? r.fixes[0] : null; } catch (_) { rest = null; } if (!rest) cs = null; }
+    if (cs) {
+      const say = (r) => { if (r.includes(':')) return `<code>${r}</code>`; const v = model.value(r); return typeof v === 'number' ? nameCell(r) : `<code>${r}</code>, ${v === '' || v === undefined ? 'an empty cell' : 'a cell without a number'}`; };
+      const b0 = cs.bad.includes(ansCell.ref) ? ansCell.ref : cs.bad[0], i0 = cs.cells.indexOf(b0), l = cs.locked, many = l.length > 1;
+      const txt = `<b>A cell moved along when you copied.</b> The formula in ${b0} is the same as in ${cs.from}, copied ${cs.dir}. When you copy a formula, every cell in it moves too. ${l.map((q) => { const now = cs.dir === 'down' ? q.was.split(':').map((x) => shift(x, 0, i0 + 1)).join(':') : q.was.split(':').map((x) => shift(x, i0 + 1, 0)).join(':'); return `${q.was.includes(':') ? `The range <code>${q.was}</code>` : nameCell(q.was)} became ${say(now)}.`; }).join(' ')} But ${many ? 'these must' : 'this must'} stay the same in every copy. Dollar signs hold ${many ? 'them' : 'it'} in place: write ${l.map((q) => `<code>${q.stay}</code>`).join(' and ')} in ${cs.from} and copy the formula again.`;
+      const mates = Object.fromEntries(cs.bad.filter((q) => q !== b0).map((q) => [q, cs.set[q]])), R = (() => { const M = new SheetModel({ ...dataRaw, ...refSheet.cells }), v = new SheetModel({ ...model.raw, ...cs.set }).value(b0); return Object.keys(refSheet.cells).find((c) => { const u = M.value(c); return typeof u === 'number' && typeof v === 'number' && v !== 0 && Math.abs(u - v) <= 1e-9 * Math.abs(v); }); })();
+      const o = [], cells2 = [b0];
+      if (rest) o.push(`<p>There are <b>2 mistakes</b> on the way to your answer in ${ansCell.ref}. The answer only comes out right when both of them are fixed.</p>`);
+      else if (b0 !== ansCell.ref) o.push(`<p>Your answer cell ${ansCell.ref} builds on ${b0}. The mistake is in ${b0}.</p>`);
+      o.push(stepCard(rest ? 'Mistake 1 of 2:' : 'Where it goes wrong:', b0, [txt], R && refSheet.names ? refSheet.names[R] : '', { [b0]: cs.set[b0] }, null, Object.keys(mates).length ? mates : null));
+      if (rest) { cells2.push(rest.cell); o.push(stepCard('Mistake 2 of 2:', rest.cell, [differs(model.raw[rest.cell], rest.raw, rest.step, rest.cell).t], refSheet.names && refSheet.names[rest.step], { [rest.cell]: rest.raw }, cs.set, null)); }
+      o.push(pathHtml(cells2));
+      o.push(`<p class="xp-check">✓ I tried this on your own sheet. With ${rest ? 'these changes' : 'the dollar signs'}, ${ansCell.ref} gives the right answer.</p>`);
+      return `<div class="xp" data-dx="copy${rest ? 2 : 1}:${b0}"><h4>Let's find the mistake in "${esc(a.label)}"</h4>${o.join('')}<p class="muted small">This check compares the cells of your spreadsheet with a model solution. It cannot see work done outside the sheet.</p></div>`;
+    }
+  }
   // 0. the mistake library: every mistake on the way to this answer is a known one, checked on the student's numbers
   if (ansCell && !hit(ansCell.v, myCp) && refSheet && refSheet.lib && refSheet.lib.length && globalThis.__XP_LIB !== 0) {
     let lm = null; try { lm = libMatch({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref }); } catch (_) { lm = null; }
@@ -502,7 +571,13 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
         const prior = { ...fixed };
         const whole = !h.helper && !h.mates && h.cell === ansCell.ref && h.step !== refSheet.answers[ai];
         const f = h.raw || mapFormula(refSheet, dataRaw, { ...model.raw, ...fixed }, whole ? refSheet.answers[ai] : h.step, h.cell);
+        // the same slip in every row of a column: show the first cell and fix all of them
+        if (!h.mates && !h.raw && !h.helper && f && (h.cells || []).length > 1) {
+          const col = h.cells.filter((x, j) => h.cells.findIndex((y) => y.cell === x.cell) === j).map((x) => [x.cell, x.step === h.step && x.cell === h.cell ? f : mapFormula(refSheet, dataRaw, { ...model.raw, ...fixed }, x.step, x.cell)]);
+          if (col.length > 1 && col.some(([c]) => c === h.cell) && col.every(([, x]) => x) && !col.some(([c]) => c === ansCell.ref)) h.mates = Object.fromEntries(col.filter(([c]) => c !== h.cell));
+        }
         const set = f ? { [h.cell]: f } : null;
+        if (h.mates) Object.assign(fixed, h.mates);
         if (set) Object.assign(fixed, set);
         o.push(stepCard(k === 1 ? 'Where it goes wrong:' : `Mistake ${i + 1} of ${k}:`, h.cell, [`${h.slip ? `${h.slip} ` : ''}${h.why}${h.fix ? ` <b>To fix it:</b> ${h.fix}` : ''}`], h.helper ? '' : refSheet.names && refSheet.names[whole ? refSheet.answers[ai] : h.step], set, prior, h.mates || null));
       });
@@ -537,10 +612,10 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
     } catch (_) { return null; }
   };
   const movedNote = (pd) => `<b>The mistake sits in your helper cell ${pd.cell}.</b> ${pd.from} uses ${pd.cell}, so fix it at the source: then every cell that uses ${pd.cell} is right too.`;
-  if (rep && rep.done && rep.fixes.length && globalThis.__XP_ROBUST !== 0) { const set = {}; rep.fixes.forEach((f) => Object.assign(set, f.set || { [f.ref]: f.raw })); if (!robust(set)) rep = null; }
+  if (rep && rep.done && rep.fixes.length && globalThis.__XP_ROBUST !== 0) { const set = {}; rep.fixes.forEach((f) => Object.assign(set, f.set || { [f.ref]: f.raw })); if (!robust(set) || (rep.fixes.some((f) => !['typo', 'pct', 'round', 'npv0', 'brackets', 'dropr', 'dropl', 'unwrap', 'type'].includes(f.kind)) && lucky(set))) rep = null; }
     if (rep && rep.done && rep.fixes.length === 1 && (!rep.fixes[0].set || (Object.keys(rep.fixes[0].set).length === 1 && rep.fixes[0].set[rep.fixes[0].ref] !== undefined))) { const f = rep.fixes[0], pd = pushDown(f.ref, f.set ? f.set[f.ref] : f.raw); if (pd) { const say0 = f.say; rep.fixes = [{ ...f, ref: pd.cell, raw: pd.raw, set: { [pd.cell]: pd.raw }, say: () => `${movedNote(pd)} ${say0()}` }]; } }
   let al = null, alTried = false;
-  const tryAlign = () => { if (alTried) return al; alTried = true; if (refSheet && ansCell && !hit(ansCell.v, myCp)) { try { al = alignFix({ raw: { ...model.raw }, data: dataRaw, ansRef: ansCell.ref, ai, a, ref: refSheet, cx }); } catch (_) { al = null; } if (al && al.fixes.length && globalThis.__XP_ROBUST !== 0) { const aset = {}; al.fixes.forEach((f) => Object.assign(aset, f.extraRaw || {}, { [f.cell]: f.newRaw })); if (!robust(aset)) al = null; } if (al && al.fixes.length) al.fixes = al.fixes.map((f) => { if (f.extraRaw && Object.keys(f.extraRaw).length) return f; const pd = pushDown(f.cell, f.newRaw); return pd ? { ...f, cell: pd.cell, newRaw: pd.raw, text: `${movedNote(pd)} ${f.text}` } : f; }); if (al && al.fixes.length === 1 && al.fixes[0].kind === 'method' && globalThis.__XP_LOCAL !== 0) al.fixes = [localSlip(al.fixes[0]) || al.fixes[0]]; } return al; };
+  const tryAlign = () => { if (alTried) return al; alTried = true; if (refSheet && ansCell && !hit(ansCell.v, myCp)) { try { al = alignFix({ raw: { ...model.raw }, data: dataRaw, ansRef: ansCell.ref, ai, a, ref: refSheet, cx }); } catch (_) { al = null; } if (al && al.fixes.length && globalThis.__XP_ROBUST !== 0) { const aset = {}; al.fixes.forEach((f) => Object.assign(aset, f.extraRaw || {}, { [f.cell]: f.newRaw })); if (!robust(aset) || (!al.fixes.some((f) => f.extraRaw && Object.keys(f.extraRaw).length) && lucky(aset))) al = null; } if (al && al.fixes.length) al.fixes = al.fixes.map((f) => { if (f.extraRaw && Object.keys(f.extraRaw).length) return f; const pd = pushDown(f.cell, f.newRaw); return pd ? { ...f, cell: pd.cell, newRaw: pd.raw, text: `${movedNote(pd)} ${f.text}` } : f; }); if (al && al.fixes.length === 1 && al.fixes[0].kind === 'method' && globalThis.__XP_LOCAL !== 0) al.fixes = [localSlip(al.fixes[0]) || al.fixes[0]]; } return al; };
   // "a different method" says little. Often the student's own formula is one small slip away from what this step
   // needs (a power one too low, a lost bracket, a wrong sign): look for that slip with the cell's model value as target
   function localSlip(f) {
@@ -559,7 +634,7 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
   const FIRM = ['brackets', 'sign', 'pct', 'typo', 'order', 'type', 'unwrap', 'round', 'swap', 'dropr', 'dropl', 'op', 'range', 'offby1', 'minus1'];
   const rootHtml = () => {
     const rc = rootOf(); if (!rc) return '';
-    const cellsR = rc.fixes.map((f) => f.cell), holds = (set) => sturdy({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref, set }) !== false;
+    const cellsR = rc.fixes.map((f) => f.cell), holds = (set) => typedFix(set) || sturdy({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref, set }) !== false;
     const upR = chainOf({ ...model.raw }, cellsR[0]);
     if (rep && rep.done && rep.fixes.length && !rc.group) {
       const set = {}; rep.fixes.forEach((f) => Object.assign(set, f.set || { [f.ref]: f.raw }));

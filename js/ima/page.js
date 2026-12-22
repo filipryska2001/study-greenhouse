@@ -2,7 +2,7 @@
 import { newSeed, parseAnswer, candidates } from '../core.js';
 import { UNITS, PARTS, ITEMS, byId, KIND, makeQ, S, reload, save, level, due, mark, unitStats, pickItems, buildTest, testQ } from './bank.js';
 import { imaWords, wordsHTML } from '../plain.js';
-import { checkCalc, hintsFor, fmt, num, minus } from './kit.js';
+import { checkCalc, hintsFor, fmt, num, minus, partWhy, orderWhy } from './kit.js';
 
 // the course's own stylesheet; wait for it (at most 2 seconds) so that nothing flashes without style
 await new Promise((ok) => {
@@ -191,7 +191,7 @@ function ask(x, { onDone = () => {}, focus = true } = {}) {
     check = () => {
       if (sel.some((s) => s < 0)) { rows.forEach((row, i) => row.classList.toggle('todo', sel[i] < 0)); return ctx.setFeedback('', 'Some lines have no answer yet', 'Pick one answer in every line.'); }
       let good = 0;
-      q.parts.forEach((p, i) => { const ok = sel[i] === p.a; if (ok) good++; rows[i].classList.add(ok ? 'ok' : 'bad'); $$('button', rows[i]).forEach((b, k) => { b.disabled = true; if (k === p.a) b.classList.add('right'); else if (k === sel[i]) b.classList.add('wrong'); }); $('.imawhy', rows[i]).innerHTML = p.why; });
+      q.parts.forEach((p, i) => { const ok = sel[i] === p.a; if (ok) good++; rows[i].classList.add(ok ? 'ok' : 'bad'); $$('button', rows[i]).forEach((b, k) => { b.disabled = true; if (k === p.a) b.classList.add('right'); else if (k === sel[i]) b.classList.add('wrong'); }); $('.imawhy', rows[i]).innerHTML = partWhy(p, sel[i]); });
       const ok = good === q.parts.length;
       finish(ok, ok ? 'All right!' : `${good} of ${q.parts.length} right`, ok ? 'The reasons stand under each line.' : 'Read the reason under each line. This task comes back later.'); lock();
     };
@@ -205,7 +205,7 @@ function ask(x, { onDone = () => {}, focus = true } = {}) {
       if (sel.length < q.list.length) return ctx.setFeedback('', 'Not all steps have a number yet', 'Tap every step. Tap a step again to take it back.');
       const ok = sel.every((v, i) => v === i);
       bs.forEach((b, k) => { b.disabled = true; b.classList.add(sel.indexOf(q.mix[k]) === q.mix[k] ? 'right' : 'wrong'); });
-      show(`${ok ? '' : `<p><b>The right order:</b></p><ol>${q.list.map((t) => `<li>${t}</li>`).join('')}</ol>`}<p><b>Why:</b> ${q.why}</p>`, ok ? 'ok' : 'bad');
+      show(`${ok ? '' : `<p><b>The right order:</b></p><ol>${q.list.map((t) => `<li>${t}</li>`).join('')}</ol><p><b>Your order:</b> ${orderWhy(q, sel).join(' ')}</p>`}<p><b>Why:</b> ${q.why}</p>`, ok ? 'ok' : 'bad');
       finish(ok, ok ? 'Right order!' : 'Not this order', ok ? 'Read the short reason, then go on.' : 'Compare with the right order. This task comes back later.'); lock();
     };
   }

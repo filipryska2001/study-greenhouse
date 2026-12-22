@@ -1,5 +1,9 @@
 // Unit 4: hypothesis tests
-import { mc, mcg, cal, read, order, table, f2, f3 } from '../kit.js';
+import { mc, mcg, cal, read, order, table, f2, f3, num } from '../kit.js';
+
+// typical mistakes: two mistakes that give the same number are shown only once (the first one).
+// on = results on the way (steps): "you are on the way" fits them better than a mistake
+const uniq = (m, on = [], tol = 0.003) => m.filter(([v], i) => ![...on, ...m.slice(0, i).map((x) => x[0])].some((w) => Math.abs(w - v) <= Math.max(tol, 0.004 * Math.abs(v))));
 
 export default {
   n: 4, id: 'tests', title: 'Testing hypotheses', blurb: 'p-values, the two kinds of mistakes, and which test fits which question.',
@@ -50,77 +54,99 @@ export default {
   ],
   items: [
     mc('4-h0', 'You want to know if Danes and Spaniards differ in trust. What is the null hypothesis?', 'Danes and Spaniards have the same trust', [
-      ['Danes have more trust than Spaniards', 'This says there is a difference. It is an alternative hypothesis.'],
-      ['Danes and Spaniards differ in trust', 'This is the alternative hypothesis, H1.'],
-      ['Trust cannot be measured in Spain', 'This is not a hypothesis about a difference.']],
+      ['Danes have more trust than Spaniards', 'This says that there is a difference, and even in which direction. That makes it an alternative hypothesis (H1).'],
+      ['Danes and Spaniards differ in trust', 'This says that there is a difference. That is the alternative hypothesis (H1), normally the one you hope to show.'],
+      ['Trust cannot be measured in Spain', 'This is a doubt about the measuring. A null hypothesis is about the thing you test: do the two groups differ or not?']],
       'The null hypothesis always says "nothing going on": no difference, no effect.', 'Null means nothing: no difference.'),
     mc('4-pmean', 'What does p = 0.03 mean?', 'If nothing is going on, a result like this comes up in 3% of samples', [
-      ['The chance that the null hypothesis is true is 3%', 'This is the most common mistake. p starts from the idea that H0 <b>is</b> true. It does not tell how likely that is.'],
+      ['The chance that the null hypothesis is true is 3%', 'This is the most common mistake. p starts from the idea that H0 <b>is</b> true. It only asks: how often would you then get a result this strong or stronger?'],
       ['The chance that your own hypothesis is right is 97%', 'p says nothing about how likely your own hypothesis is.'],
-      ['The difference between the two groups is 3% in the whole population', 'p does not tell you how big the difference is.']],
-      'p is the chance of data like yours if H0 is true. 3% is rare, so you reject H0 at the 5% level.', 'p starts with "if nothing is going on …".'),
+      ['The difference between the two groups is 3% in the whole population', 'p does not tell you how big the difference is. For the size you compare the two means. p only asks: how often would you get a result this strong or stronger if nothing is going on?']],
+      'p is the chance of a result like yours, or an even stronger one, if H0 is true. 3% is rare, so you reject H0 at the 5% level.', 'p starts with "if nothing is going on …".'),
     mcg('4-pread', 'Decide with a p-value', (r) => {
       const sig = r.chance(0.5), p = sig ? r.pick([0.003, 0.012, 0.024, 0.041]) : r.pick([0.068, 0.12, 0.27, 0.41]);
-      const A = ['Reject H0, the result is significant', 'You reject only when p is <b>below</b> 0.05.'], B = ['Do not reject H0, it is not significant', 'p is below 0.05, so you can reject H0.'];
-      return { q: `Your test gives <b>p = ${p}</b>. You work with a 5% level. What do you do?`, right: (sig ? A : B)[0], wrong: [sig ? B : A, ['Accept H0, it is now proven to be true', 'You can never prove H0. You can only fail to reject it.'], ['Change the level so that it fits the result', 'The level must be chosen before you see the data.']],
+      const A = ['Reject H0, the result is significant', `You reject H0 only when p is <b>below</b> 0.05. Your p is ${p}, so this result can easily be luck.`], B = ['Do not reject H0, it is not significant', `You keep H0 only when p is 0.05 or more. Your p is ${p}, so a result like this would be rare by luck.`];
+      return { q: `Your test gives <b>p = ${p}</b>. You work with a 5% level. What do you do?`, right: (sig ? A : B)[0], wrong: [sig ? B : A, ['Accept H0, it is now proven to be true', sig ? `You can never prove H0. And your p is small (${p}), so the data even speaks against H0.` : 'You can never prove H0. A big p can also mean that your sample was too small to see the difference.'], ['Change the level so that it fits the result', 'This is cheating. You choose the level before you see the data, and then you keep it.']],
         why: sig ? `${p} is below 0.05. If p is low, H0 must go.` : `${p} is not below 0.05. The result can be luck. But H0 is not proven.`, hint: 'Compare p with 0.05. If p is low, H0 must go.' }; }),
     mc('4-ci', 'Which 95% confidence interval shows a significant effect?', '[0.08; 0.31]', [
       ['[−0.08; 0.31]', 'Zero lies inside this range. So "no effect" is still possible.'],
       ['[−0.31; 0.08]', 'Zero lies inside this range. So "no effect" is still possible.'],
-      ['[−0.12; 0.12]', 'Zero lies in the middle of this range.']],
+      ['[−0.12; 0.12]', 'Zero lies in the middle of this range. So "no effect" is still very possible.']],
       'Zero is not inside the range. So "no effect" is not a likely value.', 'Look for the range without zero in it.'),
     cal('4-t', 't-value', (r) => {
-      const e = r.step(0.12, 0.45, 0.01), s = r.pick([0.05, 0.06, 0.08, 0.09, 0.11, 0.12]);
+      const e = r.step(0.12, 0.45, 0.01), s = r.pick([0.05, 0.06, 0.08, 0.09, 0.11, 0.12]), hi = Math.floor(e / s + 1e-9) + 1, n = Math.ceil(e / s - 1e-9) - 1;
       return { q: `An effect is estimated at <b>${e}</b>, and its standard error is <b>${s}</b>. What is the t-value?`, label: 't-value', dp: 3, steps: [{ t: 'Divide the effect by its standard error. If the result is above 1.96, the effect is significant at the 5% level', x: `${e} / ${s}` }],
-        mist: [[s / e, 'You turned it around. It is the effect divided by the standard error.'], [e * s, 'You multiplied. You must divide the effect by the standard error.'], [e - s, 'You subtracted. You must divide the effect by the standard error.']],
+        mist: uniq([[s / e, 'You turned it around. It is the effect divided by the standard error.'], [e * s, 'You multiplied. You must divide the effect by the standard error.'], [e - s, 'You subtracted. You must divide the effect by the standard error.']]),
+        limits: [n, hi, `Ask yourself how many times the standard error fits into the effect. ${n} × ${s} = ${num(n * s)} and ${hi} × ${s} = ${num(hi * s)}. The effect ${num(e)} lies between them, so t must lie between ${n} and ${hi}.`],
         hints: ['A t-value shows how big the effect is compared with the noise.', `Effect = ${e}. Standard error (the noise) = ${s}.`] }; }),
     read('4-tread', 'Significant or not?', (r) => {
       const v = r.shuffle([1.12, 1.71, 1.83, 2.13, 2.41, 2.77, 3.46, 0.64]).slice(0, 4);
-      return { q: 'You work with a <b>5%</b> level (two-sided) and a normal sample size. Is the effect significant?', parts: v.map((t) => ({ label: `t = ${t.toFixed(2)}`, o: ['Significant', 'Not significant'], a: t > 1.96 ? 0 : 1, why: t > 1.96 ? `${t.toFixed(2)} is above 1.96.` : t > 1.65 ? `${t.toFixed(2)} is below 1.96. It would only pass at the weaker 10% level (1.65).` : `${t.toFixed(2)} is below 1.96.` })), hint: 'The limit for 5% is 1.96.' }; }),
+      return { q: 'You work with a <b>5%</b> level (two-sided) and a normal sample size. Is the effect significant?', parts: v.map((t) => ({ label: `t = ${t.toFixed(2)}`, o: ['Significant', 'Not significant'], a: t > 1.96 ? 0 : 1,
+        no: t > 1.96 ? { 1: `You said "not significant". But the effect is ${t.toFixed(2)} times as big as its standard error (the noise), and more than 1.96 times is enough.` } : { 0: `You said "significant". But the effect is only ${t.toFixed(2)} times as big as its standard error (the noise). It must be more than 1.96 times as big.` },
+        why: t > 1.96 ? `${t.toFixed(2)} is above 1.96, the limit for the 5% level.` : t > 1.65 ? `${t.toFixed(2)} is below 1.96. It would only pass at the weaker 10% level (1.65).` : `${t.toFixed(2)} is below 1.96, the limit for the 5% level.` })), hint: 'The limit for 5% is 1.96.' }; }),
     mc('4-type1', 'A firm concludes that a new ad works. In truth it does nothing. Which error is this?', 'Type I error', [
       ['Type II error', 'Type II is the opposite: the ad works, but you do not find it.'],
-      ['Sampling frame error', 'This is about the list you pick people from.'],
-      ['Non-response error', 'This is about people who do not answer.']],
+      ['Sampling frame error', 'A sampling frame is the list you pick people from. Here the problem is the conclusion after the test, not the list.'],
+      ['Non-response error', 'Non-response is about people who do not answer the survey. Here the problem is the conclusion after the test.']],
       'A false alarm: you see an effect that is not there. The risk of this is alpha (often 5%).', 'Is it a false alarm or a missed effect?'),
     mc('4-type2', 'A new ad really works, but your small study finds p = 0.21. What happened?', 'A Type II error', [
-      ['A Type I error', 'Type I is a false alarm. Here you did not raise an alarm.'],
-      ['Straight-lining', 'This is when a person gives the same answer everywhere.'],
-      ['A significant result', '0.21 is above 0.05, so it is not significant.']],
+      ['A Type I error', 'Type I is a false alarm: you say there is an effect, but there is none. Here it is the other way round. The ad works, and you did not see it.'],
+      ['Straight-lining', 'Straight-lining is when a person clicks the same number everywhere. Here the answers can be fine, but the study is too small.'],
+      ['A significant result', 'A result is significant when p is below 0.05. 0.21 is above it, so your study did not show the effect.']],
       'The effect is there, but you missed it. A bigger sample gives more power to find it.', 'The effect is there, but you did not find it.'),
     mc('4-power', 'What is statistical power?', 'The chance to find an effect that is there', [
-      ['The chance to find an effect that is not there', 'This is the Type I error risk, alpha.'],
-      ['The size of the effect in the whole population', 'This is the effect size.'],
-      ['The number of people you need for the survey', 'The sample size changes the power, but it is not the same thing.']],
-      'Power = 1 − beta. A usual goal is 80%.', 'Power is a good thing. You want a lot of it.'),
+      ['The chance to find an effect that is not there', 'Finding an effect that is not there is a false alarm (Type I error). Its risk is called alpha. You want this to be small, but you want a lot of power.'],
+      ['The size of the effect in the whole population', 'How big an effect is in the population is called the effect size. Power is not a size. It is a chance.'],
+      ['The number of people you need for the survey', 'This is the sample size. More people give you more power, but power itself is a chance, not a number of people.']],
+      'A usual goal is 80%: if the effect is real, you find it in 8 of 10 studies. You can write it as 1 − beta, where beta is the risk to miss a real effect.', 'Power is a good thing. You want a lot of it.'),
     mc('4-morepower', 'How can you get more power?', 'Ask more people', [
       ['Use a stricter level, like 1%', 'A stricter level makes it <b>harder</b> to find an effect. So you lose power.'],
       ['Ask fewer people but faster', 'Fewer people means more noise and less power.'],
-      ['Write a longer null hypothesis', 'The text of the hypothesis does not change the power.']],
+      ['Write a longer null hypothesis', 'Power depends on numbers: how many people, how big the effect, how strict the level. How long your sentence is does not change them.']],
       'With more people there is less noise, so a real effect is easier to see.', 'What makes the noise smaller?'),
     mc('4-big', 'With 50,000 answers you find p < 0.001 for a difference of 0.02 points on a 7-point scale. What is the best conclusion?', 'It is real, but too small to matter', [
       ['It is a very important difference', 'A small p does not mean a big effect. 0.02 of 7 points is almost nothing.'],
-      ['It is only luck and not a real result', 'p is very small, so luck is not a good explanation.'],
+      ['It is only luck and not a real result', 'If nothing was going on, luck would give such a result in less than 1 of 1,000 samples. So luck is not a good explanation.'],
       ['The test is wrong, use fewer people', 'The test is fine. You just have to look at the size too.']],
       'With a huge sample even tiny differences are significant. Always look at the effect size too.', 'Ask two questions: is it real, and is it big?'),
     read('4-which', 'Which test fits?', (r) => {
       const O = ['t-test, two groups', 'Paired t-test', 'ANOVA', 'Chi-square'];
-      const all = r.shuffle([['Mean satisfaction in Denmark and in Spain', 0, 'Two different groups and a mean: independent t-test.'], ['Mean trust in Denmark, Spain, Poland and Germany', 2, 'More than two groups and a mean: ANOVA.'], ['The same customers before and after a test ride', 1, 'The same people two times: paired t-test.'], ['Country (4 countries) and favourite brand (3 brands)', 3, 'Both variables are only names: chi-square.'], ['Mean spending of members and non-members', 0, 'Two different groups and a mean: independent t-test.'], ['Gender and "yes or no, I would buy again"', 3, 'Both variables are only names: chi-square.'], ['Mean rating of three versions of an ad, each seen by other people', 2, 'Three groups and a mean: ANOVA.'], ['The same shops, sales in May and in June', 1, 'The same shops two times: paired t-test.']]).slice(0, 4);
-      return { q: 'Pick the test that fits.', parts: all.map(([label, a, why]) => ({ label, o: O, a, why })), hint: 'Ask: do you compare means or names? How many groups? Are they the same people?' }; }),
+      const two = (g) => ({ 1: `The paired t-test is for the same people measured two times. ${g[0].toUpperCase() + g.slice(1)} are two groups with different people.`, 2: `ANOVA is made for three or more groups. Here you have only two: ${g}. The usual and simpler choice is the t-test.` });
+      const names = (x) => `Chi-square is for two variables that are only names, like country and brand. ${x} is a number, so you compare means.`;
+      const noMean = (x) => ({ 0: `A t-test compares two means. ${x}, so there is no mean to compare.`, 1: `The paired t-test compares two means from the same people. ${x}, so there is no mean to compare.`, 2: `ANOVA compares the means of three or more groups. ${x}, so there is no mean to compare.` });
+      const all = r.shuffle([
+        ['Mean satisfaction in Denmark and in Spain', 0, 'Two different groups and a mean: independent t-test.', { ...two('people in Denmark and people in Spain'), 3: names('Satisfaction') }],
+        ['Mean trust in Denmark, Spain, Poland and Germany', 2, 'More than two groups and a mean: ANOVA.', { 0: 'This t-test can compare only two groups. Here you have four countries.', 1: 'The paired t-test is for the same people measured two times. Here you have four countries, and each one has other people.', 3: names('Trust') }],
+        ['The same customers before and after a test ride', 1, 'The same people two times: paired t-test.', { 0: 'This t-test is for two groups with different people. Here the people are the same, and you ask them two times.', 2: 'You use ANOVA for three or more groups. Here you have only two results for each customer: before and after.', 3: names('What you measure before and after, for example trust,') }],
+        ['Country (4 countries) and favourite brand (3 brands)', 3, 'Both variables are only names: chi-square.', noMean('Country and brand are only names')],
+        ['Mean spending of members and non-members', 0, 'Two different groups and a mean: independent t-test.', { ...two('members and non-members'), 3: names('Spending') }],
+        ['Gender and "yes or no, I would buy again"', 3, 'Both variables are only names: chi-square.', noMean('Gender and "yes or no" are only names')],
+        ['Mean rating of three versions of an ad, each seen by other people', 2, 'Three groups and a mean: ANOVA.', { 0: 'This t-test can compare only two groups. Here you have three, one for each version of the ad.', 1: 'The paired t-test is for the same people measured two times. Here each version is seen by other people, and there are three versions.', 3: names('A rating') }],
+        ['The same shops, sales in May and in June', 1, 'The same shops two times: paired t-test.', { 0: 'This t-test is for two different groups. Here the shops are the same, and you measure them two times.', 2: 'You use ANOVA for three or more groups. Here you have only two results for each shop: May and June.', 3: names('The amount of sales') }]]).slice(0, 4);
+      return { q: 'Pick the test that fits.', parts: all.map(([label, a, why, no]) => ({ label, o: O, a, no, why })), hint: 'Ask: do you compare means or names? How many groups? Are they the same people?' }; }),
     mc('4-anova', 'An ANOVA with four countries gives p = 0.01. What do you know now?', 'At least one country is different', [
-      ['All four countries are different', 'You cannot say this. Maybe only one is different from the rest.'],
-      ['The first country is the highest', 'ANOVA does not tell you which country is higher.'],
-      ['The four countries are the same', 'p is below 0.05, so you reject "all the same".']],
-      'ANOVA only says that they are not all the same. Use a post hoc test to find out which ones differ.', 'The null hypothesis of ANOVA is: all groups have the same mean. A small p says that this is not true. Does it also say which group differs?'),
+      ['All four countries are different', 'This says too much. Maybe only one country is different from the rest, and then you get a small p too.'],
+      ['The first country is the highest', 'ANOVA does not tell you which country is higher. For that you look at the means and do a post hoc test (it compares the countries two by two).'],
+      ['The four countries are the same', '"All the same" is the null hypothesis. p = 0.01 is below 0.05, so you reject it.']],
+      'ANOVA only says that they are not all the same. Use a post hoc test (an extra test after the ANOVA) to find out which ones differ.', 'The null hypothesis of ANOVA is: all groups have the same mean. A small p says that this is not true. Does it also say which group differs?'),
     mc('4-onesided', 'When may you use a one-sided test?', 'When theory gives the direction before you see the data', [
       ['When the two-sided test did not give a small p-value', 'This is cheating. You may not change the test after you have seen the result.'],
-      ['When there are more than three groups to compare', 'Then you need ANOVA.'],
-      ['When the sample is too small for any other test', 'The sample size is not the reason.']],
+      ['When there are more than three groups to compare', 'For three or more groups you need ANOVA. One-sided or two-sided is another question: do you expect one direction, like "higher"?'],
+      ['When the sample is too small for any other test', 'A one-sided test does not repair a small sample. For that you need more people. The reason must be a direction that you expect from theory.']],
       'A one-sided test only looks in one direction ("higher"). You must have a good reason for it before you start.', 'One-sided means that you only look in one direction, for example "higher". When must you know this direction?'),
     read('4-ttable', 'Read a t-test table', (r) => {
       const c = r.shuffle([['Trust', 5.41, 4.88, 0.004], ['Price', 4.12, 4.05, 0.61], ['Service', 5.02, 5.33, 0.031]]);
+      const noFor = ([, g, p, pv]) => (pv >= 0.05
+        ? { 0: `In this sample Germany has a slightly higher mean (${f2(g)} and ${f2(p)}), but you must look at p first.`, 1: `Poland has the lower mean here (${f2(p)} and ${f2(g)}). And you must look at p first.` }
+        : { [g > p ? 1 : 0]: `You mixed up the two countries. Germany has ${f2(g)} and Poland has ${f2(p)}.`, 2: `The difference may look small to you (${f2(g)} and ${f2(p)}), but p decides if it is clear.` });
       return { q: 'Solsikke Bikes compares German and Polish customers. The level is 5%. What does each row say?', table: table(['', 'Germany (mean)', 'Poland (mean)', 'p-value'], c.map((x) => [x[0], f2(x[1]), f2(x[2]), f3(x[3])])),
-        parts: c.map((x) => ({ label: x[0], o: ['Germany higher', 'Poland higher', 'No clear difference'], a: x[3] >= 0.05 ? 2 : x[1] > x[2] ? 0 : 1, why: x[3] >= 0.05 ? `p = ${f3(x[3])} is above 0.05. The small difference can be luck.` : `p = ${f3(x[3])} is below 0.05, and ${x[1] > x[2] ? 'Germany' : 'Poland'} has the higher mean.` })), hint: 'Look at p first. Only if p is below 0.05, look at which mean is higher.' }; }),
-    order('4-steps', 'The steps of a test', 'Put the steps of a hypothesis test in the right order.', ['Write H0 and H1', 'Choose the level, for example 5%', 'Choose the right test', 'Calculate the test and the p-value', 'Compare p with the level', 'Say what it means for the firm'], 'You choose the level before you see the result. Otherwise you could bend the rule to fit your wish.', 'First the two statements. Then the rule (the level), then the tool (the test). Only after that comes the result.'),
+        parts: c.map((x) => ({ label: x[0], o: ['Germany higher', 'Poland higher', 'No clear difference'], a: x[3] >= 0.05 ? 2 : x[1] > x[2] ? 0 : 1, no: noFor(x), why: x[3] >= 0.05 ? `p = ${f3(x[3])} is above 0.05. The small difference can be luck.` : `p = ${f3(x[3])} is below 0.05, and ${x[1] > x[2] ? 'Germany' : 'Poland'} has the higher mean.` })), hint: 'Look at p first. Only if p is below 0.05, look at which mean is higher.' }; }),
+    order('4-steps', 'The steps of a test', 'Put the steps of a hypothesis test in the right order.', ['Write H0 and H1', 'Choose the level, for example 5%', 'Choose the right test', 'Calculate the test and the p-value', 'Compare p with the level', 'Say what it means for the firm'], 'The level is your rule, so you fix it first, before the test and before the result. Otherwise you could bend the rule to fit your wish. Then you calculate, compare, and say what it means.', 'First the two statements. Then the rule (the level), then the tool (the test). Only after that comes the result.', [
+      [0, 1, 'You chose the level before you wrote H0 and H1. First you must know what you test. Then you say how strict you are.'],
+      [1, 2, 'You chose the test before the level. In this course you fix the level first, together with the hypotheses. Then you pick the test that fits the data.'],
+      [2, 3, 'You calculated before you chose the test. The test tells you which formula to use, so choose it first.'],
+      [3, 4, 'You compared p with the level before you calculated p. Calculate first. Then you have a number to compare.'],
+      [4, 5, 'You said what it means for the firm before you compared p with the level. First you must know if the result is significant.']]),
   ],
   cards: [
     ['When is a result significant at the 5% level?', 'When <b>p is below 0.05</b>. If p is low, H0 must go.', 1],

@@ -1,6 +1,10 @@
 // Unit 6: factor analysis
-import { mc, mcg, cal, read, order, table, f2, f3 } from '../kit.js';
+import { mc, mcg, cal, read, order, table, f2, f3, num } from '../kit.js';
 import { scree } from '../figs.js';
+
+// typical mistakes: two mistakes that give the same number are shown only once (the first one).
+// on = results on the way (steps): "you are on the way" fits them better than a mistake
+const uniq = (m, on = [], tol = 0.003) => m.filter(([v], i) => ![...on, ...m.slice(0, i).map((x) => x[0])].some((w) => Math.abs(w - v) <= Math.max(tol, 0.004 * Math.abs(v))));
 
 export default {
   n: 6, id: 'factor', title: 'Factor analysis', blurb: 'Turn many survey questions into a few clear topics.',
@@ -44,77 +48,89 @@ export default {
   ],
   items: [
     mc('6-why', 'What is the main goal of factor analysis?', 'Find a few topics behind many questions', [
-      ['Compare the mean of three or more groups', 'This is what ANOVA does.'],
-      ['Predict one outcome from many predictors', 'This is what regression does.'],
+      ['Compare the mean of three or more groups', 'To compare the means of groups you use ANOVA (unit 4). Factor analysis does not compare groups. It looks at which questions move together.'],
+      ['Predict one outcome from many predictors', 'To predict an outcome you use regression (unit 5). Factor analysis has no outcome. It only looks at which questions move together.'],
       ['Find groups of customers who are alike', 'This is cluster analysis. It groups <b>people</b>. Factor analysis groups <b>questions</b>.']],
       'Questions that move together are put into one factor. 12 questions can become 3 topics.', 'What gets grouped: people or questions?'),
     mc('6-efacfa', 'You already have a theory that says which questions belong to which factor. You want to test if the data fits. What do you use?', 'Confirmatory factor analysis', [
       ['Exploratory factor analysis', 'Exploratory lets the data show the groups. You use it when you do not know them.'],
-      ['An independent t-test', 'A t-test compares two means.'],
-      ['A scree plot of the data', 'A scree plot helps you choose the number of factors.']],
+      ['An independent t-test', 'A t-test compares the means of two groups. Here you want to know if questions belong to the factors in your theory.'],
+      ['A scree plot of the data', 'A scree plot helps you choose the number of factors when you do not know it. Your theory already tells you the factors.']],
       'You confirm (or not) a structure that you already have.', 'You want to confirm something.'),
     mcg('6-kmo', 'Read KMO and Bartlett', (r) => {
       const k = r.pick([0.38, 0.42, 0.46]), good = r.chance(0.5), g = r.pick([0.78, 0.84, 0.88]);
       return good
-        ? { q: `You get <b>KMO = ${g}</b> and Bartlett's test with <b>p < 0.001</b>. What do you do?`, right: 'Go on, the data fits', wrong: [['Stop, because p is too small', 'Here a small p is good news. H0 says "no correlation", and you want to reject it.'], ['Stop, because KMO is not above 1', 'KMO can never be above 1. The lowest OK value is 0.50.'], ['Go on, but only with two factors', 'KMO and Bartlett do not tell you the number of factors.']], why: 'KMO is above 0.50 and Bartlett is significant. The questions are correlated enough.', hint: 'KMO should be 0.50 or higher. For Bartlett you want a small p.' }
-        : { q: `You get <b>KMO = ${k}</b>. What does it mean?`, right: 'The data does not fit factor analysis', wrong: [['The data fits factor analysis very well', 'KMO must be 0.50 or higher. This is below.'], [`The factors explain ${Math.round(k * 100)}% of the data`, 'KMO is not the explained variance.'], ['You must keep only one factor', 'KMO does not tell you the number of factors.']], why: `${k} is below 0.50. The questions have too little in common.`, hint: 'The lowest KMO you accept is 0.50. Is this one high enough?' }; }),
+        ? { q: `You get <b>KMO = ${g}</b> and Bartlett's test with <b>p < 0.001</b>. What do you do?`, right: 'Go on, the data fits', wrong: [['Stop, because p is too small', 'Here a small p is good news. The H0 of Bartlett says "the questions are not correlated", and you want to reject it.'], ['Stop, because KMO is not above 1', 'KMO can never be above 1. The rule "above 1" is for eigenvalues. For KMO, 0.50 or higher is enough.'], ['Go on, but only with two factors', 'Going on is right, but these two checks do not tell you the number of factors. You choose it later with the eigenvalues and the scree plot.']], why: 'KMO is above 0.50 and Bartlett is significant (p below 0.05). The questions are correlated enough.', hint: 'KMO should be 0.50 or higher. For Bartlett you want a small p.' }
+        : { q: `You get <b>KMO = ${k}</b>. What does it mean?`, right: 'The data does not fit factor analysis', wrong: [['The data fits factor analysis very well', 'KMO must be 0.50 or higher. This is below. You want KMO to be as close to 1 as possible.'], [`The factors explain ${Math.round(k * 100)}% of the data`, 'KMO is not a share that the factors explain. You get that share from the eigenvalues. KMO only tells if the questions have enough in common.'], ['You must keep only one factor', 'KMO does not tell you the number of factors. With such a low KMO you should not even start the factor analysis.']], why: `${k} is below 0.50. The questions have too little in common.`, hint: 'The lowest KMO you accept is 0.50. Is this one high enough?' }; }),
     mc('6-bartlett', "What do you want to see in Bartlett's test before a factor analysis?", 'A p-value below 0.05', [
       ['A p-value above 0.05', 'Then you could not reject "no correlation", and factor analysis makes no sense.'],
-      ['A p-value close to one', 'This would mean the questions have nothing in common.'],
-      ['A p-value equal to KMO', 'These are two different checks.']],
+      ['A p-value close to one', 'A p-value close to 1 would mean that the questions look like they have nothing in common. Then there are no groups to find.'],
+      ['A p-value equal to KMO', 'KMO and Bartlett are two different checks, and their numbers do not have to be equal. KMO should be 0.50 or higher. Bartlett gives a p-value.']],
       'H0 says that the questions are not correlated. You want to reject this.', 'H0: "the questions are not correlated". Do you want this to be true?'),
     mcg('6-kaiser', 'Kaiser rule', (r) => {
       const k = r.int(2, 4), hi = [4.2, 2.6, 1.8, 1.2].slice(0, k), all = [...hi, 0.91, 0.62, 0.44, 0.3].slice(0, 6);
-      return { q: `You have ${k === 2 ? 10 : 12} questions. The six biggest eigenvalues are: <b>${all.map((x) => x.toFixed(2)).join(' · ')}</b>. How many factors do you keep with the Kaiser rule?`, right: String(k), wrong: [[String(k + 1), 'You counted 0.91 too. It is close to 1, but it must be <b>above</b> 1.'], ['6', 'Then you also keep the weak ones, and you have not made anything simpler.'], [String(k - 1), 'You stopped too early. Every value above 1 counts.']],
+      return { q: `You have ${k === 2 ? 10 : 12} questions. The six biggest eigenvalues are: <b>${all.map((x) => x.toFixed(2)).join(' · ')}</b>. How many factors do you keep with the Kaiser rule?`, right: String(k), wrong: [[String(k + 1), 'You counted 0.91 too. It is close to 1, but it must be <b>above</b> 1.'], ['6', `You counted all six values, also the small ones like ${all[5].toFixed(2)}. That does not make things simpler. Count only the values above 1.`], [String(k - 1), `You stopped too early. ${all[k - 1].toFixed(2)} is also above 1, and every value above 1 counts.`]],
         why: `${k} values are above 1. A factor below 1 explains less than one single question.`, hint: 'Count the values above 1.' }; }),
     mc('6-eigen', 'Why do we drop factors with an eigenvalue below 1?', 'They explain less than one single question', [
-      ['They always have a negative correlation with Y', 'There is no Y in factor analysis.'],
-      ['They have too many people in their group', 'Factors group questions, not people.'],
-      ['They have a p-value that is above 0.05', 'Eigenvalues have no p-value here.']],
+      ['They always have a negative correlation with Y', 'Y is an outcome, like in a regression. Factor analysis has no outcome, only questions. The eigenvalue tells how much a factor explains.'],
+      ['They have too many people in their group', 'Factors group questions, not people. The eigenvalue is counted in questions: 3 means "worth as much as 3 questions".'],
+      ['They have a p-value that is above 0.05', 'The Kaiser rule does not use a p-value. It compares the eigenvalue with 1, because 1 is what one single question is worth.']],
       'You wanted to make things simpler. A factor that is worth less than one question does not help.', 'An eigenvalue is counted in "questions".'),
     mcg('6-scree', 'Read a scree plot', (r) => {
       const k = r.int(2, 3), v = k === 2 ? [3.9, 2.4, 0.8, 0.6, 0.5, 0.4] : [3.6, 2.5, 1.7, 0.6, 0.5, 0.4];
-      return { q: 'How many factors does this scree plot suggest?', fig: scree(v, 'Only the six biggest are shown. Made-up data.'), right: `${k} factors`, wrong: [[`${k + 1} factors`, 'The next factor is already on the flat part of the line.'], ['1 factor', 'The next one is still high above the flat part.'], ['6 factors', 'Then you also keep the weak ones on the flat part.']],
+      return { q: 'How many factors does this scree plot suggest?', fig: scree(v, 'Only the six biggest are shown. Made-up data.'), right: `${k} factors`, wrong: [[`${k + 1} factors`, `You counted one too many. Factor ${k + 1} is already on the flat part of the line, with an eigenvalue of only ${v[k]}.`], ['1 factor', `You stopped too early. Factor 2 has an eigenvalue of ${v[1]}. It still stands high above the flat part of the line.`], ['6 factors', 'You counted every dot in the plot, also the ones on the flat part. These factors explain very little, so you drop them.']],
         why: `After factor ${k} the line becomes flat. Also, ${k} eigenvalues are above 1. Both rules agree.`, hint: 'Find the place where the line becomes flat. Keep what comes before.' }; }),
     cal('6-explained', 'Explained variance of a factor', (r) => {
-      const m = r.pick([8, 10, 12, 15]), e = r.step(2.1, 4.8, 0.1);
+      const m = r.pick([8, 10, 12, 15]), e = r.step(2.1, 4.8, 0.1), f = Math.ceil(e - 1e-9) - 1, g = Math.floor(e + 1e-9) + 1, pc = (x) => num(x / m * 100, 1);
       return { q: `You have <b>${m}</b> questions. The first factor has an eigenvalue of <b>${e}</b>. How many percent of the variance does it explain?`, label: 'Explained variance in %', dp: 1, pct: true, steps: [{ t: 'Divide the eigenvalue by the number of questions', x: `${e} / ${m}` }, { t: 'Multiply by 100 to get percent. This is the share of all the differences between the answers that the first factor explains', x: '{1} * 100' }],
-        mist: [[m / e, 'You turned it around. It is the eigenvalue divided by the number of questions.'], [e * 10, `You divided by 10, but there are ${m} questions.`]],
+        mist: uniq([[e, 'This is the eigenvalue itself. It is counted in questions, not in percent. Divide it by the number of questions, then multiply by 100.'], [m / e, `You turned it around. It is the eigenvalue ${e} divided by the ${m} questions, and then × 100.`], ...(m === 10 ? [] : [[e * 10, `You divided by 10, but there are ${m} questions. Divide ${e} by ${m}, then multiply by 100.`]]), [100 - e / m * 100, 'This is the part that the factor does <b>not</b> explain. The eigenvalue divided by the number of questions gives the explained part.'],
+          [e * 100, `You forgot to divide by the ${m} questions. A factor can never explain more than 100%.`]], [], 0.12),
+        limits: [+pc(f), +pc(g), `The eigenvalue ${e} is worth between ${f} and ${g} questions. ${f} of ${m} questions are ${pc(f)}%, and ${g} of ${m} are ${pc(g)}%. So your answer must lie between these two.`],
         hints: ['An eigenvalue is counted in questions. So compare it with the total number of questions.', `Eigenvalue = ${e}. Number of questions = ${m}.`] }; }),
     cal('6-comm', 'Communality', (r) => {
       const a = r.step(0.6, 0.85, 0.01), b = r.step(0.1, 0.35, 0.01), c = r.step(0.05, 0.2, 0.01);
       return { q: `A question loads on three factors: <b>${a}</b>, <b>${b}</b> and <b>${c}</b>. What is its communality?`, label: 'Communality (0 to 1)', dp: 3, steps: [{ t: 'Square the first loading', x: `${a}^2` }, { t: 'Square the second loading', x: `${b}^2` }, { t: 'Square the third loading', x: `${c}^2` }, { t: 'Add them up. If the result is above 0.50, the factors explain more than half of this question, and that is good', x: '{1} + {2} + {3}' }],
-        mist: [[a + b + c, 'You added the loadings without squaring them first.'], [(a + b + c) ** 2, 'You added first and squared after. Square each one first, then add.'], [(a * a + b * b + c * c) / 3, 'Do not divide by 3. For a communality you only add.']],
+        mist: uniq([[a + b + c, 'You added the loadings without squaring them first.'], [(a + b + c) ** 2, 'You added first and squared after. Square each one first, then add.'], [(a * a + b * b + c * c) / 3, 'You took the average of the squares. Do not divide by 3. For a communality you only add.'], [1 - (a * a + b * b + c * c), 'This is the part that the factors do <b>not</b> explain. Do not take it away from 1. The sum of the squares is already the answer.'], [2 * (a + b + c), 'You multiplied the loadings by 2. Squaring means that you multiply a number by itself.']], [a * a]),
+        limits: [+num(a * a), +num(a * a + 0.2), `The first loading alone gives ${a}² = ${num(a * a)}. The two small loadings add only a little, together less than 0.2. So the answer must lie between ${num(a * a)} and ${num(a * a + 0.2)}.`],
         hints: ['Communality is how much of this question all the factors explain together.', `A squared loading is the share that one factor explains. The three loadings are ${a}, ${b} and ${c}.`] }; }),
-    mc('6-loading', 'A question has loadings 0.12, 0.81 and 0.20 on three factors. Where does it belong?', 'To factor 2', [['To factor 1', '0.12 is almost nothing.'], ['To factor 3', '0.20 is weak. Look for the highest one.'], ['To all three factors', 'Only one loading is high.']],
+    mc('6-loading', 'A question has loadings 0.12, 0.81 and 0.20 on three factors. Where does it belong?', 'To factor 2', [['To factor 1', 'The loading on factor 1 is 0.12. That is almost nothing, so this question has little to do with factor 1.'], ['To factor 3', 'The loading on factor 3 is 0.20. That is weak, below 0.30. Look for the highest number.'], ['To all three factors', 'Only one of the three loadings is high. 0.12 and 0.20 are below 0.30, so they are too weak to count.']],
       '0.81 is by far the highest loading. The other two are weak, so the question is clear.', 'Look for the highest loading.'),
     mc('6-cross', 'A question has loadings 0.58 on factor 1 and 0.55 on factor 2. What is the problem?', 'It has a cross-loading', [
-      ['It has a too small sample', 'The sample size has nothing to do with this pattern.'],
-      ['It has a negative loading', 'Both loadings are positive.'],
-      ['It has no communality', 'It has: 0.58² + 0.55² = 0.64.']],
+      ['It has a too small sample', 'Loadings do not tell you how many people you asked. Look at the two numbers: both are high.'],
+      ['It has a negative loading', 'Both loadings are positive, there is no minus sign. The problem is that both are high.'],
+      ['It has no communality', 'It has a communality: 0.58² + 0.55² = 0.64. That is even above 0.50. The problem is that the question loads on two factors.']],
       'It belongs to both factors at the same time, so it is not clear what it measures. Think about dropping it.', 'It belongs to two places at the same time.'),
     mc('6-rotation', 'Why do you rotate the factors?', 'To make the loadings easier to read', [
-      ['To explain more of the variance', 'The total explained variance stays the same.'],
-      ['To get more people in the sample', 'Rotation does not touch the sample.'],
-      ['To make the p-value smaller', 'Rotation is not a test.']],
+      ['To explain more of the variance', 'Rotation does not explain more. The total stays the same, it is only shared in another way between the factors.'],
+      ['To get more people in the sample', 'Rotation only turns the result after you have the data. The number of people stays the same.'],
+      ['To make the p-value smaller', 'Rotation is not a test, so it has no p-value. It only turns the factors so that you can see the groups better.']],
       'After rotation each question loads high on one factor and low on the others. The total that is explained does not change.', 'What changes: the total, or how you see it?'),
     mc('6-varimax', 'You think that your factors "service" and "trust" are correlated. Which rotation fits?', 'Oblique, like promax or oblimin', [
-      ['Orthogonal, like varimax', 'Varimax forces the factors to be uncorrelated.'],
-      ['No rotation is allowed', 'Oblique rotation is made for this.'],
-      ['Both give the same factors', 'They differ: only oblique lets factors correlate.']],
+      ['Orthogonal, like varimax', 'Varimax forces the factors to be uncorrelated. But you think that service and trust are correlated.'],
+      ['No rotation is allowed', 'You may rotate factors that are correlated. You only need the kind of rotation that is made for this.'],
+      ['Both give the same factors', 'They are not the same. Orthogonal rotation keeps the factors uncorrelated, and oblique rotation lets them correlate.']],
       'Oblique rotation lets the factors correlate. Varimax keeps them uncorrelated.', 'Which one allows correlation between factors?'),
     mc('6-pca', 'What is the difference between PCA and factor analysis?', 'PCA uses all variance, factor analysis only the shared part', [
-      ['PCA groups people, and factor analysis groups the questions', 'Both work with questions. Cluster analysis groups people.'],
-      ['PCA needs a theory first, and factor analysis never does', 'PCA needs no theory. Confirmatory factor analysis does.'],
-      ['PCA works with names, and factor analysis with numbers', 'Both need numbers.']],
+      ['PCA groups people, and factor analysis groups the questions', 'Both PCA and factor analysis work with questions. If you want to group people, you use cluster analysis.'],
+      ['PCA needs a theory first, and factor analysis never does', 'It is the other way round. PCA needs no theory, but one kind of factor analysis does: confirmatory factor analysis.'],
+      ['PCA works with names, and factor analysis with numbers', 'Both need numbers, because they use correlations between the answers. You cannot use names like brands.']],
       'PCA wants to make the data smaller. Factor analysis looks for the hidden topic that the questions share.', 'One wants to shrink the data, the other looks for what questions share.'),
     read('6-table', 'Read a loading table', (r) => {
       const F = r.shuffle(['Service', 'Design', 'Price']), Q = r.shuffle([['Fast repair', 'Service'], ['Friendly staff', 'Service'], ['Nice colours', 'Design'], ['Looks modern', 'Design'], ['Good value', 'Price']]);
       const x = r.pick(Q), rows = Q.map(([q, f]) => [q, ...F.map((g) => (g === f ? r.step(0.72, 0.89, 0.01) : r.step(0.05, 0.24, 0.01)))]);
       const crossRow = ['Good guarantee', ...F.map((g) => (g === 'Design' ? 0.11 : g === 'Service' ? 0.56 : 0.53))], all = [...rows, crossRow], names = all.map((z) => z[0]);
+      const xr = all.find((z) => z[0] === x[0]), good = F.indexOf(x[1]), cr = F.flatMap((g, i) => (g === 'Design' ? [] : [i + 1]));
+      const nof = Object.fromEntries([0, 1, 2].filter((i) => i !== good).map((i) => [i, `On factor ${i + 1}, "${x[0]}" has a loading of only ${f2(xr[i + 1])}. That is weak.`]));
+      const noc = Object.fromEntries(rows.map((z, i) => { const h = 1 + F.indexOf(Q[i][1]); return [i, `"${z[0]}" has only one high loading: ${f2(z[h])} on factor ${h}. A cross-loading means two high loadings in one row.`]; }));
+      const N = ['Service', 'Design', 'Price'], hiQ = { Service: '"Fast repair" and "Friendly staff" load', Design: '"Nice colours" and "Looks modern" load', Price: '"Good value" loads' };
+      const non = Object.fromEntries(N.map((g, i) => [i, `${g} fits factor ${F.indexOf(g) + 1}, because ${hiQ[g]} high there. You were asked about factor 1.`]).filter(([i]) => N[i] !== F[0]));
       return { q: 'Loadings after rotation. The factors have no names yet.', table: table(['Question', 'Factor 1', 'Factor 2', 'Factor 3'], all.map((z) => [z[0], ...z.slice(1).map(f2)])),
-        parts: [{ label: `Where does "${x[0]}" belong?`, o: ['Factor 1', 'Factor 2', 'Factor 3'], a: F.indexOf(x[1]), why: `Its highest loading is on factor ${F.indexOf(x[1]) + 1}.` }, { label: 'Which question has a cross-loading?', o: names, a: names.indexOf('Good guarantee'), why: 'Good guarantee loads 0.56 and 0.53 on two factors. Think about dropping it.' }, { label: 'What is a good name for factor 1?', o: ['Service', 'Design', 'Price'], a: ['Service', 'Design', 'Price'].indexOf(F[0]), why: `The questions with high loadings on factor 1 are about ${F[0].toLowerCase()}.` }], hint: 'Go row by row and find the highest number. Two high numbers in one row = cross-loading.' }; }),
-    order('6-steps', 'The steps of a factor analysis', 'Put the steps in the right order.', ['Check KMO and Bartlett', 'Choose the number of factors', 'Rotate the factors', 'Read the loadings and name the factors', "Check each group with Cronbach's alpha"], 'You rotate the factors you decided to keep, and you can only name them after the loadings are easy to read.', 'You must know how many factors you keep before you rotate them. Cronbach needs finished groups.'),
+        parts: [{ label: `Where does "${x[0]}" belong?`, o: ['Factor 1', 'Factor 2', 'Factor 3'], a: good, no: nof, why: `Its highest loading is ${f2(xr[good + 1])} on factor ${good + 1}. A question belongs to the factor with its highest loading.` }, { label: 'Which question has a cross-loading?', o: names, a: names.indexOf('Good guarantee'), no: noc, why: `Good guarantee has two high loadings: ${f2(crossRow[cr[0]])} on factor ${cr[0]} and ${f2(crossRow[cr[1]])} on factor ${cr[1]}. Think about dropping it.` }, { label: 'What is a good name for factor 1?', o: ['Service', 'Design', 'Price'], a: ['Service', 'Design', 'Price'].indexOf(F[0]), no: non, why: `On factor 1, ${hiQ[F[0]]} highest. This is about ${F[0].toLowerCase()}.` }], hint: 'Go row by row and find the highest number. Two high numbers in one row = cross-loading.' }; }),
+    order('6-steps', 'The steps of a factor analysis', 'Put the steps in the right order.', ['Check KMO and Bartlett', 'Choose the number of factors', 'Rotate the factors', 'Read the loadings and name the factors', "Check each group with Cronbach's alpha"], 'First you check if the data is good enough. You rotate the factors you decided to keep, and you can only name them after the loadings are easy to read. Alpha comes last, because you must know the groups first.', 'You must know how many factors you keep before you rotate them. Cronbach needs finished groups.', [
+      [0, 1, 'You chose the number of factors before you checked the data. If KMO is too low, you do not do the factor analysis at all. So check first.'],
+      [1, 2, 'You rotated before you chose the number of factors. You only rotate the factors that you keep, so decide first how many.'],
+      [2, 3, 'You named the factors before the rotation. Before it, every question loads a bit on everything, so you cannot see the groups well.'],
+      [3, 4, "You checked Cronbach's alpha before you read the loadings. Alpha checks one group of questions, and only the loadings tell you which questions are in the group."]]),
   ],
   cards: [
     ['KMO: lowest value you accept', '<b>0.50</b>. From 0.80 it is really good.', 1],

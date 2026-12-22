@@ -1,7 +1,7 @@
 // Typical mistakes for lecture 3 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l3.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
-export default {
+const base = {
   'rate-risk': function lib(ex, d, ref) {
     const c = d.at(/Coupon/), y = d.at(/New yield/), y0 = d.at(/Old yield/), face = d.at(/Face value/);
     const nS = d.at(/bond S/), nL = d.at(/bond L/);
@@ -1343,3 +1343,1050 @@ export default {
     return L;
   },
 };
+// ==== more: other layouts and more mistakes ====
+// ---- helpers for the extra part below (other layouts and mistakes that come together)
+// rows [id, formula, why, fix] -> library entries of one step
+const at = (step, rows, pre = '') => rows.map(([id, f, why, fix]) => ({ id: pre + id, step, wrong: '=' + f, why, fix }));
+// pairs that cancel each other: together they give the right number again
+const CANCEL = new Set(`all-discounted-full+pv-future c-halved+rate-yearly-numbers~D4 cy-times-m+c5-half div-no-first-growth+next-fast-too~E2 div-year-early+next-fast-too~E2 extra-half-year+n-minus face-full+coupon-gap~D2 grown-twice+no-first-growth n-doubled+rate-yearly-numbers~D4 n-minus+rate-long~D4 n-plus+rate-short~D4 next-div-fast-growth+div-slow-first next-div-fast-growth+fast-growth-too-short one-year-short+div-year-late p0-grown-twice+d1-not-grown p0-ratio+d1-not-grown p6-div8+no-first-growth price-grown+two-years-d1 rate-long+n-minus rate-short+n-plus rate-yearly-numbers+c-halved rate-yearly-numbers+n-doubled saving-negative+i-reversed sp-ratio+d1-not-grown~D2 spr-ratio+mult-next~D2 tp-with-dividend+last-div-missing~E4 year6-div+first-twice years-not-halfyears+r-effective yr-effective+gf-yearly~D3`.split(' '));
+// not shown in a later cell: there another mistake with the same number is more likely
+const NOLIFT = new Set(['next-r', 'd1-grown-at-r', 'flat-dividends']);
+// the first sentence of a reason: enough when a second mistake is explained next to it
+const brief = (w) => (/^.*?[.!?](?=\s|$)/.exec(w) || [w])[0];
+const overOf = (e) => e.over || { [e.step]: e.wrong };
+// A student often writes several steps in one cell. grow: the same mistakes of the steps `ups`, seen in the later cell t,
+// and two mistakes together in t.
+const grow = (cells, lib, t, ups, own = true) => {
+  const U = lib.filter((e) => ups.includes(e.step) && !(e.over && e.over[t])), T = own ? lib.filter((e) => e.step === t && !e.nopair) : [], out = [];
+  // write the formula of t with data cells only, so it does not change when another mistake is found in an earlier cell
+  const flat = (over) => { const all = { ...cells, ...over }; let bad = false;
+    const go = (f, k) => { if (k > 12 || f.length > 900) bad = true; return bad ? '0' : f.replace(/[A-Z]\d+:[A-Z]\d+|[A-Z]\d+/g, (r) => { if (r.includes(':')) { if (r.split(':').some((q) => all[q] !== undefined)) bad = true; return r; } return all[r] === undefined ? r : `(${go(String(all[r]).slice(1), k + 1)})`; }); };
+    const f = go(String(over[t]).slice(1), 0); return bad ? over : { ...over, [t]: '=' + f }; };
+  const put = (id, over0, why, fix) => { if (CANCEL.has(id)) return; const over = flat(over0); out.push({ id, step: t, wrong: over[t], over, why, fix }); };
+  if (own !== 'pairs') U.forEach((a) => NOLIFT.has(a.id) || put(`${a.id}~${t}`, { ...overOf(a), [t]: cells[t] }, a.why, a.fix));
+  U.forEach((a) => T.forEach((b) => { const o = overOf(a), p = overOf(b); if (!Object.keys(o).some((c) => p[c])) put(`${b.id}+${a.id}`, { ...o, ...p }, `${b.why} An earlier step is wrong too: ${brief(a.why)}`, `${a.fix} ${b.fix}`); }));
+  if (own === 0 || own === 'pairs') return out; // no two mistakes that both come before t
+  U.forEach((a, i) => U.slice(i + 1).forEach((b) => { const o = overOf(a), p = overOf(b); if (a.step !== b.step && !Object.keys(o).some((c) => p[c])) put(`${a.id}+${b.id}~${t}`, { ...o, ...p, [t]: cells[t] }, `Two things are wrong on the way to this number. First: ${brief(a.why)} Second: ${brief(b.why)}`, `${a.fix} ${b.fix}`); }));
+  return out;
+};
+// the cells in the order of the work: a cell comes after the cells it uses
+const inOrder = (cells) => {
+  const out = {}, uses = (f) => { const s = new Set(); String(f).replace(/([A-Z])(\d+)(?::([A-Z])(\d+))?/g, (_, a, b, c, d) => { if (!c) s.add(a + b); else for (let x = a.charCodeAt(0); x <= c.charCodeAt(0); x++) for (let y = +b; y <= +d; y++) s.add(String.fromCharCode(x) + y); return ''; }); return s; };
+  const go = (c, up) => { if (out[c] !== undefined || up.includes(c)) return; uses(cells[c]).forEach((q) => { if (cells[q] !== undefined) go(q, [...up, c]); }); out[c] = cells[c]; };
+  Object.keys(cells).forEach((c) => go(c, [])); return out;
+};
+// one other layout. plan: [[t, [earlier steps], own, from], ...] for grow. own: false = no pairs with t's own mistakes,
+// 0 = single mistakes only, 'pairs' = no single ones; from = another list of mistakes
+const layout = (ref, base, alt, names, lib, plan = []) => {
+  const cells = inOrder({ ...ref.cells, ...alt }), all = [...lib, ...base];
+  return { alt: cells, names, lib: [...lib, ...plan.flatMap(([t, ups, own, from]) => grow(cells, from || all, t, ups, own))] };
+};
+// order of the entries of one step. Plain mistakes come before the same mistake seen in a later cell and before two
+// mistakes together. In the other layouts a mistake from an earlier cell comes first: then a sheet that carries one
+// mistake through several cells is not read as a new mistake in the later cell.
+const rank = (list, first) => { const k = (e) => (/\+/.test(e.id) ? 2 : /~/.test(e.id) ? (first ? 0 : 1) : first ? 1 : 0); return [0, 1, 2].flatMap((r) => list.filter((e) => k(e) === r)); };
+// place: { alt: ids that stand only in the first other layout (there they do not hide a mistake with the same number in a
+// later answer), top: ids that come first in their step, drop: ids that are replaced by a better text }
+const join = (L, M, place = {}) => {
+  const has = (k) => { const S = new Set((place[k] || '').split(' ')); return (e) => e.id.split(/[+~]/).some((p) => S.has(p)); }, inAlt = has('alt'), top = has('top'), drop = has('drop');
+  const own = (e) => !/from-two$/.test(e.id); // this one is only for a sheet that does everything in one cell
+  const later = (e) => e.id.includes('+') || inAlt(e); // two mistakes together also stand only in the first other layout
+  const E0 = [...L, ...M.filter((e) => !e.alt)].filter((e) => !drop(e)), E = [...E0.filter(top), ...E0.filter((e) => !top(e))], A = M.filter((e) => e.alt);
+  if (!A.length) return rank(E, false);
+  return [...rank(E.filter((e) => !later(e)), false), ...A.map((a, i) => ({ ...a, lib: rank([...a.lib.filter((e) => !drop(e)), ...E.filter((e) => own(e) && (!i || !later(e)))], true) }))];
+};
+// ---- bonds: the price as value of the coupons plus value of the face value, also with factor cells (columns J to M)
+// s: { k: row, P: price cell, C: coupon, F, r, n, w: 'year', cr: coupon rate per period }
+const bondParts = (s) => {
+  const { k, P, C, F, r, n, w, cr } = s, A = 'J' + k, B = 'K' + k, X = 'L' + k, Y = 'M' + k, pw = `(1+${r})^${n}`;
+  const fA = `The value today of 1 paid every ${w} is (1 minus 1/(1 + rate)^periods) / rate.`, fB = 'Divide the face value by (1 + rate) to the power of all the periods until maturity.';
+  return {
+    cells: { [A]: `=(1-1/${pw})/${r}`, [B]: `=1/${pw}`, [X]: `=${C}*${A}`, [Y]: `=${F}*${B}`, [P]: `=${X}+${Y}` },
+    names: {
+      [A]: `Annuity factor: the value today of 1 paid at the end of every ${w} until maturity`,
+      [B]: 'Discount factor of the last period: 1 divided by (1 + rate) to the power of the number of periods',
+      [X]: 'Value today of all the coupons', [Y]: 'Value today of the face value that is paid back at maturity',
+    },
+    lib: [
+      ...at(A, [
+        ['cpn-start', `(1-1/${pw})/${r}*(1+${r})`, `You valued the coupons as if each one came at the START of the ${w}. A bond pays its coupon at the end of each ${w}, so every coupon was discounted one ${w} too little.`, 'Use payments at the end of the period: leave the last part (type) of PV empty.'],
+        ['cpn-one-short', `(1-1/(1+${r})^(${n}-1))/${r}`, `You counted one coupon too few. The bond pays a coupon in every ${w} until maturity, also in the last one.`, 'Use all the periods until maturity for the coupons.'],
+        ['cpn-one-many', `(1-1/(1+${r})^(${n}+1))/${r}`, 'You counted one coupon too many. The number of coupons is the number of periods until maturity.', 'Use the number of periods until maturity, without adding 1.'],
+        ['cpn-not-divided', `(1-1/${pw})`, 'You did not divide the coupon part by the rate. The factor for a row of equal payments ends with a division by the rate.', fA],
+        ['cpn-no-one-minus', `(1/${pw})/${r}`, 'You left out the "1 minus" in the factor for the coupons, so you valued the coupons after maturity and not the ones before it.', fA],
+        ['cpn-only-last', `1/${pw}`, `You counted only the last coupon. The bond pays a coupon in every ${w} until maturity.`, 'Value all the coupons, for example with PV.'],
+        ['cpn-undiscounted', `${n}`, 'You added up the coupons without discounting them. A coupon that comes later is worth less today.', fA],
+        ['cpn-forever', `1/${r}`, 'You valued the coupons as if they were paid forever (coupon divided by the rate). They stop at maturity.', fA],
+        ['cpn-future', `(${pw}-1)/${r}`, 'You moved the coupons forward to maturity. A price is the value today, so they must be moved back to today.', fA],
+        ['cpn-sum-at-end', `${n}/${pw}`, 'You added all the coupons first and discounted the total as if everything was paid at maturity. Each coupon must be discounted from its own date.', fA],
+        ...(cr ? [['cpn-at-coupon-rate', `(1-1/(1+${cr})^${n})/${cr}`, 'You discounted the coupons with the coupon rate. The coupon rate only tells how much the bond pays; discounting uses the yield.', 'Use the yield as the rate.']] : []),
+      ]),
+      ...at(B, [
+        ['face-one-short', `1/(1+${r})^(${n}-1)`, `You discounted the face value one ${w} too little. It is paid back at the very end, so it is discounted over all the periods.`, fB],
+        ['face-one-many', `1/(1+${r})^(${n}+1)`, `You discounted the face value one ${w} too much. It is paid back at maturity, not later.`, fB],
+        ['face-one-period', `1/(1+${r})`, `You discounted the face value for only one ${w}. It is paid back at maturity, so it is discounted over all the periods.`, fB],
+        ['face-simple', `1/(1+${r}*${n})`, 'You discounted the face value with simple interest (rate times periods). Interest is earned on interest, so the periods must be a power.', fB],
+        ['face-full', '1', 'You counted the face value at its full amount. It is paid back only at maturity, so today it is worth less.', fB],
+        ['face-forward', pw, 'You multiplied the face value by (1 + rate)^periods. That moves money forward in time; to find the value today you must divide.', fB],
+        ['face-power-on-rate', `1/(1+${r}^${n})`, 'The power sits on the rate only. It must sit on the whole bracket (1 + rate).', fB],
+        ...(cr ? [['face-at-coupon-rate', `1/(1+${cr})^${n}`, 'You discounted the face value with the coupon rate. Discounting uses the yield that investors want now.', 'Use the yield as the rate.']] : []),
+      ]),
+    ],
+    plan: [[X, [A]], [Y, [B]]],
+  };
+};
+const merge = (...ps) => ({ cells: Object.assign({}, ...ps.map((p) => p.cells)), names: Object.assign({}, ...ps.map((p) => p.names)), lib: ps.flatMap((p) => p.lib), plan: ps.flatMap((p) => p.plan) });
+
+// extra mistakes and other layouts, added to the lists above: (ex, d, ref, base) => list
+const more = {
+  'bond-price': (ex, d, ref, base) => {
+    const F = d.at(/Face value/), c = d.at(/Coupon rate/), n = d.at(/Years to maturity/), y = d.at(/^Required yield/), y2 = d.at(/^New yield/);
+    const fixN = 'Use -PV(new yield, years, coupon, face value).', fixC = 'Use coupon rate times face value.';
+    const L = [
+      ...at('D1', [
+        ['new-yield-as-coupon', `${y2}*${F}`, 'You used the new market yield to find the coupon. The coupon is fixed when the bond is issued: coupon rate times face value.', fixC],
+        ['coupon-all-years', `${c}*${F}*${n}`, 'You multiplied the coupon by the number of years. The coupon in PV is what the bond pays in ONE year; PV counts the years itself.', fixC],
+        ['coupon-monthly', `${c}*${F}/12`, 'You divided the coupon by 12. This bond pays its coupon once a year, so the whole yearly coupon is one payment.', fixC],
+        ['coupon-is-face', `${F}`, 'You used the face value as the yearly payment. The bond pays only the coupon each year; the face value comes once, at maturity.', fixC],
+        ['coupon-minus-yield', `(${y}-${c})*${F}`, 'You used the difference between the yield and the coupon rate as the yearly payment. The bond pays its full coupon every year.', fixC],
+        ['coupon-gap', `(${c}-${y})*${F}`, 'You used the difference between the coupon rate and the yield as the yearly payment. The bond pays its full coupon every year.', fixC],
+      ]),
+      ...at('D2', [
+        ['semi-bond', `-PV(${y}/2,${n}*2,D1/2,${F})`, 'You priced the bond as if it paid a coupon twice a year. This bond pays once a year, so nothing is halved and the years are not doubled.', 'Use the yearly yield, the years and the yearly coupon in PV.'],
+        ['yield-halved', `-PV(${y}/2,${n},D1,${F})`, 'You halved the yield. The coupons and the periods are yearly here, so the yearly yield is needed.', 'Use the yearly yield as it is.'],
+        ['with-new-yield', `-PV(${y2},${n},D1,${F})`, 'You used the new yield already for the first price. Question (a) asks for the price at the required yield, before the market changes.', 'Use the required yield in PV.'],
+        ['minus-face', `-PV(${y},${n},D1,-${F})`, 'You gave the face value a minus sign inside PV, so the money paid back at maturity was taken away and not added.', 'Give the coupon and the face value the same sign.'],
+        ['pay-c-over-y', `${F}*${c}/${y}`, 'You multiplied the face value by coupon rate divided by yield. That is the price of a bond that pays coupons forever; this one ends and pays back the face value.', 'Use -PV(required yield, years, coupon, face value).'],
+        ['gap-once', `${F}*(1+${c}-${y})`, 'You changed the face value by the gap between coupon rate and yield once. The gap counts in every year, and each year must be discounted.', 'Use -PV(required yield, years, coupon, face value).'],
+        ['sum-then-discount', `(D1*${n}+${F})/(1+${y})^${n}`, 'You added all the payments first and discounted the total as if everything came at maturity. Each coupon must be discounted from its own year.', 'Use -PV(required yield, years, coupon, face value).'],
+      ]),
+      ...at('D3', [
+        ['new-price-is-face', `${F}`, 'Your new price is exactly the face value. That is only right when the coupon rate equals the yield, for example when the coupon is moved along with the new yield. The coupon of this bond stays fixed.', `Keep the coupon at coupon rate times face value. ${fixN}`],
+        ['new-average-yield', `-PV((${y}+${y2})/2,${n},D1,${F})`, 'You discounted with the average of the old and the new yield. After the change investors want the new yield for all the years.', fixN],
+        ['new-yield-gap', `-PV(${y2}-${y},${n},D1,${F})`, 'You discounted with the change in the yield. The price needs the whole new yield, not only the part that changed.', fixN],
+        ['new-yield-added', `-PV(${y}+${y2},${n},D1,${F})`, 'You added the old and the new yield together. The new yield replaces the old one.', fixN],
+        ['new-price-shortcut', `D2*(1-(${y2}-${y}))`, 'You changed the old price by the change in the yield. The price does not move by the same percent as the yield; the bond must be priced again.', fixN],
+        ['new-price-duration', `D2*(1-(${y2}-${y})*${n})`, 'You took the change in the yield times the years off the old price. That is a rough rule, not the price; the coupons and the discounting are ignored.', fixN],
+        ['new-price-yield-ratio', `D2*${y}/${y2}`, 'You scaled the old price by old yield divided by new yield. That only works for payments that go on forever; this bond ends and pays back the face value.', fixN],
+        ['new-price-one-year', `D2*(1+${y})/(1+${y2})`, 'You changed the discounting for one year only. The new yield counts for every year until maturity.', fixN],
+        ['new-coupon-rate', `-PV(${c},${n},D1,${F})`, 'You discounted with the coupon rate, which always gives the face value. The new price is found with the new yield.', fixN],
+        ['new-extra-discount', `-PV(${y2},${n},D1,${F})/(1+${y2})`, 'You divided the price by (1 + yield) once more. PV already moves every payment back to today.', fixN],
+        ['new-no-discount', `${F}+D1*${n}`, 'You added the coupons and the face value without discounting. Money that comes later is worth less today.', fixN],
+        ['new-whole-number', `-PV(${y2}*100,${n},D1,${F})`, 'You used the new yield as a whole number and not as a percent, so the discounting is far too strong.', 'Use the cell with the new yield as it is.'],
+        ['new-semi', `-PV(${y2}/2,${n}*2,D1/2,${F})`, 'You priced the bond as if it paid a coupon twice a year. This bond pays once a year.', fixN],
+        ['new-halved', `-PV(${y2}/2,${n},D1,${F})`, 'You halved the new yield. The coupons and the periods are yearly here, so the yearly yield is needed.', fixN],
+        ['new-discount-old-price', `D2/(1+${y2})^${n}`, 'You discounted the old price with the new yield. The new price comes from the payments of the bond (coupons and face value), not from the old price.', fixN],
+      ]),
+      ...at('D4', [
+        ['chg-sign', '1-D3/D2', 'You wrote 1 minus new price / old price, so the sign is the wrong way round: a fall shows as a rise.', 'Use new price / old price minus 1.'],
+        ['chg-old-minus-new-over-new', '(D2-D3)/D3', 'You took old price minus new price and divided by the new price. A change is new minus old, measured against the old price.', 'Use (new price minus old price) / old price.'],
+        ['chg-money-100', '(D3-D2)/100', 'You divided the change in money by 100. That does not give a percent; the change must be compared with the old price.', 'Use (new price minus old price) / old price.'],
+        ['chg-yield', `${y2}-${y}`, 'You gave the change in the yield. The question asks how much the PRICE changed.', 'Use new price / old price minus 1.'],
+        ['chg-yield-minus', `${y}-${y2}`, 'You gave the change in the yield with the other sign. The question asks how much the PRICE changed, and that must be worked out from the two prices.', 'Use new price / old price minus 1.'],
+        ['chg-yield-relative', `${y2}/${y}-1`, 'You worked out the percentage change of the yield. The question asks for the change of the price.', 'Use new price / old price minus 1.'],
+        ['chg-new-vs-face', `D3/${F}-1`, 'You compared the new price with the face value. The change is measured from the old price of the bond.', 'Use new price / old price minus 1.'],
+        ['chg-average', '(D3-D2)/((D2+D3)/2)', 'You divided the change by the average of the two prices. A percentage change is measured against the old price.', 'Use (new price minus old price) / old price.'],
+        ['chg-times-100', '(D3/D2-1)*100', 'You multiplied the change by 100. The sheet reads 1 as 100%, so the answer is now a hundred times too big.', 'Leave out the times 100 and show the cell as a percent.'],
+        ['chg-per-year', `(D3/D2-1)/${n}`, 'You divided the price change by the years. The price changes at once when the yield moves, so nothing is spread over the years.', 'Use new price / old price minus 1.'],
+      ]),
+    ];
+    const all = [...base, ...L], out = [...L, ...grow(ref.cells, all, 'D2', ['D1']), ...grow(ref.cells, all, 'D3', ['D1'])];
+    const b = merge(bondParts({ k: 1, P: 'D2', C: 'D1', F, r: y, n, w: 'year', cr: c }), bondParts({ k: 2, P: 'D3', C: 'D1', F, r: y2, n, w: 'year', cr: c }));
+    b.lib.forEach((e) => { if (/2$/.test(e.step)) e.id += '-new'; });
+    out.push(layout(ref, all, b.cells, b.names, b.lib, [...b.plan, ['D2', ['D1', 'J1', 'K1'], false], ['D3', ['D1', 'J2', 'K2'], false]]));
+    out.push(layout(ref, all, { G1: `=${c}*${F}`, G2: `=${y2}*1`, D3: `=-PV(G2,${n},G1,${F})` },
+      { G1: 'Yearly coupon for the new price: the same as before, coupon rate times face value', G2: 'Rate for the new price: the new yield' }, [
+        ...at('G1', [
+          ['cpn-moves', `${y2}*${F}`, 'You let the coupon move with the market yield: you took the new yield times the face value. The coupon is fixed when the bond is issued and stays the same in question (b).', 'Use the same coupon as in question (a): coupon rate times face value.'],
+          ['cpn-moves-gap', `(${c}+${y2}-${y})*${F}`, 'You raised the coupon by the change in the yield. The coupon is fixed when the bond is issued and does not change.', 'Use the same coupon as in question (a): coupon rate times face value.'],
+          ['cpn-on-old-price', `${c}*D2`, 'You took the coupon rate of the price. The coupon is always the coupon rate times the FACE value.', 'Use coupon rate times face value.'],
+        ]),
+        ...at('G2', [
+          ['rate-average', `(${y}+${y2})/2`, 'You used the average of the old and the new yield. After the change investors want the new yield for all the years, so the old one does not count any more.', 'Use only the new yield.'],
+          ['rate-gap', `${y2}-${y}`, 'You used only the change in the yield as the rate. Discounting needs the whole new yield.', 'Use the new yield itself.'],
+          ['rate-sum', `${y}+${y2}`, 'You added the old and the new yield. The new yield replaces the old one.', 'Use only the new yield.'],
+          ['rate-plus-coupon', `${y2}+${c}`, 'You added the coupon rate to the yield. The coupon rate only sets the coupon; the rate for discounting is the yield alone.', 'Use only the new yield.'],
+        ]),
+      ], [['D3', ['G1', 'G2'], false]]));
+    return out;
+  },
+  'bond-semi': (ex, d, ref, base) => {
+    const F = d.at(/^Face value/), c = d.at(/^Coupon rate/), T = d.at(/^Years/), y = d.at(/^YTM/), m = d.at(/^Coupons per year/);
+    const fix1 = 'Use coupon rate times face value, divided by the coupons per year.', fix2 = 'Divide the yearly yield by the number of coupons per year.', fix3 = 'Multiply the years by the coupons per year.', fix4 = 'Use -PV(half-year yield, number of half-years, half-year coupon, face value).';
+    const L = [
+      ...at('D1', [
+        ['cpn-from-yield', `${y}*${F}/${m}`, 'You used the yield to find the coupon. The coupon is fixed by the coupon rate; the yield is only for discounting.', fix1],
+        ['cpn-compound', `${F}*((1+${c})^(1/${m})-1)`, 'You took a root to get the half-year coupon. A coupon rate is simply split: half of the yearly coupon is paid every half-year.', fix1],
+        ['cpn-monthly', `${c}*${F}/12`, 'You divided the yearly coupon by 12. The bond pays every half-year, so the yearly coupon is split in two.', fix1],
+        ['cpn-all-years', `${c}*${F}*${T}`, 'You multiplied the coupon by the years. PV needs the payment of ONE half-year and counts the periods itself.', fix1],
+        ['cpn-over-periods', `${c}*${F}/D3`, 'You spread one yearly coupon over all the half-years until maturity. Every year pays a full yearly coupon, so each half-year pays half of it.', fix1],
+      ]),
+      ...at('D2', [
+        ['yield-root', `(1+${y})^(1/${m})-1`, 'You took a root to get the half-year yield. This yield is quoted with half-year compounding, so the half-year yield is simply the quoted yield divided by 2.', fix2],
+        ['yield-effective', `(1+${y}/${m})^${m}-1`, 'You turned the yield into an effective yearly rate. The periods are half-years, so you need the rate of one half-year.', fix2],
+        ['yield-effective-halved', `((1+${y}/${m})^${m}-1)/${m}`, 'You turned the yield into an effective yearly rate first and halved that. The quoted yield itself must be halved.', fix2],
+        ['yield-monthly', `${y}/12`, 'You divided the yield by 12. The periods are half-years, not months.', fix2],
+        ['yield-times-m', `${y}*${m}`, 'You multiplied the yield by the coupons per year. A half-year is shorter than a year, so its rate is smaller: divide.', fix2],
+        ['yield-coupon-gap', `(${y}-${c})/${m}`, 'You used the gap between the yield and the coupon rate as the rate. Discounting needs the whole yield.', fix2],
+      ]),
+      ...at('D3', [
+        ['n-plus-one', `${T}*${m}+1`, 'You counted one half-year too many. The number of coupons is years times coupons per year, nothing more.', fix3],
+        ['n-minus-one', `${T}*${m}-1`, 'You counted one half-year too few. The last coupon at maturity counts too.', fix3],
+        ['n-months', `${T}*12`, 'You counted months. The coupons come every half-year, so the periods are half-years.', fix3],
+        ['n-doubled-twice', `${T}*${m}*${m}`, 'You multiplied by the coupons per year twice. Years times coupons per year already gives the number of half-years.', fix3],
+        ['n-short-year', `(${T}-1)*${m}`, 'You left out one whole year. The bond pays coupons in all the years until maturity.', fix3],
+      ]),
+      ...at('D4', [
+        ['price-start', `-PV(D2,D3,D1,${F},1)`, 'You valued the coupons as if each one came at the START of the half-year. A bond pays at the end of each half-year.', 'Leave the last part (type) of PV empty.'],
+        ['price-times-m', `-PV(D2,D3,D1,${F})*${m}`, 'You multiplied the price by the coupons per year. The half-year numbers inside PV already take care of that; the result is the full price.', 'Leave out the multiplication after PV.'],
+        ['price-yearly-bond', `-PV(${y},${T},${c}*${F},${F})`, 'You priced the bond as if it paid once a year: yearly coupon, yearly yield and years. The coupons come every half-year, so all three must be in half-years.', fix4],
+        ['price-face-yearly', `-PV(D2,D3,D1)+${F}/(1+${y})^${T}`, 'You discounted the face value with the yearly yield over the years, while the coupons are in half-years. The yield is quoted with half-year compounding, so the face value needs the half-year yield and the half-years too.', fix4],
+        ['price-minus-face', `-PV(D2,D3,D1,-${F})`, 'You gave the face value a minus sign inside PV, so the money paid back at maturity was taken away and not added.', 'Give the coupon and the face value the same sign.'],
+        ['price-sum-then-disc', `(D1*D3+${F})/(1+D2)^D3`, 'You added all the payments first and discounted the total as if everything came at maturity. Each coupon must be discounted from its own date.', fix4],
+        ['price-next', `-PV(D2,D3,D1,${F})*(1+D2)`, 'You moved the price one half-year forward by multiplying by (1 + rate). PV already gives the price today.', 'Use the PV result as it is.'],
+      ]),
+    ];
+    const all = [...base, ...L], out = [...L, ...grow(ref.cells, all, 'D4', ['D1', 'D2', 'D3'])];
+    const b = bondParts({ k: 1, P: 'D4', C: 'D1', F, r: 'D2', n: 'D3', w: 'half-year', cr: `(${c}/${m})` });
+    b.lib.push(
+      ...at('J1', [['cpn-years', `(1-1/(1+D2)^${T})/D2`, 'For the coupons you used the number of years as the number of periods. The coupons come every half-year, so there are twice as many periods.', fix3]]),
+      ...at('K1', [
+        ['face-years', `1/(1+D2)^${T}`, 'You discounted the face value with the half-year yield but only over the number of YEARS. With a half-year yield you must count half-years, so twice as many periods.', 'Use the number of half-years as the power for the face value: years times coupons per year.'],
+        ['face-year-rate', `1/(1+${y})^${T}`, 'You discounted the face value with the yearly yield over the years. The yield is quoted with half-year compounding, so the face value needs the half-year yield and the number of half-years, just like the coupons.', 'Divide the face value by (1 + half-year yield) to the power of the number of half-years.'],
+        ['face-year-rate-half-years', `1/(1+${y})^D3`, 'You discounted the face value with the YEARLY yield over the number of half-years. When you count half-years, the rate must be per half-year.', 'Divide the face value by (1 + half-year yield) to the power of the number of half-years.'],
+      ]));
+    out.push(layout(ref, all, b.cells, b.names, b.lib, [...b.plan, ['D4', ['D1', 'D2', 'D3', 'J1', 'K1'], false]]));
+    return out;
+  },
+  'changing-r': (ex, d, ref, base) => {
+    const d0 = d.at(/Dividend just paid/), g = d.at(/Dividend growth/), a = d.at(/years 1-3/), b = d.at(/years 4-6/), c = d.at(/after year 6/);
+    const fixD = 'Every year: the dividend of the year before times (1 + growth), always with the same growth cell.', fix8 = 'Use the dividend of year 7 divided by (rate after year 6 minus growth).';
+    const fix9 = 'Discount the dividends of years 4, 5 and 6 by 1, 2 and 3 years and the price at year 6 by 3 years, all with the rate for years 4 to 6.', fix10 = 'Discount the dividends of years 1, 2 and 3 by 1, 2 and 3 years and the price at year 3 by 3 years, all with the rate for years 1 to 3.';
+    const col = (f) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((t) => ['D' + t, '=' + f(t)])), V = (id, o, step, why, fix) => ({ id, step, wrong: o[step], over: o, why, fix });
+    const L = [
+      ...at('D1', [
+        ['first-at-r', `${d0}*(1+${a})`, 'You let the first dividend grow with the required return. Dividends grow with the dividend growth rate; the required return is only for discounting.', fixD],
+        ['first-plus-g', `${d0}+${g}`, 'You added the growth rate to the dividend as if it was money. A growth rate is a percent, so multiply by (1 + growth).', fixD],
+        ['first-twice', `${d0}*(1+${g})^2`, 'You let the first dividend grow two years. From today to year 1 is one year of growth.', fixD],
+        ['first-minus-g', `${d0}*(1-${g})`, 'You made the dividend smaller. It grows, so multiply by (1 + growth).', fixD],
+      ]),
+      V('no-dollar', { D2: `=D1*(1+${a})`, D3: `=D2*(1+${b})`, D4: `=D3*(1+${c})`, D5: '=D4', D6: '=D5', D7: '=D6' }, 'D7', 'The growth cell moved when you copied the dividend formula down. The later years use the required returns and then empty cells as the growth rate.', 'Put $ signs around the growth cell before you copy the formula, so every year uses the same growth.'),
+      V('simple-growth', col((t) => `${d0}*(1+${g}*${t})`), 'D7', 'You let the dividends grow by the same amount every year. Growth of a percent per year builds on the dividend of the year before.', fixD),
+      V('flat-dividends', Object.fromEntries([2, 3, 4, 5, 6, 7].map((t) => ['D' + t, '=D' + (t - 1)])), 'D7', 'You kept the dividend the same after year 1. It grows every year.', fixD),
+      ...at('D8', [
+        ['p6-one-discount', `D7/(${c}-${g})/(1+${c})`, 'You discounted the price at year 6 one more year. The formula with the dividend of year 7 already gives the value at year 6.', fix8],
+        ['p6-today', `D7/(${c}-${g})/(1+${c})^6`, 'You discounted the price back to today. The question asks for the price AT year 6, so it stays in year 6.', fix8],
+        ['p6-div8', `D7*(1+${g})/(${c}-${g})`, 'You used the dividend of year 8. The price at year 6 comes from the next dividend, the one of year 7.', fix8],
+        ['p6-d1', `D1/(${c}-${g})`, 'You used the dividend of year 1. The price at year 6 comes from the dividend that follows it, the one of year 7.', fix8],
+        ['p6-reversed', `D7/(${g}-${c})`, 'You subtracted the wrong way round: growth minus rate. It must be rate minus growth.', fix8],
+        ['p6-no-brackets', `D7/${c}-${g}`, 'The brackets around (rate minus growth) are missing, so the sheet divides by the rate first and then takes the growth off.', fix8],
+        ['p6-times', `D7*(${c}-${g})`, 'You multiplied by (rate minus growth). To get a price from a dividend you must divide.', fix8],
+        ['p6-sum-rates', `D7/(${a}+${b}+${c}-${g})`, 'You added the three required returns. After year 6 only the last rate counts.', fix8],
+        ['p6-six-years-only', `NPV(${c},D1:D6)`, 'You added the discounted dividends of the first 6 years. The price at year 6 is the value of the dividends AFTER year 6.', fix8],
+        ['p6-div6-plus', `D6+D7/(${c}-${g})`, 'You added the dividend of year 6. The price at year 6 is the value just after that dividend is paid.', fix8],
+      ]),
+      ...at('D9', [
+        ['p3-only-price', `D8/(1+${b})^3`, 'You only discounted the price at year 6 and left out the dividends of years 4, 5 and 6. The owner of the share gets them too.', fix9],
+        ['p3-six-years', `NPV(${b},D4,D5,D6)+D8/(1+${b})^6`, 'You discounted the price at year 6 over 6 years. You only go back to year 3, so it is 3 years.', fix9],
+        ['p3-price-after-rate', `NPV(${b},D4,D5,D6)+D8/(1+${c})^3`, 'You discounted the price at year 6 with the rate for after year 6. The way from year 6 back to year 3 lies in years 4 to 6, so use the rate for those years.', fix9],
+        ['p3-price-one-year', `NPV(${b},D4,D5,D6)+D8/(1+${b})`, 'You discounted the price at year 6 for one year only. From year 6 back to year 3 is 3 years.', fix9],
+        ['p3-price-four', `NPV(${b},D4,D5,D6,D8)`, 'You put the price at year 6 as a separate cash flow after the dividend of year 6, so NPV discounts it 4 years. It belongs to the same date as the dividend of year 6: 3 years.', 'Add the price at year 6 to the dividend of year 6 inside NPV.'],
+        ['p3-powers-456', `D4/(1+${b})^4+D5/(1+${b})^5+(D6+D8)/(1+${b})^6`, 'You discounted all the way back to today (4, 5 and 6 years). The price at year 3 needs only the years back to year 3: 1, 2 and 3.', fix9],
+        ['p3-all-dividends', `NPV(${b},D1:D6)+D8/(1+${b})^6`, 'You counted the dividends of years 1 to 3 too and went back to today. A price at year 3 only holds what comes after year 3, moved back to year 3.', fix9],
+        ['p3-all-dividends-three', `NPV(${b},D1:D3)+D8/(1+${b})^3`, 'You used the dividends of years 1, 2 and 3. A price at year 3 holds what comes after it: the dividends of years 4, 5 and 6.', fix9],
+        ['p3-back-by-growth', `D8/(1+${g})^3`, 'You went back from year 6 to year 3 with the growth rate. Here the rate changes on the way, so the price must be worked out by discounting.', fix9],
+        ['p3-gordon-after', `D4/(${c}-${g})`, 'You used the growing-dividend formula at year 3 with the rate after year 6. That formula needs one rate for all later years, and years 4 to 6 have another rate.', fix9],
+        ['p3-two-years', `NPV(${b},D4,D5+D8)`, 'You stopped at year 5 and put the price at year 6 there. It belongs in year 6, together with the dividend of year 6.', fix9],
+      ]),
+      ...at('D10', [
+        ['p0-only-price', `D9/(1+${a})^3`, 'You only discounted the price at year 3 and left out the dividends of years 1, 2 and 3.', fix10],
+        ['p0-one-rate-all', `NPV(${a},D1:D6)+D8/(1+${a})^6`, 'You discounted everything from years 1 to 6 with the rate for years 1 to 3. The way from year 6 back to year 3 has its own rate, the one for years 4 to 6.', 'Start from the price at year 3, which already holds years 4 to 6, and discount it 3 years with the rate for years 1 to 3.'],
+        ['p0-rates-by-year', `NPV(${a},D1:D3)+D4/(1+${b})^4+D5/(1+${b})^5+(D6+D8)/(1+${b})^6`, 'For the way from year 3 back to today you used the rate for years 4 to 6 on the money that comes after year 3. The first three years have their own rate: the one for years 1 to 3.', fix10],
+        ['p0-rates-by-year-after', `NPV(${a},D1:D3)+D4/(1+${b})^4+D5/(1+${b})^5+D6/(1+${b})^6+D8/(1+${c})^6`, 'You discounted each part all the way to today with the rate of its own period. Money must pass through every period on its way back, with the rate of that period.', fix10],
+        ['p0-price6-skips', `NPV(${a},D1:D3)+D8/(1+${b})^3/(1+${a})^3`, 'You left out the dividends of years 4, 5 and 6. The price at year 3 holds them, so use that price.', fix10],
+        ['p0-price3-one-year', `NPV(${a},D1:D3)+D9/(1+${a})`, 'You discounted the price at year 3 for one year only. It lies 3 years ahead.', fix10],
+        ['p0-price3-four', `NPV(${a},D1:D3,D9)`, 'You put the price at year 3 as a separate cash flow after the dividend of year 3, so NPV discounts it 4 years. It belongs to year 3.', 'Add the price at year 3 to the dividend of year 3 inside NPV.'],
+        ['p0-price3-rate46', `NPV(${a},D1:D3)+D9/(1+${b})^3`, 'You discounted the price at year 3 with the rate for years 4 to 6. The way from year 3 back to today lies in years 1 to 3.', fix10],
+        ['p0-rate-after', `NPV(${c},D1,D2,D3+D9)`, 'You used the rate for after year 6. The way from year 3 back to today lies in years 1 to 3, so use the rate for those years.', fix10],
+        ['p0-rate-average', `NPV(AVERAGE(${a},${b},${c}),D1,D2,D3+D9)`, 'You discounted with the average of the three rates. Years 1 to 3 have their own rate.', fix10],
+        ['p0-back-by-growth', `D9/(1+${g})^3`, 'You went back from year 3 to today with the growth rate. The rate changes later on, so the price must be worked out by discounting.', fix10],
+        ['p0-with-d0', `${d0}+NPV(${a},D1,D2,D3+D9)`, 'You added the dividend that was just paid. A buyer today does not get it any more.', fix10],
+        ['p0-d0-inside', `NPV(${a},${d0},D1,D2,D3+D9)`, 'You put the dividend that was just paid into NPV as the first cash flow. It is already paid, and it pushes all the others one year too far.', fix10],
+        ['p0-both-prices', `NPV(${a},D1,D2,D3+D9)+D8/(1+${a})^6`, 'You counted the price at year 6 on top of the price at year 3. The price at year 3 already holds it.', fix10],
+        ['p0-d1-from-gordon-after', `D1/(${c}-${g})`, 'You used the growing-dividend formula from today with the rate after year 6. The first six years have other rates.', fix10],
+      ]),
+    ];
+    const all = [...base, ...L], out = [...L, ...grow(ref.cells, all, 'D8', ['D1', 'D7'])];
+    out.push(layout(ref, all, { G1: `=NPV(${b},D4:D6)`, G2: `=D8/(1+${b})^3`, D9: '=G1+G2', G3: `=NPV(${a},D1:D3)`, G4: `=D9/(1+${a})^3`, D10: '=G3+G4' },
+      { G1: 'Value at year 3 of the dividends of years 4, 5 and 6', G2: 'Value at year 3 of the price at year 6', G3: 'Value today of the dividends of years 1, 2 and 3', G4: 'Value today of the price at year 3' }, [
+        ...[['G1', 'D4:D6', b, 'D4+D5+D6', 'D3:D5', 'D4:D5', '4, 5 and 6', 'year 3', a, 'y3'], ['G3', 'D1:D3', a, 'D1+D2+D3', 'D2:D4', 'D1:D2', '1, 2 and 3', 'today', b, 'y0']].flatMap(([s, rg, r, sum, sh, sho, yy, to, ro, p]) => at(s, [
+          ['divs-raw', sum, `You added the dividends of years ${yy} without discounting them back to ${to}.`, `Use NPV with the dividends of years ${yy}.`],
+          ['divs-shifted', `NPV(${r},${sh})`, `Your NPV range is one year off. It must hold the dividends of years ${yy}.`, `Use NPV with the dividends of years ${yy}.`],
+          ['divs-short', `NPV(${r},${sho})`, `Your NPV range stops one year too early. It must hold the dividends of years ${yy}.`, `Use NPV with the dividends of years ${yy}.`],
+          ['divs-other-rate', `NPV(${ro},${rg})`, `You discounted the dividends of years ${yy} with the rate of another period.`, `Use the rate that belongs to years ${yy}.`],
+          ['divs-after-rate', `NPV(${c},${rg})`, `You discounted the dividends of years ${yy} with the rate for after year 6.`, `Use the rate that belongs to years ${yy}.`],
+          ['divs-lump', `(${sum})/(1+${r})^3`, 'You added the three dividends first and discounted the total 3 years. Each dividend must be discounted for its own number of years.', `Use NPV with the dividends of years ${yy}.`],
+          ['divs-lump-one', `(${sum})/(1+${r})`, 'You added the three dividends first and discounted the total one year. Each dividend must be discounted for its own number of years.', `Use NPV with the dividends of years ${yy}.`],
+        ], p + '-')),
+        ...[['G2', 'D8', b, 'year 6', 'year 3', a, 'y3'], ['G4', 'D9', a, 'year 3', 'today', b, 'y0']].flatMap(([s, P, r, from, to, ro, p]) => at(s, [
+          ['price-raw', P, `You did not discount the price at ${from}. It must be moved back to ${to}, which is 3 years.`, 'Divide the price by (1 + rate)^3.'],
+          ['price-1', `${P}/(1+${r})`, `You discounted the price at ${from} for one year only. Back to ${to} is 3 years.`, 'Divide the price by (1 + rate)^3.'],
+          ['price-2', `${P}/(1+${r})^2`, `You discounted the price at ${from} for 2 years. Back to ${to} is 3 years.`, 'Divide the price by (1 + rate)^3.'],
+          ['price-4', `${P}/(1+${r})^4`, `You discounted the price at ${from} for 4 years. Back to ${to} is 3 years.`, 'Divide the price by (1 + rate)^3.'],
+          ['price-6', `${P}/(1+${r})^6`, `You discounted the price at ${from} for 6 years. Back to ${to} is 3 years.`, 'Divide the price by (1 + rate)^3.'],
+          ['price-simple', `${P}/(1+${r}*3)`, 'You discounted with simple interest (rate times 3). The years must be a power: (1 + rate)^3.', 'Divide the price by (1 + rate)^3.'],
+          ['price-other-rate', `${P}/(1+${ro})^3`, `You discounted the price at ${from} with the rate of another period.`, `Use the rate that holds between ${to} and ${from}.`],
+          ['price-after-rate', `${P}/(1+${c})^3`, `You discounted the price at ${from} with the rate for after year 6.`, `Use the rate that holds between ${to} and ${from}.`],
+          ['price-forward', `${P}*(1+${r})^3`, `You multiplied by (1 + rate)^3, which moves money forward. To go back from ${from} to ${to} you must divide.`, 'Divide the price by (1 + rate)^3.'],
+          ['price-brackets', `${P}/1+${r}^3`, 'The brackets around (1 + rate) are missing, so nothing is discounted.', 'Divide the price by (1 + rate)^3, with the brackets.'],
+        ], p + '-')),
+      ], [['D9', ['G1', 'G2']], ['D10', ['G3', 'G4']]]));
+    return out;
+  },
+  'fisher': (ex, d, ref, base) => {
+    const F = d.at(/Target/), n = d.at(/^Years$/), r = d.at(/Return on investments/), i = d.at(/Inflation/);
+    const fix1 = 'Use (1 + return) / (1 + inflation) minus 1.', fix2 = 'Use PMT(real rate, years, 0, -target).';
+    const L = [
+      ...at('D1', [
+        ['real-all-years', `((1+${r})/(1+${i}))^${n}-1`, 'You worked out the real growth over ALL the years together. The question asks for the real rate of ONE year, and the saving formula needs the yearly rate too.', 'Leave out the power with the years: (1 + return) / (1 + inflation) minus 1.'],
+        ['real-divided', `${r}/${i}`, 'You divided the return by the inflation. You must divide the growth factors, each with 1 in front.', fix1],
+        ['real-missing-top-one', `${r}/(1+${i})`, 'You divided only the return by (1 + inflation). The top must be (1 + return), and at the end you take 1 away.', fix1],
+        ['real-gap-over-return', `(${r}-${i})/(1+${r})`, 'You divided the gap between return and inflation by (1 + return). To take out inflation you divide by (1 + INFLATION).', fix1],
+        ['real-reversed-gap', `${i}-${r}`, 'You took inflation minus return. The real rate is what is left of the return after inflation, and it is found by dividing the growth factors.', fix1],
+        ['real-one-plus-gap', `1+${r}-${i}`, 'You gave 1 plus the gap between return and inflation. A rate has no 1 in it, and the exact way is to divide the growth factors.', fix1],
+        ['real-average', `(${r}+${i})/2`, 'You took the average of the return and the inflation. The real rate is the return with the inflation taken out.', fix1],
+        ['real-times', `${r}*(1-${i})`, 'You took the inflation off as a percent of the return. The whole growth factor (1 + return) must be divided by (1 + inflation).', fix1],
+        ['real-no-brackets', `(1+${r})/1+${i}-1`, 'The brackets around (1 + inflation) are missing, so the sheet divides by 1 and then adds the inflation.', fix1],
+        ['real-is-inflation', `${i}`, 'You gave the inflation itself. The real rate is what the investment earns on top of inflation.', fix1],
+      ]),
+      ...at('D2', [
+        ['save-lump-spread', `${F}/(1+D1)^${n}/${n}`, 'You discounted the target to today and divided it by the years. The savings are paid year by year and each one earns interest for a different time, so the annuity formula is needed.', fix2],
+        ['save-lump', `${F}/(1+D1)^${n}`, 'You worked out one single amount to put away today. The question asks for the same amount every year.', fix2],
+        ['save-one-more', `PMT(D1,${n}+1,0,-${F})`, 'You counted one year too many. You save once at the end of each year until you retire.', fix2],
+        ['save-monthly', `PMT(D1/12,${n}*12,0,-${F})`, 'You worked out a saving per month. The question asks for the saving per year.', fix2],
+        ['save-month-part', `PMT(D1,${n},0,-${F})/12`, 'You divided the yearly saving by 12. The question asks for the saving per year.', fix2],
+        ['save-discounted-target', `PMT(D1,${n},0,-${F}/(1+D1)^${n})`, 'You discounted the target to today and still used it as the amount at the end. The fourth part of PMT is the amount you want at the END.', fix2],
+        ['save-forever', `${F}*D1/(1+D1)^${n}`, 'You forgot the minus 1 in the savings formula: the bottom must be (1 + rate)^years minus 1.', fix2],
+        ['save-no-rate', `${F}/((1+D1)^${n}-1)`, 'You forgot to multiply by the rate. The saving is target times rate, divided by ((1 + rate)^years minus 1).', fix2],
+        ['save-simple', `${F}/(${n}*(1+D1))`, 'You divided the target by the years and took off one year of interest. Each saving earns interest for a different number of years.', fix2],
+        ['save-factor-rate', `PMT(1+D1,${n},0,-${F})`, 'You put the growth factor (with the 1) into PMT as the rate. PMT needs only the rate itself.', fix2],
+        ['save-whole-number', `PMT(D1*100,${n},0,-${F})`, 'You used the real rate as a whole number and not as a percent.', fix2],
+        ['save-extra-deflate', `PMT(D1,${n},0,-${F})/(1+${i})`, 'You divided the saving by (1 + inflation) at the end. The real rate already takes care of inflation.', fix2],
+        ['save-extra-deflate-all', `PMT(D1,${n},0,-${F})/(1+${i})^${n}`, 'You took inflation out of the saving again. The real rate already takes care of inflation.', fix2],
+        ['save-inflated-end', `PMT(D1,${n},0,-${F})*(1+${i})^${n}`, 'You added inflation to the saving at the end. The question asks for the saving in real terms, in the money of today.', fix2],
+        ['save-real-gap', `PMT(${r}-${i},${n},0,-${F})`, 'As the rate for the saving you used return minus inflation as the rate. That is only a rough real rate; use the exact one from the first question.', fix2],
+        ['save-pv-both', `PMT(D1,${n},${F})`, 'You gave the target as an amount you have TODAY, so PMT works out a loan payment. The target is the amount at the end.', 'Put 0 in the third place of PMT and the target in the fourth.'],
+        ['save-pv-both-minus', `PMT(D1,${n},-${F},-${F})`, 'You gave the target twice in PMT, as the amount today and as the amount at the end. You start with nothing.', 'Put 0 in the third place of PMT and the target in the fourth.'],
+      ]),
+    ];
+    const all = [...base, ...L], out = [...L];
+    out.push(layout(ref, all, { G1: `=1+${r}`, G2: `=1+${i}`, G3: '=G1/G2', D1: '=G3-1', G4: `=(1+D1)^${n}`, G5: '=(G4-1)/D1', D2: `=${F}/G5` },
+      { G1: 'Growth factor of the investment: 1 plus the return', G2: 'Growth factor of prices: 1 plus inflation', G3: 'Real growth factor of one year: growth of the investment divided by growth of prices', G4: 'Real growth factor over all the years: (1 + real rate) to the power of the years', G5: 'Savings factor: what saving 1 at the end of every year grows to' }, [
+        ...at('G3', [
+          ['fac-power', `(G1/G2)^${n}`, 'You raised the real growth factor to the power of the years. The real rate asked for is the rate of ONE year, so no power is needed here.', 'Use the growth factor of one year.'],
+          ['fac-times', 'G1*G2', 'You multiplied the two growth factors. That adds inflation on top; to take it out you must divide.', 'Divide (1 + return) by (1 + inflation).'],
+          ['fac-upside', 'G2/G1', 'You divided the wrong way round. The growth of the investment goes on top and the growth of prices below.', 'Divide (1 + return) by (1 + inflation).'],
+          ['fac-minus', 'G1-G2+1', 'You subtracted the growth factors. That is only a rough way; the exact real rate comes from dividing them.', 'Divide (1 + return) by (1 + inflation).'],
+        ]),
+        ...at('G4', [
+          ['pow-short', `(1+D1)^(${n}-1)`, 'You used one year too few as the power.', 'Use the full number of years.'],
+          ['pow-long', `(1+D1)^(${n}+1)`, 'You used one year too many as the power.', 'Use the number of years as it is.'],
+          ['pow-simple', `1+D1*${n}`, 'You used simple interest (rate times years). The savings earn interest on interest, so the years must be a power.', 'Use (1 + real rate) to the power of the years.'],
+          ['pow-nominal', `(1+${r})^${n}`, 'You used the nominal return. The target is in the money of today, so the real rate is needed.', 'Use (1 + real rate) to the power of the years.'],
+        ]),
+        ...at('G5', [
+          ['ann-present', '(1-1/G4)/D1', 'You used the factor for the value TODAY of yearly payments. The savings must grow to the target at the END, so use the future value factor.', 'Use ((1 + real rate)^years minus 1) / real rate.'],
+          ['ann-start', '(G4-1)/D1*(1+D1)', 'You counted the savings as paid at the start of each year. The question says at the end of each year.', 'Leave out the extra factor (1 + rate).'],
+          ['ann-no-minus', 'G4/D1', 'You forgot the minus 1 in the savings factor.', 'Use ((1 + real rate)^years minus 1) / real rate.'],
+          ['ann-no-div', 'G4-1', 'You forgot to divide by the real rate in the savings factor.', 'Use ((1 + real rate)^years minus 1) / real rate.'],
+          ['ann-years', `${n}`, 'You only counted the years and left out the interest that the savings earn.', 'Use ((1 + real rate)^years minus 1) / real rate.'],
+          ['ann-lump', `G4*${n}`, 'You let every yearly saving earn interest for all the years. Only the first saving earns that long; the later ones earn less.', 'Use ((1 + real rate)^years minus 1) / real rate.'],
+          ['ann-lump-only', 'G4', 'You treated the saving as one single amount paid today. It is paid every year.', 'Use ((1 + real rate)^years minus 1) / real rate.'],
+        ]),
+      ], [['D1', ['G3'], false], ['G5', ['G4']], ['D2', ['G4', 'G5'], false]]));
+    return out;
+  },
+  'gordon-solve': (ex, d, ref, base) => {
+    const P = d.at(/Share price/);
+    if (!d.has(/Dividend just paid/)) { // find D0
+      const R = d.at(/Required return/), g = d.at(/growth/), fx = "Multiply the price by (required return minus growth) and divide that by (1 + growth).", back = "Divide next year's dividend by (1 + growth).";
+      const L = [
+        ...at('D1', [
+          ['spread-doubled', `${P}*(${R}-${g})*(1+${g})`, "You let the dividend grow one more year. Price times (required return minus growth) already is next year's dividend.", 'Multiply the price by (required return minus growth), nothing more.'],
+          ['price-grown', `${P}*(1+${g})*(${R}-${g})/(1+${R})`, 'You moved the price in time before you used it. The formula works with the price of today.', 'Multiply the price of today by (required return minus growth).'],
+          ['spread-whole-number', `${P}*(${R}-${g})*100`, 'You used the rates as whole numbers and not as percents, so the dividend is a hundred times too big.', 'Use the rate cells as they are.'],
+          ['spread-no-brackets', `${P}*${R}-${g}*1`, 'The brackets around (required return minus growth) are missing.', 'Multiply the price by (required return minus growth), with the brackets.'],
+          ['gain-only', `${P}*${g}`, 'You used the rise in the price (price times growth) as the dividend. The dividend is the other part of the return: price times (required return minus growth).', 'Multiply the price by (required return minus growth).'],
+        ]),
+        ...at('D2', [
+          ['minus-growth-number', `D1-${g}`, "You subtracted the growth rate from the dividend as if it was money. Going back one year means dividing by (1 + growth).", back],
+          ['less-percent', `D1*(1-${g})`, "You took the growth percent off next year's dividend. The growth is a percent of the OLD dividend, so you must divide by (1 + growth).", back],
+          ['one-minus-growth', `D1/(1-${g})`, "You divided by (1 minus growth). Next year's dividend is the old one times (1 PLUS growth), so divide by that.", back],
+          ['divided-by-growth', `D1/${g}`, 'You divided by the growth rate alone. The 1 is missing: the dividend grows by the factor (1 + growth).', back],
+          ['minus-growth-of-price', `D1-${P}*${g}`, "You took price times growth off once more. The growth was already taken off in (required return minus growth).", back],
+          ['cum-dividend', `${P}*(${R}-${g})/(1+${R})`, 'Your number is price times (required return minus growth), divided by (1 + REQUIRED RETURN). That comes out when you go back one year with the required return, and also when you count the dividend just paid as a part of the price. The price is without that dividend, and dividends change by the growth rate.', fx],
+          ['back-both', `D1/(1+${g})/(1+${R})`, 'You also divided by (1 + required return). Only the growth lies between the dividend just paid and the next one.', back],
+        ]),
+      ];
+      const b2 = base.map((e) => (e.id === 'back-with-r' ? null : e)).filter(Boolean), all = [...L, ...b2], out = [...L, ...grow(ref.cells, L, 'D2', ['D1'], false), ...grow(ref.cells, at('D1', [
+        ['x-no-growth', `${P}*${R}`, 'You left the growth out of the first step: it must be price times (required return minus growth).', 'Multiply the price by (required return minus growth).'],
+        ['x-plus-growth', `${P}*(${R}+${g})`, 'You added the growth in the first step: it must be price times (required return MINUS growth).', 'Multiply the price by (required return minus growth).'],
+        ['x-divided', `${P}/(${R}-${g})`, 'You divided the price by (required return minus growth) in the first step. To get the dividend you must multiply.', 'Multiply the price by (required return minus growth).'],
+      ]).concat(L.filter((e) => e.step === 'D2')), 'D2', ['D1'])];
+      out.push(layout(ref, all, { G1: `=${R}-${g}`, G2: `=(1+${g})/G1`, G3: '=G2*1', D2: `=${P}/G3` },
+        { G1: 'Required return minus growth', G2: 'Price as a multiple of the dividend just paid: (1 + growth) divided by (required return minus growth)', G3: 'The multiple by which the price is divided' }, [
+          ...at('G1', [
+            ['spr-plus', `${R}+${g}`, 'You added the growth to the required return. The formula needs required return MINUS growth.', 'Subtract the growth from the required return.'],
+            ['spr-reversed', `${g}-${R}`, 'You subtracted the wrong way round. It must be required return minus growth.', 'Subtract the growth from the required return.'],
+            ['spr-ratio', `(1+${R})/(1+${g})-1`, 'You used (1 + required return) / (1 + growth) minus 1 in place of the simple difference. That number already holds a division by (1 + growth).', 'Use required return minus growth, and divide by (1 + growth) at the end.'],
+            ['spr-none', `${R}*1`, 'You used the required return without taking the growth off.', 'Subtract the growth from the required return.'],
+          ]),
+          ...at('G2', [
+            ['mult-next', '1/G1', "You left out (1 + growth) in the multiple. Without it the price is compared with NEXT year's dividend, and you want the dividend just paid.", 'Use (1 + growth) / (required return minus growth).'],
+          ]),
+          ...at('G3', [
+            ['plus-one-dividend', '1+G2', 'You added 1 to the multiple, as if the price still held the dividend that was just paid. The buyer of the share does not get that dividend any more, so the price holds only the future ones.', 'Do not add 1: divide the price by (1 + growth) / (required return minus growth).'],
+          ]),
+        ], [['G2', ['G1'], false], ['D2', ['G1', 'G2'], false]]));
+      out.push(layout(ref, all, { H1: `=${P}*${R}`, H2: `=${P}*${g}`, D1: '=H1-H2' },
+        { H1: 'Yearly return in money: price times required return', H2: 'Yearly rise in the price in money: price times growth' }, [
+          ...at('H1', [['money-return-spread', `${P}*(${R}-${g})`, 'You took the growth off already in this step, so it is taken off twice later.', 'Use price times required return here.']]),
+          ...at('H2', [['money-gain-of-return', `H1*${g}`, 'You took the growth of the return in money. The price itself grows, so the rise is price times growth.', 'Use price times growth.']]),
+          ...at('D1', [['money-added', 'H1+H2', 'You added the rise in the price to the return. The return in money is dividend plus rise, so the dividend is the return MINUS the rise.', 'Subtract the rise in the price from the return.']]),
+        ], [['D1', ['H1', 'H2'], false]]));
+      // the combined text replaces the old entry with the same number
+      base.splice(0, base.length, ...b2);
+      return out;
+    }
+    const D0 = d.at(/Dividend just paid/);
+    if (d.has(/Dividend growth/)) { // find R
+      const g = d.at(/Dividend growth/), fx = "Use next year's dividend divided by the price, plus the growth.", f1 = "Next year's dividend is the dividend just paid times (1 + growth).";
+      const L = [
+        ...at('D1', [
+          ['d1-minus', `${D0}*(1-${g})`, 'You made the dividend smaller. It grows, so multiply by (1 + growth).', f1],
+          ['d1-over', `${D0}/${g}`, 'You divided the dividend by the growth rate. It grows by a percent, so multiply by (1 + growth).', f1],
+          ['d1-percent-money', `${D0}*(1+${g}/100)`, 'You divided the growth percent by 100 once more. The cell with the % sign already is a percent.', f1],
+        ]),
+        ...at('D2', [
+          ['grown-yield', `D1/${P}*(1+${g})`, 'You multiplied the dividend yield by (1 + growth). The growth must be ADDED: the return is dividend yield plus growth.', fx],
+          ['yield-times-growth', `D1/${P}*${g}`, 'You multiplied the dividend yield by the growth. The two parts of the return must be added.', fx],
+          ['compound-parts', `(1+D1/${P})*(1+${g})-1`, 'You multiplied the dividend yield and the growth as growth factors. In this model the two parts are simply added.', fx],
+          ['price-less-dividend', `D1/(${P}-${D0})+${g}`, 'You took the dividend just paid off the price. The price given is already without that dividend.', fx],
+          ['price-plus-dividend', `D1/(${P}+${D0})+${g}`, 'You added the dividend to the price below the line. The dividend yield is measured against the price alone.', fx],
+          ['price-grown', `D1/(${P}*(1+${g}))+${g}`, "You divided by next year's price. The buyer pays the price of today.", fx],
+          ['growth-twice', `D1/${P}+2*${g}`, 'You added the growth twice. The return is dividend yield plus growth, once.', fx],
+          ['growth-first-bracket', `D1/${P}+(1+${g})`, 'You added (1 + growth). Only the growth rate itself is a part of the return.', fx],
+          ['yield-hundred', `D1/${P}*100+${g}`, 'You multiplied the dividend yield by 100 and then added a percent. Both parts must be written in the same way.', fx],
+          ['r-is-growth', `${g}*1`, 'You gave only the growth. The owner also gets the dividend, so the dividend yield must be added.', fx],
+          ['diff-price', `(${P}*(1+${g})-${P})/${P}`, 'You gave only the rise in the price. The owner also gets the dividend.', fx],
+        ]),
+      ];
+      const all = [...base, ...L], out = [...L, ...grow(ref.cells, all, 'D2', ['D1'])];
+      out.push(layout(ref, all, { G1: `=D1/${P}`, D2: `=G1+${g}` }, { G1: "Dividend yield: next year's dividend divided by the price" }, [
+        ...at('G1', [
+          ['yld-d0', `${D0}/${P}`, "You used the dividend just paid for the dividend yield. The buyer gets NEXT year's dividend, which is one year of growth bigger.", f1],
+          ['yld-upside', `${P}/D1`, 'You divided the price by the dividend. The dividend yield is the dividend divided by the price.', "Divide next year's dividend by the price."],
+          ['yld-upside-d0', `${P}/${D0}`, 'You divided the price by the dividend just paid. The dividend yield is the NEXT dividend divided by the price.', "Divide next year's dividend by the price."],
+          ['yld-as-percent', `${D0}/100`, 'You read the dividend in money as a percent. The dividend is an amount per share, so it must be compared with the price.', "Divide next year's dividend by the price."],
+          ['yld-twice-grown', `D1*(1+${g})/${P}`, 'You let the dividend grow two years. The dividend yield uses the next dividend, one year ahead.', f1],
+        ]),
+        ...at('D2', [
+          ['sum-minus', `G1-${g}`, 'You subtracted the growth. The return is what the owner gets from the dividend PLUS the rise in the price.', fx],
+          ['sum-none', 'G1', 'You stopped at the dividend yield. The price grows too, so the growth must be added.', fx],
+          ['sum-reversed', `${g}-G1`, 'You subtracted the dividend yield from the growth. The two parts must be added.', fx],
+          ['sum-times', `G1*(1+${g})`, 'You multiplied by (1 + growth). The growth must be added to the dividend yield.', fx],
+          ['sum-average', `(G1+${g})/2`, 'You took the average of the dividend yield and the growth. The owner gets both, so add them.', fx],
+        ]),
+      ], [['D2', ['D1', 'G1']]]));
+      return out;
+    }
+    const R = d.at(/Required return/), y = `${D0}/${P}`, fx = 'Use (price times required return minus dividend just paid) / (price plus dividend just paid).'; // find g
+    const L = [
+      ...at('D1', [
+        ['g-over-one-plus-r', `(${R}-${y})/(1+${R})`, 'You divided by (1 + required return). The dividend grows with g, so the bottom must be 1 plus dividend / price.', fx],
+        ['g-over-one-minus-y', `(${R}-${y})/(1-${y})`, 'You divided by (1 minus dividend / price). When you solve the formula for g the bottom is 1 PLUS dividend / price.', fx],
+        ['g-discounted-dividend', `${R}-${y}/(1+${R})`, 'You discounted the dividend just paid. The formula needs the next dividend, which is the one just paid times (1 + g).', fx],
+        ['g-ratio', `(1+${R})/(1+${y})`, 'You forgot to subtract 1 at the end: this is the growth factor, not the growth rate.', fx],
+        ['g-is-r', `${R}*1`, 'You gave the required return as the growth. A part of the return comes from the dividend, so the growth is smaller.', fx],
+        ['g-price-over-dividend', `${R}-${P}/${D0}`, 'You divided the price by the dividend. The dividend yield is the dividend divided by the price.', fx],
+        ['g-return-money', `${P}*${R}/(${P}+${D0})`, 'You left out "minus dividend just paid" on top. The top is the return in money minus the dividend.', fx],
+        ['g-top-only', `${P}*${R}-${D0}`, 'You stopped at the top part, which is an amount of money. It must still be divided by price plus dividend.', fx],
+        ['g-over-dividend', `(${P}*${R}-${D0})/${D0}`, 'You divided by the dividend. The bottom must be price plus dividend.', fx],
+        ['g-dividend-percent', `${R}-${D0}/100`, 'You read the dividend in money as a percent. It must be compared with the price.', fx],
+        ['g-half', `(${R}-${y})/2`, 'You divided the gap between return and dividend yield by 2. There is no such step in the formula.', fx],
+      ]),
+    ];
+    const all = [...base, ...L], out = [...L];
+    out.push(layout(ref, all, { G1: `=${P}*${R}`, G2: `=G1-${D0}`, G3: `=${P}+${D0}`, D1: '=G2/G3' },
+      { G1: 'Yearly return in money: price times required return', G2: 'Top part: the return in money minus the dividend just paid', G3: 'Bottom part: price plus dividend just paid' }, [
+        ...at('G2', [
+          ['top-plus', `G1+${D0}`, 'You added the dividend on top. When you solve for g it must be subtracted.', fx],
+          ['top-reversed', `${D0}-G1`, 'You subtracted the wrong way round on top. It must be the return in money minus the dividend.', fx],
+          ['top-grown', `G1-${D0}*(1+${R})`, 'You let the dividend grow with the required return. Solve the formula with the dividend just paid as it is.', fx],
+        ]),
+        ...at('G3', [
+          ['bottom-price', `${P}*1`, 'You divided by the price alone. The next dividend also grows with g, and that adds the dividend just paid to the bottom.', fx],
+          ['bottom-minus', `${P}-${D0}`, 'You subtracted the dividend from the price in the bottom part. It must be added.', fx],
+          ['bottom-r', `${P}*(1+${R})`, 'You used the price times (1 + required return) in the bottom part. It must be price plus dividend just paid.', fx],
+        ]),
+      ], [['D1', ['G2', 'G3'], false]]));
+    out.push(layout(ref, all, { H1: `=${y}`, H2: `=${R}-H1`, H3: '=1+H1', D1: '=H2/H3' },
+      { H1: 'Dividend just paid divided by the price', H2: 'Required return minus that dividend yield', H3: '1 plus that dividend yield: needed because the next dividend has grown by g already' }, [
+        ...at('H1', [
+          ['h-upside', `${P}/${D0}`, 'You divided the price by the dividend. The dividend yield is the dividend divided by the price.', 'Divide the dividend by the price.'],
+          ['h-percent', `${D0}/100`, 'You read the dividend in money as a percent. It must be compared with the price.', 'Divide the dividend by the price.'],
+          ['h-grown-r', `${D0}*(1+${R})/${P}`, 'You let the dividend grow with the required return. It grows with g, the number you are looking for.', fx],
+        ]),
+        ...at('H2', [
+          ['h-plus', `${R}+H1`, 'You added the dividend yield to the required return. The growth is what is left of the return after the dividend, so subtract.', fx],
+          ['h-reversed', `H1-${R}`, 'You subtracted the wrong way round. It must be required return minus dividend yield.', fx],
+        ]),
+      ], [['D1', ['H1', 'H2'], false]]));
+    return out;
+  },
+  'gordon': (ex, d, ref, base) => {
+    const g = d.at(/Dividend growth/), R = d.at(/Required return/), D0 = d.at(/just paid/), k = d.at(/Years ahead/);
+    const f1 = "Next year's dividend is the dividend just paid times (1 + growth).", f2 = "Use next year's dividend divided by (required return minus growth).", f3 = "Divide next year's dividend by the price today.", f4 = 'The price rises at the same rate as the dividend: use the growth rate, which is also required return minus dividend yield.', f5 = 'Use price today times (1 + growth) to the power of the years.';
+    const L = [
+      ...at('D1', [
+        ['d1-shrunk', `${D0}*(1-${g})`, 'You wrote (1 minus growth). The next dividend is the old one times (1 PLUS growth).', f1],
+        ['d1-k-years', `${D0}*(1+${g})^${k}`, 'You let the dividend grow over all the years ahead. The price today needs the dividend of NEXT year, one year of growth.', f1],
+        ['d1-growth-only', `${D0}*${g}`, 'You worked out only the rise in the dividend. The next dividend is the old one plus the rise.', f1],
+        ['d1-divided', `${D0}/(1+${g})`, 'You divided by (1 + growth), which goes back one year. The next dividend is one year forward, so multiply.', f1],
+        ['d1-whole-number', `${D0}*(1+${g}*100)`, 'You used the growth as a whole number and not as a percent.', f1],
+      ]),
+      ...at('D2', [
+        ['p0-reversed', `D1/(${g}-${R})`, 'You subtracted the wrong way round: growth minus return. It must be required return minus growth.', f2],
+        ['p0-times', `D1*(${R}-${g})`, 'You multiplied by (required return minus growth). A price comes from dividing the dividend by it.', f2],
+        ['p0-one-year', `D1/(1+${R})`, 'You only discounted the next dividend one year. The price is the value of all the later dividends too.', f2],
+        ['p0-over-growth', `D1/${g}`, 'You divided by the growth. The bottom must be required return minus growth.', f2],
+        ['p0-ratio', `D1/((1+${R})/(1+${g})-1)`, 'You divided by (1 + return)/(1 + growth) minus 1. The formula needs the simple difference: required return minus growth.', f2],
+        ['p0-plus-d0', `${D0}+D1/(${R}-${g})`, 'You added the dividend that was just paid. A buyer today does not get it any more.', f2],
+        ['p0-one-line', `${D0}*1+${g}/(${R}-${g})`, 'Your one long formula misses the brackets around (1 + growth), so the sheet divides only the growth.', "Work out next year's dividend in its own cell first and then divide it by (required return minus growth)."],
+      ]),
+      ...at('D3', [
+        ['dy-upside', 'D2/D1', 'You divided the price by the dividend. The dividend yield is the dividend divided by the price.', f3],
+        ['dy-read-percent', `${D0}/100`, 'You read the dividend in money as a percent. The dividend is an amount per share, so it must be divided by the price.', f3],
+        ['dy-read-percent-d1', 'D1/100', "You divided next year's dividend by 100. The dividend yield compares the dividend with the price.", f3],
+        ['dy-plus-g', `D1/D2+${g}`, 'You added the growth. That is the whole return; the dividend yield is only the dividend part.', f3],
+        ['dy-minus-g', `D1/D2-${g}`, 'You took the growth off the dividend yield. The dividend yield is only dividend divided by price.', f3],
+        ['dy-growth', `${g}*1`, 'You gave the growth rate. That is the other part of the return, from the rise in the price.', f3],
+        ['dy-dividend', 'D1*1', 'You gave the dividend in money. A yield is a percent, so divide it by the price.', f3],
+        ['dy-grown-again', `D1*(1+${g})/D2`, 'You let the dividend grow two years. The dividend yield uses the next dividend.', f3],
+        ['dy-next-price', `D1/(D2*(1+${g}))`, 'You divided by the price of next year. The yield compares with the price a buyer pays today.', f3],
+        ['dy-spread-g', `${R}+${g}`, 'You added the growth to the required return. The dividend yield is the required return MINUS the growth.', f3],
+        ['dy-half', `${R}/2`, 'You split the required return in two equal parts. The dividend part must be worked out from the dividend and the price.', f3],
+      ]),
+      ...at('D4', [
+        ['cg-total-years', `(1+${g})^${k}-1`, 'You gave the rise in the price over ALL the years together. The capital-gains yield is the rise in ONE year.', f4],
+        ['cg-total-years-r', `(1+${R})^${k}-1`, 'You gave the rise over ALL the years together, and with the required return as growth. The capital-gains yield is the rise in ONE year, and the price grows with the dividend growth.', f4],
+        ['cg-total-divided', `((1+${g})^${k}-1)/${k}`, 'You divided the total rise by the years. The rise builds on itself, so the yearly rate is the growth rate itself.', f4],
+        ['cg-plus', `${R}+${g}`, 'You added the growth to the required return. The capital-gains yield is the return MINUS the dividend yield.', f4],
+        ['cg-r-plus-dy', `${R}+D3`, 'You added the dividend yield to the required return. The return is made of both parts, so the capital-gains yield is return MINUS dividend yield.', f4],
+        ['cg-factor', `1+${g}`, 'You gave the growth factor with the 1 in it. The yield is only the growth rate.', f4],
+        ['cg-money', `D2*${g}`, 'You gave the rise in money. The capital-gains yield is a percent.', f4],
+        ['cg-dy', 'D3*1', 'You gave the dividend yield again. The capital-gains yield is the other part of the return.', f4],
+        ['cg-dividend-over-price', `${D0}*${g}/D2`, 'You compared the rise in the DIVIDEND with the price. The capital-gains yield is the rise in the PRICE compared with the price.', f4],
+        ['cg-with-d0', `${R}-${D0}/D2`, 'You took off a dividend yield made with the dividend just paid. It must be the next dividend divided by the price.', f4],
+        ['cg-half', `${g}/2`, 'You halved the growth rate. The price rises by the full growth rate every year.', f4],
+        ['cg-zero', `${g}*0`, 'You gave 0. The price does rise: it follows the dividend.', f4],
+        ['cg-simple-total', `${g}*${k}`, 'You multiplied the growth by the years. The capital-gains yield is the rise in ONE year.', f4],
+      ]),
+      ...at('D5', [
+        ['pk-times-years', `D2*(1+${g})*${k}`, 'You multiplied by the number of years. The growth builds on itself, so the years must be a power.', f5],
+        ['pk-cg-dy', `D2*(1+D3)^${k}`, 'You let the price grow with the dividend yield. The price grows with the dividend growth.', f5],
+        ['pk-one-year', `D2*(1+${g})`, 'You let the price grow for one year only.', f5],
+        ['pk-discount-r', `D2/(1+${R})^${k}`, 'You discounted the price. The question asks for a later price, so the price must grow.', f5],
+        ['pk-dividend', `${D0}*(1+${g})^${k}`, 'You worked out the dividend of the later year. The question asks for the price.', f5],
+        ['pk-uses-dk', `${D0}*(1+${g})^${k}/(${R}-${g})`, 'You used the dividend of that same year. A price comes from the NEXT dividend, one year later.', f5],
+        ['pk-growth-whole', `D2*(1+${g}*100)^${k}`, 'You used the growth as a whole number and not as a percent.', f5],
+        ['pk-brackets', `D2*1+${g}^${k}`, 'The brackets around (1 + growth) are missing.', f5],
+        ['pk-plus-dividends', `D2*(1+${g})^${k}+D1*${k}`, 'You added the dividends of the years between. The price of the share does not hold dividends that are already paid.', f5],
+        ['pk-minus-dividends', `D2-D1*${k}`, 'You took the dividends off the price. The price grows with the dividend growth every year.', f5],
+        ['pk-net', `D2*(1+${R}-${g})^${k}`, 'You let the price grow with required return minus growth. That is the dividend yield; the price grows with the dividend growth.', f5],
+      ]),
+    ];
+    const all = [...base, ...L], out = [...L, ...grow(ref.cells, all, 'D2', ['D1'])];
+    out.push(layout(ref, all, { G1: `=${R}-${g}`, D2: '=D1/G1', D4: `=${R}-D3`, G2: `=(1+${g})^${k}`, D5: '=D2*G2' },
+      { G1: 'Required return minus dividend growth', G2: 'Growth factor over the years ahead: (1 + growth) to the power of the years' }, [
+        ...at('G1', [
+          ['sp-plus', `${R}+${g}`, 'You added the growth to the required return. The formula needs required return MINUS growth.', 'Subtract the growth from the required return.'],
+          ['sp-reversed', `${g}-${R}`, 'You subtracted the wrong way round. It must be required return minus growth.', 'Subtract the growth from the required return.'],
+          ['sp-ratio', `(1+${R})/(1+${g})-1`, 'You divided the growth factors. The formula needs the simple difference between required return and growth.', 'Subtract the growth from the required return.'],
+          ['sp-twice', `${R}-2*${g}`, 'You took the growth off twice.', 'Subtract the growth from the required return once.'],
+        ]),
+        ...at('G2', [
+          ['gf-simple', `1+${g}*${k}`, 'You used simple growth (rate times years). The growth builds on itself, so the years must be a power.', f5],
+          ['gf-short', `(1+${g})^(${k}-1)`, 'You used one year of growth too few.', f5],
+          ['gf-long', `(1+${g})^(${k}+1)`, "You used one year of growth too many. The price today already holds next year's dividend.", f5],
+          ['gf-r', `(1+${R})^${k}`, 'You let the price grow with the required return. A part of that return is paid out as dividend, so the price grows only with the dividend growth.', f5],
+          ['gf-times', `(1+${g})*${k}`, 'You multiplied by the years. They must be a power.', f5],
+        ]),
+      ], [['D2', ['D1', 'G1'], false], ['D5', ['G2'], false]]));
+    return out;
+  },
+  'pull-to-par': (ex, d, ref, base) => {
+    const F = d.at(/Face value/), c = d.at(/Coupon rate/), y = d.at(/YTM/), n = d.at(/Years to maturity/), t = d.at(/Years from now/);
+    const fT = 'Use -PV(yield, years to maturity, coupon, face value).', fL = 'Use -PV(yield, years left, coupon, face value). The years left are years to maturity minus years from now.', f5 = 'Add the last coupon and the face value and divide the total by (1 + yield).', f1 = 'Use coupon rate times face value.';
+    const line = 'You let the price move to the face value in a straight line, by the same amount every year. A bond price does not move like that: it is the value of the payments that are still to come, discounted at the yield.';
+    const L = [
+      ...at('D1', [
+        ['cpn-yield', `${F}*${y}`, 'You used the yield to find the coupon. The coupon is fixed by the coupon rate.', f1],
+        ['cpn-half', `${F}*${c}/2`, 'You halved the coupon. This bond pays once a year.', f1],
+        ['cpn-gap', `${F}*(${y}-${c})`, 'You used the gap between yield and coupon rate as the payment. The bond pays its full coupon.', f1],
+        ['cpn-hundred', `${c}*100`, 'You turned the coupon rate into a number by times 100. The coupon in money is coupon rate times face value.', f1],
+      ]),
+      ...at('D2', [
+        ['now-start', `-PV(${y},${n},D1,${F},1)`, 'You valued the coupons as if they came at the START of each year. A bond pays at the end of the year.', 'Leave the last part (type) of PV empty.'],
+        ['now-short', `-PV(${y},${n}-1,D1,${F})`, 'You used one year too few. For the price today all the years to maturity count.', fT],
+        ['now-from-now', `-PV(${y},${t},D1,${F})`, 'You used the "years from now" as the periods. For the price today the bond still has all its years to maturity.', fT],
+        ['now-semi', `-PV(${y}/2,${n}*2,D1/2,${F})`, 'You priced the bond as if it paid twice a year. It pays once a year.', fT],
+        ['now-face', `${F}*1`, 'You gave the face value as the price. That is only right when the coupon rate equals the yield.', fT],
+        ['now-undiscounted', `D1*${n}+${F}`, 'You added up all the payments without discounting. Money that comes later is worth less today.', fT],
+        ['now-future', `FV(${y},${n},-D1,-${F})`, 'You used FV, which moves money forward. A price today needs PV.', fT],
+        ['now-face-only', `${F}/(1+${y})^${n}`, 'You valued only the face value and left out the coupons.', fT],
+      ]),
+      ...at('D3', [
+        ['left-plus-one', `${n}-${t}+1`, 'You counted one year too many. The coupon of the year you have reached is already paid, so only the years after it count.', 'Use years to maturity minus years from now.'],
+        ['left-minus-one', `${n}-${t}-1`, 'You counted one year too few.', 'Use years to maturity minus years from now.'],
+        ['left-added', `${n}+${t}`, 'You added the years. Time passes, so the bond has FEWER years left.', 'Use years to maturity minus years from now.'],
+        ['left-all', `${n}*1`, 'You still used all the years to maturity. By then a part of them has passed.', 'Use years to maturity minus years from now.'],
+      ]),
+      ...at('D4', [
+        ['later-line', `D2+${t}*(${F}-D2)/${n}`, line, fL],
+        ['later-line-one-less', `D2+${t}*(${F}-D2)/(${n}-1)`, line, fL],
+        ['later-start', `-PV(${y},D3,D1,${F},1)`, 'You valued the coupons as if they came at the START of each year. A bond pays at the end of the year.', 'Leave the last part (type) of PV empty.'],
+        ['later-back-again', `-PV(${y},D3,D1,${F})/(1+${y})^${t}`, 'You discounted the later price back to today. The question asks for the price AT that later date.', fL],
+        ['later-discount-today', `D2/(1+${y})^${t}`, 'You discounted the price of today. The later price comes from the payments that are left then.', fL],
+        ['later-face-plus', `-PV(${y},D3,D1)+${F}`, 'You counted the face value at its full amount. It is paid back only at maturity, so it must be discounted too.', fL],
+        ['later-face-only', `${F}/(1+${y})^D3`, 'You valued only the face value and left out the coupons that are still to come.', fL],
+        ['later-one-coupon', `D2*(1+${y})-D1`, 'You moved the price only ONE year forward (plus the yield, minus the coupon). You need to do this for every year that passes.', fL],
+        ['later-grow-minus-coupons', `D2*(1+${y})^${t}-D1*${t}`, 'You let the price grow and took off the coupons without their interest. The coupons that are paid out early also stop growing earlier.', fL],
+        ['later-by-coupon-rate', `D2*(1+${c})^${t}`, 'You let the price grow with the coupon rate. A later price comes from the payments that are still to come.', fL],
+        ['later-gap', `D2*(1+${y}-${c})^${t}`, 'You let the price grow by yield minus coupon rate every year. That is only a rough rule; the price must be worked out from the payments that are left.', fL],
+        ['later-face', `${F}*1`, 'You gave the face value. The price only reaches the face value at maturity.', fL],
+        ['later-average', `(D2+${F})/2`, 'You took the average of the price today and the face value. The price must be worked out from the payments that are left.', fL],
+        ['later-undiscounted', `D1*D3+${F}`, 'You added the payments that are left without discounting them.', fL],
+      ]),
+      ...at('D5', [
+        ['last-line', `D2+(${n}-1)*(${F}-D2)/${n}`, line, f5],
+        ['last-line-step', `${F}-(${F}-D2)/${n}`, line, f5],
+        ['last-two-years', `-PV(${y},2,D1,${F})`, 'You counted two years until maturity. One year before maturity only one payment date is left.', f5],
+        ['last-face', `${F}*1`, 'You gave the face value. One year before maturity the bond still pays one coupon, and both payments lie one year ahead.', f5],
+        ['last-minus-coupon', `(${F}-D1)/(1+${y})`, 'You took the last coupon off. The owner gets the coupon AND the face value.', f5],
+        ['last-two-coupons', `(2*D1+${F})/(1+${y})`, 'You counted two coupons. One year before maturity only the last coupon is left.', f5],
+        ['last-forward', `(D1+${F})*(1+${y})`, 'You multiplied by (1 + yield), which moves money forward. The price one year earlier needs a division.', f5],
+        ['last-start', `D1+${F}/(1+${y})`, 'You did not discount the last coupon. It comes together with the face value, one year ahead.', f5],
+        ['last-future', `FV(${y},1,-D1,-${F})`, 'You used FV, which moves money forward. The price needs PV.', f5],
+        ['last-simple', `(D1+${F})*(1-${y})`, 'You took the yield off as a percent. Discounting means dividing by (1 + yield).', f5],
+        ['last-now-short', `-PV(${y},${n}-1,D1,${F})`, 'You read "one year before maturity" as one year from now. One year before maturity only ONE year is left.', f5],
+        ['last-all-discount', `(D1+${F})/(1+${y})^(${n}-1)`, 'You discounted the last payments all the way back to today. The question asks for the price one year before maturity, so discount only one year.', f5],
+        ['last-all-discount-n', `(D1+${F})/(1+${y})^${n}`, 'You discounted the last payments all the way back to today. The question asks for the price one year before maturity, so discount only one year.', f5],
+        ['last-from-later', `D4*(1+${y})-D1`, 'You moved the later price only one year forward. One year before maturity lies at the end of the bond, not one year after that date.', f5],
+      ]),
+    ];
+    const all = [...base, ...L], out = [...L, ...grow(ref.cells, all, 'D2', ['D1']), ...grow(ref.cells, all, 'D4', ['D3'])];
+    const b = merge(bondParts({ k: 1, P: 'D2', C: 'D1', F, r: y, n, w: 'year', cr: c }), bondParts({ k: 2, P: 'D4', C: 'D1', F, r: y, n: 'D3', w: 'year', cr: c }));
+    b.lib.forEach((e) => { if (/2$/.test(e.step)) e.id += '-later'; });
+    out.push(layout(ref, all, { ...b.cells, G5: `=D1+${F}`, D5: `=G5/(1+${y})` }, { ...b.names, G5: 'Last payment: the last coupon plus the face value' }, [...b.lib,
+      ...at('G5', [
+        ['lastpay-face', `${F}*1`, 'You left out the last coupon. At maturity the bond pays the face value and one more coupon.', 'Add the coupon to the face value.'],
+        ['lastpay-minus', `${F}-D1`, 'You subtracted the coupon. The owner gets the face value AND the coupon.', 'Add the coupon to the face value.'],
+        ['lastpay-price', 'D2+D1', 'You used the price of today. At maturity the bond pays back the face value.', 'Add the coupon to the face value.'],
+        ['lastpay-rate', `${F}+${c}`, 'You added the coupon RATE to the face value. Add the coupon in money.', 'Add coupon rate times face value to the face value.'],
+      ])], [...b.plan, ['D2', ['D1', 'J1', 'K1'], false], ['D4', ['D3', 'J2', 'K2'], false], ['D5', ['G5'], false]]));
+    out.push(layout(ref, all, { H1: `=${n}*1`, D2: `=-PV(${y},H1,D1,${F})`, H2: '=1*1', D5: `=-PV(${y},H2,D1,${F})` },
+      { H1: 'Years left today: all the years to maturity', H2: 'Years left one year before maturity: 1' }, [
+        ...at('H1', [['yrs-today-left', `${n}-${t}`, 'You took the years from now off already for the price today. Today the bond still has all its years to maturity.', 'Use all the years to maturity.'], ['yrs-today-plus', `${n}+1`, 'You counted one year too many.', 'Use the years to maturity.'], ['yrs-today-minus', `${n}-1`, 'You counted one year too few.', 'Use the years to maturity.']]),
+        ...at('H2', [['yrs-last-all', `${n}-1`, 'You read "one year before maturity" as one year from now. One year before maturity only ONE year is left.', 'Use 1 as the number of years.'], ['yrs-last-two', '2', 'You counted two years. One year before maturity only one year is left.', 'Use 1 as the number of years.'], ['yrs-last-later', 'D3-1', 'You took one year off the years left at the later date. One year before maturity only ONE year is left.', 'Use 1 as the number of years.'], ['yrs-last-zero', '0', 'You used 0 years. One year before maturity one year is still left.', 'Use 1 as the number of years.']]),
+      ], [['D2', ['H1'], false], ['D5', ['H2'], false]]));
+    return out;
+  },
+  'rate-risk': (ex, d, ref, base) => {
+    const c = d.at(/Coupon/), y = d.at(/New yield/), y0 = d.at(/Old yield/), F = d.at(/Face value/), nS = d.at(/bond S/), nL = d.at(/bond L/);
+    const f1 = 'Divide the new yearly yield by 2.', f2 = 'Use coupon rate times face value, divided by 2.';
+    const L = [
+      ...at('D1', [
+        ['r-gap', `(${y}-${y0})/2`, 'You discounted with the CHANGE of the yield. The price needs the whole new yield.', f1],
+        ['r-gap-year', `${y}-${y0}`, 'You discounted with the CHANGE of the yield. The price needs the whole new yield, per half-year.', f1],
+        ['r-root', `(1+${y})^(1/2)-1`, 'You took a root to get the half-year yield. A bond yield is quoted with half-year compounding, so it is simply divided by 2.', f1],
+        ['r-average', `(${y}+${y0})/4`, 'You used the average of the old and the new yield. After the change investors want the new yield for all periods.', f1],
+        ['r-monthly', `${y}/12`, 'You divided the yield by 12. The periods are half-years, not months.', f1],
+        ['r-doubled', `${y}*2`, 'You multiplied the yield by 2. A half-year is shorter than a year, so its rate is smaller: divide by 2.', f1],
+      ]),
+      ...at('D2', [
+        ['cp-quarter', `${c}*${F}/4`, 'You divided the yearly coupon by 4. It is paid twice a year, so divide by 2.', f2],
+        ['cp-monthly', `${c}*${F}/12`, 'You divided the yearly coupon by 12. It is paid twice a year, so divide by 2.', f2],
+        ['cp-double', `${c}*${F}*2`, 'You multiplied the yearly coupon by 2. It is split in two half-year payments, so divide by 2.', f2],
+        ['cp-rate-only', `${c}/2`, 'You used the coupon rate itself. The coupon is money: the rate times the face value.', f2],
+      ]),
+    ];
+    for (const [N, P, A, n, s, o] of [['D3', 'D5', 'D6', nS, 'S', nL], ['D4', 'D7', 'D8', nL, 'L', nS]]) {
+      const fN = `Multiply the years of bond ${s} by 2.`, fP = 'Use -PV(half-year yield, number of half-years, half-year coupon, face value).', fA = 'Use new price / face value minus 1.', q = s.toLowerCase();
+      L.push(...at(N, [
+        ['n-one-more-' + q, `${n}*2+1`, 'You counted one half-year too many. The number of coupons is years times 2.', fN],
+        ['n-one-less-' + q, `${n}*2-1`, 'You counted one half-year too few. The last coupon at maturity counts too.', fN],
+        ['n-months-' + q, `${n}*12`, 'You counted months. The coupons come every half-year.', fN],
+        ['n-halved-' + q, `${n}/2`, 'You divided the years by 2. A year has two half-years, so there are MORE periods: multiply.', fN],
+        ['n-other-' + q, `${o}*2`, `You used the years of the other bond for bond ${s}.`, fN],
+      ]), ...at(P, [
+        ['p-yearly-' + q, `-PV(${y},${n},${c}*${F},${F})`, `You priced bond ${s} as if it paid once a year. It pays every half-year, so the coupon, the yield and the periods must all be in half-years.`, fP],
+        ['p-start-' + q, `-PV(D1,${N},D2,${F},1)`, `You valued the coupons of bond ${s} as if they came at the START of each half-year. They come at the end.`, 'Leave the last part (type) of PV empty.'],
+        ['p-forever-' + q, 'D2/D1', `You priced bond ${s} as if it paid coupons forever. It ends and pays back the face value.`, fP],
+        ['p-minus-face-' + q, `-PV(D1,${N},D2,-${F})`, 'You gave the face value a minus sign inside PV, so it was taken away and not added.', 'Give the coupon and the face value the same sign.'],
+        ['p-again-' + q, `-PV(D1,${N},D2,${F})/(1+D1)`, 'You discounted one more half-year after PV. PV already brings every payment back to today.', 'Use the PV result as it is.'],
+        ['p-undiscounted-' + q, `D2*${N}+${F}`, 'You added all the payments without discounting them.', fP],
+        ['p-future-' + q, `FV(D1,${N},-D2,-${F})`, 'You used FV, which moves money forward to maturity. A price today needs PV.', fP],
+      ]), ...at(A, [
+        ['chg-gap-' + q, `${y}-${y0}`, 'You gave the change in the YIELD. The question asks how much the price of the bond changes.', `Price bond ${s} at the new yield and compare it with the face value.`],
+        ['chg-thumb-plus-' + q, `(${y}-${y0})*${n}`, `You multiplied the change in the yield by the years of bond ${s}. That is a rough rule that ignores coupons and discounting, and the sign is wrong too: prices fall when yields rise.`, `Price bond ${s} at the new yield and compare it with the face value.`],
+        ['chg-hundred-' + q, `(${P}-${F})/100`, 'You divided the change in money by 100. The change must be compared with the old price, the face value.', fA],
+        ['chg-times-hundred-' + q, `(${P}/${F}-1)*100`, 'You multiplied by 100. The sheet reads 1 as 100%, so the answer is now a hundred times too big.', 'Leave out the times 100 and show the cell as a percent.'],
+        ['chg-over-new-' + q, `(${P}-${F})/${P}`, 'You divided the change by the new price. A change is measured against the old price, the face value.', fA],
+        ['chg-per-year-' + q, `(${P}/${F}-1)/${n}`, 'You divided the change by the years. The price changes at once, so nothing is spread over the years.', fA],
+        ['chg-doubled-' + q, `(${P}/${F}-1)*2`, 'You doubled the change, as if it was a change per half-year. The price changes once, at the moment the yield moves.', fA],
+        ['chg-zero-' + q, `${F}*0`, 'You said that the price does not change. The coupon is fixed, so when the yield moves the price must move too.', `Price bond ${s} at the new yield and compare it with the face value.`],
+        ['chg-extra-yield-' + q, `${P}/${F}-1-${y}`, 'You also took the yield off. The price change is only new price / old price minus 1.', fA],
+        ['chg-yield-ratio-' + q, `${y0}/${y}-1`, 'You divided the old yield by the new yield. That gives the price change of a bond that pays forever; this bond ends and pays back the face value.', `Price bond ${s} at the new yield and compare it with the face value.`],
+      ]));
+    }
+    L.push(...at('D8', [
+      ['l-scaled-from-s', `D6*${nL}/${nS}`, 'You scaled the change of bond S up by the years. The price change does not grow in step with the years, because later payments are discounted more.', 'Price bond L itself with its own number of half-years, then compare with the face value.'],
+      ['l-same-as-s', 'D6*1', 'You gave the change of bond S for bond L. A bond with more years left reacts more strongly.', 'Price bond L itself with its own number of half-years, then compare with the face value.'],
+      ['l-doubled-s', 'D6*2', 'You doubled the change of bond S. Bond L must be priced itself.', 'Price bond L itself with its own number of half-years, then compare with the face value.'],
+      ['l-vs-s-price', 'D7/D5-1', 'You compared the price of bond L with the price of bond S. The change of bond L is measured from its own old price, the face value.', 'Use new price of bond L / face value minus 1.'],
+      ['l-minus-s', `D7/${F}-1-D6`, 'You took the change of bond S off. The question asks for the change of each bond on its own.', 'Use new price of bond L / face value minus 1.'],
+      ['l-power-of-s', `(1+D6)^(${nL}/${nS})-1`, 'You let the change of bond S repeat itself over the longer time. Bond L must be priced itself.', 'Price bond L itself with its own number of half-years, then compare with the face value.'],
+      ['l-year-gap', `-PV(D1,D4-D3,D2,${F})/${F}-1`, 'You used only the years that bond L runs longer than bond S. Bond L has all its own years until maturity.', 'Use the number of half-years of bond L.'],
+    ]));
+    const all = [...base, ...L], out = [...L, ...grow(ref.cells, all, 'D5', ['D1', 'D2', 'D3'], false), ...grow(ref.cells, all, 'D6', ['D5', 'D1', 'D2', 'D3']), ...grow(ref.cells, all, 'D7', ['D4'], true), ...grow(ref.cells, all, 'D8', ['D4', 'D7'])];
+    const b = merge(bondParts({ k: 1, P: 'D5', C: 'D2', F, r: 'D1', n: 'D3', w: 'half-year', cr: `(${c}/2)` }), bondParts({ k: 2, P: 'D7', C: 'D2', F, r: 'D1', n: 'D4', w: 'half-year', cr: `(${c}/2)` }));
+    b.lib.push(...at('K1', [['face-years', `1/(1+D1)^${nS}`, 'You discounted the face value of bond S only over the number of YEARS. With a half-year yield you must count half-years.', 'Use years times 2 as the power.']]), ...at('K2', [['face-years', `1/(1+D1)^${nL}`, 'You discounted the face value of bond L only over the number of YEARS. With a half-year yield you must count half-years.', 'Use years times 2 as the power.']]));
+    b.lib.forEach((e) => { if (/2$/.test(e.step)) e.id += '-l'; });
+    const c2 = inOrder({ ...ref.cells, ...b.cells });
+    out.push(layout(ref, all, b.cells, b.names, b.lib, [...b.plan, ['D5', ['J1', 'K1'], false], ['D7', ['J2', 'K2'], false], ['D6', ['J1', 'K1'], false], ['D8', ['J2', 'K2'], false]]));
+    out.push(layout(ref, all, { G1: `=D5-${F}`, D6: `=G1/${F}`, G2: `=D7-${F}`, D8: `=G2/${F}` }, { G1: 'Change in money of bond S: new price minus old price', G2: 'Change in money of bond L: new price minus old price' },
+      [['G1', 'D5', 'D6', 'S'], ['G2', 'D7', 'D8', 'L']].flatMap(([g, P, A, s]) => [...at(g, [
+        ['diff-reversed-' + s, `${F}-${P}`, 'You took old price minus new price, so the sign is the wrong way round.', 'Use new price minus old price.'],
+      ]), ...at(A, [
+        ['div-new-' + s, `${g}/${P}`, 'You divided the change by the new price. A change is measured against the old price, the face value.', 'Divide by the face value.'],
+        ['div-coupon-' + s, `${g}/(${c}*${F})`, 'You divided the change by the yearly coupon. It must be compared with the old price, the face value.', 'Divide by the face value.'],
+      ])]), [['D6', ['G1']], ['D8', ['G2']]]));
+    return out;
+  },
+  'two-stage': (ex, d, ref, base) => {
+    const D0 = d.at(/Dividend just paid/), g1 = d.at(/Growth years/), T = d.at(/Years of fast/), g2 = d.at(/Growth after/), R = d.at(/Required return/), N = +d.raw[T], last = 'D' + N;
+    const ks = Array.from({ length: N }, (_, i) => i + 1), rg = `D1:D${N}`;
+    const fD = 'Every fast year: the dividend of the year before times (1 + fast growth).', f1 = 'Use the last fast-growth dividend times (1 + slow growth), once.', f2 = 'Use the first dividend after the fast years divided by (required return minus slow growth).', f3 = 'Use NPV(required return, all the fast-growth dividends).', f4 = 'Add the discounted dividends of the fast years and the later price divided by (1 + required return)^(years of fast growth).';
+    const all1 = (f) => Object.fromEntries(ks.map((k) => ['D' + k, '=' + f(k)]));
+    const V = (id, o, step, why, fix) => (ref.cells[step] === undefined ? [] : [{ id, step, wrong: o[step], over: o, why, fix }]);
+    const L = [
+      ...V('div-no-first-growth', { D1: `=${D0}` }, 'D1', 'You used the dividend just paid as the dividend of year 1. By year 1 it has grown once.', fD),
+      ...V('div-at-r', { D1: `=${D0}*(1+${R})` }, 'D1', 'You let the first dividend grow with the required return. Dividends grow with the growth rate; the required return is only for discounting.', fD),
+      ...V('div-slow-first', { D1: `=${D0}*(1+${g2})` }, 'D1', 'You let the first dividend grow with the slow rate. In the first years the fast rate holds.', fD),
+      ...V('div-all-slow', all1((k) => `${D0}*(1+${g2})^${k}`), last, 'You let the dividends of the first years grow with the slow rate. In these years the fast rate holds.', fD),
+      ...V('div-simple', all1((k) => `${D0}*(1+${g1}*${k})`), last, 'You let the dividends grow by the same amount every year. Growth of a percent per year builds on the dividend of the year before.', fD),
+      ...V('div-year-early', all1((k) => `${D0}*(1+${g1})^${k - 1}`), last, 'Your dividends are one year behind: the dividend just paid stands in year 1. By year 1 it has grown once.', fD),
+      ...V('div-year-late', all1((k) => `${D0}*(1+${g1})^${k + 1}`), last, 'Your dividends have grown one year too much. The dividend of year 1 is the one just paid with ONE year of growth.', fD),
+      ...V('div-average-growth', all1((k) => `${D0}*(1+(${g1}+${g2})/2)^${k}`), last, 'You used the average of the two growth rates. The first years use the fast rate and the years after use the slow rate.', fD),
+      ...V('div-both-growth', all1((k) => `${D0}*(1+${g1}+${g2})^${k}`), last, 'You added the two growth rates. The first years use only the fast rate.', fD),
+      ...at('E1', [
+        ['next-r', `${last}*(1+${R})`, 'You let the dividend grow with the required return. After the fast years it grows with the slow growth rate.', f1],
+        ['next-from-d0', `${D0}*(1+${g2})`, 'You let the dividend JUST PAID grow. The first dividend after the fast years follows the LAST fast-growth dividend.', f1],
+        ['next-both', `${last}*(1+${g1}+${g2})`, 'You added the two growth rates. After the fast years only the slow rate holds.', f1],
+        ['next-average', `${last}*(1+(${g1}+${g2})/2)`, 'You used the average of the two growth rates. After the fast years only the slow rate holds.', f1],
+        ['next-minus', `${last}*(1-${g2})`, 'You made the dividend smaller. It still grows, only more slowly, so multiply by (1 + slow growth).', f1],
+        ['next-fast-too', `${last}*(1+${g1})*(1+${g2})`, 'You let the dividend grow fast for one year more and then slowly as well. The fast growth has ended; only the slow growth comes next.', f1],
+      ]),
+      ...at('E2', [
+        ['pt-reversed', `E1/(${g2}-${R})`, 'You subtracted the wrong way round: growth minus return. It must be required return minus growth.', f2],
+        ['pt-times', `E1*(${R}-${g2})`, 'You multiplied by (required return minus growth). A price comes from dividing the dividend by it.', f2],
+        ['pt-dividend', 'E1*1', 'You stopped at the next dividend. The price is the value of ALL the later dividends, so divide by (required return minus slow growth).', f2],
+        ['pt-discounted', `E1/(${R}-${g2})/(1+${R})^${T}`, 'You already discounted the price back to today. This question asks for the price at the END of the fast years, so do not discount here.', f2],
+        ['pt-one-discount', `E1/(${R}-${g2})/(1+${R})`, 'You discounted the price one more year. The formula with the next dividend already gives the value one year before that dividend.', f2],
+        ['pt-one-year', `E1/(1+${R})`, 'You only discounted the next dividend one year. The price is the value of all the later dividends.', f2],
+        ['pt-over-growth', `E1/${g2}`, 'You divided by the growth. The bottom must be required return minus slow growth.', f2],
+        ['pt-forward', `E1/(${R}-${g2})*(1+${g2})`, 'You let the price grow one more year. That gives the price one year later.', f2],
+        ['pt-d1', `D1/(${R}-${g2})`, 'You used the dividend of year 1. The price at the end of the fast years comes from the dividend that follows them.', f2],
+        ['pt-d1-grown', `D1/(${R}-${g2})*(1+${g2})^${T}`, 'You worked out a price with the dividend of year 1 and let it grow slowly. The dividends grow fast in the first years, so the price must come from the dividend after them.', f2],
+      ]),
+      ...at('E3', [
+        ['pv-window-up', `NPV(${R},${D0}${N > 1 ? `,D1:D${N - 1}` : ''})`, 'Your NPV range is one row too high. It starts with the dividend that was JUST PAID and leaves out the last fast year, so every dividend stands one year too late.', 'Let the NPV range start at the dividend of year 1 and end at the last fast year.'],
+        ['pv-first-missing', N > 1 ? `NPV(${R},D2:${last})` : '0', 'You left out the dividend of year 1.', f3],
+        ['pv-lump', `SUM(${rg})/(1+${R})^${T}`, 'You added all the dividends first and discounted the total as if everything came in the last fast year. Each dividend must be discounted for its own number of years.', f3],
+        ['pv-lump-one', `SUM(${rg})/(1+${R})`, 'You added all the dividends first and discounted the total for one year. Each dividend must be discounted for its own number of years.', f3],
+        ['pv-extra', `NPV(${R},${rg})/(1+${R})`, 'You discounted the dividends one more year after NPV. NPV already gives the value today.', f3],
+        ['pv-plus', `NPV(${R},${rg})*(1+${R})`, 'You multiplied NPV by (1 + required return), so every dividend is discounted one year too little.', f3],
+        ['pv-net-rate', `NPV(${R}-${g1},${rg})`, 'You used required return minus growth as the rate. The dividends have the growth in them already, so discount with the required return alone.', f3],
+        ['pv-slow-rate', `NPV(${g2},${rg})`, 'You discounted with the slow growth rate. Discounting uses the required return.', f3],
+        ['pv-only-last', `${last}/(1+${R})^${T}`, 'You only counted the dividend of the last fast year. The owner gets a dividend in every year.', f3],
+        ['pv-whole', `NPV(${R}*100,${rg})`, 'You used the required return as a whole number and not as a percent.', f3],
+        ['pv-future', `NPV(${R},${rg})*(1+${R})^${T}`, 'You moved the dividends forward to the last fast year. The price today needs their value today.', f3],
+      ]),
+      ...at('E4', [
+        ['now-price-plus-raw', `SUM(${rg})+E2`, 'You added the dividends and the later price without discounting. Money that comes later is worth less today.', f4],
+        ['now-is-later', 'E2*1', 'You gave the later price as the price today. It lies some years ahead, so it must be discounted, and the dividends of the fast years come on top.', f4],
+        ['now-by-g1', `E2/(1+${g1})^${T}`, 'You went back to today with the fast growth rate. Money moves back in time with the required return, and the dividends of the fast years come on top.', f4],
+        ['now-only-dividends', 'E3*1', 'You only counted the dividends of the fast years. The share also has a value after them: the later price, discounted to today.', f4],
+        ['now-gordon-d1', `D1/(${R}-${g2})`, 'You used the growing-dividend formula from today with the slow growth. That leaves out the fast growth of the years after year 1.', f4],
+        ['now-gordon-d1-slow', `${D0}*(1+${g2})/(${R}-${g2})`, 'You used the growing-dividend formula from today as if the dividend grew slowly from the start. The fast growth of the first years is left out.', f4],
+        ['now-gordon-fast', `D1/(${R}-${g1})`, 'You used the growing-dividend formula with the fast growth. That formula needs one growth rate that holds forever and is lower than the required return.', f4],
+        ['now-with-d0', `${D0}+E3+E2/(1+${R})^${T}`, 'You added the dividend that was just paid. A buyer today does not get it any more.', f4],
+        ['now-price-separate', `NPV(${R},${rg},E2)`, 'You put the later price as a separate cash flow after the last dividend, so NPV discounts it one year too much. It belongs to the same date as the last fast-growth dividend.', 'Add the later price to the last fast-growth dividend inside NPV.'],
+        ['now-price-next', `NPV(${R},${rg},E1)`, 'You put the dividend after the fast years into NPV and stopped there. All the dividends after it are missing; they are in the later price.', f4],
+        ['now-window-up', `NPV(${R},${D0}${N > 1 ? `,D1:D${N - 1}` : ''})+E2/(1+${R})^${T}`, 'Your NPV range is one row too high. It starts with the dividend that was JUST PAID and leaves out the last fast year.', 'Let the NPV range start at the dividend of year 1 and end at the last fast year.'],
+        ['now-all-one-year-late', `NPV(${R},${D0}${N > 1 ? `,D1:D${N - 1}` : ''},${last}+E2)`, 'You put the dividend that was just paid into NPV as the first cash flow. It is already paid, and it pushes all the others one year too far.', 'Let NPV start with the dividend of year 1.'],
+        ['now-last-year-dividend', `NPV(${R}${N > 1 ? `,D1:D${N - 1}` : ''},E2)`, 'You left out the dividend of the last fast year: you put only the later price in that year. The owner gets both.', 'Add the later price to the last fast-growth dividend inside NPV.'],
+        ['now-annuity', `PV(${R},${T},-D1)+E2/(1+${R})^${T}`, 'You treated the dividends of the fast years as equal amounts. They grow every year, so each one must be discounted by itself.', f4],
+        ['now-annuity-raw', `PV(${R},${T},-D1)+E2`, 'Two things are wrong: you treated the growing dividends as equal amounts, and you did not discount the later price.', f4],
+        ['now-lump', `(SUM(${rg})+E2)/(1+${R})`, 'You added everything and discounted it for one year only. Each amount must be discounted for its own number of years.', f4],
+        ['now-price-half', `E3+E2/(1+${R})^${T}/(1+${R})^${T}`, 'You discounted the later price twice.', f4],
+      ]),
+    ];
+    const all = [...base, ...L], out = [...L, ...grow(ref.cells, all, 'E1', ['D1', last], false), ...grow(ref.cells, all, 'E2', ['D1', last, 'E1']), ...grow(ref.cells, all, 'E4', ['E3'], true)];
+    // a table with a discount factor and a present value for every year, and the price on its own line
+    const alt = {}, names = {}; ks.forEach((k) => { alt['G' + k] = `=1/(1+${R})^${k}`; names['G' + k] = `Discount factor of year ${k}: 1 divided by (1 + required return) to the power of ${k}`; alt['H' + k] = `=D${k}*G${k}`; names['H' + k] = `Value today of the dividend of year ${k}: the dividend times its discount factor`; });
+    Object.assign(alt, { E3: `=SUM(H1:H${N})`, I1: `=E2/(1+${R})^${T}`, E4: '=E3+I1' }); names.I1 = 'Value today of the later price: the price divided by (1 + required return) to the power of the fast years';
+    const gA = (f) => Object.fromEntries(ks.map((k) => ['G' + k, '=' + f(k)])), lG = 'G' + N, fG = 'In every year divide by (1 + required return) to the power of that year.', fI = 'Divide the later price by (1 + required return) to the power of the number of fast years.';
+    out.push(layout(ref, all, alt, names, [
+      ...V('disc-simple', gA((k) => `1/(1+${R}*${k})`), lG, 'You discounted with simple interest (required return times the year). The year must be a power: (1 + required return)^year.', fG),
+      ...V('disc-no-power', gA(() => `1/(1+${R})`), lG, 'You divided every dividend by (1 + required return) only once. A later dividend must be discounted once for every year.', fG),
+      ...V('disc-late', gA((k) => `1/(1+${R})^${k + 1}`), lG, 'You discounted every dividend one year too much.', fG),
+      ...V('disc-early', gA((k) => `1/(1+${R})^${k - 1}`), lG, 'You discounted every dividend one year too little: your years start at 0. The first dividend comes after one year.', fG),
+      ...V('disc-forward', gA((k) => `(1+${R})^${k}`), lG, 'You multiplied by (1 + required return)^year. That moves money forward in time; to find the value today you must divide.', fG),
+      ...V('disc-same-power', gA(() => `1/(1+${R})^${T}`), lG, 'You discounted every dividend over all the fast years. Each dividend has its own year.', fG),
+      ...at('I1', [
+        ['tp-raw', 'E2', 'You did not discount the later price. It lies some years ahead, so it is worth less today.', fI],
+        ['tp-simple', `E2/(1+${R}*${T})`, 'You discounted the later price with simple interest. The years must be a power.', fI],
+        ['tp-short', `E2/(1+${R})^(${T}-1)`, 'You discounted the later price one year too little.', fI],
+        ['tp-long', `E2/(1+${R})^(${T}+1)`, 'You discounted the later price one year too much. The formula with the next dividend gives the price at the END of the fast years, one year before that dividend.', fI],
+        ['tp-one', `E2/(1+${R})`, 'You discounted the later price for one year only.', fI],
+        ['tp-g1', `E2/(1+${g1})^${T}`, 'You discounted the later price with the fast growth rate. Discounting uses the required return.', fI],
+        ['tp-g2', `E2/(1+${g2})^${T}`, 'You discounted the later price with the slow growth rate. Discounting uses the required return.', fI],
+        ['tp-net', `E2/(1+${R}-${g2})^${T}`, 'You discounted the later price with required return minus growth. Discounting uses the whole required return.', fI],
+        ['tp-forward', `E2*(1+${R})^${T}`, 'You multiplied by (1 + required return). That moves money forward; to come back to today you must divide.', fI],
+        ['tp-dividend', `E1/(1+${R})^${T}`, 'You discounted the next dividend and not the price. The price holds all the later dividends.', fI],
+        ['tp-with-dividend', `(E2+${last})/(1+${R})^${T}`, 'You added the last fast-growth dividend to the price, but it is already in the discounted dividends. It is counted twice.', fI],
+        ['tp-dividend-long', `E1/(1+${R})^(${T}+1)`, 'You discounted only the next dividend. All the dividends after it are missing; they are in the later price.', fI],
+      ]),
+    ], [['E3', [lG]], ['E4', ['E3', 'I1', lG], false]]));
+    // one row of total cash flows: the later price together with the last fast-growth dividend
+    const cf = {}, cn = {}; ks.forEach((k) => { cf['J' + k] = k === N ? `=D${k}+E2` : `=D${k}`; cn['J' + k] = k === N ? 'Cash flow of the last fast year: its dividend plus the later price' : `Cash flow of year ${k}: the dividend`; }); cf.E4 = `=NPV(${R},J1:J${N})`;
+    out.push(layout(ref, all, cf, cn, [
+      ...at('J' + N, [
+        ['tot-price-only', 'E2', 'You put only the later price in the last fast year. The owner also gets the dividend of that year.', 'Add the dividend of that year and the later price.'],
+        ['tot-next', `${last}+E1`, 'You added the next dividend and not the later price. The price holds all the later dividends.', 'Add the dividend of that year and the later price.'],
+        ['tot-next-price', 'E1+E2', 'You added the dividend of the year AFTER the fast years. That one is already in the later price; the dividend of the last fast year belongs here.', 'Add the dividend of the last fast year and the later price.'],
+        ['tot-minus', `E2-${last}`, 'You subtracted the dividend from the price. The owner gets both, so add them.', 'Add the dividend of that year and the later price.'],
+      ]),
+      ...at('E4', [
+        ['tot-raw', `SUM(J1:J${N})`, 'You added the cash flows without discounting.', 'Use NPV with the required return.'],
+        ['tot-extra', `NPV(${R},J1:J${N})/(1+${R})`, 'You discounted once more after NPV. NPV already gives the value today.', 'Use the NPV result as it is.'],
+        ['tot-g', `NPV(${g2},J1:J${N})`, 'You discounted with the growth rate. Discounting uses the required return.', 'Use the required return in NPV.'],
+      ]),
+    ], [['E4', ['J' + N]]]));
+    return out;
+  },
+  'ytm': (ex, d, ref, base) => {
+    const P = d.at(/Price/), F = d.at(/Face value/), c = d.at(/Coupon rate/), T = d.at(/Years/), m = d.at(/Coupons per year/), k = +d.raw[m];
+    const f1 = 'Multiply the years by the coupons per year.', f2 = 'Use coupon rate times face value, divided by the coupons per year.', f3 = 'Use RATE(periods, coupon per period, -price, face value).', f4 = 'Use the RATE result times the coupons per year.', f6 = 'Divide the yearly coupon by the price.', f5 = 'Use coupon rate times face value.';
+    const L = [
+      ...at('D1', [
+        ['n-plus', `${T}*${m}+1`, 'You counted one period too many. The number of coupons is years times coupons per year.', f1],
+        ['n-minus', `${T}*${m}-1`, 'You counted one period too few. The last coupon at maturity counts too.', f1],
+        ['n-months', `${T}*12`, 'You counted months. The periods are the coupon periods.', f1],
+        ...(k === 1 ? [['n-doubled', `${T}*2`, 'You counted two coupon periods per year. This bond pays its coupon once a year, so there are as many periods as years.', 'Use the years as they are.']] : [['n-divided', `${T}/${m}`, 'You divided the years by the coupons per year. Several coupons a year make MORE periods, so multiply.', f1], ['n-twice', `${T}*${m}*${m}`, 'You multiplied by the coupons per year twice.', f1]]),
+      ]),
+      ...at('D2', [
+        ['c-all-years', `${c}*${F}*${T}/${m}`, 'You multiplied the coupon by the years. RATE needs the payment of ONE period and counts the periods itself.', f2],
+        ['c-monthly', `${c}*${F}/12`, 'You divided the yearly coupon by 12. The coupon is not paid monthly.', f2],
+        ['c-plus-gain', `${c}*${F}/${m}+(${F}-${P})/(${T}*${m})`, 'You added a share of the price difference to the coupon. RATE takes care of the price difference itself.', f2],
+        ['c-is-rate', `${c}/${m}`, 'You used the coupon RATE as the payment. The payment is money: coupon rate times face value.', f2],
+        ...(k === 1 ? [['c-halved', `${c}*${F}/2`, 'You halved the coupon, as if the bond paid twice a year. This bond pays once a year, so one payment is the whole yearly coupon.', f5]] : [['c-doubled', `${c}*${F}*${m}`, 'You multiplied the yearly coupon by the coupons per year. It is split over the payments, so divide.', f2]]),
+      ]),
+      ...at('D3', [
+        ['rate-start', `RATE(D1,D2,-${P},${F},1)`, 'You counted the coupons as paid at the START of each period. A bond pays at the end.', 'Leave the last part (type) of RATE empty.'],
+        ['rate-swapped-money', `RATE(D1,D2,${F},-${P})`, 'You swapped the price and the face value in RATE. The price is what you pay today (negative), the face value is what you get at the end (positive).', f3],
+        ['rate-swapped-both', `RATE(D1,D2,-${F},${P})`, 'You swapped the price and the face value in RATE. The price is what you pay today, the face value is what you get at the end.', f3],
+        ['rate-pay-face', `RATE(D1,D2,-${F},${F})`, 'You used the face value as the price you pay. You pay the market price today and get the face value back at the end.', f3],
+        ['rate-get-price', `RATE(D1,D2,-${P},${P})`, 'You used the price as the amount you get at the end. At maturity the bond pays back the face value.', f3],
+        ['rate-yearly-numbers', `RATE(${T},${c}*${F},-${P},${F})`, 'You used the years and the yearly coupon in RATE, so the result is a rate per YEAR. This step needs the rate per coupon period.', f3],
+        ['rate-no-coupon', `RATE(D1,0,-${P},${F})`, 'You left the coupons out: you only looked at the growth from the price to the face value, as if the bond paid no coupons. They are a part of what the bond pays.', f3],
+        ['rate-face-with-coupon', `RATE(D1,D2,-${P},${F}+D2)`, 'You added the last coupon to the face value. RATE already counts a coupon in every period, so this one is counted twice.', f3],
+        ['rate-short', `RATE(D1-1,D2,-${P},${F})`, 'You counted one period too few.', f3],
+        ['rate-long', `RATE(D1+1,D2,-${P},${F})`, 'You counted one period too many.', f3],
+      ]),
+      ...at('D4', [
+        ['y-coupon-plus-growth', `${c}+(${F}/${P})^(1/${T})-1`, 'You added the coupon rate and the yearly growth from the price to the face value. The two parts cannot be added like that: the coupon must be compared with the price, and all payments must be discounted together.', f3],
+        ['y-current-plus-growth', `D5/${P}+(${F}/${P})^(1/${T})-1`, 'You added the current yield and the yearly growth from the price to the face value. That is only a rough way; the exact yield discounts all payments together.', f3],
+        ['y-coupon-plus-gain', `${c}+(${F}-${P})/${P}/${T}`, 'You added the coupon rate and the yearly price gain in percent. That ignores the discounting.', f3],
+        ['y-coupon-plus-gain-face', `${c}+(${F}-${P})/${F}/${T}`, 'You added the coupon rate and the yearly price gain in percent. That ignores the discounting.', f3],
+        ['y-approx-price', `(D5+(${F}-${P})/${T})/${P}`, 'You used a rule of thumb: coupon plus yearly price gain, divided by the price. It only comes close; the exact yield discounts every payment.', f3],
+        ['y-approx-face', `(D5+(${F}-${P})/${T})/${F}`, 'You used a rule of thumb: coupon plus yearly price gain, divided by the face value. It only comes close; the exact yield discounts every payment.', f3],
+        ['y-approx-sign', `(D5-(${F}-${P})/${T})/((${F}+${P})/2)`, 'You used a rule of thumb, and you took the price gain off where it must be added. The exact yield comes from discounting every payment.', f3],
+        ['y-approx-avg', `D5/((${F}+${P})/2)`, 'You divided the coupon by the average of the price and the face value. That leaves out the gain up to maturity and the discounting.', f3],
+        ['y-total-return', `(D5*${T}+${F}-${P})/${P}/${T}`, 'You added all the money the bond pays and spread the profit evenly over the years. That ignores when the money comes.', f3],
+        ['y-total-root', `((D5*${T}+${F})/${P})^(1/${T})-1`, 'You took the yearly growth from the price to the SUM of all payments. That treats the coupons as if they came at maturity; they come earlier.', f3],
+        ['y-average', `(${c}+D5/${P})/2`, 'You took the average of the coupon rate and the current yield. The yield to maturity must be found from all the payments and their dates.', f3],
+        ['y-face-over-price', `${F}/${P}-1`, 'You compared only the face value with the price. The coupons and the number of years are missing.', f3],
+        ['y-minus-coupon', `D3*${m}-${c}`, 'You took the coupon rate off the RATE result. RATE already gives the whole yield.', f4],
+        ['y-hundred', `D3*${m}*100`, 'You multiplied by 100. The sheet reads 1 as 100%, so the answer is a hundred times too big.', 'Leave out the times 100 and show the cell as a percent.'],
+        ...(k === 1 ? [['y-doubled', 'D3*2', 'You doubled the RATE result, as if the periods were half-years. The coupons come once a year, so RATE already gives the yearly yield.', 'Use the RATE result as it is.'], ['y-halved', 'D3/2', 'You halved the RATE result. The coupons come once a year, so RATE already gives the yearly yield.', 'Use the RATE result as it is.']] : [['y-monthly', 'D3*12', 'You multiplied by 12. The periods are coupon periods, not months.', f4], ['y-squared', `D3*${m}*${m}`, 'You multiplied by the coupons per year twice.', f4]]),
+      ]),
+      ...at('D5', [
+        ['c5-half', `${c}*${F}/2`, 'You used only half of the yearly coupon. The current yield uses the coupons of a WHOLE year.', f5],
+        ['c5-all', `${c}*${F}*${T}`, 'You used the coupons of all the years. The current yield uses the coupons of ONE year.', f5],
+        ['c5-years', `${c}*${T}*1`, 'You multiplied the coupon rate by the years. The yearly coupon is coupon rate times FACE VALUE.', f5],
+        ['c5-plus-gain', `${c}*${F}+(${F}-${P})/${T}`, 'You added a share of the price difference to the coupon. The current yield uses only the coupon.', f5],
+      ]),
+      ...at('D6', [
+        ['cy-average-price', `D5/((${P}+${F})/2)`, 'You divided by the average of the price and the face value. The current yield compares the coupon with the price alone.', f6],
+        ['cy-upside', `${P}/D5`, 'You divided the price by the coupon. The current yield is the coupon divided by the price.', f6],
+        ['cy-coupon-rate', `${c}*1`, 'You gave the coupon rate. That compares the coupon with the face value; the current yield compares it with the price.', f6],
+        ['cy-coupon-money', 'D5*1', 'You gave the coupon in money. A yield is a percent, so divide it by the price.', f6],
+        ['cy-rate-over-price', `${c}/${P}`, 'You divided the coupon RATE by the price. The top must be the coupon in money.', f6],
+        ['cy-times-m', `D5*${m}/${P}`, 'You multiplied the yearly coupon by the coupons per year. Coupon rate times face value already is the coupon of the whole year.', f6],
+        ['cy-hundred', `D5/${P}*100`, 'You multiplied by 100. The sheet reads 1 as 100%, so the answer is a hundred times too big.', 'Leave out the times 100 and show the cell as a percent.'],
+        ['cy-with-gain', `(D5+${F}-${P})/${P}`, 'You added the whole price difference to the coupon. The current yield uses only the coupon.', f6],
+        ['cy-is-ytm', 'D4*1', 'You gave the yield to maturity again. The current yield is only the yearly coupon compared with the price.', f6],
+      ].filter(([id]) => k > 1 || id !== 'cy-times-m')),
+    ];
+    const all = [...base, ...L], out = [...L, ...grow(ref.cells, all, 'D3', ['D1', 'D2']), ...grow(ref.cells, all, 'D4', ['D1', 'D2', 'D3']), ...grow(ref.cells, all, 'D6', ['D5'])];
+    // helper cells of the rule of thumb: found as steps of their own, so the text can name the shortcut
+    out.push(layout(ref, all, { G1: `=${P}*1`, D3: `=RATE(D1,D2,-G1,${F})`, G2: `=${P}*1`, D6: '=D5/G2' }, { G1: 'Price paid for the bond, used in RATE', G2: 'Price paid for the bond, used in the current yield' }, [
+      ...at('G1', [['paid-average', `(${P}+${F})/2`, 'You used the average of the price and the face value as the price. You pay the market price today.', 'Use the price of the bond.'], ['paid-percent', `${P}/${F}`, 'You divided the price by the face value first, so RATE sees a price of about 1. Price, coupon and face value must all be in money.', 'Use the price in money.'], ['paid-face', `${F}*1`, 'You used the face value as the price. You pay the market price today.', 'Use the price of the bond.']]),
+      ...at('G2', [['cy-paid-average', `(${P}+${F})/2`, 'You divided by the average of the price and the face value. The current yield compares the coupon with the price you pay.', 'Use the price of the bond.'], ['cy-paid-gap', `${F}-${P}`, 'You divided by the price difference. The current yield compares the coupon with the price you pay.', 'Use the price of the bond.']]),
+    ], [['D4', ['G1'], false], ['D6', ['G2'], false]]));
+    return out;
+  },
+  'zeros': (ex, d, ref, base) => {
+    const X = d.at(/Amount to raise/), T = d.at(/Years/), y = d.at(/Required return/), t = d.at(/Tax rate/), F = d.at(/Face value/);
+    const f1 = 'Use 2 times the years.', f2 = 'Divide the required return by 2.', f3 = 'Use face value / (1 + half-year rate)^(number of half-years).', f4 = 'Divide the amount to raise by the price of one zero.', f5 = 'Multiply the number of zeros by the face value.', f6 = 'Discount the face value over two half-years fewer than today.', f7 = 'Use price after one year minus price today.', f8 = 'Use number of zeros times the interest per zero times the tax rate.';
+    const L = [
+      ...at('D1', [
+        ['n-plus', `2*${T}+1`, 'You counted one half-year too many.', f1], ['n-minus', `2*${T}-1`, 'You counted one half-year too few.', f1],
+        ['n-months', `12*${T}`, 'You counted months. The course compounds zeros twice a year, so the periods are half-years.', f1],
+        ['n-halved', `${T}/2`, 'You divided the years by 2. A year has two half-years, so there are MORE periods: multiply.', f1],
+        ['n-four', `4*${T}`, 'You doubled the periods twice. A year has two half-years.', f1],
+      ]),
+      ...at('D2', [
+        ['r-year', `${y}*1`, 'You used the yearly rate for every half-year. When the periods are half-years the rate must be halved.', f2],
+        ['r-after-tax', `${y}*(1-${t})/2`, 'You took the tax off the required return. The return that investors want is not reduced by the tax of the company; the tax only comes in at the last question.', 'Use the required return as it is, divided by 2.'],
+        ['r-root', `(1+${y})^(1/2)-1`, 'You took a root to get the half-year rate. The required return is quoted with half-year compounding, so it is simply divided by 2.', f2],
+        ['r-effective', `(1+${y}/2)^2-1`, 'You turned the required return into an effective yearly rate. The periods are half-years, so you need the rate of one half-year.', f2],
+        ['r-effective-halved', `((1+${y}/2)^2-1)/2`, 'You turned the required return into an effective yearly rate first and halved that. The quoted rate itself must be halved.', f2],
+        ['r-monthly', `${y}/12`, 'You divided the rate by 12. The periods are half-years, not months.', f2],
+        ['r-doubled', `${y}*2`, 'You multiplied the rate by 2. A half-year is shorter than a year, so its rate is smaller.', f2],
+        ['r-quarter', `${y}/4`, 'You halved the rate twice.', f2],
+        ['r-tax', `${t}/2`, 'You used the tax rate. Discounting uses the required return.', f2],
+      ]),
+      ...at('D3', [
+        ['p-forward', `${F}*(1+D2)^D1`, 'You multiplied by (1 + rate). That moves money forward; the price today needs a division.', f3],
+        ['p-one', `${F}/(1+D2)`, 'You discounted for one half-year only.', f3],
+        ['p-simple-half', `${F}/(1+D2*D1)`, 'You used simple interest (rate times periods). Interest is earned on interest, so the periods must be a power.', f3],
+        ['p-year-half-n', `${F}/(1+${y})^D1`, 'You used the yearly rate with the number of half-years. Rate and periods must match, so halve the rate.', f3],
+        ['p-with-amount', `${X}/(1+D2)^D1`, 'You discounted the amount to raise. The price of ONE zero comes from its face value.', f3],
+        ['p-power-on-rate', `${F}/(1+D2^D1)`, 'The power sits on the rate only. It must sit on the whole bracket (1 + rate).', f3],
+        ['p-taxed', `${F}*(1-${t})/(1+D2)^D1`, 'You took the tax off the face value. The buyer gets the full face value.', f3],
+        ['p-discount-off', `${F}-${F}*D2*D1`, 'You took simple interest off the face value. The price is found by dividing by (1 + rate)^periods.', f3],
+        ['p-rounded', `ROUND(${F}/(1+D2)^D1,0)`, 'You rounded the price of one zero to a whole number. The question asks for all the decimals.', 'Do not round the price.'],
+        ['p-rounded2', `ROUND(${F}/(1+D2)^D1,2)`, 'You rounded the price of one zero before you used it. The question asks for all the decimals.', 'Do not round the price.'],
+      ]),
+      ...at('D4', [
+        ['q-upside', `D3/${X}`, 'You divided the price by the amount. The number of zeros is the amount divided by the price of one.', f4],
+        ['q-times', `${X}*D3`, 'You multiplied the amount by the price. The number of zeros is the amount divided by the price of one.', f4],
+        ['q-by-discount', `${X}/(${F}-D3)`, 'You divided by the interest part (face value minus price). Each zero brings in its PRICE today.', f4],
+        ['q-amount', `${X}*1`, 'You gave the amount to raise. The question asks how many zeros are needed, so divide by the price of one.', f4],
+        ['q-taxed', `${X}/(D3*(1-${t}))`, 'You took tax off the price. Selling the zeros brings in the whole price; tax only matters for the interest.', f4],
+        ['q-plus-tax', `${X}*(1+${t})/D3`, 'You added tax to the amount. Raising money by selling bonds is not taxed.', f4],
+        ['q-half', `${X}/D3/2`, 'You halved the number of zeros. The half-years are already in the price.', f4],
+        ['q-rounded', `ROUND(${X}/D3,-3)`, 'You rounded the number of zeros to thousands.', f4],
+      ]),
+      ...at('D5', [
+        ['rp-price', 'D4*D3', 'Your repayment is just the amount raised today (number of zeros times the PRICE of one). At maturity every zero pays back its FACE value, and that is much more.', f5],
+        ['rp-plus', `${X}+D4*${F}`, 'You added the amount raised. At maturity the company pays the face value of every zero, nothing more.', f5],
+        ['rp-minus', `D4*${F}-${X}`, 'You took the amount raised off. That gives the interest; the question asks for the TOTAL repayment.', f5],
+        ['rp-year-comp', `${X}*(1+${y})^${T}`, 'You let the amount grow with yearly compounding. The course compounds zeros twice a year.', f5],
+        ['rp-simple', `${X}*(1+${y}*${T})`, 'You let the amount grow with simple interest. Interest is earned on interest.', f5],
+        ['rp-taxed', `D4*${F}*(1-${t})`, 'You took tax off the repayment. The company must pay back the full face value.', f5],
+        ['rp-double', `D4*${F}*2`, 'You doubled the repayment. The face value is paid back once.', f5],
+        ['rp-discounted', `D4*${F}/(1+D2)^D1`, 'You discounted the repayment to today. The question asks for the amount paid AT maturity.', f5],
+        ['rp-one-zero', `${F}*1`, 'You gave the repayment of ONE zero. The company issues many of them.', f5],
+      ]),
+      ...at('D6', [
+        ['p1-forward', `D3*(1+D2)`, 'You moved the price only one half-year forward. One year is two half-years.', 'Use price today times (1 + half-year rate)^2.'],
+        ['p1-year', `D3*(1+${y})`, 'You let the price grow with the yearly rate once. The zero compounds twice a year, so it grows by the half-year rate two times.', 'Use price today times (1 + half-year rate)^2.'],
+        ['p1-simple', `D3+(${F}-D3)/${T}`, 'You let the price rise to the face value in a straight line. The interest of a zero grows every year, because it is earned on interest.', f6],
+        ['p1-longer', `${F}/(1+D2)^(D1+2)`, 'You discounted over MORE periods. After one year there are two half-years fewer left.', f6],
+        ['p1-face', `${F}*1`, 'You used the face value as the price after one year. The zero is only worth its face value at maturity.', f6],
+        ['p1-three', `${F}/(1+D2)^(D1-3)`, 'You took off three half-years. One year is two half-years.', f6],
+      ]),
+      ...at('D7', [
+        ['i-total', `${F}-D3`, 'You used the whole interest until maturity (face value minus price). The question asks for the interest of the FIRST year.', f7],
+        ['i-line', `(${F}-D3)/${T}`, 'You spread the interest evenly over the years. For tax the interest of a zero is the rise in its price in that year, which is small at first and grows every year.', f7],
+        ['i-line-half', `(${F}-D3)/D1`, 'You spread the interest evenly over the half-years. For tax the interest of a zero is the rise in its price in the first year.', f7],
+        ['i-simple', `D3*${y}`, 'You took the yearly rate of the price. The zero compounds twice a year, so the second half-year also earns interest on the first.', 'Use price today times ((1 + half-year rate)^2 minus 1).'],
+        ['i-half', 'D3*D2', 'You took the interest of only one half-year. The first year has two half-years.', f7],
+        ['i-on-face', `${F}*${y}`, 'You took the rate of the face value. The interest is earned on the price, because that is the money that was lent.', f7],
+        ['i-reversed', 'D3-D6', 'You subtracted the wrong way round, so the interest is negative.', f7],
+        ['i-price-after', 'D6*1', 'You used the whole price after one year. The interest is only the RISE in the price.', f7],
+        ['i-price', 'D3*1', 'You used the price itself. The interest is the RISE of the price in the first year.', f7],
+        ['i-last-year', `${F}-${F}/(1+D2)^2`, 'You worked out the interest of the LAST year. The question asks for the first year.', f7],
+      ]),
+      ...at('D8', [
+        ['s-divided', `D4*D7/${t}`, 'You divided by the tax rate. The tax saving is a part of the interest, so multiply.', f8],
+        ['s-whole', `D4*D7*${t}*100`, 'You used the tax rate as a whole number and not as a percent.', f8],
+        ['s-years', `D4*D7*${t}*${T}`, 'You multiplied by the years. The question asks only for the first year.', f8],
+        ['s-half', `D4*D7*${t}/2`, 'You halved the saving. The interest is already that of the whole first year.', f8],
+        ['s-total-interest', `(D5-${X})*${t}`, 'You used the interest of ALL the years together. The question asks for the first year.', f8],
+        ['s-repay', `D5*${t}`, 'You took the tax rate of the whole repayment. Only interest lowers the tax.', f8],
+        ['s-amount', `${X}*${t}`, 'You took the tax rate of the amount raised. Only interest lowers the tax.', f8],
+        ['s-repay-year', `D5*${y}*${t}`, 'You took interest on the repayment. The interest is earned on the amount raised, not on the face value.', f8],
+        ['s-discounted', `D4*D7*${t}/(1+${y})`, 'You discounted the saving. The question asks for the saving of the first year as it is.', f8],
+      ]),
+    ];
+    const all = [...base, ...L], out = [...L, ...grow(ref.cells, all, 'D3', ['D1', 'D2']), ...grow(ref.cells, all, 'D7', ['D6']), ...grow(ref.cells, all, 'D8', ['D6', 'D7'])];
+    out.push(layout(ref, all, { G1: `=${y}*1`, D2: '=G1/2', G2: '=(1+D2)^D1', D3: `=${F}/G2`, G3: '=(1+D2)^2-1', G4: `=${X}*G3`, D8: `=G4*${t}` },
+      { G1: 'Yearly rate that is split into half-years: the required return', G2: 'Growth factor until maturity: (1 + half-year rate) to the power of the half-years', G3: 'Growth over the first year: two half-years with interest on interest', G4: 'Interest of the first year for all zeros together: amount raised times the growth over the first year' }, [
+        ...at('G1', [
+          ['yr-after-tax', `${y}*(1-${t})`, 'You took the tax off the required return. The buyers of the zeros want the full required return; the tax of the company only matters for the last question.', 'Use the required return as it is.'],
+          ['yr-effective', `(1+${y}/2)^2-1`, 'You turned the required return into an effective yearly rate. The 8% kind of rate in the question is quoted, so it is simply split into two half-year rates.'.replace('The 8% kind of rate in the question is', 'The rate in the question is'), 'Use the required return as it is and divide it by 2.'],
+          ['yr-effective12', `(1+${y}/12)^12-1`, 'You turned the required return into an effective rate with monthly compounding. The rate in the question is quoted with half-year compounding, so it is simply split into two half-year rates.', 'Use the required return as it is and divide it by 2.'],
+          ['yr-nominal', `2*((1+${y})^(1/2)-1)`, 'You turned the required return into a quoted rate. It already is a quoted rate with half-year compounding.', 'Use the required return as it is and divide it by 2.'],
+          ['yr-plus-tax', `${y}*(1+${t})`, 'You added tax to the required return. Tax plays no role in the price.', 'Use the required return as it is.'],
+          ['yr-over-tax', `${y}/(1-${t})`, 'You divided the required return by (1 minus tax). Tax plays no role in the price.', 'Use the required return as it is.'],
+          ['yr-minus-tax', `${y}-${t}`, 'You took the tax rate off the required return. Tax plays no role in the price.', 'Use the required return as it is.'],
+        ]),
+        ...at('G2', [
+          ['gf-years', `(1+D2)^${T}`, 'You used the number of years with a half-year rate. There are twice as many half-years.', 'Use the number of half-years as the power.'],
+          ['gf-yearly', `(1+G1)^${T}`, 'You used yearly compounding. The course compounds zeros twice a year.', 'Use half the rate and twice the periods.'],
+          ['gf-simple', '1+D2*D1', 'You used simple interest. The periods must be a power.', 'Use (1 + half-year rate) to the power of the half-years.'],
+        ]),
+        ...at('G3', [
+          ['fy-simple', 'G1', 'You used the yearly rate as the growth of the first year. The zero compounds twice a year, so the second half-year also earns interest on the first.', 'Use (1 + half-year rate)^2 minus 1.'],
+          ['fy-half', 'D2', 'You used the interest of only one half-year.', 'Use (1 + half-year rate)^2 minus 1.'],
+          ['fy-factor', '(1+D2)^2', 'You forgot to subtract 1, so you used the whole value after one year and not only the interest.', 'Use (1 + half-year rate)^2 minus 1.'],
+        ]),
+        ...at('G4', [
+          ['tot-on-repay', 'D5*G3', 'You took the interest on the repayment at maturity. The interest of the first year is earned on the amount raised.', 'Use the amount raised times the growth of the first year.'],
+          ['tot-all-years', `D5-${X}`, 'You used the interest of ALL the years together. The question asks for the first year.', 'Use the amount raised times the growth of the first year.'],
+          ['tot-line', `(D5-${X})/${T}`, 'You spread the whole interest evenly over the years. The interest of a zero is small at first and grows every year.', 'Use the amount raised times the growth of the first year.'],
+        ]),
+      ], [['D2', ['G1'], false], ['D3', ['G1', 'G2', 'D1']], ['D8', ['G3', 'G4'], false]]));
+    return out;
+  },
+};
+const place = {
+  'bond-price': { drop: 'coupon-is-face coupon-all-years' },
+  'bond-semi': { drop: 'cpn-all-years' },
+  'changing-r': { drop: 'gordon-y3-x', alt: 'no-first-growth p3-all-dividends p6-d1 p3-all-dividends-three' },
+  fisher: { alt: 'real-no-minus1', drop: 'pmt-rate-times-inflation pv-not-pmt' },
+  gordon: { alt: 'd1-not-grown d1-k-years d1-grown-twice p0-grown-twice p0-ratio p0-plus-d0' },
+  'rate-risk': { drop: 'r-gap-year' },
+  'two-stage': { alt: 'div-no-first-growth no-dividends div-year-early next-from-d0 div-year-late pt-discounted pt-one-discount gordon-from-d0 pt-d1 cum-dividend pt-forward', drop: 'now-by-g1 now-gordon-d1-slow' },
+  ytm: { alt: 'c-is-rate', drop: 'paid-average c-plus-gain rate-pay-face rate-get-price paid-face zero-coupon-ytm' },
+  zeros: { alt: 'q-amount face-as-price r-year', drop: 'n-minus n-plus p1-forward-x repay-is-amount' },
+};
+
+// both lists together
+export default Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : []; return join(L, M, place[id]); }]));

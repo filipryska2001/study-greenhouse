@@ -1,7 +1,7 @@
 // Typical mistakes for lecture 1 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l1.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
-export default {
+const LIB = {
   // <lib cf-identity>
 'cf-identity': function lib(ex, d, ref) {
     const ocf = d.at(/Cash flow from operations/), capex = d.at(/fixed assets/), dnwc = d.at(/working capital/),
@@ -985,3 +985,695 @@ export default {
   },
   // </lib ratios>
 };
+// Mistakes that always give the same number share one text, so that it is true for each of them.
+const SAME = {
+ "dupont": {
+  "turnover-added": [
+   "Your formula also holds the sales. ROE already includes all the Du Pont parts, so net income needs only the ROE and the equity.",
+   "Net income = return on equity × equity."
+  ],
+  "income-roa-sales": [
+   "Your formula also holds the sales. ROE already includes all the Du Pont parts, so net income needs only the ROE and the equity.",
+   "Net income = return on equity × equity."
+  ]
+ },
+ "solve-t": {
+  "goal-over-interest": [
+   "You divided by the return itself. The years stand in a power, so only logs can bring them out.",
+   "Use LN(amount wanted / amount today) / LN(1 + return)."
+  ],
+  "growth-over-growth": [
+   "You divided by the return itself. The years stand in a power, so only logs can bring them out.",
+   "Use LN(amount wanted / amount today) / LN(1 + return)."
+  ],
+  "one-year-of-growth-removed": [
+   "Your answer is exactly one year too few. The formula already gives the exact time from today, so no year must be taken off.",
+   "Use LN(amount wanted / amount today) / LN(1 + return), with nothing taken off."
+  ],
+  "minus-one-year": [
+   "Your answer is exactly one year too few. The formula already gives the exact time from today, so no year must be taken off.",
+   "Use LN(amount wanted / amount today) / LN(1 + return), with nothing taken off."
+  ],
+  "monthly-then-years": [
+   "You let the money grow with interest every month. The return in the question is earned once a year, so work with the yearly return as it is.",
+   "Use LN(1 + return) with the return as it is."
+  ],
+  "effect-monthly": [
+   "You let the money grow with interest every month. The return in the question is earned once a year, so work with the yearly return as it is.",
+   "Use LN(1 + return) with the return as it is."
+  ]
+ }
+};
+
+// More typical mistakes and other good layouts, added to the lists above (see all() at the end of this file).
+// q(id, step, wrong or { cell: wrong, ... }, why, fix) = one mistake
+const q = (id, step, w, why, fix) => (typeof w === 'string' ? { id, step, wrong: w, why, fix } : { id, step, over: w, why, fix });
+const GONE = '=1.7390851332'; // a model cell that a layout does not have: a number that no sheet shows by chance
+const MORE = {
+  'cf-identity': (ex, d) => {
+    const ocf = d.at(/Cash flow from operations/), capex = d.at(/fixed assets/), dnwc = d.at(/working capital/),
+      int = d.at(/Interest paid/), div = d.at(/Dividends paid/), neq = d.at(/New shares/);
+    const FA = 'Cash flow from assets = cash from operations − net spending on fixed assets − change in working capital.';
+    const FB = 'Net new borrowing = interest paid − cash flow to creditors, where cash flow to creditors = cash flow from assets − cash flow to shareholders.';
+    const wcWhy = 'The change in net working capital has the wrong sign: in your result it is added, but it must be taken off. A rise means that more cash is tied up in things like stock, so less cash is left.';
+    return [
+      q('cfa-add-wc', 'D1', `=${ocf}-${capex}+${dnwc}`, wcWhy, FA),
+      q('cfa-skip-wc', 'D1', `=${ocf}-${capex}`, 'You left out the change in net working capital. When working capital rises, cash is tied up in things like stock, so it must be taken off too.', FA),
+      q('cfa-ocf-only', 'D1', `=${ocf}`, 'You used the cash from operations as the cash flow from assets. The money invested in fixed assets and in working capital has not been taken off yet.', FA),
+      q('cfa-both-plus', 'D1', `=${ocf}+${capex}+${dnwc}`, 'You added the two investments. Money put into fixed assets and working capital is cash that is used up, so both must be subtracted.', FA),
+      q('cfa-minus-dividends', 'D1', `=${ocf}-${capex}-${dnwc}-${div}`, 'You also took the dividends off. Dividends are paid out of the cash flow from assets later: they are not used up by the assets.', FA),
+      q('cfa-plus-interest', 'D1', `=${ocf}-${capex}-${dnwc}+${int}`, 'You added the interest. Interest is a payment to the lenders and plays no part in what the assets produce.', FA),
+      q('cfa-payouts-sum', 'D1', `=${int}+${div}-${neq}`, 'You added up the interest and what went to the shareholders. That leaves out what the firm borrowed or repaid, so it is not the whole cash flow. Start from the cash from operations.', FA),
+      q('cfa-investment-only', 'D1', `=${capex}+${dnwc}`, 'This is only the money that was invested. The cash flow from assets is what is left of the cash from operations after this investment.', FA),
+      q('cfa-turned-round', 'D1', `=${capex}+${dnwc}-${ocf}`, 'You subtracted the wrong way round: the investments minus the cash from operations. Start from the cash that came in and take the investments off.', FA),
+      q('cfs-turned-round', 'D2', `=${neq}-${div}`, 'The cash flow to shareholders has the wrong sign. Dividends are cash that goes TO the shareholders, so they count as plus, and new shares count as minus.', 'Cash flow to shareholders = dividends paid − new shares sold.'),
+      q('cfs-plus-interest', 'D2', `=${div}-${neq}+${int}`, 'You put the interest into the cash flow to shareholders. Interest goes to the lenders, not to the shareholders.', 'Cash flow to shareholders = dividends paid − new shares sold.'),
+      q('cfc-turned-round', 'D3', '=D2-D1', 'You subtracted the wrong way round: the shareholders\' cash minus the cash flow from assets. The creditors get what is left of the cash flow from assets after the shareholders.', 'Cash flow to creditors = cash flow from assets − cash flow to shareholders.'),
+      q('nnb-plus-creditors', 'D4', `=${int}+D3`, 'You added the cash flow to creditors to the interest. New borrowing brings cash back from the lenders, so cash flow to creditors = interest − new borrowing. That gives a minus, not a plus.', FB),
+      q('nnb-no-interest', 'D4', '=-D3', 'You left the interest out of the last step. The lenders receive interest and give new loans, so the interest must be in the calculation.', FB),
+      q('nnb-cfa-minus-int', 'D4', `=D1-${int}`, 'You took the interest off the cash flow from assets. The shareholders\' part is missing, and the last subtraction is turned round.', FB),
+      q('nnb-plus-cfa', 'D4', `=${int}+D1`, 'You added the whole cash flow from assets to the interest. First take off the shareholders\' part. Then subtract what is left from the interest.', FB),
+      q('nnb-from-ocf', 'D4', `=${int}-(${ocf}-D2)`, 'You used the cash from operations where the cash flow from assets belongs. The investment in fixed assets and working capital must be paid first, so less cash is left for the lenders.', FB),
+      q('nnb-only-investment', 'D4', `=${capex}+${dnwc}-${ocf}`, 'You compared only the investments with the cash from operations. The firm also paid interest and dividends, and that money had to come from somewhere too.', FB),
+      // the two investments added up first
+      { alt: { E1: `=${capex}+${dnwc}`, D1: `=${ocf}-E1` },
+        names: { E1: 'Total investment: net spending on fixed assets plus the change in net working capital' },
+        lib: [
+          q('inv-minus-wc', 'E1', `=${capex}-${dnwc}`, 'In the total investment you subtracted the change in net working capital. A rise in working capital uses cash, just like buying fixed assets, so the two must be added.', 'Total investment = net spending on fixed assets + change in working capital.'),
+          q('inv-turned', 'E1', `=${dnwc}-${capex}`, 'You subtracted the spending on fixed assets from the change in working capital. Both use cash, so they must be added.', 'Total investment = net spending on fixed assets + change in working capital.'),
+        ] },
+      // a list with plus and minus signs that is added up
+      { alt: { E2: `=-${capex}`, E3: `=-${dnwc}`, D1: `=${ocf}+E2+E3` },
+        names: { E2: 'Spending on fixed assets as cash going out: a minus number', E3: 'Change in net working capital as cash tied up: the change with a minus in front' },
+        lib: [
+          q('list-wc-plus', 'E3', `=${dnwc}`, 'In your list the change in net working capital is a plus number. A rise in working capital ties up cash, so it must stand in the list with a minus in front.', 'Put a minus in front of the change in net working capital.'),
+          q('list-capex-plus', 'E2', `=${capex}`, 'In your list the spending on fixed assets is a plus number. This money goes out of the firm, so it must stand in the list with a minus in front.', 'Put a minus in front of the spending on fixed assets.'),
+        ] },
+      // all payments first, then the cash from assets taken off
+      { alt: { D3: GONE, E4: `=${int}+D2`, D4: '=E4-D1' },
+        names: { E4: 'Cash needed for lenders and owners: interest paid plus cash flow to shareholders', D4: 'Net new borrowing: the cash needed for lenders and owners minus the cash flow from assets' },
+        lib: [
+          q('stopped-at-creditors', 'D4', '=D1-D2', 'You stopped one step too early. This is the cash flow to creditors: what is left of the cash flow from assets after the shareholders. The question asks for the net new borrowing, and for that the interest is still missing.', 'Net new borrowing = interest paid − cash flow to creditors.'),
+          q('needs-minus', 'E4', `=${int}-D2`, 'You subtracted the shareholders\' cash from the interest. Both are payments that need cash, so they must be added.', 'Add the interest and the cash flow to shareholders, then subtract the cash flow from assets.'),
+          q('gap-turned', 'D4', '=D1-E4', 'The sign is wrong: you took the payments off the cash flow from assets. That shows the cash left over. The new borrowing is the cash that is missing, so it is the other way round.', 'Net new borrowing = interest + cash flow to shareholders − cash flow from assets.'),
+        ] },
+    ];
+  },
+  'dupont': (ex, d) => {
+    if (!d.has(/Debt per krone/)) {
+      const NI = d.at(/Net income/), S = d.at(/Sales/), TA = d.at(/Total assets/), TE = d.at(/Total equity/);
+      const F1 = 'Profit margin = net income / sales.', F2 = 'Total asset turnover = sales / total assets.', F3 = 'Equity multiplier = total assets / total equity.', F4 = 'ROE = profit margin × asset turnover × equity multiplier.';
+      return [
+        q('margin-inverted', 'D1', `=${S}/${NI}`, 'You turned the fraction upside down. The profit margin says how much profit is left from each krone of sales, so net income goes on top.', F1),
+        q('margin-over-assets', 'D1', `=${NI}/${TA}`, 'You divided by total assets. That is the return on assets. The profit margin compares the profit with the sales.', F1),
+        q('margin-times-100', 'D1', `=${NI}/${S}*100`, 'You multiplied by 100. The cell should hold the plain fraction, and the % format shows it as a percent.', 'Leave out the *100.'),
+        q('turnover-inverted', 'D2', `=${TA}/${S}`, 'You turned the fraction upside down. Turnover says how many kroner of sales each krone of assets brings, so sales go on top.', F2),
+        q('turnover-equity', 'D2', `=${S}/${TE}`, 'You divided by equity. Asset turnover compares sales with all the assets.', F2),
+        q('turnover-income', 'D2', `=${NI}/${TA}`, 'You used net income on top. That is the return on assets. Turnover uses sales.', F2),
+        q('multiplier-inverted', 'D3', `=${TE}/${TA}`, 'You turned the fraction upside down. The equity multiplier says how many kroner of assets there are for each krone of equity.', F3),
+        q('multiplier-debt', 'D3', `=(${TA}-${TE})/${TE}`, 'You divided the debt by the equity. That is the debt-equity ratio. The multiplier uses ALL assets on top, so it is 1 higher.', F3),
+        q('multiplier-over-debt', 'D3', `=${TA}/(${TA}-${TE})`, 'You divided by the debt (assets minus equity). The multiplier divides by the equity itself.', F3),
+        q('roe-sum', 'D4', '=D1+D2+D3', 'You added the three parts. In the Du Pont formula they are multiplied, because sales and total assets then cancel out.', F4),
+        q('roe-no-multiplier', 'D4', '=D1*D2', 'You left out the equity multiplier. Margin times turnover is only the return on assets.', F4),
+        q('roe-no-turnover', 'D4', '=D1*D3', 'You left out the asset turnover. All three parts are needed.', F4),
+        q('roe-no-margin', 'D4', '=D2*D3', 'You left out the profit margin, so the profit is not in your result at all.', F4),
+        q('roe-divided', 'D4', '=D1*D2/D3', 'You divided by the equity multiplier. It must be multiplied: the more assets per krone of equity, the higher the return for the owners.', F4),
+      ];
+    }
+    const S = d.at(/Sales/), TA = d.at(/Total assets/), DE = d.at(/Debt per krone/), ROE = d.at(/Return on equity/);
+    const F1 = 'Equity multiplier = 1 + debt per krone of equity.', F2 = 'Total equity = total assets / equity multiplier.', F3 = 'Net income = return on equity × total equity.';
+    return [
+      q('assets-over-debt', 'D1', `=(1+${DE})/${DE}`, 'Your number is total assets divided by the DEBT. The equity multiplier is total assets divided by the EQUITY. For each krone of equity there is 1 krone of equity plus the debt in assets.', F1),
+      q('one-over-debt', 'D1', `=1/${DE}`, 'You divided 1 by the debt per krone of equity. That is equity divided by debt. The multiplier is all assets per krone of equity.', F1),
+      q('debt-as-asset-share', 'D1', `=1/(1-${DE})`, 'You treated the debt number as a share of total assets. It is the debt for each krone of EQUITY, so it is added to 1, not taken off.', F1),
+      q('assets-over-debt-ratio', 'D1', `=${TA}/${DE}`, 'You divided total assets by the debt per krone of equity. The multiplier does not need the total assets: the debt per krone of equity is enough.', F1),
+      q('assets-over-roe', 'D3', '=D2/' + ROE, 'You divided the equity by the return on equity. The return is a share of the equity, so you multiply.', F3),
+      q('income-debt-ratio', 'D3', `=${ROE}*${TA}/${DE}`, 'You divided total assets by the debt per krone of equity to get the equity. The assets per krone of equity are 1 plus the debt, so the 1 is missing.', F3),
+      q('income-times-debt-ratio', 'D3', `=${ROE}*${TA}*${DE}`, 'You multiplied total assets by the debt per krone of equity. That does not give the equity. Equity is total assets divided by the equity multiplier.', F3),
+      q('income-roa-sales', 'D3', `=${ROE}/D1*${S}`, 'Return on equity divided by the multiplier is the return on total ASSETS, but you multiplied it by the sales. It must be multiplied by total assets.', F3),
+      q('income-plus-equity', 'D3', `=D2*(1+${ROE})`, 'You added the equity itself to the profit. Net income is only the return on the equity.', F3),
+      q('income-assets-minus-ratio', 'D3', `=${ROE}*(${TA}-${DE})`, 'You subtracted the debt per krone of equity from total assets. It is a ratio, not an amount in kroner, so this does not give the equity.', F3),
+      q('income-turnover-only', 'D3', `=${ROE}*${S}/${TA}`, 'You multiplied two ratios, so your result is not an amount of money. Net income is the return on equity times the equity in kroner.', F3),
+      // over the profit margin
+      { alt: { E1: `=${S}/${TA}`, E2: `=${ROE}/(E1*D1)`, D3: `=E2*${S}` },
+        names: { E1: 'Total asset turnover: sales divided by total assets', E2: 'Profit margin: return on equity divided by (asset turnover times equity multiplier)', D3: 'Net income: profit margin times sales' },
+        lib: [
+          q('turnover-upside-down', 'E1', `=${TA}/${S}`, 'The asset turnover is upside down. It says how many kroner of sales each krone of assets brings, so sales go on top and total assets below.', 'Total asset turnover = sales / total assets.'),
+          q('turnover-on-equity', 'E1', `=${S}/D2`, 'You divided the sales by the equity. The asset turnover divides by total assets. The equity comes in through the multiplier.', 'Total asset turnover = sales / total assets.'),
+          q('margin-no-multiplier', 'E2', `=${ROE}/E1`, 'You left the equity multiplier out when you worked back to the profit margin. ROE = margin × turnover × multiplier, so you must divide by both.', 'Profit margin = return on equity / (turnover × multiplier).'),
+          q('margin-no-turnover', 'E2', `=${ROE}/D1`, 'You left the asset turnover out when you worked back to the profit margin. ROE divided by the multiplier is the return on assets, not the margin on sales.', 'Profit margin = return on equity / (turnover × multiplier).'),
+          q('margin-multiplied', 'E2', `=${ROE}*E1*D1`, 'You multiplied by the turnover and the multiplier. They are already inside ROE, so you must divide by them to get the profit margin back.', 'Profit margin = return on equity / (turnover × multiplier).'),
+          q('margin-brackets', 'E2', `=${ROE}/E1*D1`, 'You divided by the turnover but multiplied by the multiplier. The two must stand together in a bracket below the line.', 'Profit margin = return on equity / (turnover × multiplier).'),
+          q('margin-times-turnover', 'E2', `=${ROE}*E1/D1`, 'You multiplied by the turnover. It is already inside ROE, so you must divide by it.', 'Profit margin = return on equity / (turnover × multiplier).'),
+          q('margin-on-assets', 'D3', `=E2*${TA}`, 'You multiplied the profit margin by total assets. The margin is profit per krone of SALES.', 'Net income = profit margin × sales.'),
+          q('margin-on-equity', 'D3', '=E2*D2', 'You multiplied the profit margin by the equity. The margin is profit per krone of SALES.', 'Net income = profit margin × sales.'),
+        ] },
+      // over the return on assets
+      { alt: { E1: `=${ROE}/D1`, D3: `=E1*${TA}` },
+        names: { E1: 'Return on assets: return on equity divided by the equity multiplier', D3: 'Net income: return on assets times total assets' },
+        lib: [
+          q('roa-multiplied', 'E1', `=${ROE}*D1`, 'You multiplied the return on equity by the multiplier. The return on assets is smaller than the return on equity, so you must divide.', 'Return on assets = return on equity / equity multiplier.'),
+          q('roa-over-debt', 'E1', `=${ROE}/${DE}`, 'You divided the return on equity by the debt per krone of equity. The assets per krone of equity are 1 plus that debt.', 'Return on assets = return on equity / equity multiplier.'),
+          q('roa-on-equity', 'D3', '=E1*D2', 'You multiplied the return on ASSETS by the equity, so the multiplier is divided out twice.', 'Multiply the return on assets by total assets.'),
+        ] },
+      // over the debt
+      { alt: { E1: `=${DE}/(1+${DE})`, E2: `=${TA}*E1`, D2: `=${TA}-E2` },
+        names: { E1: 'Share of debt in total assets: debt per krone of equity divided by (1 + debt per krone of equity)', E2: 'Total debt: total assets times the share of debt', D2: 'Total equity: total assets minus total debt' },
+        lib: [
+          q('debt-of-all-assets', 'E2', `=${TA}*${DE}`, 'You multiplied total assets by the debt per krone of EQUITY. That number is not a share of the assets, so it gives the wrong debt.', 'Total debt = total assets × debt per krone / (1 + debt per krone).'),
+          q('debt-assets-over-ratio', 'E2', `=${TA}/${DE}`, 'You divided total assets by the debt per krone of equity. That does not give the debt.', 'Total debt = total assets × debt per krone / (1 + debt per krone).'),
+          q('income-on-debt', 'D3', `=${ROE}*E2`, 'You used the total debt. The return on equity is earned on the owners\' equity.', F3),
+        ] },
+    ];
+  },
+  'income': (ex, d) => {
+    const S = d.at(/Sales/), C = d.at(/Cost of goods/), SA = d.at(/Selling/), Dp = d.at(/Depreciation/), I = d.at(/Interest paid/), T = d.at(/Tax rate/);
+    const F1 = 'EBIT = sales − cost of goods sold − selling and administration − depreciation.', F3 = 'Tax = (EBIT − interest) × tax rate, and zero if there is a loss.', F4 = 'Net income = profit before tax − tax.', F5 = 'OCF = EBIT + depreciation − tax.';
+    return [
+      q('ebit-no-cogs', 'D1', `=${S}-${SA}-${Dp}`, 'You left out the cost of goods sold. It is the biggest cost of selling the goods and must be taken off sales.', F1),
+      q('ebit-no-selling', 'D1', `=${S}-${C}-${Dp}`, 'You left out selling and administration. It is a normal cost of running the firm, so it is taken off before EBIT.', F1),
+      q('ebit-interest-for-dep', 'D1', `=${S}-${C}-${SA}-${I}`, 'You subtracted the interest and left out the depreciation. EBIT means earnings BEFORE interest, so interest comes later, and depreciation belongs here.', F1),
+      q('ebit-after-tax', 'D1', `=(${S}-${C}-${SA}-${Dp})*(1-${T})`, 'You already took tax off. EBIT means earnings before interest AND taxes, so no tax is taken off in this step.', F1),
+      q('ebit-costs-added', 'D1', `=${S}+${C}+${SA}+${Dp}`, 'You added the costs to the sales. Costs lower the profit, so they must be subtracted.', F1),
+      q('ebit-costs-only', 'D1', `=${C}+${SA}+${Dp}`, 'This is only the sum of the costs. EBIT is what is left of the sales after these costs.', F1),
+      q('ebt-dep-again', 'D2', `=D1-${I}-${Dp}`, 'You took the depreciation off twice. EBIT is already after depreciation, so only the interest is left to subtract.', 'Profit before tax = EBIT − interest.'),
+      q('ebt-dep-for-interest', 'D2', `=D1-${Dp}`, 'You subtracted the depreciation instead of the interest. EBIT is already after depreciation.', 'Profit before tax = EBIT − interest.'),
+      q('ebt-dep-back', 'D2', `=D1+${Dp}-${I}`, 'Your profit before tax does not have the depreciation taken off. Depreciation is a real cost in the income statement. It is only added back for the cash flow.', 'Profit before tax = EBIT − interest.'),
+      q('tax-zero', 'D3', '=0', 'Your tax comes out as zero, although the firm makes a profit. Tax is zero only when there is a loss. When the profit before tax is above zero, the tax must be worked out.', 'Tax = profit before tax × tax rate when there is a profit, and 0 only when there is a loss.'),
+      q('tax-refund', 'D3', `=D2*${T}`, 'The firm made a loss, and you worked out a negative tax, as if the state paid money back. The question says there is no tax refund, so the tax is zero.', 'Use zero tax in a year with a loss, for example with MAX(0, profit before tax × tax rate).'),
+      q('tax-on-ebitda', 'D3', `=(D1+${Dp})*${T}`, 'You worked out the tax on the profit before depreciation and before interest. Both are costs that lower the profit you pay tax on.', F3),
+      q('tax-dep-back', 'D3', `=(D1+${Dp}-${I})*${T}`, 'You added the depreciation back before you worked out the tax. Depreciation lowers the profit you pay tax on.', F3),
+      q('tax-on-interest', 'D3', `=${I}*${T}`, 'You took the tax rate of the interest. The tax is a share of the profit before tax.', F3),
+      q('tax-plus-interest', 'D3', `=(D1+${I})*${T}`, 'You added the interest before you worked out the tax. Interest is a cost, so it must be subtracted from EBIT first.', F3),
+      q('tax-div-100', 'D3', `=D2*${T}/100`, 'You divided by 100 as well. The tax rate cell is already a percent, so the tax is now 100 times too small.', F3),
+      q('ni-ebit-minus-tax', 'D4', '=D1-D3', 'You took the tax off EBIT, so the interest was never subtracted. The lenders get their interest before the owners get their profit.', 'Net income = EBIT − interest − tax.'),
+      q('ni-plus-tax', 'D4', '=D2+D3', 'You added the tax. Tax is money the firm pays, so it lowers the net income.', F4),
+      q('ni-plus-dep', 'D4', `=D2-D3+${Dp}`, 'You added the depreciation back to net income. That belongs only to the cash flow. In the income statement depreciation stays a cost.', F4),
+      q('ni-minus-dep', 'D4', `=D2-D3-${Dp}`, 'You took the depreciation off a second time. It was already taken off in EBIT.', F4),
+      q('ni-minus-interest', 'D4', `=D2-D3-${I}`, 'You took the interest off a second time. The profit before tax is already after interest.', F4),
+      q('ni-minus-rate', 'D4', `=D2-${T}`, 'You subtracted the tax rate itself. A rate is a percent, so it must first be multiplied by the profit before tax.', F4),
+      q('ni-interest-last', 'D4', `=D1*(1-${T})-${I}`, 'You worked out the tax on EBIT and took the interest off afterwards. Interest lowers the profit you pay tax on, so it must be subtracted first.', 'Net income = (EBIT − interest) − tax on that amount.'),
+      q('ni-div-one-plus', 'D4', `=D2/(1+${T})`, 'You divided by (1 + tax rate). The tax is a share of the profit before tax, so you subtract that share.', 'Net income = profit before tax × (1 − tax rate).'),
+      q('ocf-half-interest', 'D5', `=D4+${Dp}+${I}*(1-${T})`, 'Your cash flow has too much tax taken off: it is the tax on EBIT, as if the firm paid no interest. The real tax is lower, because the interest is taken off before the tax is worked out.', 'OCF = EBIT + depreciation − tax. When you start from net income, add back the depreciation and the WHOLE interest.'),
+      q('ocf-minus-dep', 'D5', `=D1-${Dp}-D3`, 'You subtracted the depreciation once more. It is a cost without any payment, and EBIT already has it taken off, so it must be added back.', F5),
+      q('ocf-plus-tax', 'D5', `=D1+${Dp}+D3`, 'You added the tax. Tax is cash that goes out, so it must be subtracted.', F5),
+      q('ocf-tax-on-all', 'D5', `=(D1+${Dp})*(1-${T})`, 'You took tax off the depreciation too. Subtract the tax you already found, which is worked out on the profit before tax.', F5),
+      q('ocf-ebt-dep', 'D5', `=D2+${Dp}`, 'You used the profit before tax plus depreciation. The interest is taken off although it does not belong in OCF, and the tax is not taken off.', F5),
+      q('ocf-ni-interest', 'D5', `=D4+${I}`, 'You added the interest back to net income but not the depreciation. Depreciation is a cost without any payment, so it must be added back too.', F5),
+      q('ocf-ni-minus-dep', 'D5', `=D4-${Dp}`, 'You subtracted the depreciation from net income. Net income already has it taken off, and no cash was paid for it, so it must be added back.', F5),
+      q('ocf-interest-twice', 'D5', `=D4+${Dp}-${I}`, 'You took the interest off again. Net income is already after interest, and OCF is the cash BEFORE anything is paid to the lenders.', F5),
+      // all costs added up first
+      { alt: { E1: `=${C}+${SA}+${Dp}`, D1: `=${S}-E1` },
+        names: { E1: 'Total costs before interest: cost of goods, selling and administration, and depreciation added up' },
+        lib: [
+          q('costs-no-dep', 'E1', `=${C}+${SA}`, 'You left depreciation out of the costs. Depreciation is the cost of using the buildings and machines, so it belongs in the sum.', F1),
+          q('costs-with-interest', 'E1', `=${C}+${SA}+${Dp}+${I}`, 'You counted the interest as one of the costs before EBIT. EBIT means earnings BEFORE interest, so the interest is taken off in the next step.', F1),
+          q('costs-interest-for-dep', 'E1', `=${C}+${SA}+${I}`, 'You added the interest to the costs and left the depreciation out. EBIT is before interest but after depreciation.', F1),
+          q('costs-no-selling', 'E1', `=${C}+${Dp}`, 'You left selling and administration out of the costs. It must be taken off before EBIT too.', F1),
+        ] },
+      // tax and net income straight from EBIT and interest
+      { alt: { D2: GONE, E2: `=1-${T}`, D3: `=MAX(0,(D1-${I})*${T})`, D4: `=IF(D1>${I},(D1-${I})*E2,D1-${I})` },
+        names: { E2: 'Share of the profit that is kept: 1 minus the tax rate', D4: 'Net income: EBIT minus interest, times the share that is kept after tax' },
+        lib: [
+          q('ebit-after-interest', 'D1', `=${S}-${C}-${SA}-${Dp}-${I}`, 'You already took the interest off. EBIT means earnings BEFORE interest and taxes, so the interest is subtracted only in the next step.', F1),
+          q('kept-plus', 'E2', `=1+${T}`, 'You added the tax rate to 1. The tax is taken away from the profit, so the share that is kept is 1 minus the tax rate.', 'Use 1 − tax rate.'),
+          q('ni-is-tax', 'D4', '=D3', 'This is the tax itself. Net income is what is left after the tax is taken off.', F4),
+          q('ni-before-tax', 'D4', `=D1-${I}`, 'You stopped at the profit before tax. The tax must still be taken off.', F4),
+        ] },
+      // EBITDA first
+      { alt: { E3: `=${S}-${C}-${SA}`, D1: `=E3-${Dp}`, D5: '=E3-D3' },
+        names: { E3: 'Profit before depreciation, interest and tax: sales minus cost of goods and selling and administration', D5: 'Operating cash flow: profit before depreciation, interest and tax minus the tax' },
+        lib: [
+          q('cash-dep-added', 'D5', `=E3+${Dp}-D3`, 'You added the depreciation to a profit from which it was never taken off. Then it is counted once too often.', 'Add depreciation back only to EBIT. The profit before depreciation is used as it is.'),
+          q('cash-dep-plus', 'D1', `=E3+${Dp}`, 'You added the depreciation. In EBIT it is a cost, so it must be subtracted.', F1),
+        ] },
+    ];
+  },
+  'lump': (ex, d) => {
+    const r = d.at(/per year/), n = d.at(/Years/), pct = parseFloat(d.raw[r]), FG = 'Growth factor = (1 + yearly rate)^years.';
+    const g = [
+      q('factor-simple', 'D1', `=1+${r}*${n}`, 'You used simple interest: 1 + rate × years. Each year interest is also earned on the interest of earlier years, so the years must be a power.', FG),
+      q('factor-simple-short', 'D1', `=1+${r}*(${n}-1)`, 'There are two slips here. You counted one year too few, and you used simple interest (1 + rate × years). Interest is also earned on earlier interest, so the full number of years must be a power.', FG),
+      q('factor-simple-extra', 'D1', `=1+${r}*(${n}+1)`, 'There are two slips here. You counted one year too many, and you used simple interest (1 + rate × years). Interest is also earned on earlier interest, so the years must be a power.', FG),
+      q('factor-times-years', 'D1', `=(1+${r})*${n}`, 'You multiplied (1 + rate) by the years. Growing for several years means multiplying by (1 + rate) once for every year, and that is a power.', FG),
+      q('factor-year-short', 'D1', `=(1+${r})^(${n}-1)`, 'You used one year too few in the power. The money is in the account from today until the end, so every year counts.', FG),
+      q('factor-year-extra', 'D1', `=(1+${r})^(${n}+1)`, 'You used one year too many in the power. The money is in the account for exactly the years given.', FG),
+      q('factor-minus', 'D1', `=(1-${r})^${n}`, 'You used 1 minus the rate. The money grows every year, so each year is 1 PLUS the rate.', FG),
+      q('factor-minus-one', 'D1', `=(1+${r})^${n}-1`, 'You subtracted 1 from the growth factor. Then only the interest is left, without the money itself.', FG),
+      q('factor-months', 'D1', `=(1+${r}/12)^(${n}*12)`, 'You split the year into months. The interest is added once a year here, so use the yearly rate and count in years.', FG),
+      q('factor-half-years', 'D1', `=(1+${r}/2)^(${n}*2)`, 'You split the year into half-years. The interest is added once a year here, so use the yearly rate and count in years.', FG),
+      q('factor-month-rate', 'D1', `=(1+${r}/12)^${n}`, 'You used a monthly rate but counted in years. Both must be per year.', FG),
+      q('factor-month-count', 'D1', `=(1+${r})^(${n}*12)`, 'You counted in months but used the yearly rate. Both must be per year.', FG),
+      q('factor-rate-100', 'D1', `=(1+${r}/100)^${n}`, 'You divided the rate by 100, but the cell is already a percent. The rate is now 100 times too small.', FG),
+      q('factor-one-year', 'D1', `=1+${r}`, 'This is the growth of one year only. The money stays for many years, so the number of years must be the power.', FG),
+    ];
+    const layout = (D2, own) => ({ alt: { E1: `=${n}`, E2: `=1+${r}`, D1: '=E2^E1' },
+      names: { E1: 'Number of years', E2: 'Growth of one year: 1 plus the yearly rate' },
+      lib: [
+        q('years-one-less', 'E1', `=${n}-1`, 'You took one year off. The money is in the account from today until the end, so every year counts.', 'Use the number of years as it is.'),
+        q('years-one-more', 'E1', `=${n}+1`, 'You added one year. The money is in the account for exactly the years given.', 'Use the number of years as it is.'),
+        q('years-to-months', 'E1', `=${n}*12`, 'You turned the years into months, but the rate is per year and is added once a year.', 'Use the number of years as it is.'),
+        q('one-minus-rate', 'E2', `=1-${r}`, 'You used 1 minus the rate. The money grows every year, so one year is 1 PLUS the rate.', 'Use 1 + yearly rate.'),
+        q('rate-in-months', 'E2', `=1+${r}/12`, 'You divided the yearly rate by 12. The interest is added once a year, so the whole yearly rate is used.', 'Use 1 + yearly rate.'),
+        q('simple-factor-here', 'D1', `=1+${r}*E1`, 'You used simple interest: 1 + rate × years. Interest is also earned on earlier interest, so the years must be a power.', FG),
+        ...own] });
+    if (d.has(/Amount today/)) {
+      const p = d.at(/Amount today/), F = 'Future value = amount today × (1 + yearly return)^years.';
+      return [...g,
+        q('fv-rule-72', 'D2', `=${p}*2^(${n}/(72/(${r}*100)))`, 'You used the rule of 72 to count how often the money doubles. That rule is only a rough guess. The exact amount comes from the growth of every single year.', F),
+        q('fv-rule-72-typed', 'D2', `=${p}*2^(${n}/(72/${pct}))`, 'You used the rule of 72 to count how often the money doubles. That rule is only a rough guess. The exact amount comes from the growth of every single year.', F),
+        q('fv-one-year', 'D2', `=${p}*(1+${r})`, 'You let the money grow for one year only. It stays for many years.', F),
+        q('fv-no-amount', 'D2', '=D1*1', 'You stopped at the growth factor. It says how many times bigger the money gets. It must still be multiplied by the amount today.', F),
+        q('fv-factor-times-years', 'D2', `=${p}*D1*${n}`, 'You multiplied by the years once more. They are already in the power.', F),
+        layout('', [q('fv-divided-here', 'D2', `=${p}/E2^E1`, 'You divided by the growth. That goes back in time. The money grows from today on, so you must multiply.', F)]),
+      ];
+    }
+    const f = d.at(/Amount needed later/), F = 'Present value = amount needed later / (1 + yearly interest)^years.';
+    const offWhy = 'You took the interest rate OFF for each year (times 1 minus the rate). Going back one year means dividing by 1 PLUS the rate, because the smaller deposit grows by that factor.';
+    return [...g,
+      q('pv-rule-72', 'D2', `=${f}/2^(${n}/(72/(${r}*100)))`, 'You used the rule of 72 to count how often the money doubles, and halved the goal that many times. That rule is only a rough guess, so the result is close but not exact.', F),
+      q('pv-rule-72-typed', 'D2', `=${f}/2^(${n}/(72/${pct}))`, 'You used the rule of 72 to count how often the money doubles, and halved the goal that many times. That rule is only a rough guess, so the result is close but not exact.', F),
+      q('pv-times-one-minus', 'D2', `=${f}*(1-${r})^${n}`, offWhy, F),
+      q('pv-times-one-minus-extra', 'D2', `=${f}*(1-${r})^(${n}+1)`, 'There are two slips here. You took the rate off each year (times 1 minus the rate) instead of dividing by 1 plus the rate. And you went back one year too many.', F),
+      q('pv-times-one-minus-short', 'D2', `=${f}*(1-${r})^(${n}-1)`, 'There are two slips here. You took the rate off each year (times 1 minus the rate) instead of dividing by 1 plus the rate. And you went back one year too few.', F),
+      q('pv-interest-part', 'D2', `=${f}-${f}/(1+${r})^${n}`, 'You subtracted the present value from the goal. That is the interest the account will add, not the deposit.', F),
+      q('pv-yearly-deposit', 'D2', `=PMT(${r},${n},0,-${f})`, 'You worked out an amount that is paid in EVERY year. The question asks for one single deposit today.', F),
+      q('pv-over-gain', 'D2', `=${f}/((1+${r})^${n}-1)`, 'You subtracted 1 from the growth factor before dividing. The factor must stay whole, because the deposit itself is still in the account at the end.', F),
+      q('pv-one-interest-off', 'D2', `=${f}*(1-${r})`, 'You took one year of interest off the goal. The money grows for many years, so you must go back year by year.', F),
+      q('pv-over-rate-years', 'D2', `=${f}/(${r}*${n})`, 'You divided by rate × years. The 1 for the money itself is missing, and interest on interest needs a power.', F),
+      q('pv-rate-power', 'D2', `=${f}*${r}^${n}`, 'You raised the rate alone to the power. The growth of one year is 1 + rate, and going back in time means dividing.', F),
+      q('pv-one-year-times', 'D2', `=${f}/(1+${r})*${n}`, 'You went back one year and then multiplied by the years. Going back several years means dividing by (1 + interest) once for each year.', F),
+      q('pv-split-years', 'D2', `=${f}/(1+${r})^${n}/${n}`, 'You also divided by the number of years. The discounted amount is already the one deposit that is needed today.', F),
+      layout('', [
+        q('pv-multiplied-here', 'D2', `=${f}*E2^E1`, 'You multiplied by the yearly growth. The goal lies in the future, so you go back in time and must divide.', F),
+        q('pv-multiplied-factor', 'D2', `=${f}*D1`, 'You multiplied by the growth factor. The goal lies in the future, so you go back in time and must divide.', F)]),
+      // a discount factor in its own cell
+      { alt: { E3: `=1/(1+${r})^${n}`, D1: GONE, D2: `=${f}*E3` },
+        names: { E3: 'Discount factor: 1 divided by (1 + yearly interest)^years', D2: 'Present value: the amount needed later times the discount factor' },
+        lib: [
+          q('df-divided', 'D2', `=${f}/E3`, 'You divided by the discount factor. The factor is smaller than 1 and already goes back in time, so the goal must be multiplied by it.', 'Present value = amount needed later × discount factor.'),
+          q('df-one-minus', 'E3', `=(1-${r})^${n}`, offWhy, 'Discount factor = 1 / (1 + yearly interest)^years.'),
+          q('df-short', 'E3', `=1/(1+${r})^(${n}-1)`, 'Your discount factor goes back one year too few.', 'Discount factor = 1 / (1 + yearly interest)^years.'),
+          q('df-extra', 'E3', `=1/(1+${r})^(${n}+1)`, 'Your discount factor goes back one year too many.', 'Discount factor = 1 / (1 + yearly interest)^years.'),
+          q('df-simple', 'E3', `=1/(1+${r}*${n})`, 'Your discount factor uses simple interest (rate × years). Interest is also earned on earlier interest, so the years must be a power.', 'Discount factor = 1 / (1 + yearly interest)^years.'),
+          q('df-only', 'D2', '=E3', 'You stopped at the discount factor. It says what 1 krone later is worth today. It must still be multiplied by the amount needed.', 'Present value = amount needed later × discount factor.'),
+          q('stopped-at-growth', 'D2', `=(1+${r})^${n}`, 'You stopped at the growth factor. It says how many times bigger the deposit gets. The goal must still be divided by it.', F),
+        ] },
+    ];
+  },
+  'ratios': (ex, d) => {
+    const c = (x) => d.at(new RegExp('^' + x + '$'));
+    const sales = c('Sales'), cogs = c('COGS'), ebit = c('EBIT'), int = c('Interest'), ni = c('Net income'), ta = c('Total assets'), ca = c('Current assets'), inv = c('Inventory'), rec = c('Receivables'), cash = c('Cash'), cl = c('Current liabilities'), te = c('Total equity');
+    const debt = `(${ta}-${te})`;
+    const M = {
+      'Current ratio': ['Current ratio = current assets / current liabilities.', [
+        ['double-count', `=(${ca}+${inv}+${rec}+${cash})/${cl}`, 'You added inventory, receivables and cash to the current assets. They are already part of the current assets ("of which"), so they are now counted twice.'],
+        ['plus-inventory', `=(${ca}+${inv})/${cl}`, 'You added the inventory to the current assets. It is already part of them, so it is counted twice.'],
+        ['listed-parts', `=(${inv}+${rec}+${cash})/${cl}`, 'You added only inventory, receivables and cash. The firm has other current assets too, so use the total of the current assets.'],
+        ['rec-cash', `=(${rec}+${cash})/${cl}`, 'You used only receivables and cash. The current ratio uses ALL current assets.'],
+        ['cash-only', `=${cash}/${cl}`, 'You used only the cash. That is the cash ratio. The current ratio uses ALL current assets.'],
+        ['all-debt', `=${ca}/${debt}`, 'You divided by all the debt (total assets minus equity). That also holds the long-term debt. The current ratio uses only what must be paid soon.'],
+        ['long-debt', `=${ca}/(${debt}-${cl})`, 'You divided by the long-term debt. The current ratio uses the debts that must be paid soon.'],
+        ['over-equity', `=${ca}/${te}`, 'You divided by the equity. The current ratio compares the current assets with the debts that must be paid soon.'],
+        ['total-assets', `=${ta}/${cl}`, 'You used total assets on top. Only the CURRENT assets can be turned into cash soon.'],
+        ['nwc-over-cl', `=(${ca}-${cl})/${cl}`, 'You took the current liabilities off before dividing. The current ratio divides the whole current assets.'],
+        ['minus-all', `=(${ca}-${inv}-${rec})/${cl}`, 'You took inventory and receivables out. The current ratio uses ALL current assets.'],
+        ['times-100', `=${ca}/${cl}*100`, 'You multiplied by 100. The current ratio is a number of times, not a percent.'],
+        ['fixed-assets', `=(${ta}-${ca})/${cl}`, 'You used the fixed assets (total assets minus current assets). The current ratio uses the current assets.']]],
+      'Quick ratio': ['Quick ratio = (current assets − inventory) / current liabilities.', [
+        ['all-debt', `=(${ca}-${inv})/${debt}`, 'You divided by all the debt. The quick ratio uses only the debts that must be paid soon: the current liabilities.'],
+        ['plus-inv', `=(${ca}+${inv})/${cl}`, 'You added the inventory. It is already in the current assets and must be taken OUT here.'],
+        ['inv-only', `=${inv}/${cl}`, 'You used the inventory. The quick ratio uses the current assets WITHOUT the inventory.'],
+        ['inverted', `=${cl}/(${ca}-${inv})`, 'You turned the fraction upside down. The current liabilities belong below the line.']]],
+      'Cash ratio': ['Cash ratio = cash / current liabilities.', [
+        ['all-debt', `=${cash}/${debt}`, 'You divided by all the debt. The cash ratio uses only the debts that must be paid soon.'],
+        ['over-ca', `=${cash}/${ca}`, 'You divided by the current assets. The cash ratio compares the cash with the current liabilities.'],
+        ['times-100', `=${cash}/${cl}*100`, 'You multiplied by 100. The answer is a plain number of times.']]],
+      'Total asset turnover': ['Total asset turnover = sales / total assets.', [
+        ['cogs', `=${cogs}/${ta}`, 'You used COGS on top. Asset turnover uses the sales.'],
+        ['fixed', `=${sales}/(${ta}-${ca})`, 'You divided by the fixed assets only. Asset turnover uses TOTAL assets.'],
+        ['ebit', `=${ebit}/${ta}`, 'You used EBIT on top. Turnover is about sales, not profit.'],
+        ['minus-cl', `=${sales}/(${ta}-${cl})`, 'You took the current liabilities off the assets. Asset turnover uses TOTAL assets.'],
+        ['double', `=${sales}/(${ta}+${ca})`, 'You added the current assets to total assets. They are already part of them, so they are counted twice.']]],
+      'Inventory turnover': ['Inventory turnover = COGS / inventory.', [
+        ['rec', `=${cogs}/${rec}`, 'You divided by the receivables. Inventory turnover divides by the inventory.'],
+        ['gross', `=(${sales}-${cogs})/${inv}`, 'You used the gross profit (sales minus COGS). The goods leave the inventory at cost, so use COGS itself.'],
+        ['per-day', `=${cogs}/${inv}/365`, 'You divided by 365. The turnover is the number of times in a whole year.'],
+        ['ni', `=${ni}/${inv}`, 'You used net income on top. Inventory turnover uses the cost of the goods sold.']]],
+      'Receivables turnover': ['Receivables turnover = sales / receivables.', [
+        ['inventory', `=${sales}/${inv}`, 'You divided by the inventory. Receivables turnover divides by the money customers still owe.'],
+        ['over-ca', `=${sales}/${ca}`, 'You divided by all current assets. Receivables turnover divides by the receivables only.'],
+        ['rec-and-cash', `=${sales}/(${rec}+${cash})`, 'You added the cash to the receivables. Only the money customers still owe belongs below the line.'],
+        ['rec-and-inv', `=${sales}/(${rec}+${inv})`, 'You added the inventory to the receivables. Only the money customers still owe belongs below the line.'],
+        ['over-cash', `=${sales}/${cash}`, 'You divided by the cash. Receivables turnover divides by the money customers still owe.'],
+        ['over-assets', `=${sales}/${ta}`, 'You divided by total assets. That is the total asset turnover.'],
+        ['over-cl', `=${sales}/${cl}`, 'You divided by the current liabilities. That is what the firm owes. Receivables are what customers owe the firm.'],
+        ['ni', `=${ni}/${rec}`, 'You used net income on top. The receivables come from sales, so use sales.'],
+        ['ebit', `=${ebit}/${rec}`, 'You used EBIT on top. The receivables come from sales, so use sales.'],
+        ['gross', `=(${sales}-${cogs})/${rec}`, 'You took COGS off the sales. Customers owe the full price, so use the whole sales.'],
+        ['per-day', `=${sales}/${rec}/365`, 'You divided by 365. The turnover is the number of times in a whole year.'],
+        ['days-360', `=360*${rec}/${sales}`, 'You worked out how many days customers take to pay. The question asks how many TIMES a year the receivables turn over.'],
+        ['months', `=12*${rec}/${sales}`, 'You worked out how many months customers take to pay. The question asks how many TIMES a year the receivables turn over.'],
+        ['times-100', `=${sales}/${rec}*100`, 'You multiplied by 100. The turnover is a number of times, not a percent.']]],
+      'Total debt ratio': ['Total debt ratio = (total assets − equity) / total assets.', [
+        ['long-only', `=(${debt}-${cl})/${ta}`, 'You took the current liabilities out of the debt. Total debt is everything the firm owes, also what must be paid soon.'],
+        ['inverted', `=${ta}/${debt}`, 'You turned the fraction upside down. The debt goes on top.'],
+        ['brackets', `=${ta}-${te}/${ta}`, 'A bracket is missing, so only the equity is divided. The whole (total assets − equity) must be divided.']]],
+      'Debt-equity ratio': ['Debt-equity ratio = (total assets − equity) / equity.', [
+        ['long-only', `=(${debt}-${cl})/${te}`, 'You took the current liabilities out of the debt. Total debt is everything the firm owes, also what must be paid soon.'],
+        ['cl-twice', `=(${debt}+${cl})/${te}`, 'You added the current liabilities once more. They are already in total assets minus equity.']]],
+      'Equity multiplier': ['Equity multiplier = total assets / equity.', [
+        ['over-debt', `=${ta}/${debt}`, 'You divided by the debt. The multiplier divides by the equity.'],
+        ['debt-ratio', `=${debt}/${ta}`, 'You worked out the total debt ratio. The multiplier is total assets divided by equity.'],
+        ['plus-one', `=1+${ta}/${te}`, 'You added 1. That is only done when you start from the debt-equity ratio.'],
+        ['current-assets', `=${ca}/${te}`, 'You used only the current assets. The multiplier uses TOTAL assets.'],
+        ['sales', `=${sales}/${te}`, 'You used sales on top. The multiplier uses total assets.']]],
+      'Times interest earned': ['Times interest earned = EBIT / interest.', [
+        ['ebt', `=(${ebit}-${int})/${int}`, 'You took the interest off EBIT first. The question is how many times the profit BEFORE interest can pay the interest.'],
+        ['ni-plus-int', `=(${ni}+${int})/${int}`, 'You added the interest back to net income, but the tax is still missing. EBIT is the profit before interest AND tax.'],
+        ['gross', `=(${sales}-${cogs})/${int}`, 'You used the gross profit (sales minus COGS). The other costs must be paid first, so use EBIT.'],
+        ['difference', `=${ebit}-${int}`, 'You subtracted the interest. The question asks how many TIMES the interest fits into EBIT, so divide.'],
+        ['over-debt', `=${ebit}/${debt}`, 'You divided by the debt itself. Times interest earned divides by the interest paid.'],
+        ['over-sales', `=${ebit}/${sales}`, 'You divided by sales. That is the operating margin.'],
+        ['over-cl', `=${ebit}/${cl}`, 'You divided by the current liabilities. Times interest earned divides by the interest paid.'],
+        ['int-over-ni', `=${int}/${ni}`, 'You divided the interest by net income. EBIT belongs on top and the interest below.']]],
+      'Profit margin': ['Profit margin = net income / sales.', [
+        ['ebt', `=(${ebit}-${int})/${sales}`, 'You used the profit before tax (EBIT minus interest). The profit margin uses net income, after tax.'],
+        ['over-cogs', `=${ni}/${cogs}`, 'You divided by COGS. The profit margin divides by sales.'],
+        ['over-equity', `=${ni}/${te}`, 'You divided by equity. That is the return on equity. The profit margin divides by sales.'],
+        ['cost-share', `=${cogs}/${sales}`, 'You divided the cost of goods by sales. The profit margin uses net income on top.'],
+        ['over-gross', `=${ni}/(${sales}-${cogs})`, 'You divided by the gross profit. The profit margin divides by the whole sales.'],
+        ['ebit-tax', `=(${sales}-${cogs}-${int})/${sales}`, 'You took only COGS and interest off the sales. Other costs and tax are missing. Net income already has everything taken off.'],
+        ['ni-minus-int', `=(${ni}-${int})/${sales}`, 'You took the interest off net income once more. Net income is already after interest.'],
+        ['ni-plus-int', `=(${ni}+${int})/${sales}`, 'You added the interest back. The profit margin uses net income as it is.'],
+        ['one-minus', `=1-${ni}/${sales}`, 'You subtracted the margin from 1. That is the share of sales that goes to costs.']]],
+      'Return on assets (ROA)': ['ROA = net income / total assets.', [
+        ['inverted', `=${ta}/${ni}`, 'You turned the fraction upside down. Net income goes on top.'],
+        ['fixed', `=${ni}/(${ta}-${ca})`, 'You divided by the fixed assets only. ROA uses TOTAL assets.'],
+        ['margin', `=${ni}/${sales}`, 'You divided by sales. That is the profit margin.']]],
+      'Return on equity (ROE)': ['ROE = net income / total equity.', [
+        ['inverted', `=${te}/${ni}`, 'You turned the fraction upside down. Net income goes on top.'],
+        ['margin', `=${ni}/${sales}`, 'You divided by sales. That is the profit margin.'],
+        ['ebt', `=(${ebit}-${int})/${te}`, 'You used the profit before tax. ROE uses net income, after tax.']]],
+    };
+    const L = [];
+    ex.answers.forEach((a, i) => { const [fix, list] = M[a.label.replace(/ \((times|%)\)$/, '')] || ['', []], slug = a.label.toLowerCase().replace(/[^a-z]+/g, '-'); list.forEach(([id, w, why]) => L.push(q(`${slug}-${id}`, 'D' + (i + 1), w, why, fix))); });
+    return L;
+  },
+  'simple-compound': (ex, d) => {
+    const P = d.at(/Amount lent/), r = d.at(/Interest per year/), n = d.at(/Years/);
+    const FA = 'Contract A = amount lent × (1 + rate)^years.', FB = 'Contract B = amount lent × (1 + rate × years).', FC = 'Interest on interest = compound final amount − simple final amount.';
+    return [
+      q('comp-every-year', 'D1', `=FV(${r},${n},-${P})`, 'In FV the amount lent stands in the place for a payment that comes EVERY year. It is lent only once, today, so it belongs in the place for the amount today.', 'Use FV(rate, years, 0, −amount lent).'),
+      q('comp-every-year-too', 'D1', `=FV(${r},${n},-${P},-${P})`, 'Your FV counts the amount lent once today and again every year. It is lent only once, so the yearly payment must be 0.', 'Use FV(rate, years, 0, −amount lent).'),
+      q('comp-one-year', 'D1', `=${P}*(1+${r})`, 'You added interest for one year only. The loan runs for many years, so the years must be the power.', FA),
+      q('comp-no-one', 'D1', `=${P}*${r}^${n}`, 'You raised the rate alone to the power. Each year you keep the money and get interest on top, so one year is 1 + rate.', FA),
+      q('comp-minus', 'D1', `=${P}*(1-${r})^${n}`, 'You used 1 minus the rate, so the loan gets smaller each year. Interest makes it grow.', FA),
+      q('comp-half-years', 'D1', `=${P}*(1+${r}/2)^(${n}*2)`, 'You added interest twice a year. In contract A it is added once a year.', FA),
+      q('comp-quarters', 'D1', `=${P}*(1+${r}/4)^(${n}*4)`, 'You added interest four times a year. In contract A it is added once a year.', FA),
+      q('comp-month-rate', 'D1', `=${P}*(1+${r}/12)^${n}`, 'You divided the rate by 12 but still counted in years. Both must be per year.', FA),
+      q('comp-month-count', 'D1', `=${P}*(1+${r})^(${n}*12)`, 'You counted in months but used the yearly rate. Both must be per year.', FA),
+      q('comp-factor-only', 'D1', `=(1+${r})^${n}`, 'You stopped at the growth factor. It must still be multiplied by the amount lent.', FA),
+      q('comp-rate-whole', 'D1', `=FV(${r}*100,${n},0,-${P})`, 'You used the rate as a whole number, without the percent. Then the money grows by thousands of percent.', 'Use the rate cell itself, which holds the percent.'),
+      q('comp-rate-100', 'D1', `=${P}*(1+${r}/100)^${n}`, 'You divided the rate by 100, but the cell is already a percent.', FA),
+      q('comp-swapped', 'D1', `=FV(${n},${r},0,-${P})`, 'The rate and the years have changed places in FV. The rate comes first.', 'Use FV(rate, years, 0, −amount lent).'),
+      q('comp-plus-amount', 'D1', `=${P}+${P}*(1+${r})^${n}`, 'You added the amount lent once more. It is already inside the grown amount.', FA),
+      q('simp-times-years', 'D2', `=${P}*(1+${r})*${n}`, 'You multiplied the whole (1 + rate) by the years. Then the amount lent is counted once for every year. Only the interest comes back every year.', FB),
+      q('simp-months', 'D2', `=${P}*(1+${r}*${n}*12)`, 'You multiplied the yearly rate by the number of months. The rate is per year, so multiply by the years.', FB),
+      q('simp-month-rate', 'D2', `=${P}*(1+${r}/12*${n})`, 'You divided the rate by 12 but multiplied by the years. Both must be per year.', FB),
+      q('simp-minus', 'D2', `=${P}*(1-${r}*${n})`, 'You subtracted the interest. The interest is paid on top of the amount lent.', FB),
+      q('simp-first-year', 'D2', `=${P}*(1+${r})`, 'You added the interest of one year only. In contract B the same interest comes every year of the loan.', FB),
+      q('simp-over-years', 'D2', `=${P}*(1+${r}/${n})`, 'You divided the rate by the years. The interest is paid every year, so the rate is multiplied by the years.', FB),
+      q('simp-whole', 'D2', `=${P}*(1+${r}*100*${n})`, 'You used the rate as a whole number, without the percent, so the interest is 100 times too big.', FB),
+      q('simp-amount-twice', 'D2', `=${P}+${P}*(1+${r}*${n})`, 'You added the amount lent once more. It is already inside the bracket as the 1.', FB),
+      q('ioi-ratio-amounts', 'D3', '=D1/D2', 'You divided the two amounts. The question asks for the difference in money.', FC),
+      q('ioi-simple-only', 'D3', `=D2-${P}`, 'This is all the interest of contract B. Interest on interest is what contract A gives MORE than contract B.', FC),
+      q('ioi-one-year-interest', 'D3', `=D1-${P}-${P}*${r}`, 'You took off the simple interest of one year only. Contract B pays that interest every year of the loan.', FC),
+      q('ioi-per-year', 'D3', `=(D1-D2)/${n}`, 'You divided by the years. The question asks for the total over the whole time.', FC),
+      q('ioi-over-amount', 'D3', `=(D1-D2)/${P}`, 'You divided by the amount lent. The question asks for an amount of money, not a share.', FC),
+      q('ioi-over-compound', 'D3', '=(D1-D2)/D1', 'You divided by the compound amount. The question asks for an amount of money, not a share.', FC),
+      q('ioi-rate-again', 'D3', `=(D1-${P})*${r}`, 'You took the rate of all the interest once. Interest on interest builds up over all the years, so compare the two final amounts.', FC),
+      q('ioi-simple-times-rate', 'D3', `=(D2-${P})*${r}`, 'You worked out one year of interest on the simple interest. Interest on interest builds up over all the years, so compare the two final amounts.', FC),
+      { alt: { E1: `=${P}*${r}`, E2: `=E1*${n}`, E3: `=D1-${P}`, D2: `=${P}+E2`, D3: '=E3-E2' },
+        names: { E1: 'Interest of one year on the amount lent: amount lent times the rate', E2: 'Total simple interest: the interest of one year times the number of years', E3: 'Total compound interest: compound final amount minus the amount lent', D2: 'Final amount with simple interest: the amount lent plus the total simple interest', D3: 'Interest on interest: total compound interest minus total simple interest' },
+        lib: [
+          q('year-interest-month', 'E1', `=${P}*${r}/12`, 'You divided the yearly interest by 12. The loan is counted in years, so use the interest of a whole year.', 'Interest of one year = amount lent × rate.'),
+          q('interest-year-short', 'E2', `=E1*(${n}-1)`, 'You counted one year of interest too few. Interest comes in every year, also the first.', 'Total simple interest = interest of one year × years.'),
+          q('interest-year-extra', 'E2', `=E1*(${n}+1)`, 'You counted one year of interest too many.', 'Total simple interest = interest of one year × years.'),
+          q('interest-months', 'E2', `=E1*${n}*12`, 'You multiplied the yearly interest by the number of months. It comes once a year.', 'Total simple interest = interest of one year × years.'),
+          q('final-one-year', 'D2', `=${P}+E1`, 'You added the interest of one year only. It comes every year of the loan.', FB),
+          q('mixed-total-interest', 'D3', '=E3-D2', 'You took the whole simple final amount off the compound INTEREST. Compare interest with interest, or final amount with final amount.', FC),
+          q('mixed-one-year', 'D3', '=E3-E1', 'You took off the simple interest of one year only. Take off the simple interest of all the years.', FC),
+          q('added-interest', 'D3', '=E3+E2', 'You added the two interest amounts. Interest on interest is the difference between them.', FC),
+        ] },
+      { alt: { E1: `=(1+${r})^${n}`, E2: `=1+${r}*${n}`, D1: `=${P}*E1`, D2: `=${P}*E2`, D3: `=${P}*(E1-E2)` },
+        names: { E1: 'Compound growth factor: (1 + rate) to the power of the years', E2: 'Simple growth factor: 1 plus rate times years', D1: 'Final amount with compound interest: amount lent times the compound growth factor', D3: 'Interest on interest: amount lent times the difference of the two factors' },
+        lib: [
+          q('factor-short', 'E1', `=(1+${r})^(${n}-1)`, 'You used one year too few in the power. Interest is added at the end of every year, also the first.', FA),
+          q('factor-extra', 'E1', `=(1+${r})^(${n}+1)`, 'You used one year too many in the power.', FA),
+          q('factor-times', 'E1', `=(1+${r})*${n}`, 'You multiplied by the years. Compound growth needs the years as a power.', FA),
+          q('factor-months', 'E1', `=(1+${r}/12)^(12*${n})`, 'You added interest every month. In contract A it is added once a year.', FA),
+          q('simple-factor-no-one', 'E2', `=${r}*${n}`, 'You left out the 1. Rate × years is only the interest. The 1 stands for the amount lent.', FB),
+          q('simple-factor-times', 'E2', `=(1+${r})*${n}`, 'Brackets: you multiplied the 1 by the years too. Only the rate is multiplied by the years.', FB),
+          q('factors-only', 'D3', '=E1-E2', 'You compared the two factors but did not multiply by the amount lent, so the answer is not in money.', FC),
+        ] },
+    ];
+  },
+  'solve-r': (ex, d) => {
+    const P = d.at(/Price paid/), G = d.at(/Price received/), t = d.at(/Years/), F = 'Yearly return = (price received / price paid)^(1/years) − 1.';
+    const L = [
+      q('gain-and-year-less', 'D3', `=(D1-1)^(1/(${t}-1))-1`, 'There are two slips here. You used only the profit as the end amount, but the full price received is needed. And you counted one year too few.', F),
+      q('year-more', 'D3', `=D1^(1/(${t}+1))-1`, 'You used one year too many. The money was invested for exactly the years held.', F),
+      q('power-not-root', 'D3', `=D1^${t}-1`, 'You raised the growth to the power of the years. That makes it grow again. To get back to ONE year you need the root, the power 1 divided by the years.', F),
+      q('monthly-return', 'D3', `=D1^(1/(${t}*12))-1`, 'You counted in months, so this is the return of one month. The question asks for the return of one year.', F),
+      q('gain-per-year-money', 'D3', `=(${G}-${P})/${t}`, 'This is the average gain per year in money. A return is a percent of the money invested, and it grows with interest on interest.', F),
+      q('ln-total', 'D3', '=LN(D1)', 'You took LN of the whole growth. That is not a yearly return: nothing is spread over the years.', F),
+      q('sqrt', 'D3', '=SQRT(D1)-1', 'You took the square root. That fits only for two years. The root must be the one for the number of years held.', F),
+      q('discount-view', 'D3', `=1-(${P}/${G})^(1/${t})`, 'You worked backwards from the price received, so the yearly change is measured against the later, higher value. A return is measured against the value at the START of each year.', F),
+      q('root-of-gain-no-one', 'D3', `=(D1-1)^(1/${t})`, 'You subtracted the 1 before the root. The root must be taken of the whole growth factor, and the 1 comes off at the end.', F),
+      q('divided-after-root', 'D3', `=(D2-1)/${t}`, 'You divided the yearly return by the years once more. The root already made it a yearly number.', F),
+      q('times-after-root', 'D3', `=(D2-1)*${t}`, 'You multiplied the yearly return by the years. The question asks for the return of one year.', F),
+      q('simple-year-less', 'D3', `=(${G}-${P})/${P}/(${t}-1)`, 'There are two slips here. You split the gain evenly over the years, which ignores interest on interest. And you counted one year too few.', F),
+      q('ln-year-less', 'D3', `=LN(D1)/(${t}-1)`, 'There are two slips here. LN gives the continuous return, not the normal yearly one. And you counted one year too few.', F),
+      q('simple-two-bases', 'D3', `=((${G}-${P})/${t}/${P}+(${G}-${P})/${t}/${G})/2`, 'You averaged two simple returns, one on the price paid and one on the price received. The money grows with interest on interest, so no average gives the exact return.', F),
+      q('growth-year-less', 'D2', `=D1^(1/(${t}-1))`, 'You used one year too few in the root. The money was invested for exactly the years held.', F),
+      q('growth-year-more', 'D2', `=D1^(1/(${t}+1))`, 'You used one year too many in the root. The money was invested for exactly the years held.', F),
+      q('growth-divided', 'D2', `=D1/${t}`, 'You divided the growth by the years. Growth over several years multiplies up, so you need a root: the power 1 divided by the years.', F),
+      q('growth-upside-down', 'D1', `=${P}/${G}`, 'The fraction is upside down. The price received at the end goes on top, the price paid at the start below.', 'Growth factor = price received / price paid.'),
+      { alt: { E1: `=1/${t}`, D2: '=D1^E1' }, names: { E1: 'Power for the root: 1 divided by the number of years' },
+        lib: [
+          q('power-months', 'E1', `=1/(${t}*12)`, 'You turned the years into months, so you get the return of one month.', 'Power = 1 / years held.'),
+        ] },
+      { alt: { E1: `=${t}`, D3: `=RATE(E1,0,-${P},${G})` }, names: { E1: 'Number of years', D3: 'Annual return: RATE with the years, no yearly payment, the price paid as a minus number and the price received' },
+        lib: [
+          q('rate-year-less', 'E1', `=${t}-1`, 'You counted one year too few. The money was invested for exactly the years held.', 'Use the years held as they are.'),
+          q('rate-year-more', 'E1', `=${t}+1`, 'You counted one year too many. The money was invested for exactly the years held.', 'Use the years held as they are.'),
+          q('rate-gain', 'D3', `=RATE(E1,0,-${P},${G}-${P})`, 'You used only the profit as the end amount. RATE needs everything you get back at the end: the full price received.', 'Use RATE(years, 0, −price paid, price received).'),
+        ] },
+      // one-cell work: the growth per year is not a step of its own
+      { alt: { D1: GONE, D2: GONE, E1: `=LN(${G}/${P})/${t}`, D3: '=EXP(E1)-1' }, names: { E1: 'Continuous yearly growth: LN of the growth divided by the years', D3: 'Annual return: EXP of the continuous growth, minus 1' },
+        lib: [
+          q('kept-the-one', 'D3', `=(${G}/${P})^(1/${t})`, 'This is the growth factor of one year. It still holds the 1 for the money you started with. The return is only the part above 1.', 'Subtract 1 at the end.'),
+          q('only-total-growth', 'D3', `=${G}/${P}`, 'This says how many times bigger the money became over all the years. It is not a yearly return: the root and the minus 1 are missing.', F),
+          q('stopped-at-ln', 'D3', '=E1', 'You stopped at LN of the growth divided by the years. That is the continuous return. The normal yearly return is a bit higher.', 'Use EXP(your number) − 1, or (price received / price paid)^(1/years) − 1.'),
+        ] },
+    ];
+    for (const [a, b] of [[0.1, 0.2], [0.05, 0.15], [0.1, 0.15], [0.05, 0.1], [0, 0.2], [0.05, 0.2], [0, 0.1], [0.12, 0.14], [0.1, 0.14], [0.13, 0.14]])
+      L.push(q(`line-between-${a * 100}-${b * 100}`, 'D3', `=${a}+(${G}-${P}*(1+${a})^${t})/(${P}*(1+${b})^${t}-${P}*(1+${a})^${t})*(${b}-${a})`, 'You tried two rates and drew a straight line between their end values. The end value does not grow in a straight line when the rate goes up, so the result is only a rough guess.', `${F} This gives the exact rate without any guessing.`));
+    return L;
+  },
+  'solve-t': (ex, d, ref) => {
+    const pv = d.at(/Amount today/), fv = d.at(/Amount wanted/), r = d.at(/Return per year/), F = 'Years = LN(amount wanted / amount today) / LN(1 + return).';
+    return [
+      q('average-interest', 'D3', `=(${fv}-${pv})/((${pv}*${r}+${fv}*${r})/2)`, 'You divided the missing money by an average yearly interest: halfway between the interest at the start and at the goal. The interest does not grow in a straight line. It grows slowly first and faster later, so this gives too few years.', F),
+      q('interest-on-goal', 'D3', `=(${fv}-${pv})/(${fv}*${r})`, 'You divided the missing money by the interest on the GOAL. The savings are smaller than that until the very end, so they earn less interest.', F),
+      q('goal-over-interest', 'D3', `=${fv}/(${pv}*${r})`, 'You divided the whole goal by the interest of the first year. The savings already cover a part of it, and the interest grows each year.', F),
+      q('goal-one-year', 'D3', `=${fv}/(${pv}*(1+${r}))`, 'You divided the goal by the savings after one year. That is a growth factor, not a number of years. Logs are needed to get the years out of the power.', F),
+      q('growth-over-growth', 'D3', `=${fv}/${pv}/${r}`, 'You divided the growth factor by the return. The years stand in a power, so you need logs to find them.', F),
+      q('ln-gain-money', 'D3', `=LN(${fv}-${pv})/D2`, 'You took the log of the missing money. The formula needs the log of how many TIMES bigger the money must get.', F),
+      q('ln-of-year-later', 'D3', `=LN(${fv})/LN(${pv}*(1+${r}))`, 'You put the amount today into the bottom log. It must divide the goal in the top log, and the bottom log holds only 1 + return.', F),
+      q('logs-multiplied', 'D3', '=D1*D2', 'You multiplied the two logs. The log of the whole growth must be DIVIDED by the log of one year\'s growth.', F),
+      q('logs-subtracted', 'D3', '=D1-D2', 'You subtracted the second log. That takes off one year of growth, but it does not count the years. You must divide.', F),
+      q('minus-one-year', 'D3', '=D1/D2-1', 'You took one year off. The formula already gives the exact time from today.', F),
+      q('in-months', 'D3', '=D1/D2*12', 'You turned the years into months. The question asks for years.', F),
+      q('years-over-12', 'D3', '=D1/D2/12', 'You divided the years by 12. The return is per year, so the result is already in years.', F),
+      q('monthly-then-years', 'D3', `=D1/LN(1+${r}/12)/12`, 'You let the money grow every month. The return here is added once a year, so work with the yearly return.', F),
+      q('rounded-up', 'D3', '=ROUNDUP(D1/D2,0)', 'You rounded up to a whole year. The question asks for the exact number of years with 2 decimals.', `${F} Do not round it.`),
+      q('rounded-down', 'D3', '=ROUNDDOWN(D1/D2,0)', 'You cut the years down to a whole number. The question asks for the exact number of years with 2 decimals.', `${F} Do not round it.`),
+      q('72-doublings', 'D3', `=72/(${r}*100)*LN(${fv}/${pv})/LN(2)`, 'You counted the doublings and gave each one 72 / rate years. The rule of 72 is only a rough guess, so the result is close but not exact.', F),
+      q('72-times-growth', 'D3', `=72/(${r}*100)*${fv}/${pv}`, 'You multiplied the doubling time by how many times the money must grow. Four times bigger takes two doublings, not four, and the rule of 72 is only a guess.', F),
+      q('72-half-growth', 'D3', `=72/(${r}*100)*${fv}/${pv}/2`, 'You stretched the doubling time in a straight line to the growth you need. The money grows faster and faster, and the rule of 72 is only a guess.', F),
+      q('72-gain', 'D3', `=72/(${r}*100)*(${fv}/${pv}-1)`, 'You gave every 100% of growth one doubling time. The money grows faster and faster, and the rule of 72 is only a guess.', F),
+      q('log-one-minus', 'D3', `=D1/-LN(1-${r})`, 'You used 1 minus the return. The money grows, so one year is 1 PLUS the return.', F),
+      q('log-one-minus-neg', 'D3', `=D1/LN(1-${r})`, 'You used 1 minus the return. The money grows, so one year is 1 PLUS the return. That is also why your number is negative.', F),
+      q('exp-growth', 'D3', `=D1/EXP(${r})`, 'You divided by EXP of the return. One year of growth goes into LN: LN(1 + return).', F),
+      q('nper-both', 'D3', `=NPER(${r},-${pv},-${pv},${fv})`, 'Your NPER adds the savings again every year. Nothing more is added, so the yearly payment must be 0.', 'Use NPER(return, 0, −amount today, amount wanted).'),
+      { alt: { E1: `=${fv}/${pv}`, E2: `=1+${r}`, D1: '=LN(E1)', D2: '=LN(E2)' },
+        names: { E1: 'Growth needed: amount wanted divided by the amount today', E2: 'Growth of one year: 1 plus the yearly return' },
+        lib: [
+          q('need-gain', 'E1', `=(${fv}-${pv})/${pv}`, 'You used only the missing money (goal minus savings). The formula needs how many TIMES bigger the money must get, so the full goal is divided by the amount today.', 'Growth needed = amount wanted / amount today.'),
+          q('need-upside-down', 'E1', `=${pv}/${fv}`, 'The fraction is upside down. The amount wanted goes on top.', 'Growth needed = amount wanted / amount today.'),
+          q('year-month-rate', 'E2', `=1+${r}/12`, 'You divided the return by 12. The question asks for years, and the return is per year.', 'Use 1 + yearly return.'),
+          q('year-one-minus', 'E2', `=1-${r}`, 'You used 1 minus the return. The money grows, so one year is 1 PLUS the return.', 'Use 1 + yearly return.'),
+          q('no-logs', 'D3', '=E1/E2', 'You divided the two growth factors. The years stand in a power, so you must take LN of both before you divide.', F),
+        ] },
+      { alt: { D1: GONE, D2: GONE, D3: `=NPER(${r},0,-${pv},${fv})` },
+        names: { D3: 'Number of years: NPER with the yearly return, no yearly payment, the amount today as a minus number and the amount wanted' },
+        lib: [
+          q('stopped-at-log', 'D3', `=LN(${fv}/${pv})`, 'You stopped after the log of the growth. That is not yet a number of years. It must be divided by the log of one year\'s growth.', F),
+          q('stopped-at-growth', 'D3', `=${fv}/${pv}`, 'This says how many TIMES bigger the money must get. It is not a number of years yet. Logs are needed to find the years.', F),
+        ] },
+    ].filter((e) => ref.cells.D4 === undefined || e.id !== '72-doublings');
+  },
+  'tobin': (ex, d) => {
+    const N = d.at(/Number of shares/), P = d.at(/^Share price/), Db = d.at(/^Debt/), A = d.at(/Total assets/);
+    const F1 = 'Market value of equity = number of shares × share price.', FQ = 'Tobin\'s Q = (market value of equity + debt) / total assets.';
+    const dbl = 'You counted the equity twice: once at its market value and once at its book value (total assets minus debt). Only the market value belongs on top, together with the debt.';
+    return [
+      q('mve-minus-debt', 'D1', `=${N}*${P}-${Db}`, 'You took the debt off. The share price already shows what the owners\' part is worth after the debt.', F1),
+      q('mve-plus-price', 'D1', `=${N}+${P}`, 'You added the number of shares and the price. Every share is worth the price, so you must multiply.', F1),
+      q('mve-thousands', 'D1', `=${N}*${P}*1000`, 'Your number is 1000 times too big. The shares are given in millions, so shares × price is already in millions.', F1),
+      q('mve-millions', 'D1', `=${N}*${P}*1000000`, 'You turned the millions into single kroner. The answer is asked in millions, like the other numbers, so nothing more is multiplied.', F1),
+      q('mve-assets-per-share', 'D1', `=${A}/${N}`, 'You divided the assets by the number of shares. That is assets per share, not what the shares are worth on the stock exchange.', F1),
+      q('mve-all-assets', 'D1', `=${A}`, 'You used total assets. A part of them belongs to the lenders, and they are book values. The market value comes from the share price.', F1),
+      q('mve-minus-book', 'D1', `=${N}*${P}-(${A}-${Db})`, 'You took the book value of equity off. That shows how much more the market pays. The question asks for the whole market value.', F1),
+      q('firm-minus-debt', 'D2', `=D1-${Db}`, 'You subtracted the debt. The value of the whole firm belongs to the owners AND the lenders, so the debt is added.', FQ),
+      q('firm-plus-assets', 'D2', `=D1+${A}`, dbl, FQ),
+      q('firm-debt-twice', 'D2', `=D1+2*${Db}`, 'The debt is counted twice. It is added only once.', FQ),
+      q('firm-book-equity', 'D2', `=D1+(${A}-${Db})`, 'You added the book value of equity to the market value of equity. That counts the owners\' part twice, and the debt is missing.', FQ),
+      q('q-equity-over-debt', 'D3', `=D1/${Db}`, 'You divided the market value of equity by the debt. Tobin\'s Q compares the value of the whole firm with its assets.', FQ),
+      q('q-debt-ratio', 'D3', `=${Db}/${A}`, 'This is only the debt divided by total assets. The market value of the equity is missing on top.', FQ),
+      q('q-over-equity', 'D3', '=D2/D1', 'You divided by the market value of equity. Below the line stands what it would cost to replace the assets.', FQ),
+      q('q-assets-over-equity', 'D3', `=${A}/D1`, 'You divided total assets by the market value of equity. The value of the whole firm goes on top and total assets below.', FQ),
+      q('q-equity-over-less', 'D3', `=(D1-${Db})/(${A}-${Db})`, 'You took the debt off above and below the line. On top the debt must be added, and below stand all the assets.', FQ),
+      q('q-over-assets-minus', 'D3', `=(D1+${Db})/(${A}-D1)`, 'You took the market value of equity off the assets. Below the line stand all the assets.', FQ),
+      q('q-thousand', 'D3', `=D2/${A}/1000`, 'You divided by 1000 as well. All amounts are in millions already, so they fit together.', FQ),
+      // Q worked out on its own: the first answer is not part of the way
+      { alt: { D1: `=${N}*${P}`, E1: `=${N}*${P}`, D2: `=E1+${Db}`, D3: `=D2/${A}` },
+        names: { E1: 'Market value of equity: number of shares times share price' },
+        lib: [
+          q('q-is-market-to-book', 'D3', `=E1/(${A}-${Db})`, 'You divided the market value of equity by the BOOK value of equity (total assets minus debt). That is the market-to-book ratio. Tobin\'s Q looks at the whole firm: the debt is added on top, and all assets stand below.', FQ),
+          q('q-is-firm-over-book', 'D3', `=(E1+${Db})/(${A}-${Db})`, 'You divided the value of the whole firm by the book value of equity only. Below the line all assets are needed, because the top holds the debt too.', FQ),
+        ] },
+      { alt: { D2: GONE, E1: `=D1/${A}`, E2: `=${Db}/${A}`, D3: '=E1+E2' },
+        names: { E1: 'Market value of equity for each krone of assets', E2: 'Debt for each krone of assets', D3: "Tobin's Q: the two parts added" },
+        lib: [
+          q('mve-plus-debt', 'D1', `=${N}*${P}+${Db}`, 'You added the debt. That is the value of the whole firm, which you need in the next step. The market value of the EQUITY is only what the shares are worth.', F1),
+          q('q-parts-minus', 'D3', '=E1-E2', 'You subtracted the debt part. The debt is a part of the value of the firm, so it is added.', FQ),
+          q('q-firm-value', 'D3', `=D1+${Db}`, 'You stopped at the value of the whole firm. Tobin\'s Q is a ratio, so it must still be divided by total assets.', FQ),
+        ] },
+    ];
+  },
+  'two-year': (ex, d) => {
+    const c = (re) => [d.at(re, 'B'), d.at(re, 'C')];
+    const [ca1, ca2] = c(/^Current assets/), [cl1, cl2] = c(/^Current liabilities/), [nfa1, nfa2] = c(/^Net fixed assets/), [ltd1, ltd2] = c(/^Long-term debt/);
+    const dep = d.at(/^Depreciation/), int = d.at(/^Interest paid/), newl = d.at(/^New long-term loans/);
+    const F1 = 'Owners\' equity = current assets + net fixed assets − current liabilities − long-term debt, all from year 2.', F4 = 'Change in NWC = (current assets − current liabilities) in year 2 minus the same in year 1.', F5 = 'Net capital spending = net fixed assets year 2 − year 1 + depreciation.', F7 = 'Debt repaid = new loans − (long-term debt year 2 − year 1).', F8 = 'Cash flow to creditors = interest paid − (long-term debt year 2 − year 1).';
+    const rev = 'You took year 1 minus year 2. A change is always the new year minus the old year.';
+    return [
+      q('eq-year1', 'D1', `=${ca1}+${nfa1}-${cl1}-${ltd1}`, 'You used the numbers of year 1. The question asks for the equity at the end of year 2.', F1),
+      q('eq-change', 'D1', `=(${ca2}+${nfa2}-${cl2}-${ltd2})-(${ca1}+${nfa1}-${cl1}-${ltd1})`, 'You worked out how much the equity changed. The question asks for the equity itself at the end of year 2.', F1),
+      q('eq-no-nfa', 'D1', `=${ca2}-${cl2}-${ltd2}`, 'You left out the net fixed assets. The firm owns them too, so they belong in the assets.', F1),
+      q('eq-no-ca', 'D1', `=${nfa2}-${cl2}-${ltd2}`, 'You left out the current assets. The firm owns them too, so they belong in the assets.', F1),
+      q('eq-nfa-minus-ltd', 'D1', `=${nfa2}-${ltd2}`, 'You used only the long-term parts. Current assets and current liabilities belong in the equity calculation too.', F1),
+      q('eq-debt-only', 'D1', `=${cl2}+${ltd2}`, 'This is what the firm owes. The owners\' equity is what is left of the assets after these debts.', F1),
+      q('eq-all-added', 'D1', `=${ca2}+${nfa2}+${cl2}+${ltd2}`, 'You added the debts to the assets. Debts belong to the lenders, so they must be subtracted.', F1),
+      q('eq-turned', 'D1', `=${cl2}+${ltd2}-${ca2}-${nfa2}`, 'You subtracted the wrong way round: debts minus assets. Equity is assets minus debts.', F1),
+      q('eq-plus-dep', 'D1', `=${ca2}+${nfa2}-${cl2}-${ltd2}+${dep}`, 'You added the depreciation. NET fixed assets are already after depreciation, and the balance sheet uses them as they are.', F1),
+      q('eq-minus-interest', 'D1', `=${ca2}+${nfa2}-${cl2}-${ltd2}-${int}`, 'You took the interest off. It is a payment during the year and is already in the balance sheet numbers.', F1),
+      q('eq-minus-newloans', 'D1', `=${ca2}+${nfa2}-${cl2}-${ltd2}-${newl}`, 'You took the new loans off as well. They are already inside the long-term debt of year 2.', F1),
+      q('eq-ltd-year1', 'D1', `=${ca2}+${nfa2}-${cl2}-${ltd1}`, 'You used the long-term debt of year 1. All numbers must come from year 2.', F1),
+      q('eq-cl-year1', 'D1', `=${ca2}+${nfa2}-${cl1}-${ltd2}`, 'You used the current liabilities of year 1. All numbers must come from year 2.', F1),
+      q('eq-nfa-year1', 'D1', `=${ca2}+${nfa1}-${cl2}-${ltd2}`, 'You used the net fixed assets of year 1. All numbers must come from year 2.', F1),
+      q('dnwc-plus-cl', 'D4', `=(${ca2}-${ca1})+(${cl2}-${cl1})`, 'You added the change in current liabilities. Working capital is current assets MINUS current liabilities, so more short-term debt makes it smaller.', F4),
+      q('dnwc-sum', 'D4', '=D3+D2', 'You added the working capital of the two years. A change is year 2 minus year 1.', F4),
+      q('dnwc-year1', 'D4', '=D2*1', 'This is the working capital of year 1. The question asks how much it changed.', F4),
+      q('dnwc-share', 'D4', '=(D3-D2)/D2', 'You divided by the working capital of year 1. The question asks for the change in kroner, not in percent.', F4),
+      q('dnwc-ratio', 'D4', '=D3/D2', 'You divided the two years. A change in kroner is a subtraction.', F4),
+      q('dnwc-with-ltd', 'D4', `=(${ca2}-${cl2}-${ltd2})-(${ca1}-${cl1}-${ltd1})`, 'You also took the long-term debt off. Working capital uses only the CURRENT items.', F4),
+      q('dnwc-all-assets', 'D4', `=(${ca2}+${nfa2}-${cl2})-(${ca1}+${nfa1}-${cl1})`, 'You included the net fixed assets. Working capital uses only the CURRENT items.', F4),
+      q('ncs-reversed', 'D5', `=${nfa1}-${nfa2}+${dep}`, `${rev} So the change in net fixed assets has the wrong sign.`, F5),
+      q('ncs-reversed-no-dep', 'D5', `=${nfa1}-${nfa2}`, 'You took year 1 minus year 2, and the depreciation is not added.', F5),
+      q('ncs-all-reversed', 'D5', `=${nfa1}-${nfa2}-${dep}`, 'The sign is wrong everywhere: you took year 1 minus year 2 and subtracted the depreciation.', F5),
+      q('ncs-level-dep', 'D5', `=${nfa2}+${dep}`, 'You did not take off the net fixed assets of year 1. Those assets were already there and were not bought this year.', F5),
+      q('ncs-sum', 'D5', `=${nfa2}+${nfa1}+${dep}`, 'You added the two years. The spending comes from the CHANGE: year 2 minus year 1.', F5),
+      q('ncs-total-assets', 'D5', `=(${ca2}+${nfa2})-(${ca1}+${nfa1})+${dep}`, 'You used all assets. Net capital spending is only about the FIXED assets.', F5),
+      q('ncs-gross', 'D5', `=${nfa2}-${nfa1}+${dep}+D4`, 'You added the change in working capital. That is a separate investment, not spending on fixed assets.', F5),
+      q('net-reversed', 'D6', `=${ltd1}-${ltd2}`, `${rev} So the change in long-term debt has the wrong sign.`, 'Net new borrowing = long-term debt year 2 − year 1.'),
+      q('net-all-debt', 'D6', `=(${ltd2}+${cl2})-(${ltd1}+${cl1})`, 'You included the current liabilities. Only the LONG-TERM debt belongs here.', 'Net new borrowing = long-term debt year 2 − year 1.'),
+      q('net-sum', 'D6', `=${ltd1}+${ltd2}`, 'You added the long-term debt of the two years. You need the change: year 2 minus year 1.', 'Net new borrowing = long-term debt year 2 − year 1.'),
+      q('ret-only-start', 'D7', `=${ltd1}+${newl}`, 'This is what the debt would be if nothing was repaid. The debt that is really left at the end of year 2 must still be taken off.', 'Debt repaid = long-term debt year 1 + new loans − long-term debt year 2.'),
+      q('ret-new-minus-debt', 'D7', `=${newl}-${ltd2}`, 'You took the whole long-term debt of year 2 off the new loans. The debt that was already there in year 1 is missing.', F7),
+      q('ret-debt-minus-new', 'D7', `=${ltd2}-${newl}`, 'You took the new loans off the debt of year 2. That is the old debt that is still left, not what was repaid.', F7),
+      q('ret-start-minus-new', 'D7', `=${ltd1}-${newl}`, 'You took the new loans off the debt of year 1. New loans ADD to the debt.', F7),
+      q('ret-plus-interest', 'D7', `=${newl}-D6+${int}`, 'You added the interest. Interest is the price of the loan. Paying it does not make the debt smaller.', F7),
+      q('ret-minus-change', 'D7', '=-D6', 'You used only the change in long-term debt. New loans were taken in the same year, so more than that was repaid.', F7),
+      q('cfc-minus-new', 'D8', `=${int}-${newl}`, 'You took all the new loans off the interest but forgot that a part of the debt was repaid. Repayments are cash to the lenders too.', F8),
+      q('cfc-plus-new-loans', 'D8', `=${int}+${newl}`, 'You added the new loans to the interest. New loans are cash that comes IN from the lenders, so they must be taken off, and the repayments added.', F8),
+      q('cfc-turned', 'D8', `=D6-${int}`, 'The sign is wrong: you took the interest off the borrowing. Cash TO the lenders is interest minus net new borrowing.', F8),
+      q('cfc-no-interest', 'D8', '=-D6', 'You left the interest out. It is the first thing the lenders receive.', F8),
+      q('cfc-minus-debt', 'D8', `=${int}-${ltd2}`, 'You took off the whole long-term debt of year 2. Only the CHANGE in the debt is new money from the lenders.', F8),
+      q('cfc-all-debt', 'D8', `=${int}-(${ltd2}+${cl2}-${ltd1}-${cl1})`, 'You included the change in current liabilities. Only the long-term debt belongs here.', F8),
+      // a column with the changes
+      { alt: { E1: `=${ca2}-${ca1}`, E2: `=${nfa2}-${nfa1}`, E3: `=${cl2}-${cl1}`, D4: '=E1-E3', D5: `=E2+${dep}` },
+        names: { E1: 'Change in current assets: year 2 minus year 1', E2: 'Change in net fixed assets: year 2 minus year 1', E3: 'Change in current liabilities: year 2 minus year 1', D4: 'Change in net working capital: change in current assets minus change in current liabilities', D5: 'Net capital spending: change in net fixed assets plus depreciation' },
+        lib: [
+          q('col-reversed-ca', 'E1', `=${ca1}-${ca2}`, rev, 'Change in current assets = year 2 − year 1.'),
+          q('col-reversed-cl', 'E3', `=${cl1}-${cl2}`, rev, 'Change in current liabilities = year 2 − year 1.'),
+          q('col-reversed-nfa', 'E2', `=${nfa1}-${nfa2}`, rev, 'Change in net fixed assets = year 2 − year 1.'),
+          q('col-plus', 'D4', '=E1+E3', 'You added the change in current liabilities. Working capital is current assets MINUS current liabilities, so it must be subtracted.', F4),
+          q('col-dep-minus', 'D5', `=E2-${dep}`, 'You subtracted the depreciation. It made the net fixed assets smaller without any money coming in, so it must be added back.', F5),
+        ] },
+      // depreciation added to the assets of year 2 first
+      { alt: { E1: `=${nfa2}+${dep}`, E2: `=${nfa1}`, D5: '=E1-E2' },
+        names: { E1: 'Net fixed assets of year 2 with the depreciation added back', E2: 'Net fixed assets of year 1, as they are' },
+        lib: [
+          q('dep-both-years', 'E2', `=${nfa1}+${dep}`, 'You added the depreciation to year 1 as well. Then it cancels out when you subtract. The depreciation of year 2 only lowered the assets of year 2.', 'Use the net fixed assets of year 1 as they are.'),
+          q('dep-wrong-year', 'D5', { E1: `=${nfa2}`, E2: `=${nfa1}+${dep}`, D5: '=E1-E2' }, 'You added the depreciation to year 1 instead of year 2, so in the end it is subtracted. It lowered the assets of year 2, so it must be added there.', F5),
+        ] },
+      // totals first
+      { alt: { E1: `=${ca2}+${nfa2}`, E2: `=${cl2}+${ltd2}`, D1: '=E1-E2' },
+        names: { E1: 'Total assets, year 2: current assets plus net fixed assets', E2: 'Total debt, year 2: current liabilities plus long-term debt' },
+        lib: [
+          q('tot-dep', 'E1', `=${ca2}+${nfa2}-${dep}`, 'You took the depreciation off. NET fixed assets already have it taken off.', 'Total assets = current assets + net fixed assets.'),
+          q('tot-debt-ltd', 'E2', `=${ltd2}`, 'You used only the long-term debt. The current liabilities are owed too.', 'Total debt = current liabilities + long-term debt.'),
+          q('tot-debt-new', 'E2', `=${cl2}+${ltd2}+${newl}`, 'You added the new loans once more. They are already inside the long-term debt of year 2.', 'Total debt = current liabilities + long-term debt.'),
+          q('tot-debt-int', 'E2', `=${cl2}+${ltd2}+${int}`, 'You added the interest. It was paid during the year, so it is not owed any more.', 'Total debt = current liabilities + long-term debt.'),
+        ] },
+      // old debt plus new loans minus what is left
+      { alt: { E1: `=${ltd1}+${newl}`, D7: `=E1-${ltd2}`, D8: `=${int}+D7-${newl}` },
+        names: { E1: 'Debt if nothing had been repaid: long-term debt of year 1 plus the new loans', D7: 'Long-term debt repaid: the debt if nothing had been repaid minus the debt that is left in year 2', D8: 'Cash flow to creditors: interest paid plus debt repaid minus new loans' },
+        lib: [
+          q('left-turned', 'D7', `=${ltd2}-E1`, 'You subtracted the wrong way round, so the repayment has the wrong sign. Take what is left at the end away from what there would have been.', 'Debt repaid = long-term debt year 1 + new loans − long-term debt year 2.'),
+          q('creditors-minus-both', 'D8', `=${int}-D7-${newl}`, 'You subtracted the repayments. Money paid back is cash TO the lenders, so it must be added.', 'Cash flow to creditors = interest + debt repaid − new loans.'),
+          q('creditors-plus-both', 'D8', `=${int}+D7+${newl}`, 'You added the new loans. They are cash that comes IN from the lenders, so they must be subtracted.', 'Cash flow to creditors = interest + debt repaid − new loans.'),
+        ] },
+    ];
+  },
+};
+
+// the cells that a cell builds on, directly and through other cells
+const under = (cells, c, seen = new Set()) => { (String(cells[c] || '').match(/[A-Z]\d+/g) || []).forEach((x) => { if (cells[x] !== undefined && !seen.has(x)) { seen.add(x); under(cells, x, seen); } }); return seen; };
+// a formula with every step written out, so that only the numbers of the question are left
+const spell = (cells, f, d = 0) => (d > 9 ? f : String(f).replace(/[A-Z]+\d+/g, (x) => (cells[x] === undefined ? x : `(${spell(cells, String(cells[x]).slice(1), d + 1)})`)));
+// Students often do several steps in one cell. So every mistake in a step is also looked for in the later steps: there
+// the cell shows the number that this one mistake leads to.
+// A mistake that holds another entry inside (a sum that is discounted afterwards) must be tried before that entry.
+const sorted = (cells, l) => {
+  const f = l.map((e) => { const o = e.over || { [e.step]: e.wrong }; return spell({ ...cells, ...o }, String(o[e.step]).slice(1)).replace(/[\s()]/g, ''); }), out = [];
+  l.forEach((e, i) => { let k = e.first ? 0 : out.findIndex((j) => l[j].step === e.step && !l[j].first && f[i] !== f[j] && f[i].includes(f[j])); if (e.first) while (k < out.length && l[out[k]].first) k++; out.splice(k < 0 ? out.length : k, 0, i); });
+  return out.map((i) => l[i]);
+};
+const lift = (cells, list0) => {
+  const list = sorted(cells, list0);
+  return [...list, ...list.flatMap((e) => Object.keys(cells).filter((c) => c !== e.step && under(cells, c).has(e.step)).map((c) => ({ ...e, wrong: undefined, up: 1, step: c, over: { [c]: cells[c], ...(e.over || { [e.step]: e.wrong }) } })))];
+};
+const same = (id, l) => l.map((e) => { const t = SAME[id] && SAME[id][e.id], x = t ? { ...e, why: t[0], fix: t[1] } : e; return x.lib ? { ...x, lib: same(id, x.lib) } : x; });
+const all = (id) => (ex, d, ref) => {
+  const list = same(id, [...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : [])]), main = lift(ref.cells, list.filter((e) => !e.alt));
+  const alts = list.filter((e) => e.alt).map((e) => ({ ...e, lib: lift({ ...ref.cells, ...e.alt }, e.lib || []) }));
+  // every answer in one cell: a helper cell of the student that is no step then does not get in the way
+  const one = {}; ref.answers.forEach((c) => { if (under(ref.cells, c).size) one[c] = '=' + spell(ref.cells, String(ref.cells[c]).slice(1)); });
+  return [...main, ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : [])];
+};
+export default Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)]));

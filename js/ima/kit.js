@@ -3,7 +3,10 @@
 //   mc    { q, fig?, o: [{ t, ok, why }], why, hint }                  one right answer
 //   calc  { q, table?, label, steps, value, dp, mist, hints }          a number; steps are the model solution
 //   read  { q, table?, fig?, parts: [{ label, o, a, why }], hint }     read an output table, judge every line
-//   order { q, list, mix, why, hint }                                  put the steps in the right order
+//         part.no = { 0: 'text', 2: 'text' }: why option 0 or 2 is wrong (shown when the student picked it)
+//   order { q, list, mix, why, hint, slips }                           put the steps in the right order
+//         slips = [[a, b, 'text']]: shown when step a stands after step b (it must come before)
+//   calc.limits = [low, high, 'text']: shown when the number is outside what is possible
 import { esc } from '../core.js';
 
 // ---- numbers ----
@@ -63,9 +66,18 @@ export const cal = (id, title, make) => ({ id, kind: 'calc', title, fresh: true,
   }
   return q; } });
 export const read = (id, title, make) => ({ id, kind: 'read', title, fresh: true, gen: (r) => ({ kind: 'read', ...make(r) }) });
-export const order = (id, title, q, list, why, hint) => ({ id, kind: 'order', title, gen: (r) => {
+export const order = (id, title, q, list, why, hint, slips = []) => ({ id, kind: 'order', title, gen: (r) => {
   let mix = r.shuffle(list.map((_, i) => i)); if (mix.every((v, i) => v === i)) mix = mix.reverse();
-  return { kind: 'order', q, list, mix, why, hint }; } });
+  return { kind: 'order', q, list, mix, why, hint, slips }; } });
+// feedback for one line of a table question: k = the option the student picked
+export const partWhy = (p, k) => (k !== p.a && p.no && p.no[k] ? `${p.no[k]} <b>Right: ${p.o[p.a]}.</b> ${p.why}` : p.why);
+// what is wrong in this order: at most three reasons. sel = the steps in the order the student chose
+export function orderWhy(q, sel) {
+  const at = (v) => sel.indexOf(v), hit = (q.slips || []).filter(([a, b]) => at(a) > at(b)).map((x) => x[2]);
+  if (hit.length) return hit.slice(0, 3);
+  const i = sel.findIndex((v, n) => v !== n);
+  return i < 0 ? [] : [`Your first wrong place is number ${i + 1}. There you put "${q.list[sel[i]]}". It must be "${q.list[i]}".`];
+}
 
 export const table = (head, rows) => `<div class="imatw"><table class="data"><tr>${head.map((h) => (h ? `<th>${h}</th>` : '<td></td>')).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${minus(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
 
@@ -81,7 +93,10 @@ export function checkCalc(q, cands) {
   if (hit(q.value)) return { ok: true, msg: `Correct: ${fmt(q)}` };
   const S = q.steps, end = S[S.length - 1].v;
   if (q.up && cands.some((c) => Math.abs(c - end) < 0.6)) return { ok: false, msg: 'Almost. The calculation is right, but you cannot ask a part of a person. Always round <b>up</b> to the next whole number.' };
-  const m = (q.mist || []).find(([v]) => isFinite(v) && !near(v, q.value, q.dp) && hit(v));
+  // a typed number with more decimals must also fit the typical mistake more exactly
+  const decs = (c) => (String(+(+c).toFixed(6)).split('.')[1] || '').length;
+  const hitM = (v) => cands.some((c) => (whole(q) ? Math.abs(c - v) < 1e-6 : Math.abs(c - v) <= Math.max(1.1 * 10 ** -Math.min(4, Math.max(q.dp, decs(c))), 0.002 * Math.abs(v)) + 1e-12));
+  const m = (q.mist || []).find(([v]) => isFinite(v) && !near(v, q.value, q.dp) && hitM(v));
   if (m) return { ok: false, msg: m[1] };
   // stopped too early: the number is the result of an earlier step
   for (let i = S.length - 2; i >= 0; i--) {
@@ -90,6 +105,7 @@ export function checkCalc(q, cands) {
   if (cands.some((c) => near(-c, q.value, q.dp))) return { ok: false, msg: 'The size is right, but the sign is wrong. Check plus and minus.' };
   if (!q.pct && cands.some((c) => near(c / 100, q.value, q.dp))) return { ok: false, msg: 'The digits are right, but this must be a number like 0.512, not a percentage like 51.2.' };
   if (cands.some((c) => Math.abs(c - q.value) <= 0.03 * Math.abs(q.value))) return { ok: false, msg: 'Very close. You probably rounded too early. Keep at least 4 decimals until the last step.' };
+  if (q.limits && cands.every((c) => c < q.limits[0] || c > q.limits[1])) return { ok: false, msg: `${q.limits[2]} Start again with step 1: ${lower(S[0].t)}. <code>${esc(S[0].open)}</code>` };
   return { ok: false, msg: `Not right yet. Start again with step 1: ${lower(S[0].t)}. <code>${esc(S[0].open)}</code> Open the hints if you want more help.` };
 }
 

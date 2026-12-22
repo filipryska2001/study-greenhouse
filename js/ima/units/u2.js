@@ -54,18 +54,18 @@ export default {
   items: [
     mc('2-population', 'Solsikke Bikes wants to know what all its Polish customers think. It asks 300 of them. What are the 300 called?', 'The sample', [
       ['The population', 'The population is everybody you want to speak about: all Polish customers.'],
-      ['The sampling frame', 'The sampling frame is the list you pick people from.'],
-      ['The indicators', 'Indicators are the questions that measure a construct.']],
+      ['The sampling frame', 'The sampling frame is only the list you pick people from, for example the customer list. The 300 are the people you really asked.'],
+      ['The indicators', 'Indicators are survey questions, not people. They measure a hidden thing like trust. The 300 are people.']],
       'The sample is the smaller group you really ask. The population is all Polish customers.', 'Is it all of them or only a part?'),
     mc('2-frame', 'What is a sampling frame?', 'The list you pick people from', [
-      ['The number of people who answer', 'That is the number of responses.'],
-      ['The time when you send the survey', 'That is only the timing.'],
-      ['The group of questions in the survey', 'That is the questionnaire.']],
+      ['The number of people who answer', 'That is the number of responses. You only know it at the end. You need the sampling frame at the start, before you ask anybody.'],
+      ['The time when you send the survey', 'That is only the timing of the survey. A sampling frame is about people: from which list do you pick them?'],
+      ['The group of questions in the survey', 'That is the questionnaire. It is about what you ask. The sampling frame is about who you can ask.']],
       'For example a customer list or a business register. If people are missing on the list, they can never be in your sample.', 'Before you can pick somebody, you need something to pick from.'),
     mc('2-stratified', 'You want to be sure that all four countries are in your sample. You split customers by country and draw 100 at random from each. What is this?', 'Stratified sampling', [
       ['Cluster sampling', 'In cluster sampling you pick only <b>some</b> of the groups. Here you draw from <b>every</b> group.'],
       ['Simple random sampling', 'Then you draw from one big list. A small country could be missing.'],
-      ['Systematic sampling', 'Systematic means every 10th (or 20th) name on a list.']],
+      ['Systematic sampling', 'Systematic means that you take every 10th (or 20th) name on a list. Here you make groups by country first and then draw at random in each one.']],
       'Groups first, then a random draw from <b>every</b> group. That is stratified.', 'Do you use all the groups or only some? Is it random inside the group?'),
     mc('2-cluster', 'A chain has 200 shops. You pick 15 shops at random and ask all customers who come in. What is this?', 'Cluster sampling', [
       ['Stratified sampling', 'Stratified would take people from <b>all</b> 200 shops. Here you only use 15.'],
@@ -73,14 +73,14 @@ export default {
       ['Judgement sampling', 'In judgement sampling you choose by your own opinion. Here chance picks the shops.']],
       'You pick some groups (shops) at random and ask people only there. It saves travel and money.', 'Are all shops used, or only some?'),
     mc('2-snowball', 'You need to reach founders who moved their firm from Syria to Denmark. No list exists. Each founder gives you the name of another. Which sampling is this?', 'Snowball sampling', [
-      ['Quota sampling', 'Quota means you fill fixed numbers per group.'],
+      ['Quota sampling', 'Quota means that you decide a number for each group, like 50 men and 50 women, and fill it. Here nobody set such numbers.'],
       ['Simple random sampling', 'For this you need a list to draw from. There is no list here.'],
-      ['Cluster sampling', 'Cluster means picking whole areas at random.']],
+      ['Cluster sampling', 'Cluster means that you pick some whole groups at random, like 15 shops. Here nothing is picked at random. One founder leads you to the next.']],
       'The sample grows like a snowball, from person to person. It is good for groups that are hard to find, but it is not random.', 'Think of how the sample grows.'),
     mc('2-quota', 'What is the main difference between quota and stratified sampling?', 'Only stratified draws people at random', [
-      ['Only quota sampling uses groups of people', 'Both use groups.'],
-      ['Only quota works with more than two groups', 'Both can have many groups.'],
-      ['Only stratified needs a survey with a scale', 'The scale has nothing to do with it.']],
+      ['Only quota sampling uses groups of people', 'Quota sampling uses groups, that is right. But stratified sampling does it too, so this is not the difference.'],
+      ['Only quota works with more than two groups', 'Quota works with many groups, that is right. But stratified sampling does it too, so this is not the difference.'],
+      ['Only stratified needs a survey with a scale', 'A scale is about how people answer. Quota and stratified are about how you find the people. You can use any survey with both.']],
       'Both fill groups. In stratified sampling chance picks the people inside the group. In quota sampling you take the ones you can get.', 'Who or what picks the people inside each group?'),
     mc('2-bias', 'Your survey is only online, and older customers do not see it. You double the sample size. What happens to this problem?', 'It stays the same', [
       ['It gets half as big', 'A bigger sample makes <b>chance</b> error smaller, but this error does not come from chance.'],
@@ -89,51 +89,68 @@ export default {
       'This is bias. You only get more of the same wrong mix. You must change <b>how</b> you reach people, not how many.', 'Would the older customers now see the survey?'),
     mc('2-samplerror', 'What makes the sampling error smaller?', 'A bigger random sample', [
       ['A longer questionnaire', 'More questions do not make the sample more like the population. They may make people stop.'],
-      ['A leading question', 'A leading question makes the answers worse.'],
-      ['A smaller population', 'You cannot choose this, and it has almost no effect.']],
+      ['A leading question', 'A leading question pushes people to one answer. This adds bias, and it does not make the chance error smaller.'],
+      ['A smaller population', 'You cannot choose how big the population is. And for a big population its size has almost no effect. It is the size of your <b>sample</b> that counts.']],
       'Sampling error is chance. With more people, chance evens out.', 'Sampling error comes from chance.'),
     mc('2-double', 'What is wrong with this question? "Our staff are friendly and fast."', 'It asks two things at the same time', [
-      ['It uses words that are hard to understand', 'The words are easy.'],
-      ['It has no answer options for the people', 'The scale is not shown here, but that is not the problem with the sentence.'],
-      ['It is too short to be used in a survey', 'Short is good.']],
+      ['It uses words that are hard to understand', '"Friendly" and "fast" are easy words that everybody knows. Look at what the sentence asks: how many things are in it?'],
+      ['It has no answer options for the people', 'You only see the sentence here. The answer scale comes below it in the survey. The problem is in the sentence itself.'],
+      ['It is too short to be used in a survey', 'Short sentences are good in a survey, because people understand them fast. The problem is how many things this one asks.']],
       'This is double-barrelled. What should somebody answer if the staff are friendly but slow? Make two questions out of it.', 'What do you answer if the staff are friendly but slow?'),
     mc('2-leading', 'Which question is <b>leading</b>?', 'How much do you like our new, safer brakes?', [
-      ['How safe do you feel on your bike?', 'This is neutral. It does not push the person to an answer.'],
-      ['How many times did you ride last week?', 'This is neutral and exact.'],
-      ['Which brand of bike did you buy last?', 'This is a neutral question about a fact.']],
+      ['How safe do you feel on your bike?', 'This question asks for your own feeling, and it does not praise a product. The brakes question pushes much more: it says that they are "new" and "safer" before you can answer.'],
+      ['How many times did you ride last week?', 'This question only asks for a number. It does not tell you which answer is good, so it does not push you.'],
+      ['Which brand of bike did you buy last?', 'This is a neutral question about a fact. It does not tell you which brand is good.']],
       'The word "safer" already tells people what to think, and "like" pushes to a good answer.', 'Which one tells you what to think?'),
     mc('2-pretest', 'Why do you pretest a survey with a few people?', 'To find unclear questions before you send it', [
       ['To get the first results you can report', 'Pretest answers are normally not part of the results.'],
       ['To make the sample size a little bigger', 'A few extra answers do not matter. The goal is a better survey.'],
-      ['To test if the hypotheses are supported', 'You need the full data for that.']],
+      ['To test if the hypotheses are supported', 'A few people are far too few to test a hypothesis. For that you need the answers from the full sample.']],
       'People show you which questions they do not understand, and if the survey takes too long. After you send it, it is too late.', 'What can you still change at this point?'),
     mc('2-cmb', 'Every person answers all questions in one survey at one time. Which problem can this give?', 'Common method bias', [
-      ['A too low response rate', 'The response rate depends on how many people answer.'],
-      ['A bad translation', 'That comes from the person who translates, not from asking everything at one time.'],
-      ['A cluster sample', 'This is a way to pick people.']],
+      ['A too low response rate', 'The response rate is about how many people answer. Here the problem is that all answers come from the same person in the same way.'],
+      ['A bad translation', 'A bad translation comes from the person who translates, not from asking everything at one time.'],
+      ['A cluster sample', 'A cluster sample is a way to pick people, for example 15 shops at random. Here the problem is how people answer, not how you pick them.']],
       'The answers can hang together only because of the shared method. Then the links look stronger than they really are.', 'The same person, the same method, the same time.'),
     mc('2-cmbfix', 'What is the best way to lower common method bias?', 'Get the outcome from another source', [
       ['Ask more people the same questions', 'More people with the same method have the same bias.'],
-      ['Put all questions about one idea first', 'This can make the problem bigger.'],
+      ['Put all questions about one idea first', 'If all questions about one idea stand together, people see what you measure and try to give answers that match. This can make the bias bigger. Mixing the order helps more.'],
       ['Ask people to give their full name', 'Then people answer in a "nice" way. Anonymous is better.']],
       'If loyalty comes from real sales data and trust comes from the survey, the shared method is gone.', 'The problem is that everything comes from the same place.'),
     mc('2-nonresp', 'How can you check for non-response bias?', 'Compare early answers with late answers', [
       ['Calculate the average of all answers', 'The average says nothing about the people who are missing.'],
-      ['Count how many questions are in the survey', 'This says nothing about who did not answer.'],
+      ['Count how many questions are in the survey', 'The number of questions is about the survey, not about the people. It cannot show if the people who did not answer are different.'],
       ['Delete all the answers that came in late', 'Then you lose data and make the problem worse.']],
       'People who answer late (after a reminder) are a bit like the people who never answer. If early and late answers look alike, that is a good sign.', 'Which people are most like those who never answer?'),
     mcg('2-rate', 'Response rate', (r) => {
       const sent = r.pick([400, 500, 800, 1000, 1200, 1500]), pc = r.pick([15, 20, 25, 30]), bad = sent * 0.05, use = sent * pc / 100, back = use + bad;
-      return { q: `You send a survey to ${sent.toLocaleString('en-US')} people. ${back} come back, but ${bad} of them are empty and cannot be used. What is the response rate of usable answers?`, right: `${pc}%`, wrong: [[`${pc + 5}%`, `This counts the ${bad} empty ones too. Take them away first.`], [`${100 - pc}%`, 'This is the share that did <b>not</b> give a usable answer.'], [`${pc / 5}%`, 'Check the division: usable answers ÷ people you asked.']],
+      return { q: `You send a survey to ${sent.toLocaleString('en-US')} people. ${back} come back, but ${bad} of them are empty and cannot be used. What is the response rate of usable answers?`, right: `${pc}%`, wrong: [[`${pc + 5}%`, `You counted the ${bad} empty ones too: ${back} ÷ ${sent.toLocaleString('en-US')} = ${pc + 5}%. Take the empty ones away first.`], [`${100 - pc}%`, `This is the share of people who did <b>not</b> give you a usable answer. The response rate is the other part: the people who did.`], [`${pc / 5}%`, `${pc / 5}% of ${sent.toLocaleString('en-US')} people is only ${sent * pc / 500}, but you have more usable answers than that. Divide all usable answers by the people you asked.`]],
         why: `Usable answers: ${back} − ${bad} = ${use}. Response rate: ${use} ÷ ${sent.toLocaleString('en-US')} = ${pc}%.`, hint: 'First take away the empty ones. Then divide by the number of people you asked.' }; }),
     read('2-types', 'Random or not?', (r) => {
-      const all = r.shuffle([['Every 20th name on the customer list', 0, 'Systematic sampling. It counts as a probability sample.'], ['You ask people in your own study group', 1, 'Convenience sampling. You take the people who are easy to reach.'], ['A computer draws 200 names from the full list', 0, 'Simple random sampling. Chance decides.'], ['You stop when you have 50 men and 50 women', 1, 'Quota sampling. You take the first ones who fit.'], ['You pick five experts you think know the most', 1, 'Judgement sampling. You decide, not chance.'], ['You draw 80 firms at random inside each country', 0, 'Stratified sampling. Chance decides inside each group.']]).slice(0, 4);
-      return { q: 'Is it a probability sample (chance decides) or not?', parts: all.map(([label, a, why]) => ({ label, o: ['Probability', 'Not probability'], a, why })), hint: 'Ask: does chance pick the people, or does a person pick them?' }; }),
+      const all = r.shuffle([
+        ['Every 20th name on the customer list', 0, 'Systematic sampling. It counts as a probability sample.', 'You do not choose the names yourself. The rule "every 20th" does it, so your own opinion about a person plays no role.'],
+        ['You ask people in your own study group', 1, 'Convenience sampling. You take the people who are easy to reach.', 'In a probability sample, chance picks the people. Here only people you know can be in the sample, and all others have no chance.'],
+        ['A computer draws 200 names from the full list', 0, 'Simple random sampling. Chance decides.', '"Not probability" would mean that a person picks who is in the sample. Here the computer draws the names, and every name on the list has the same chance.'],
+        ['You stop when you have 50 men and 50 women', 1, 'Quota sampling. You take the first ones who fit.', 'Fixed numbers like 50 and 50 do not make a sample random. You take the men and women you can get, and chance does not pick them.'],
+        ['You pick five experts you think know the most', 1, 'Judgement sampling. You decide, not chance.', 'In a probability sample, chance picks the people. Here you pick the five experts yourself, because of your own opinion.'],
+        ['You draw 80 firms at random inside each country', 0, 'Stratified sampling. Chance decides inside each group.', 'You choose the countries yourself, but not the firms. The words "at random" tell you that chance picks the firms.']]).slice(0, 4);
+      return { q: 'Is it a probability sample (chance decides) or not?', parts: all.map(([label, a, why, no]) => ({ label, o: ['Probability', 'Not probability'], a, no: { [1 - a]: no }, why })), hint: 'Ask: does chance pick the people, or does a person pick them?' }; }),
     read('2-fix', 'Find the problem in the question', (r) => {
-      const all = r.shuffle([['"The app is easy and looks good."', 0, 'Two things in one question: easy, and looks good.'], ['"Don\'t you agree that service matters most?"', 1, 'The question pushes people to say yes.'], ['"Do you ride often?"', 2, '"Often" means different things to different people. Ask how many times a week.'], ['"Were you happy with the price and the delivery?"', 0, 'Two things in one question: price and delivery.'], ['"How good was our excellent support team?"', 1, 'The word "excellent" tells people what to think.'], ['"Do you have a high income?"', 2, 'What is "high"? Give groups with numbers.']]).slice(0, 4);
-      return { q: 'What is the main problem with each question?', parts: all.map(([label, a, why]) => ({ label, o: ['Two things in one', 'Leading', 'Vague word'], a, why })), hint: 'Look for "and", for words that push you, and for words that everybody understands in their own way.' }; }),
+      const all = r.shuffle([
+        ['"The app is easy and looks good."', 0, 'Two things in one question: easy, and looks good.', { 1: 'A leading question pushes you to one answer, like "our excellent app". This sentence does not push you.', 2: 'A vague word is one like "often". The bigger problem here is the word "and": what do you answer if the app is easy but ugly?' }],
+        ['"Don\'t you agree that service matters most?"', 1, 'The question pushes people to say yes.', { 0: 'The question asks only about one thing: how important service is. The problem is how it starts: "Don\'t you agree".', 2: 'A vague word is one that people understand in different ways, like "often". The problem here is how the question starts: "Don\'t you agree".' }],
+        ['"Do you ride often?"', 2, '"Often" means different things to different people. Ask how many times a week.', { 0: 'The question asks only about one thing: how much you ride. There is no "and" in it.', 1: 'A leading question pushes you to one answer. This one does not push you, you can easily say yes or no.' }],
+        ['"Were you happy with the price and the delivery?"', 0, 'Two things in one question: price and delivery. Make two questions out of it.', { 1: 'A leading question pushes you to one answer. This one lets you say yes or no. Look at the word "and".', 2: 'The words are clear enough here. The problem is the word "and": what do you answer if you liked the price but not the delivery?' }],
+        ['"How good was our excellent support team?"', 1, 'The word "excellent" tells people what to think.', { 0: 'The question asks only about one thing: the support team. Look at the word that stands before "support team".', 2: 'A vague word makes people unsure what you mean, like "often". Here one word already gives an opinion before people can answer.' }],
+        ['"Do you have a high income?"', 2, 'What is "high"? Everybody understands it in their own way. Give groups with numbers.', { 0: 'The question asks only about one thing: income. There is no "and" in it.', 1: 'A leading question pushes you to one answer. This one does not say which answer is the good one.' }]]).slice(0, 4);
+      return { q: 'What is the main problem with each question?', parts: all.map(([label, a, why, no]) => ({ label, o: ['Two things in one', 'Leading', 'Vague word'], a, no, why })), hint: 'Look for "and", for words that push you, and for words that everybody understands in their own way.' }; }),
     order('2-order', 'Plan a survey', 'Put the steps in the right order.', ['Decide what you want to know', 'Choose the people you want to ask', 'Write the questions and scales', 'Translate, and translate back', 'Pretest with a few people', 'Send out the survey'],
-      'You test the survey in the languages you will use, so the translation comes before the pretest.', 'You can only pretest what is already written and translated.'),
+      'You choose the people before you write, because the words and the language must fit them. You test the survey in the languages you will use, so the translation comes before the pretest.', 'You can only pretest what is already written and translated.', [
+      [0, 1, 'You chose the people before you knew your goal. First decide what you want to know. Then you can see who can tell you.'],
+      [1, 2, 'You wrote the questions before you chose the people. The words and the language must fit the people, so choose them first.'],
+      [2, 3, 'You translated before the questions were written. You need a finished text before you can translate it.'],
+      [3, 4, 'You did the pretest before the translation. Then nobody tests the translated text, and mistakes in it stay hidden.'],
+      [4, 5, 'You sent out the survey before the pretest. Then it is too late to repair unclear questions.']]),
   ],
   cards: [
     ['Stratified or cluster: which one uses all the groups?', 'Stratified: draw people from <b>every</b> group. Cluster: draw <b>some</b> groups and ask people there.'],

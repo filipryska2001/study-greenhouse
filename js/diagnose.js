@@ -254,6 +254,9 @@ const sigDigits = (u) => String(Math.abs(u)).replace(/e.*$/, '').replace('.', ''
 // a hand-typed copy of v: the same digits rounded or cut off, or with the decimal point moved
 const copyOf = (u, v, cellTyped) => isNum(u) && isNum(v) && v !== 0 && u !== 0 && (cellTyped || sigDigits(u) >= 2) && ![1, 2, 10, 100].includes(Math.abs(u)) && (lookalike(u, +v.toPrecision(Math.min(15, sigDigits(u)))) || (Math.abs(u - v) <= 0.6 * Math.pow(10, Math.floor(Math.log10(Math.abs(u))) - sigDigits(u) + 1) && u !== v));
 const round = (x) => { const a = Math.abs(x); return a === 0 || sigDigits(+a.toPrecision(12)) <= 2; };
+// one clock for everything that runs for one explanation (set by explain.js)
+let STOP = Infinity;
+export const setStop = (t) => { STOP = t; };
 function editsOf(cx, raw, opts = {}) {
   const out = [], seenRaw = new Map();
   const chain = chainOf(raw, cx.ansRef), model = new Trial(raw);
@@ -261,7 +264,8 @@ function editsOf(cx, raw, opts = {}) {
   const E = (n) => { try { const v = model.evalAst(n, new Set()); return Array.isArray(v) ? NaN : v === undefined ? 0 : v; } catch (_) { return NaN; } };
   const numCells = Object.keys(raw).filter((r) => isNum(V(r)));
   const strongT = cx.targets.filter((t) => t.strong);
-  chain.forEach((ref) => {
+  chain.slice().reverse().forEach((ref) => {
+    if (Date.now() > STOP) return;
     const cur = V(ref);
     if (ref !== cx.ansRef && isNum(cur) && !cx.givens.some((g) => tight(g.v, cur)) && ((cx.hit(cur) || {}).strong || cx.softs.some((q) => sigDigits(q.v) >= 3 && Math.abs(cur - q.v) <= Math.max(q.tol >= 0.5 ? 0 : q.tol, 1e-9 * Math.abs(q.v)))) && !opts.all) return; // this cell already shows a value of the solution
     // a repair must not lean on an empty cell, or switch a part of the formula off with ×1, /1, ^1, +0 or −0: such changes can hit any answer by luck
@@ -295,6 +299,7 @@ function editsOf(cx, raw, opts = {}) {
       const isGivenValue = cx.givens.some((g) => tight(g.v, cur));
       cx.givens.forEach((g) => {
         if (tight(g.v, cur)) return;
+        if (g.pct && tight(cur / 100, g.v)) { add('pct', 0.4, String(raw[ref]).trim() + '%', () => `<b>Percent.</b> ${me()} holds ${nf(cur)}, but the question says ${nf(cur)}%${g.label ? ` (${esc(g.label)})` : ''}. That is the number ${+g.v.toPrecision(6)}. Type the % sign too.`); return; }
         const like = lookalike(cur, g.v);
         if (isGivenValue && !like) add('wrongnum', 2.5, String(g.v), () => `${me()} holds ${cx.num(cur)}. This calculation needs ${cx.num(g.v)} there.`);
         else if (like) add('typo', 1.5, String(g.v), () => `<b>Typing mistake.</b> ${me()} holds ${nf(cur)}, but the question says ${cx.num(g.v)}. Fix the number in the cell.`);
@@ -397,7 +402,7 @@ function editsOf(cx, raw, opts = {}) {
               : isRate ? `${D()}${where(ctx)} is divided too much: the rate must be ${m} times bigger here. One period here is longer than you think.` : `${D()}${where(ctx)} must be multiplied by ${m} here (there are ${m} ${per}s in a year).`), { m });
         });
         // ----- the wrong number or the wrong cell -----
-        if (!opts.lightOnly) {
+        if (!opts.lightOnly && !(ctx.fn && /^(COUNTIFS?|SUMIFS?)$/.test(ctx.fn.name) && ctx.i > 0)) {
           const myLabel = cx.label(n.k === 'ref' ? n.v : null, v, raw);
           numCells.forEach((r2) => {
             if (r2 === ref || (n.k === 'ref' && n.v === r2)) return;
@@ -442,7 +447,7 @@ function editsOf(cx, raw, opts = {}) {
         add('oneminus', 2.2, mk(path, B('-', N(1), n)), () => `<b>1 − rate.</b> ${D()}${where(ctx)} is the share that is taken away. This place needs the share that is <b>left</b>: <code>(1-${esc(ser(n))})</code>.`);
       }
       if (ctx.exp && isNum(v) && Math.abs(v) > 1 && !opts.lightOnly) add('root', 1.8, mk(path, B('/', N(1), n)), () => `<b>Root, not power.</b> <code>^${esc(ser(n, 5))}</code> lets the number grow ${nf(v)} times over. Here you go the other way: from the growth over ${nf(v)} periods back to <b>one</b> period. That is a root: <code>^(1/${esc(ser(n, 4, true))})</code>.`);
-      if (n.k === 'num' && Number.isInteger(n.v) && n.v >= 2 && n.v <= 60 && !ctx.exp && role !== 'nper' && !opts.lightOnly) [n.v - 1, n.v + 1].forEach((k) => add('count', 2.3, mk(path, N(k)), () => `<b>Count again.</b> You typed ${n.v} in <code>${esc(ser(ctx.bin || ctx.fn || n))}</code>. It should be ${k}. ${ctx.bin && ctx.bin.op === '/' && ctx.side === 'r' ? (k < n.v ? 'For the variance of past returns (a sample) you divide by the number of returns <b>minus 1</b>. For an average, count how many numbers you really added.' : 'Count how many numbers you added: divide by exactly that many.') : 'Count the items or the periods once more.'}`));
+      if (n.k === 'num' && Number.isInteger(n.v) && n.v >= 2 && n.v <= 60 && !ctx.exp && role !== 'nper' && !opts.lightOnly) [n.v - 1, n.v + 1].filter((k) => !(k === 1 && ctx.fn && ctx.direct && ['EFFECT', 'NOMINAL'].includes(ctx.fn.name))).forEach((k) => add('count', 2.3, mk(path, N(k)), () => `<b>Count again.</b> You typed ${n.v} in <code>${esc(ser(ctx.bin || ctx.fn || n))}</code>. It should be ${k}. ${ctx.bin && ctx.bin.op === '/' && ctx.side === 'r' ? (k < n.v ? 'For the variance of past returns (a sample) you divide by the number of returns <b>minus 1</b>. For an average, count how many numbers you really added.' : 'Count how many numbers you added: divide by exactly that many.') : 'Count the items or the periods once more.'}`));
       // ----- one period too many or too few -----
       if ((role === 'nper' || ctx.exp) && isNum(v) && Math.abs(v - Math.round(v)) < 1e-9 && !opts.lightOnly) {
         add('offby1', 2, mk(path, B('-', n, N(1))), () => `<b>One period too many.</b> ${D()}${where(ctx)} should be one lower. Count how many periods the money really moves.`);
@@ -496,7 +501,7 @@ function editsOf(cx, raw, opts = {}) {
           tryR(r1, r2 - 1, (x, y) => `It goes one cell too far and takes in ${cx.cell(ar.b, raw)}. Use <code>${x === y ? x : x + ':' + y}</code>.`);
         });
         // ----- a function too many -----
-        if (n.args.length === 1 && n.args[0].k !== 'range' && !opts.lightOnly) add('unwrap', 2, mk(path, n.args[0]), () => `<b>${n.name} should not be here.</b> ${n.name} gives ${FINDS[n.name] || 'another number'}. This step needs the number inside it as it is: <code>${esc(ser(n.args[0]))}</code>.`);
+        if ((n.args.length === 1 || (['EFFECT', 'NOMINAL'].includes(n.name) && n.args.length === 2)) && n.args[0].k !== 'range' && !opts.lightOnly) add('unwrap', 2, mk(path, n.args[0]), () => `<b>${n.name} should not be here.</b> ${n.name} gives ${FINDS[n.name] || 'another number'}. This step needs the number inside it as it is: <code>${esc(ser(n.args[0]))}</code>.`);
       }
       if (n.k === 'bin') {
         const L = () => cx.say(n.l, raw), Rr = () => cx.say(n.r, raw);
@@ -531,7 +536,7 @@ function editsOf(cx, raw, opts = {}) {
         if (ctx.root && v < 0) W('max0', 2, { k: 'fn', name: 'MAX', args: [n, N(0)] }, () => `<b>Never below zero.</b> Your result is negative. But nobody is forced to use an option that loses money: then it is simply worth 0. Take the larger of your result and 0: <code>=MAX(${esc(ser(n))}, 0)</code>.`);
         if (ctx.root && n.k === 'bin' && n.op === '+') { let k = 1, q = n; while (q.k === 'bin' && q.op === '+') { k++; q = q.l; } W('avg', 2, B('/', n, N(k)), () => `<b>An average also divides.</b> You added ${k} numbers. For their average, divide the sum by ${k}: <code>=(${esc(ser(n))})/${k}</code>.`); }
         W('sqrt', 2, { k: 'fn', name: 'SQRT', args: [n] }, () => `<b>Take the square root.</b> ${Me} is a <b>variance</b> (squared numbers). The standard deviation is its square root: <code>=SQRT(…)</code>.`);
-        W('square', 2.2, B('^', n, N(2)), () => `<b>Square it.</b> ${Me} is a standard deviation. This place needs the variance, which is the standard deviation squared (^2).`);
+        if (role !== 'nper' && !(Number.isInteger(v) && Math.abs(v) > 1)) W('square', 2.2, B('^', n, N(2)), () => `<b>Square it.</b> ${Me} is a standard deviation. This place needs the variance, which is the standard deviation squared (^2).`);
         MS.forEach((m) => { if (!cx.mOK(m)) return; W('times', 2.4, B('*', n, N(m)), () => `<b>Make it yearly.</b> ${Me} is for one ${PERIOD[m]}. Multiply by ${m} to get the number for a whole year.`); W('div', 2.4, B('/', n, N(m)), () => `<b>Too big by a factor ${m}.</b> ${Me} is for a whole year. Divide by ${m} to get it for one ${PERIOD[m]}.`); });
         if (ctx.root) { W('x100', 2.4, B('/', n, N(100)), () => `<b>100 times too big.</b> Your result is in whole percentage points. Type rates as 6% or 0.06 inside the formula, not as 6.`); }
         }
@@ -556,6 +561,7 @@ function editsOf(cx, raw, opts = {}) {
         xs.forEach((x) => {
           if (x.ref && cx.isFormula(x.ref, raw) && !ctx.root && !ctx.direct && !factor) return;
           if (factor && (mineAll.has(x.ref) || tight(x.v, v))) return;
+          if (x.v === 1 || x.v === 0) return; // times 1 and plus 0 change nothing, plus 1 is its own repair
           const X = x.s, small = Math.abs(x.v) < 1;
           W('add', 2.3, B('+', n, x.n), () => `<b>A part is missing.</b> ${X()} must still be added to ${me}${factor ? `, before you multiply or divide: <code>(${esc(ser(n))}+${esc(ser(x.n))})</code>` : ''}.`, round(x.v));
           W('rsub', 2.4, B('-', x.n, n), () => `<b>A part is missing.</b> This place needs ${X()} minus ${ctx.root ? 'your result' : `<code>${esc(ser(n))}</code>`}: <code>${esc(ser(B('-', x.n, n)))}</code>.`, round(x.v));
@@ -593,7 +599,7 @@ function editsOf(cx, raw, opts = {}) {
 // ---------- the search ----------
 const apply = (raw, e) => ({ ...raw, ...e.set });
 export function findFixes(cx, budgetMs = 700 * (globalThis.__XP_SLOW || 1)) {
-  const t0 = Date.now(), over = () => Date.now() - t0 > budgetMs;
+  const t0 = Date.now(), over = () => { const n = Date.now(); return n - t0 > budgetMs || n > STOP; };
   const ok = (raw, loose) => { const v = val(raw, cx.ansRef); return loose ? cx.okLoose(v) : cx.okAns(v); };
   const rank = (e) => e.cost + (e.ref === cx.ansRef ? 0 : 0.5);
   const best = (list) => list.slice().sort((x, y) => rank(x) - rank(y))[0];
@@ -608,7 +614,9 @@ export function findFixes(cx, budgetMs = 700 * (globalThis.__XP_SLOW || 1)) {
   const weak = Number.isInteger(cx.a.value) && Math.abs(cx.a.value) <= 20 && chainOf(cx.raw, cx.ansRef).some((r) => /\b(IF|MAX|MIN|COUNT)\(|[<>]/i.test(String(cx.raw[r])));
   const single = (raw, depth) => {
     const eds = editsOf(cx, raw).filter((e) => depth === 0 || solid(e));
-    let hits = eds.filter((e) => ok(apply(raw, e), e.loose) && !(e.risky && e.inner && e.ref !== cx.ansRef));
+    if (STOP < Infinity) eds.sort((x, y) => rank(x) - rank(y)); // cheap repairs first, for when the time is up
+    let k = 0, up = false; const stop = () => (up ||= (++k % 40 === 0 && Date.now() > STOP));
+    let hits = eds.filter((e) => !stop() && ok(apply(raw, e), e.loose) && !(e.risky && e.inner && e.ref !== cx.ansRef));
     // an answer of exactly 0 is easy to hit by luck: only plain repairs count
     if (Math.abs(cx.a.value) < 1e-9) hits = hits.filter((e) => e.kind === 'max0' || (!e.wrap && !['wrongcell', 'wrongnum', 'shift', 'swaprefs', 'typed', 'dropl', 'dropr'].includes(e.kind)));
     const sure = hits.filter((e) => twice(raw, e));
@@ -623,7 +631,7 @@ export function findFixes(cx, budgetMs = 700 * (globalThis.__XP_SLOW || 1)) {
     // one change makes a helper cell show a value of the solution: take it and go on from there
     const order = chainOf(raw, cx.ansRef), inter = [], per = {};
     eds.forEach((e) => {
-      if (e.ref === cx.ansRef || !solid(e) || cx.hit(val(raw, e.ref))) return;
+      if (Date.now() > STOP || e.ref === cx.ansRef || !solid(e) || cx.hit(val(raw, e.ref))) return;
       const t = cx.hit(val(apply(raw, e), e.ref));
       if (t && t.strong) inter.push({ ...e, target: t });
     });
