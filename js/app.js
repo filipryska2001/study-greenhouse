@@ -312,7 +312,7 @@ function questionHTML(ex, inputs, extra = '') {
           <h3>Step-by-step solution</h3>
           <ol>${withNotes(ex.steps).map((s) => `<li><div>${s.t}</div>${s.x ? `<code class="xl">${esc(s.x)}</code>${noteHTML(s.w)}` : ''}${s.v ? `<div class="sv">= <b>${s.v}</b></div>` : ''}</li>`).join('')}</ol>
           ${namesHTML(namesIn(course.id, ex.steps.map((s) => s.t).join(' ; '), askText(ex)))}
-          <div class="final">${ex.answers.map((a) => `<div>${esc(a.label)}${a.kind === 'talk' ? '' : ':'} <b>${a.kind === 'choice' ? esc(a.options[a.value - 1]) : a.kind === 'talk' ? '' : fmtAnswer(a.value, a.kind)}</b>${a.kind === 'talk' ? `<p>${esc(a.model)}</p>` : ''}${a.kind === 'choice' && !ex.quiz && a.why?.[a.value - 1] ? `<p class="muted">${esc(a.why[a.value - 1])}</p>` : ''}</div>`).join('')}</div>
+          ${ex.quiz ? '' : `<div class="final">${ex.answers.map((a) => `<div>${esc(a.label)}${a.kind === 'talk' ? '' : ':'} <b>${a.kind === 'choice' ? esc(a.options[a.value - 1]) : a.kind === 'talk' ? '' : fmtAnswer(a.value, a.kind)}</b>${a.kind === 'talk' ? `<p>${esc(a.model)}</p>` : ''}${a.kind === 'choice' && !ex.quiz && a.why?.[a.value - 1] ? `<p class="muted">${esc(a.why[a.value - 1])}</p>` : ''}</div>`).join('')}</div>`}
         </div>
       </div>
       <div class="rightcol">
@@ -356,7 +356,7 @@ function wireQuestion(ex, st, persist, where = null) {
   const inputs = ex.answers.map((_, i) => document.getElementById('ans' + i));
   inputs.forEach((inp, i) => inp.addEventListener('input', () => { st.inputs = st.inputs || {}; st.inputs[i] = inp.value; persist(); }));
   // a picked option goes into the hidden answer box, so it is saved, checked and downloaded like any other answer
-  app.querySelectorAll('.pickopt input').forEach((r) => r.addEventListener('change', () => { const box = inputs[+r.closest('.arow').dataset.i]; box.value = r.value; box.dispatchEvent(new Event('input', { bubbles: true })); }));
+  app.querySelectorAll('.pickopt input').forEach((r) => r.addEventListener('change', () => { const row = r.closest('.arow'), i = +row.dataset.i, box = inputs[i]; box.value = r.value; row.classList.remove('ok', 'bad'); document.getElementById('fb' + i).innerHTML = ''; box.dispatchEvent(new Event('input', { bubbles: true })); })); // a new pick is not judged before Check
   app.querySelectorAll('.pickopt input').forEach((r) => r.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.repeat) { ev.preventDefault(); inputs[+r.closest('.arow').dataset.i].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); } }));
   st.links = st.links || {};
   const fields = inputs.map((inp, i) => (ex.answers[i].kind === 'talk' ? { refresh() {} } : wireAnswer(inp, i, { view, links: st.links, save: persist })));
@@ -990,6 +990,9 @@ function renderExercise(l, e) {
     <dialog id="recapDlg"><div class="dlghead"><b>${esc(recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}${lessonNames(l.course.id, l.recap)}</div></dialog>
   `));
   document.body.classList.add('hasbar');
+  const own = ex.answers.every((a) => a.kind === 'talk'); // answers in own words: nobody judges them, the student compares them
+  const askBar = () => (own ? setFeedback('', 'Say it first, then write the key words', '<span class="kbd">Ctrl</span> + <span class="kbd">Enter ↵</span> checks from a text box') : setFeedback('', 'Work it out, then check your answer', '<span class="kbd">Enter ↵</span> checks from any answer box'));
+  askBar();
 
   const q = wireQuestion(ex, st, persist, { lec: l.n, id: e.id, dir: l.course.dir });
   const goNext = document.getElementById('goNext'), checkBtn = document.getElementById('checkBtn'), solBtn = document.getElementById('solBtn');
@@ -1013,9 +1016,9 @@ function renderExercise(l, e) {
       const m = mastery(p);
       if (m.lv === 3 && wasLv < 3) setTimeout(() => toast(`${LEAF} <b>Mastered:</b> ${esc(e.title)}`), 400);
       if (goal) setTimeout(() => toast(`<b>Daily goal reached!</b> ${streak()} day streak.`), 900);
-      setFeedback('ok', goal ? 'Daily goal reached!' : pick(PRAISE), `${m.lv === 3 ? 'Mastered. ' : ''}Solved ${+p.correct || 0}× so far. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> to lock it in${nextEx ? ', or press Enter to move on' : ''}.`);
+      setFeedback('ok', own ? 'Now compare your answers' : goal ? 'Daily goal reached!' : pick(PRAISE), `${own ? 'Tick the points you had. Did you miss some? Say the answer again with them. ' : ''}${m.lv === 3 ? 'Mastered. ' : ''}Solved ${+p.correct || 0}× so far. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> to lock it in${nextEx ? ', or press Enter to move on' : ''}.`);
       const ag = document.getElementById('again'); if (ag) ag.onclick = (ev) => { ev.preventDefault(); newNumbers(); };
-      document.getElementById('solution').classList.remove('hidden');
+      if (!own) document.getElementById('solution').classList.remove('hidden'); // the good answers already stand under each box
       checkBtn.classList.add('hidden'); goNext.classList.remove('hidden');
       celebrate();
     } else {
@@ -1036,7 +1039,7 @@ function renderExercise(l, e) {
     ev.preventDefault();
     if (checkBtn.classList.contains('hidden')) goNext.click(); else check();
   }));
-  q.inputs.forEach((inp) => inp.addEventListener('input', () => { if (!checkBtn.classList.contains('hidden')) return; checkBtn.classList.remove('hidden'); goNext.classList.add('hidden'); setFeedback('', 'Work it out, then check your answer', '<span class="kbd">Enter ↵</span> checks from any answer box'); }));
+  q.inputs.forEach((inp) => inp.addEventListener('input', () => { if (!checkBtn.classList.contains('hidden')) return; checkBtn.classList.remove('hidden'); goNext.classList.add('hidden'); askBar(); }));
   solBtn.onclick = () => {
     const sol = document.getElementById('solution');
     sol.classList.remove('hidden'); sol.scrollIntoView({ behavior: 'smooth', block: 'start' });
