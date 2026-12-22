@@ -99,8 +99,13 @@ export function buildTest(n) {
   for (const u of UNITS) if (PLAN30[u.n]) out.push(...r.shuffle(u.items.filter((it) => it.kind !== 'order' && !NEEDS_CALCULATOR.has(it.id))).slice(0, PLAN30[u.n]).map((it) => it.id));
   return r.shuffle(out).slice(0, n).map((id) => ({ id, seed: newSeed(), part: r.int(0, 30), a: null }));
 }
+// The lessons put a tip or a limit into some questions. The real test does not, so the mock exam leaves these words out.
+const TIPS = [[', so the arrows between a construct and its questions do not count.', '.'], [', so all reliability numbers must be 0.70 or higher.', '.'], [' Here "important" means f² of 0.15 or more, and "tiny" means f² below 0.02.', ''], [' (drawn as a model)', ''], [' (a latent variable)', ''], [' (chance decides)', ''],
+  ['Look at the last short sentence in each line, just before the dots. Is the thing named there a mediator or a moderator?', 'Is the last thing named a mediator or a moderator?'], [' The percentages go from the lowest value in the data (0%) to the highest (100%).', ''], [' (better than guessing the mean)', ''], [', so you use RMSE.', '.'], [', so you use the strict limit <b>0.85</b>.', '.']];
+const noTips = (q) => (q.q ? { ...q, q: TIPS.reduce((t, [a, b]) => t.replace(a, b), q.q) } : q);
+export const testQ = (x) => noTips(asTest(x));
 // one multiple-choice question from any question type
-export function testQ(x) {
+function asTest(x) {
   const q = makeQ(x.id, x.seed), r = rng(x.seed + 7);
   if (q.kind === 'calc') return asChoice(q, r);
   if (q.kind === 'read') { const p = q.parts[x.part % q.parts.length]; return { kind: 'mc', q: `${q.q}<br><b>${p.label}</b>`, table: q.table, fig: q.fig, why: p.why, o: p.o.map((t, i) => ({ t, ok: i === p.a, why: (i !== p.a && p.no?.[i]) || '' })) }; }

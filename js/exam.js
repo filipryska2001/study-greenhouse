@@ -3,7 +3,7 @@ import { newSeed, parseAnswer, fmtAnswer, esc } from './core.js';
 import { loadObj, saveObj } from './save.js';
 import { SheetModel, SheetView } from './sheet.js';
 import { wireLayout, startFormulas } from './layout.js';
-import { buildExam } from './exam-problems.js';
+import { buildExam, examWords } from './exam-problems.js';
 import { openReport } from './report.js';
 import { withNotes, noteHTML } from './plain.js';
 import { wireAnswer, answerFrom, loadHelp, helpError } from './ansfield.js';
@@ -142,8 +142,9 @@ export function renderExam(app, opts) {
     const hintFocus = (box, i) => { const el = box.querySelectorAll('.hint')[i]; if (el) { if (el.tagName !== 'BUTTON') el.tabIndex = -1; el.focus({ preventScroll: true }); } };
     const hintsHTML = (key) => (hintOf[key] ? `<div class="exhints${done ? ' done' : ''}" data-h="${key}">${hintsInner(key)}</div>` : '');
 
+    const say = study ? (t) => t : examWords; // the mock exam speaks like the real papers, the study exam explains the words
     const partHTML = (pr, pi, part, qi) => {
-      const head = `<div class="qhead"><span class="ql">${LETTERS[qi]})</span><div class="qt">${part.text}</div><span class="qp">${part.points} p</span></div>`;
+      const head = `<div class="qhead"><span class="ql">${LETTERS[qi]})</span><div class="qt">${say(part.text)}</div><span class="qp">${part.points} p</span></div>`;
       const id2 = `${pi}-${qi}`;
       if (part.explain) {
         return `<div class="qpart" data-part="${id2}">${head}
@@ -157,9 +158,9 @@ export function renderExam(app, opts) {
       return `<div class="qpart">${head}${part.answers.map((a, ai) => {
         const id = `${pi}-${qi}-${ai}`;
         return `<div class="arow" data-a="${id}">
-          <label for="x${id}">${esc(a.label)}</label>
+          <label for="x${id}">${esc(say(a.label))}</label>
           <div class="ainput"><input id="x${id}" data-id="${id}" class="num" autocomplete="off" placeholder="${a.kind === 'pct' ? 'e.g. 7.12%' : 'number or cell, e.g. C5'}" value="${esc(cur.inputs[id] ?? '')}" ${done ? 'readonly' : ''}>
-          ${done ? '' : `<button class="btn small ghost cellbtn" data-id="${id}" title="Use the selected spreadsheet cell" aria-label="Use the selected cell for ${esc(a.label)}">← cell</button>`}</div>
+          ${done ? '' : `<button class="btn small ghost cellbtn" data-id="${id}" title="Use the selected spreadsheet cell" aria-label="Use the selected cell for ${esc(say(a.label))}">← cell</button>`}</div>
           <div class="fb" id="f${id}"></div></div>`;
       }).join('')}${hintsHTML(id2)}</div>`;
     };
@@ -175,7 +176,7 @@ export function renderExam(app, opts) {
       <section class="panel exprob${done ? '' : ' exslide'}${!done && pi === cur.slide ? ' cur' : ''}" id="prob${pi}" data-slide="${pi}">
         <div class="probhead"><h2>Problem ${pi + 1} <span class="muted">[max ${pr.points} points]</span></h2><span class="probscore" id="ps${pi}"></span></div>
         <p class="probtitle">${esc(pr.title)}</p>
-        <div class="problem">${pr.intro}</div>
+        <div class="problem">${say(pr.intro)}</div>
         <p class="reportrow"><button class="linkbtn reportlink" type="button" data-report="${pi}" title="Tell us about a wrong answer or a confusing question">⚑ Report a mistake</button></p>
         ${pr.mc ? pr.questions.map((q, qi) => `<div class="qpart mcq" data-mc="${pi}-${qi}">
             <div class="qhead"><span class="ql">${pi + 1}.${qi + 1}</span><div class="qt">${esc(q.q)}</div><span class="qp">${pts(q.points)} p</span></div>
