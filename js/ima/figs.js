@@ -43,7 +43,7 @@ export function scatter(mode, cap = 'Every dot is one customer. Made-up data.') 
   const w = 420, h = 290, X = (x) => 44 + x * (w - 66), Y = (y) => h - 40 - y * (h - 62), top = (1 - .12) / .95;
   let b = frame(w, h, 'Trust (the condition)', 'Loyalty (the outcome)');
   if (mode === 'nca') b += `<path d="M${X(0)} ${Y(.12)}L${X(top)} ${Y(1)}H${X(0)}Z" class="zone"/><line x1="${X(0)}" y1="${Y(.12)}" x2="${X(top)}" y2="${Y(1)}" class="ln2"/><text x="${X(.05)}" y="${Y(.86)}" class="tx b">Empty corner</text><text x="${X(.05)}" y="${Y(.79)}" class="tx s">nobody is here</text>`;
-  if (mode === 'line') b += `<line x1="${X(.02)}" y1="${Y(.1)}" x2="${X(.99)}" y2="${Y(.78)}" class="ln2"/>`;
+  if (mode === 'line') b += `<line x1="${X(.02)}" y1="${Y(.059)}" x2="${X(.99)}" y2="${Y(.833)}" class="ln2"/>`;
   b += PTS.map(([x, y]) => `<circle cx="${X(x)}" cy="${Y(y)}" r="4.5" class="pt"/>`).join('');
   return fig(w, h, b, mode === 'nca' ? 'Scatter plot with an empty top left corner above the ceiling line' : 'Scatter plot with a regression line through the middle of the dots', cap);
 }

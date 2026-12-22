@@ -115,12 +115,12 @@ export function hintsFor(q) {
 }
 
 // ---- a calculation turned into multiple choice for the timed test (the real test is multiple choice).
-// The wrong options are the answers that typical mistakes give. ----
+// The wrong options are the answers that typical mistakes give. They are at least 12% apart, because no calculator is allowed. ----
 export function asChoice(q, r) {
   const list = [{ v: q.value, ok: true, why: `Correct: ${fmt(q)}` }];
   const add = (v, why) => {
     if (list.length >= 4 || !isFinite(v) || (v < 0 && q.value >= 0)) return;
-    if (list.some((o) => fmt(q, o.v) === fmt(q, v) || Math.abs(o.v - v) < 0.04 * Math.max(Math.abs(o.v), Math.abs(v), 0.05))) return;
+    if (list.some((o) => fmt(q, o.v) === fmt(q, v) || Math.abs(o.v - v) < 0.12 * Math.max(Math.abs(o.v), Math.abs(v), 0.05))) return;
     list.push({ v, ok: false, why });
   };
   (q.mist || []).forEach(([v, why]) => add(v, why));
