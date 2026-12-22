@@ -24,6 +24,7 @@ export function simplex({ c, rows, max = true, free = [] }) {
   });
   let W = N; // extra start variables, only for rows without a ready slack
   T.forEach((row, i) => { if (slack[i] >= 0 && row[slack[i]] === 1) basis[i] = slack[i]; else basis[i] = W++; });
+  const extra = basis.slice();
   T.forEach((row, i) => { const b = row.pop(); for (let j = N; j < W; j++) row.push(basis[i] === j ? 1 : 0); row.push(b); });
   const run = (cost, usable) => {
     const z = cost.slice(); z.push(0);
@@ -47,8 +48,9 @@ export function simplex({ c, rows, max = true, free = [] }) {
   };
   if (W > N) {
     run(Array.from({ length: W }, (_, j) => (j >= N ? -1 : 0)), W);
-    const left = T.reduce((s, row, i) => s + (basis[i] >= N ? row[W] : 0), 0);
-    if (left > 1e-7 * Math.max(1, ...rows.map((r) => Math.abs(r.b)))) return { status: 'infeasible' };
+    // what is left of a rule is judged by the size of that rule: a budget of 20 million must not hide a broken "at least 6"
+    const big = Math.max(1, ...rows.map((r) => Math.abs(r.b))), home = Object.fromEntries(extra.map((j, i) => [j, i]));
+    if (T.some((row, i) => basis[i] >= N && row[W] > 1e-7 * Math.max(1, Math.abs(rows[home[basis[i]]].b)) + 1e-11 * big)) return { status: 'infeasible' };
     T.forEach((row, i) => { if (basis[i] >= N) { const e = row.findIndex((v, j) => j < N && Math.abs(v) > 1e-7); if (e >= 0) pivot(i, e, null); } });
   }
   const st = run(Array.from({ length: W }, (_, j) => (j < n ? C[j] : 0)), N);
@@ -103,16 +105,26 @@ export function lp(P) {
   if (!whole.some(Boolean)) return { ...first, report: sensitivity(P, first) };
   const unit = (j) => c.map((_, k) => +(k === j));
   let best = null, count = 0; const todo = [{ rows: P.rows, sol: first }], t0 = Date.now();
+  // with whole numbers everywhere the objective goes in steps of 1 too, so a branch must promise a full step more
+  const steps = c.every((v, k) => !v || (whole[k] && Number.isInteger(v))), gain = (b) => (steps ? 1 - 1e-6 : 0) + 1e-9 * Math.max(1, Math.abs(b.z));
+  const fits = (x) => x.every((v, k) => v >= 0 || P.free?.[k]) && P.rows.every((q) => { const v = q.a.reduce((t, w, k) => t + w * x[k], 0), t = 1e-7 * Math.max(1, Math.abs(q.b)); return (q.op === '>=' || v <= q.b + t) && (q.op === '<=' || v >= q.b - t); });
+  // a plan with rounded numbers is often allowed already: then all branches that cannot beat it are skipped
+  const tryRound = (sol) => [Math.floor, Math.round, Math.ceil].forEach((f) => { const x = sol.x.map((v, k) => (whole[k] ? (Math.abs(v - Math.round(v)) < 1e-6 ? Math.round(v) : P.bin?.[k] ? Math.round(v) : f(v)) : v)), z = c.reduce((t, v, k) => t + v * x[k], 0); if ((!best || sg * z > sg * best.z + 1e-9) && fits(x)) best = { x, z }; });
   while (todo.length && count < 6000 && Date.now() - t0 < 4000) {
-    todo.sort((a, b) => sg * a.sol.z - sg * b.sol.z);
+    // first go deep until there is one whole plan, then always take the most promising branch
+    if (best) todo.sort((a, b) => sg * a.sol.z - sg * b.sol.z);
     const { rows, sol } = todo.pop(); count++;
-    if (best && sg * sol.z <= sg * best.z + 1e-9 * Math.max(1, Math.abs(best.z))) continue;
-    const j = sol.x.findIndex((v, k) => whole[k] && Math.abs(v - Math.round(v)) > 1e-6);
+    if (best && sg * sol.z <= sg * best.z + gain(best)) continue;
+    // split on a yes/no decision first: it changes much more than one box more or less
+    const part = (v, k) => whole[k] && Math.abs(v - Math.round(v)) > 1e-6; let j = sol.x.findIndex((v, k) => P.bin?.[k] && part(v, k)); if (j < 0) j = sol.x.findIndex(part);
     if (j < 0) { best = { ...sol, x: sol.x.map((v, k) => (whole[k] ? Math.round(v) : v)) }; continue; }
-    [['<=', Math.floor(sol.x[j])], ['>=', Math.ceil(sol.x[j])]].forEach(([op, b]) => { const rs = [...rows, { a: unit(j), op, b }], s = simplex({ ...P, rows: rs }); if (s.status === 'optimal') todo.push({ rows: rs, sol: s }); });
+    tryRound(sol); if (best && sg * sol.z <= sg * best.z + gain(best)) continue;
+    const kids = [['<=', Math.floor(sol.x[j])], ['>=', Math.ceil(sol.x[j])]].map(([op, b]) => { const rs = [...rows, { a: unit(j), op, b }]; return { rows: rs, sol: simplex({ ...P, rows: rs }) }; }).filter((k) => k.sol.status === 'optimal');
+    todo.push(...kids.sort((a, b) => sg * a.sol.z - sg * b.sol.z));
   }
-  if (!best) return { status: 'infeasible', whole: true };
-  return { status: 'optimal', x: best.x, z: c.reduce((s, v, j) => s + v * best.x[j], 0), whole: true, report: null };
+  const cut = todo.some((k) => !best || sg * k.sol.z > sg * best.z + gain(best)); // time was up before every branch was seen
+  if (!best) return { status: cut ? 'limit' : 'infeasible', whole: true };
+  return { status: 'optimal', cut, x: best.x, z: c.reduce((s, v, j) => s + v * best.x[j], 0), whole: true, report: null };
 }
 
 // ---------- the sheet as a function of the changing cells ----------
@@ -132,7 +144,7 @@ class FastSheet extends SheetModel {
 
 export function cellsOf(txt) {
   const out = [];
-  for (const part of String(txt || '').toUpperCase().replace(/\$/g, '').split(/[,;]/).map((x) => x.trim()).filter(Boolean)) {
+  for (const part of String(txt || '').toUpperCase().replace(/\$/g, '').split(/[,;]/).map((x) => x.trim().replace(/^=\s*/, '')).filter(Boolean)) {
     const m = part.match(/^([A-Z])(\d{1,3})(?::([A-Z])(\d{1,3}))?$/); if (!m || +m[2] < 1 || +m[2] > 200 || +(m[4] || 1) > 200 || m[4] === '0') return null;
     const c1 = m[1].charCodeAt(0), c2 = (m[3] || m[1]).charCodeAt(0), r1 = +m[2], r2 = +(m[4] || m[2]);
     for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) out.push(String.fromCharCode(c) + r);
@@ -151,20 +163,23 @@ export function solveSheet(raw, problem) {
   if (vars.length > 60) return no('Too many changing cells', 'This Solver can handle up to 60 changing cells.');
   if (S.trees[obj[0]] === undefined) return no('The objective has no formula', `Cell ${obj[0]} must hold a formula that depends on the changing cells. Now it ${S.value(obj[0]) === '' ? 'is empty' : 'is a typed number or a text'}.`);
   const bad = vars.find((v) => S.trees[v] !== undefined); if (bad) return no('A changing cell holds a formula', `Solver writes numbers into the changing cells. ${bad} holds a formula, so it cannot be a decision. Put the decisions in cells of their own.`);
-  const cons = [], whole = vars.map(() => false);
-  for (const k of problem.constraints || []) {
-    const L = cellsOf(k.l); if (!L || !L.length) return no('A constraint is not complete', 'The left side of every constraint must be a cell or a block of cells, for example D5 or D5:D7.');
+  const cons = [], whole = vars.map(() => false), yesNo = vars.map(() => false);
+  for (const [i, k] of (problem.constraints || []).entries()) {
+    const nr = `Constraint ${i + 1}`;
+    const L = cellsOf(k.l); if (!L || !L.length) return no(`${nr} is not complete`, 'The left side of every constraint must be a cell or a block of cells, for example D5 or D5:D7.');
     if (k.op === 'int' || k.op === 'bin') {
-      for (const cell of L) { const j = vars.indexOf(cell); if (j < 0) return no('Whole numbers only work on changing cells', `${cell} is not one of the changing cells, so it cannot be set to “${k.op === 'int' ? 'whole number' : 'yes or no'}”.`); whole[j] = true; if (k.op === 'bin') { cons.push({ l: cell, op: '<=', num: 1, hide: true }, { l: cell, op: '>=', num: 0, hide: true }); } }
+      for (const cell of L) { const j = vars.indexOf(cell); if (j < 0) return no('Whole numbers only work on changing cells', `${cell} is not one of the changing cells, so it cannot be set to “${k.op === 'int' ? 'whole number' : 'yes or no'}”.`); whole[j] = true; if (k.op === 'bin') { yesNo[j] = true; cons.push({ l: cell, op: '<=', num: 1, hide: true }, { l: cell, op: '>=', num: 0, hide: true }); } }
       continue;
     }
-    const rt = String(k.r ?? '').trim(), lit = parseLiteral(rt || 'x'), R = typeof lit === 'number' ? null : cellsOf(rt);
-    if (typeof lit !== 'number' && (!R || !R.length)) return no('A constraint is not complete', 'The right side of a constraint must be a number or a cell, for example 100 or F5.');
-    if (R && R.length !== 1 && R.length !== L.length) return no('The two sides do not match', `${k.l} has ${L.length} cells and ${k.r} has ${R.length}. Both sides need the same number of cells.`);
+    const rt = String(k.r ?? '').trim().replace(/^=\s*/, ''), lit = parseLiteral(rt || 'x'), R = typeof lit === 'number' ? null : cellsOf(rt);
+    if (typeof lit !== 'number' && (!R || !R.length)) return no(`${nr} is not complete`, 'The right side of a constraint must be a number or a cell, for example 100 or F5.');
+    if (R && R.length !== 1 && R.length !== L.length) return no(`${nr}: the two sides do not match`, `${k.l} has ${L.length} cells and ${k.r} has ${R.length}. Both sides need the same number of cells.`);
     L.forEach((cell, i) => cons.push({ l: cell, op: k.op, ...(R ? { r: R.length === 1 ? R[0] : R[i] } : { num: lit }) }));
   }
   const nonneg = problem.nonneg !== false, start = vars.map((v) => { const x = S.num(v); return isFinite(x) ? x : 0; });
-  const goal = problem.sense === 'value' ? +problem.target || 0 : 0;
+  const wish = parseLiteral(String(problem.target ?? '').trim() || 'x');
+  if (problem.sense === 'value' && typeof wish !== 'number') return no('No target value', 'You chose “Value of”. Write the number the objective must reach in the box next to it, for example 1500.');
+  const goal = problem.sense === 'value' ? wish : 0;
   const evalAt = (x) => { S.put(vars, x); return { f: S.num(obj[0]), g: cons.map((k) => S.num(k.l) - (k.r ? S.num(k.r) : k.num)) }; };
   const e0 = evalAt(start.map((v) => v || 1));
   const errCell = [obj[0], ...cons.flatMap((k) => [k.l, k.r])].filter(Boolean).find((c) => { const v = S.value(c); return typeof v !== 'number' && v !== ''; });
@@ -174,34 +189,46 @@ export function solveSheet(raw, problem) {
   const n = vars.length, zero = evalAt(vars.map(() => 0)), unit = vars.map((_, j) => evalAt(vars.map((_, k) => +(j === k))));
   const lin = { f: unit.map((u) => u.f - zero.f), g: cons.map((_, i) => unit.map((u) => u.g[i] - zero.g[i])) };
   let linear = [zero, ...unit].every((u) => isFinite(u.f) && u.g.every(isFinite));
-  [[3.7, 1.3], [41, 17], [907, 311], [-0.6, 0.31]].forEach(([a, b]) => {
+  [[3.7, 1.3], [41, 17], [907, 311], [-0.6, 0.31], [9100, 3300], [83000, 29000], [1.1e6, 4e5]].forEach(([a, b]) => {
     if (!linear) return;
     const x = vars.map((_, j) => a + b * ((j * 7 + 3) % 5)), e = evalAt(x);
     const same = (v, c0, row) => { const w = row.reduce((s, k, j) => s + k * x[j], c0), size = Math.abs(c0) + row.reduce((s, k, j) => s + Math.abs(k * x[j]), 0); return Math.abs(v - w) <= 1e-8 * Math.max(1, size); };
     linear = same(e.f, zero.f, lin.f) && e.g.every((v, i) => same(v, zero.g[i], lin.g[i]));
   });
-  if (!linear && problem.method === 'lp') return no('This model is not linear', 'Simplex LP only works when every formula is a straight line: decisions times fixed numbers, added up. Somewhere two decisions are multiplied or divided, or there is a power, an IF or a MAX. Rewrite that part, or choose GRG Nonlinear or Evolutionary.');
-
+  const notLinear = () => no('This model is not linear', 'Simplex LP only works when every formula is a straight line: decisions times fixed numbers, added up. Somewhere two decisions are multiplied or divided, or there is a power, an IF or a MAX. Rewrite that part, or choose GRG Nonlinear or Evolutionary.');
+  if (!linear && problem.method === 'lp') return notLinear();
   const done = (x, extra = {}) => {
     x = x.map((v) => (Math.abs(v) < 1e-9 ? 0 : v)); const e = evalAt(x);
     return { ok: true, cells: vars, x, z: e.f, objective: obj[0], cons: cons.map((k, i) => ({ ...k, value: S.num(k.l), rhs: k.r ? S.num(k.r) : k.num, tight: Math.abs(e.g[i]) <= 1e-6 * Math.max(1, Math.abs(S.num(k.l))) })), ...extra };
   };
   const NOT_FOUND = ['No plan fits all the rules', 'Solver could not find a feasible solution: no numbers in the changing cells can meet all your constraints at the same time. Check for a <= that should be >=, a wrong cell, or a limit that is too tight.'];
+  if (problem.sense !== 'value' && linear && lin.f.every((v) => v === 0)) return no('The objective does not use your decisions', `Cell ${obj[0]} stays the same, whatever stands in ${problem.changing}. Its formula must use the changing cells, for example with SUMPRODUCT.`);
+  const max = problem.sense !== 'min'; let s = null;
   if (linear) {
-    const rows = cons.map((k, i) => ({ a: lin.g[i], op: k.op, b: -zero.g[i] })), max = problem.sense !== 'min';
+    const rows = cons.map((k, i) => ({ a: lin.g[i], op: k.op, b: -zero.g[i] }));
     if (problem.sense === 'value') rows.push({ a: lin.f, op: '=', b: goal - zero.f });
-    const P = { c: problem.sense === 'value' ? vars.map(() => 0) : lin.f, rows, max, int: whole, free: vars.map(() => !nonneg) };
-    const s = lp(P);
+    const P = { c: problem.sense === 'value' ? vars.map(() => 0) : lin.f, rows, max, int: whole, bin: yesNo, free: vars.map(() => !nonneg) };
+    s = lp(P);
+    // an IF, MIN or MAX can sit between the test points: the plan itself must follow the straight lines too
+    const at = s.status === 'optimal' ? evalAt(s.x) : null, on = (v, c0, row) => { const size = row.reduce((t, k, j) => t + Math.abs(k * s.x[j]), Math.abs(c0)); return Math.abs(v - row.reduce((t, k, j) => t + k * s.x[j], c0)) <= 1e-7 * Math.max(1, size); };
+    if (at && !(on(at.f, zero.f, lin.f) && at.g.every((v, i) => on(v, zero.g[i], lin.g[i])))) linear = false;
+  }
+  if (!linear && problem.method === 'lp') return notLinear();
+  if (linear) {
     if (s.status === 'infeasible') return no(...NOT_FOUND);
-    if (s.status === 'unbounded') return no('The best value has no limit', `The objective can get ${max ? 'larger and larger' : 'smaller and smaller'} without end (Excel says: the objective cell values do not converge). A constraint is probably missing, or you mixed up max and min.`);
+    // a rule whose left side is an empty cell or a typed number does nothing: say so, a formula is probably missing
+    const idle = [...new Set(cons.filter((k, i) => !k.hide && S.trees[k.l] === undefined && !vars.includes(k.l) && lin.g[i].every((v) => v === 0)).map((k) => k.l))];
+    if (s.status === 'unbounded') return no('The best value has no limit', `The objective can get ${max ? 'larger and larger' : 'smaller and smaller'} without end (Excel says: the objective cell values do not converge). A constraint is probably missing, or you mixed up max and min.${idle.length ? ` Look at ${idle.join(', ')} first: there is no formula there, so that constraint does nothing.` : ''}`);
     if (s.status !== 'optimal') return no('Solver stopped', 'It took too long to find the best plan. Make the model smaller.');
     let report = null;
     if (s.report && problem.sense !== 'value') {
       report = { ...s.report, vars: s.report.vars.map((v, j) => ({ cell: vars[j], ...v })), cons: s.report.cons.map((k, i) => ({ cell: cons[i].l, op: cons[i].op, ...k })).filter((_, i) => !cons[i].hide) };
       // show the constraint the way it stands on the sheet, also when a formula sits on the right side
-      report.cons.forEach((k) => { const at = cons.find((q) => q.l === k.cell && q.op === k.op); evalAt(s.x); k.value = S.num(k.cell); k.rhs = at.r ? S.num(at.r) : at.num; });
+      const shown = cons.filter((k) => !k.hide); evalAt(s.x);
+      report.cons.forEach((k, i) => { const at = shown[i]; k.value = S.num(k.cell); k.rhs = at.r ? S.num(at.r) : at.num; });
     }
-    return done(s.x, { title: 'Solver found the best solution', text: 'All constraints are met, and no other plan is better.', report, linear: true, whole: whole.some(Boolean) });
+    return done(s.x, { title: s.cut ? 'Solver found a good solution' : 'Solver found the best solution', text: s.cut ? 'All constraints are met. But there are so many whole-number plans that Solver stopped before it had seen them all, so a better one may exist.' : 'All constraints are met, and no other plan is better.', report, linear: true, whole: whole.some(Boolean), idle,
+      noReport: report || whole.some(Boolean) ? '' : problem.sense === 'value' ? 'With “Value of” there is no sensitivity report, because nothing is made as large or as small as possible.' : !nonneg ? 'There is no sensitivity report when changing cells may be negative. Tick “Changing cells cannot be negative” to get it.' : 'There is no sensitivity report, because one of your “= exactly” rules already follows from the others. Take one of them away, or use ≤ and ≥, and solve again.' });
   }
   // ---------- curved problems ----------
   const sg = problem.sense === 'min' ? 1 : -1;
@@ -222,7 +249,7 @@ export function solveSheet(raw, problem) {
   const scale = Math.max(1, Math.abs(e0.f));
   const anyWhole = whole.some(Boolean), jumpy = anyWhole || problem.method === 'evo';
   const eq = cons.some((k) => k.op === '=');
-  const starts = [start, vars.map(() => 0), vars.map((_, j) => top[j] / 2), vars.map(() => 1), vars.map((_, j) => (isFinite(hi[j]) ? hi[j] : top[j]))];
+  const starts = [start, ...(s && s.x ? [s.x] : []), vars.map(() => 0), vars.map((_, j) => top[j] / 2), vars.map(() => 1), vars.map((_, j) => (isFinite(hi[j]) ? hi[j] : top[j]))];
   if (jumpy) {
     // Evolutionary: many plans, mixed again and again; the better one always survives
     const NP = Math.min(60, 12 + 8 * n), pop = Array.from({ length: NP }, (_, i) => (i < starts.length ? starts[i] : vars.map((_, j) => (lo[j] > -Infinity ? lo[j] : -top[j]) + (rnd() ** (i % 2 ? 1 : 2)) * (top[j] - (lo[j] > -Infinity ? lo[j] : -top[j])))));
@@ -235,17 +262,22 @@ export function solveSheet(raw, problem) {
     starts.slice(0, 5).forEach(consider);
   }
   const extra = 14; for (let i = 0; i < extra; i++) starts.push(vars.map((_, j) => (lo[j] > -Infinity ? lo[j] : -top[j]) + rnd() * (top[j] - (lo[j] > -Infinity ? lo[j] : -top[j]))));
+  let same = 0; // curved models: stop when 6 different starting points have ended at the same best plan
   for (const s0 of starts) {
-    if (!left()) break;
+    if (!left() || (!jumpy && same >= 6)) break;
+    const was = best;
     let x = fit(s0);
     if (!jumpy) x = smooth(x, { evalAt, cost, cons, size, fit, lo, hi, left, scale });
     consider(x);
     if (!eq || jumpy) for (const mu of [scale * 10, scale * 1000]) { x = nelder(merit(mu), x, left, whole); consider(x); }
+    if (was && best) { const moved = best.x.some((v, j) => Math.abs(v - was.x[j]) > 1e-4 * Math.max(1e-3, Math.abs(v))); if (moved) same = 0; else if (x.every((v, j) => Math.abs(v - best.x[j]) <= 1e-4 * Math.max(1e-3, Math.abs(v)))) same++; }
   }
   if (!best) return no(...NOT_FOUND);
+  // a decision that ran far away although it changes nothing (a price nobody pays): bring it back to a normal size
+  best.x.forEach((v, j) => { if (Math.abs(v) <= 10 * Math.max(top[j], Math.abs(start[j]), 1)) return; for (const w of [start[j], top[j], 2 * top[j], 10 * top[j]]) { const y = best.x.slice(); y[j] = w; const z = fit(y), e = evalAt(z); if (isFinite(e.f) && viol(e) <= 1e-6 && cost(e.f) <= best.c + 1e-9 * Math.max(1, Math.abs(best.c))) { best = { x: z, c: cost(e.f) }; return; } } });
   if (best.x.some((v) => Math.abs(v) > 1e9)) return no('The best value has no limit', 'The objective keeps getting better without end. A constraint is probably missing, or you mixed up max and min.');
   // a round number next to the answer is often the exact one (a price of 40 instead of 39.99999)
-  for (const d of [2, 1, 0]) best.x.forEach((_, j) => { const y = best.x.slice(); y[j] = +y[j].toFixed(d); const e = evalAt(fit(y)); if (isFinite(e.f) && viol(e) <= 1e-6 && cost(e.f) <= best.c + 1e-9 * Math.max(1, Math.abs(best.c))) best = { x: fit(y), c: Math.min(best.c, cost(e.f)) }; });
+  for (const d of [2, 1, 0]) best.x.forEach((_, j) => { const y = best.x.slice(); y[j] = +y[j].toFixed(d); const e = evalAt(fit(y)); if (isFinite(e.f) && viol(e) <= 1e-6 && cost(e.f) <= best.c + 1e-13 * Math.max(1, Math.abs(best.c))) best = { x: fit(y), c: Math.min(best.c, cost(e.f)) }; });
   if (problem.sense === 'value' && best.c > 1e-8) return no('That value cannot be reached', `The closest Solver could get to ${goal} was ${+evalAt(best.x).f.toPrecision(6)}.`);
   return done(best.x, { title: 'Solver found a solution', text: jumpy ? 'This is the best plan found after trying many. For models with IF, MAX or steps nobody can promise it is the very best one, so it is smart to run Solver again from other starting numbers.' : 'All constraints are met. The model is curved, so Solver searched from many starting points and kept the best top it found.', linear: false, report: null });
 }
