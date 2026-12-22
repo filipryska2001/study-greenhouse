@@ -1150,6 +1150,7 @@ html.workview .rightcol .panel.right > .sheetgrip { display: none; }
   --gh-l1: #a8c69a; --gh-l2: #7faa73; --gh-l3: #5f8f5e; --gh-l4: #4c7a50; --gh-stem: #6f9465; --gh-vein: #d9e8cf;
   --gh-flower: #e98a57; --gh-beak: #d9653f; --gh-cactus: #8fb07f; --gh-agave: #9fb7a3; --gh-pot: #d9a58a; --gh-trunk: #8a7a62; --gh-olive: #9fb09a; --gh-lav: #a993c8;
   --gh-pitcher: #a96a6a; --gh-trap: #8fb06a; --gh-tooth: #c46a5a; --gh-dew: #e86f8a; --gh-orchid: #e7b8d0; --gh-lily: #f2c6d4;
+  --gh-white: #fbf5e8; --gh-pollen: #f2c53a;
   --gh-op: .95; --gh-veil: color-mix(in srgb, var(--bg) 58%, transparent); --gh-calm: color-mix(in srgb, var(--bg) 84%, transparent); --gh-sat: 1.35;
 }
 :root[data-scene="desert"] { --gh-sky1: #fdf0d6; --gh-sky2: #f6ead2; --gh-air: #f5ecda; --gh-floor: #ead9b8; --gh-l1: #b5c99a; --gh-l2: #9cb486; --gh-l3: #8aa478; }
@@ -1162,6 +1163,7 @@ html.workview .rightcol .panel.right > .sheetgrip { display: none; }
   --gh-l1: #3e6a50; --gh-l2: #335c45; --gh-l3: #2a4f3b; --gh-l4: #224432; --gh-stem: #3f6a52; --gh-vein: #5f8a72;
   --gh-flower: #b8683f; --gh-beak: #a34f30; --gh-cactus: #47704f; --gh-agave: #4c6b5a; --gh-pot: #6e4a3a; --gh-trunk: #5a4c3c; --gh-olive: #4d6355; --gh-lav: #6b5a88;
   --gh-pitcher: #74443f; --gh-trap: #4d7040; --gh-tooth: #8e4a40; --gh-dew: #a8506a; --gh-orchid: #8a6a80; --gh-lily: #8a6a76;
+  --gh-white: #a9a596; --gh-pollen: #a98a34;
   --gh-op: .9; --gh-veil: color-mix(in srgb, var(--bg) 55%, transparent); --gh-calm: color-mix(in srgb, var(--bg) 82%, transparent); --gh-sat: 1.25;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
@@ -1170,6 +1172,7 @@ html.workview .rightcol .panel.right > .sheetgrip { display: none; }
   --gh-l1: #3e6a50; --gh-l2: #335c45; --gh-l3: #2a4f3b; --gh-l4: #224432; --gh-stem: #3f6a52; --gh-vein: #5f8a72;
   --gh-flower: #b8683f; --gh-beak: #a34f30; --gh-cactus: #47704f; --gh-agave: #4c6b5a; --gh-pot: #6e4a3a; --gh-trunk: #5a4c3c; --gh-olive: #4d6355; --gh-lav: #6b5a88;
   --gh-pitcher: #74443f; --gh-trap: #4d7040; --gh-tooth: #8e4a40; --gh-dew: #a8506a; --gh-orchid: #8a6a80; --gh-lily: #8a6a76;
+  --gh-white: #a9a596; --gh-pollen: #a98a34;
   --gh-op: .9; --gh-veil: color-mix(in srgb, var(--bg) 55%, transparent); --gh-calm: color-mix(in srgb, var(--bg) 82%, transparent); --gh-sat: 1.25;
 } }
 /* contain: strict tells the browser that nothing inside the greenhouse (an animal flying off, a falling perch, a ripple)
@@ -1188,11 +1191,26 @@ html.workview .rightcol .panel.right > .sheetgrip { display: none; }
 /* the fish layer sits between the pond and the plants in front of it; it needs no colour filter of its own (cheaper to draw) */
 .gh-critters.gh-fishlayer { filter: none; opacity: 1; }
 .gh-calm .gh-critters.gh-fishlayer { opacity: .5; }
-.gh-glide { animation: ghHover 20s ease-in-out infinite alternate; }
+.gh-critters .gh-koiloop { animation: ghKoi 24s linear infinite; }
+.gh-kback { animation: ghKoiBack 1.5s ease-in-out infinite alternate; } .gh-ktail { animation: ghKoiTail 1.5s ease-in-out infinite alternate; } .gh-kfin { animation: ghKoiFin 2.6s ease-in-out infinite alternate; }
+/* one long round: straight, a half circle, straight back, a half circle; the fish always points the way it swims */
+@keyframes ghKoi {
+  0% { transform: translate(calc(var(--dx) * -1), calc(var(--dy) * -1)) rotate(0deg); } 37% { transform: translate(var(--dx), calc(var(--dy) * -1)) rotate(0deg); }
+  40.25% { transform: translate(calc(var(--dx) + var(--dy) * .71), calc(var(--dy) * -.71)) rotate(45deg); } 43.5% { transform: translate(calc(var(--dx) + var(--dy)), 0px) rotate(90deg); } 46.75% { transform: translate(calc(var(--dx) + var(--dy) * .71), calc(var(--dy) * .71)) rotate(135deg); }
+  50% { transform: translate(var(--dx), var(--dy)) rotate(180deg); } 87% { transform: translate(calc(var(--dx) * -1), var(--dy)) rotate(180deg); }
+  90.25% { transform: translate(calc(var(--dx) * -1 - var(--dy) * .71), calc(var(--dy) * .71)) rotate(225deg); } 93.5% { transform: translate(calc(var(--dx) * -1 - var(--dy)), 0px) rotate(270deg); } 96.75% { transform: translate(calc(var(--dx) * -1 - var(--dy) * .71), calc(var(--dy) * -.71)) rotate(315deg); }
+  100% { transform: translate(calc(var(--dx) * -1), calc(var(--dy) * -1)) rotate(360deg); }
+}
+@keyframes ghKoiBack { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes ghKoiTail { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+@keyframes ghKoiFin { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+/* bees (from the side) and dragonflies (from above) turn round where their sway turns round */
+.gh-face { animation: ghFace 16s linear infinite; } .gh-face.top { animation-name: ghFaceTop; }
+@keyframes ghFace { 0% { transform: scaleX(0); } 2%, 48% { transform: scaleX(1); } 52%, 98% { transform: scaleX(-1); } 100% { transform: scaleX(0); } }
+@keyframes ghFaceTop { 0% { transform: rotate(-90deg); } 3%, 47% { transform: rotate(0deg); } 53%, 97% { transform: rotate(180deg); } 100% { transform: rotate(270deg); } }
 .gh-hover { animation: ghHover 3s ease-in-out infinite alternate; }
 .gh-critters .gh-pivot { transform-box: view-box; transform-origin: 0 0; }
 /* a group that turns on the spot, around the middle of the animal (koi turning round) */
-.gh-critters .gh-turn { transform-box: fill-box; transform-origin: 50% 50%; }
 /* wing beats drawn from slow-motion films.
    Butterflies follow Filip's reference video, frame by frame: seen a little from the side, the wings rest up together
    for about a third of the beat, snap down to just below flat and rise again. Each wing's width is cos(angle ∓ view),
@@ -1216,7 +1234,7 @@ html.workview .rightcol .panel.right > .sheetgrip { display: none; }
 .gh-pet.running .gh-lztail { animation: ghLzTail .32s ease-in-out infinite; }
 @keyframes ghLzLeg { from { transform: rotate(-32deg); } to { transform: rotate(32deg); } }
 @keyframes ghLzYaw { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
-@keyframes ghLzTail { 0%, 100% { transform: translateX(-10px) rotate(14deg) translateX(10px); } 50% { transform: translateX(-10px) rotate(-14deg) translateX(10px); } }
+@keyframes ghLzTail { 0%, 100% { transform: translateX(-6px) rotate(12deg) translateX(6px); } 50% { transform: translateX(-6px) rotate(-12deg) translateX(6px); } }
 /* bee sting: a copy of the pointer that swells up with a red, puffy spot at the tip, then shrinks back */
 html.gh-stung, html.gh-stung * { cursor: none !important; }
 html.gh-nosel, html.gh-nosel *:not(input):not(textarea) { -webkit-user-select: none !important; user-select: none !important; }
@@ -1226,6 +1244,7 @@ html.gh-nosel, html.gh-nosel *:not(input):not(textarea) { -webkit-user-select: n
 .gh-sting.touch .gh-stout, .gh-sting.touch .gh-stskin, .gh-sting.touch .gh-stflush { display: none; }
 /* macaw in flight (from a slow-motion film): long downstroke with the wing stretched out, the hand folds back at the
    wrist on the upstroke; the far wing a moment behind */
+.gh-pfold, .gh-pfeet { transition: opacity .15s ease .4s; } .gh-pet.flying .gh-pfold, .gh-pet.flying .gh-pfeet { opacity: 0; }
 .gh-pet.flying .gh-bob { animation: none; }
 .gh-pet.flying .gh-parm { animation: ghParm .28s ease-in-out infinite; }
 .gh-pet.flying .gh-phand { animation: ghPhand .28s ease-in-out infinite; }
@@ -1279,13 +1298,18 @@ html.gh-nosel, html.gh-nosel *:not(input):not(textarea) { -webkit-user-select: n
 .gh-frame { fill: none; stroke: var(--gh-frame); stroke-linecap: round; }
 .gh-glass { opacity: .75; }
 .gh-l1 { fill: var(--gh-l1); } .gh-l2 { fill: var(--gh-l2); } .gh-l3 { fill: var(--gh-l3); } .gh-l4 { fill: var(--gh-l4); }
-.gh-stem, .gh-rope, .gh-vein, .gh-cut, .gh-frond, .gh-rib, .gh-arm, .gh-trunk, .gh-sundew, .gh-lid, .gh-tooth { fill: none; stroke-linecap: round; }
-.gh-stem { stroke: var(--gh-stem); } .gh-rope { stroke: var(--gh-trunk); stroke-width: 1.2; } .gh-vein { stroke: var(--gh-vein); opacity: .7; } .gh-cut { stroke: var(--gh-air); }
+.gh-stem, .gh-rope, .gh-vein, .gh-frond, .gh-rib, .gh-spine, .gh-areole, .gh-thorn, .gh-arm, .gh-trunk, .gh-sundew, .gh-dewhair, .gh-dewdrop, .gh-pveins, .gh-tooth { fill: none; stroke-linecap: round; }
+.gh-stem { stroke: var(--gh-stem); } .gh-rope { stroke: var(--gh-trunk); stroke-width: 1.2; } .gh-vein { stroke: var(--gh-vein); opacity: .7; }
 .gh-frond { stroke: var(--gh-l2); } .gh-frond.gh-sl1 { stroke: var(--gh-l1); } .gh-frond.gh-sl3 { stroke: var(--gh-l3); } .gh-frond.gh-sl4 { stroke: var(--gh-l4); }
 .gh-flower { fill: var(--gh-flower); } .gh-beak { fill: var(--gh-beak); } .gh-cactus { fill: var(--gh-cactus); } .gh-agave { fill: var(--gh-agave); } .gh-arm { stroke: var(--gh-cactus); }
 .gh-rib { stroke: var(--gh-l3); stroke-width: 1.4; opacity: .5; } .gh-pot { fill: var(--gh-pot); } .gh-trunk { stroke: var(--gh-trunk); } .gh-ring { fill: none; stroke: var(--gh-air); stroke-width: 2; opacity: .5; } .gh-olive { fill: var(--gh-olive); } .gh-lav { fill: var(--gh-lav); }
-.gh-pitcher { fill: var(--gh-pitcher); } .gh-lid { stroke: var(--gh-pitcher); stroke-width: 3; } .gh-trap { fill: var(--gh-trap); } .gh-tooth { stroke: var(--gh-tooth); stroke-width: 1.4; }
-.gh-sundew { stroke: var(--gh-l1); stroke-width: 1.4; } .gh-dew { fill: var(--gh-dew); } .gh-orchid { fill: var(--gh-orchid); } .gh-lily { fill: var(--gh-lily); }
+.gh-pitcher { fill: var(--gh-white); } .gh-lid { fill: var(--gh-white); stroke: var(--gh-pitcher); stroke-width: 1.4; } .gh-tube { fill: var(--gh-l2); } .gh-pveins { stroke: var(--gh-pitcher); } .gh-mouth { fill: color-mix(in srgb, var(--gh-pitcher) 60%, #2a1a1c); stroke: var(--gh-pitcher); } .gh-trapin { fill: var(--gh-tooth); } .gh-trap { fill: var(--gh-trap); } .gh-tooth { stroke: var(--gh-trap); }
+.gh-sundew { stroke: var(--gh-l1); } .gh-dewhair, .gh-dewdrop { stroke: var(--gh-dew); } .gh-orchid { fill: var(--gh-orchid); } .gh-lily { fill: var(--gh-lily); }
+/* small parts that are the same colour in every house */
+.gh-white { fill: var(--gh-white); } .gh-pollen { fill: var(--gh-pollen); } .gh-bluepetal { fill: #3d58c4; } .gh-spathe { fill: var(--gh-stem); stroke: color-mix(in srgb, var(--gh-beak) 55%, #8a3350); stroke-width: 1.4; stroke-linejoin: round; }
+.gh-spine { stroke: var(--gh-white); stroke-width: 1.8; stroke-dasharray: .1 8; opacity: .8; } .gh-areole { stroke: var(--gh-white); opacity: .85; } .gh-padedge, .gh-leafedge { stroke: color-mix(in srgb, var(--gh-l3) 70%, transparent); stroke-width: 1; }
+.gh-mleaf { stroke: color-mix(in srgb, var(--gh-l4) 70%, #12241a); stroke-linejoin: round; } .gh-agave2 { fill: color-mix(in srgb, var(--gh-agave) 82%, var(--gh-l4)); } .gh-thorn { stroke: color-mix(in srgb, var(--gh-trunk) 70%, #2a1d16); } .gh-bark { fill: var(--gh-trunk); } .gh-crown { opacity: .75; }
+.gh-olive2 { fill: color-mix(in srgb, var(--gh-olive) 72%, var(--gh-l4)); } .gh-olivefruit { fill: #4c4660; } .gh-lip { fill: color-mix(in srgb, var(--gh-orchid) 35%, #b02a6a); } .gh-lily2 { fill: color-mix(in srgb, var(--gh-lily) 84%, #b8587e); }
 .gh-far { opacity: .45; } .gh-mid { opacity: .85; }
 /* light and weather (each layout has its own mood, set as --gh-* on the svg by js/greenhouse.js) */
 .gh-sun { fill: var(--gh-sun, #fff6d8); opacity: .85; } .gh-m-golden .gh-sun, .gh-m-desertdusk .gh-sun, .gh-m-sunset .gh-sun { fill: #fff0b8; } .gh-m-dawn .gh-sun { fill: #fff1e4; }
