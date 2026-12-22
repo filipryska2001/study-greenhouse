@@ -10,6 +10,7 @@
 //          B(key, count, name, i => formula, text, fmt)    a column that is filled down next to the data row {along.i}
 //  answers { label, of: 'key', kind } or a "pick one" question (pick()) or a "say it yourself" question (talk())
 //  slips   { at: 'key', wrong: 'formula', why, fix }       typical mistakes in one step
+//          { at: 'key', over: { key: 'formula', ... }, why, fix }   the same slip in several cells; at = the last one that shows it
 //  check   (val) => false to throw these numbers away and draw new ones (a tie, a silly result)
 //  solver  { goal: 'key', max, vars: 'key', names, rules: [{ l, op, r, name, unit }], method }
 import { SheetModel } from '../sheet.js';
@@ -99,6 +100,7 @@ function list(rg) { const m = String(rg).replace(/\$/g, '').match(/^([A-Z])(\d+)
 function slip(x, { at, fill, cells }) {
   const over = {};
   // a slip in a filled-down column is made in every row
+  if (x.over) { Object.entries(x.over).forEach(([k, f]) => { over[at[k]] = '=' + fill(f); }); return { id: x.id || x.at + '-many', step: at[x.at], over, why: x.why, fix: x.fix, cells }; }
   if (typeof x.wrong === 'function') { for (let i = 1; at[`${x.at}.${i}`]; i++) over[at[`${x.at}.${i}`]] = '=' + fill(x.wrong(i)); } else over[at[x.at]] = '=' + fill(x.wrong);
   return { id: x.id || x.at + '-' + Object.values(over)[0].length, step: Object.keys(over)[0], over, why: x.why, fix: typeof x.wrong === 'function' ? `${x.fix} Then fill it down to all rows.` : x.fix, cells };
 }
@@ -108,33 +110,149 @@ function seen(o, base) { const ks = Object.keys(o.over); if (ks.length < 2) retu
 const rightValue = (base, c) => new SheetModel(base).value(c);
 function wrongValue(base, o, c) { try { return new SheetModel({ ...base, ...o.over }).value(c); } catch (_) { return NaN; } }
 
-// "Explain my mistake" for Solver exercises: try the student's plan in the right model and say which rule it breaks,
-// or how much better the best plan is
+// "Explain my mistake" for Solver exercises. It only sees the numbers on the student's sheet, so it works backwards:
+//  1. put the student's plan into the right model: does it break a rule, or is a better plan possible?
+// (a trap can also be { when: (x, val, broken) => true, why, fix }: something you can see from the plan itself)
+//  2. compare the student's cells with the model for this plan: which formula cell gives another number?
+//  3. solve wrong versions of the model (a rule missing, two limits swapped, a decision left at 0, the typical slips):
+//     the version that gives exactly this plan is what happened
+// An exercise can add its own wrong versions: solver.traps = [{ over: { key: 'formula' }, why, fix }] or [{ plan: (val) => [...], why, fix }]
 function planCheck(ex, best, e, base, at, overs) {
-  const idx = best.cells.map((c) => ex.answers.findIndex((a) => a.cell === c)), q = e.solver, goalI = ex.answers.findIndex((a) => a.cell === at[q.goal]);
+  const idx = best.cells.map((c) => ex.answers.findIndex((a) => a.cell === c)), q = e.solver, goal = at[q.goal], goalI = ex.answers.findIndex((a) => a.cell === goal);
+  const max = q.max !== false, grg = (q.method || 'lp') === 'grg', isNum = (v) => typeof v === 'number' && isFinite(v), same = (a, b, tol = 0.0005) => isNum(a) && isNum(b) && Math.abs(a - b) <= tol * Math.max(1e-9, Math.abs(a), Math.abs(b)) + 1e-9;
+  const fill = (t) => String(t).replace(/\{(\$?)([a-zA-Z][\w.]*)\}/g, (_, d, k) => { let c = at[k]; if (!c) { let n1 = 0; while (at[`${k}.${n1 + 1}`]) n1++; c = `${at[`${k}.1`]}:${at[`${k}.${n1}`]}`; } return d ? c.split(':').map(dollar).join(':') : c; });
+  const refs = (f) => { const out = []; String(f).replace(/\$?([A-Z])\$?(\d+)(?::\$?([A-Z])\$?(\d+))?/g, (m) => { out.push(...list(m)); return m; }); return out; };
+  const chainOf = (c, seen = new Set()) => { if (seen.has(c) || !String(base[c] ?? '').startsWith('=')) return seen; seen.add(c); refs(base[c]).forEach((d) => chainOf(d, seen)); return seen; };
+  const steps = Object.keys(ex.ref.cells).filter((c) => !best.cells.includes(c)), rowText = (c) => { const v = (e.data[+c.slice(1) - 1] || [])[0]; return typeof v === 'string' ? v : ''; }, nameOf = (c) => (ex.ref.names[c] || c).split(':')[0].replace(/, row \d+$/, () => (rowText(c) ? `, ${rowText(c)}` : '')), about = (c) => `<b>${esc(nameOf(c))}</b> (${esc((ex.ref.names[c] || '').split(':').slice(1).join(':').trim().replace(/\.$/, ''))})`;
+  // every rule as one line: left cell, sign, right cell or number
+  const lines = best.rules.flatMap((rl) => (rl.op === 'int' || rl.op === 'bin' ? [] : list(rl.l).map((c, i) => { const R = list(rl.r); return { l: c, op: rl.op, r: R.length ? (R.length === 1 ? R[0] : R[i]) : String(rl.r), name: Array.isArray(rl.name) ? rl.name[i] : rl.name, unit: rl.unit ? ` ${rl.unit}` : '' }; })));
+  const whole = best.rules.filter((rl) => rl.op === 'int' || rl.op === 'bin').map((x) => ({ l: x.l, op: x.op, r: '' }));
+  const matters = new Set([goal, ...lines.flatMap((x) => [x.l, x.r])].flatMap((c) => [...chainOf(c)])), planCells = new Set(steps.filter((c) => [...chainOf(c)].some((d) => best.cells.includes(d) || refs(base[d]).some((z) => best.cells.includes(z)))));
+  const relies = (c) => best.cells.includes(c) || planCells.has(c);
+  const withPlan = (x, over = {}) => new SheetModel({ ...base, ...over, ...Object.fromEntries(best.cells.map((c, i) => [c, String(x[i])])) });
+  const val = (M, c) => { try { return M.value(c); } catch (_) { return NaN; } };
+
+  // does this wrong model lead to the student's plan? (curved models: is the plan the top of the hill in every direction?)
+  const leads = (x, { over = {}, rows = lines, int = whole, sense = max, fixed = {} }) => {
+    if (grg) {
+      const f = (y) => val(withPlan(y, over), goal), z0 = f(x);
+      return isNum(z0) && x.every((v, i) => {
+        if (i in fixed) return same(v, fixed[i], 0.004);
+        const h = Math.max(Math.abs(v) * 0.02, 1e-6), y = (d) => x.map((u, j) => (j === i ? u + d : u)), u = f(y(h)), w = f(y(-h)), bend = u - 2 * z0 + w;
+        return isNum(bend) && (sense ? bend < 0 : bend > 0) && Math.abs((u - w) / (2 * bend)) < 0.4;
+      });
+    }
+    const raw = { ...base, ...over }; best.cells.forEach((c, i) => { raw[c] = i in fixed ? String(fixed[i]) : '0'; });
+    const W = withPlan(x, over), num = (r) => (/^[A-Z]/.test(r) ? val(W, r) : +r), cons = rows.map(({ l, op, r }) => ({ l, op, r })).concat(int), pin = Object.entries(fixed).map(([i, v]) => ({ l: best.cells[i], op: '=', r: String(v) }));
+    // the plan must follow the rules of the wrong model and be as good as its best plan (there can be more than one)
+    if (rows.some((r) => { const v = val(W, r.l), lim = num(r.r), tol = 0.003 * Math.max(1, Math.abs(lim)); return !isNum(v) || (r.op !== '>=' && v > lim + tol) || (r.op !== '<=' && v < lim - tol); }) || x.some((v, i) => i in fixed && !same(v, fixed[i], 0.002)) || int.some((r) => list(r.l).some((c) => { const v = val(W, c); return Math.abs(v - Math.round(v)) > 1e-3; }))) return false;
+    let s1; try { s1 = solveSheet(raw, { objective: goal, sense: sense ? 'max' : 'min', changing: best.set.changing, constraints: cons.concat(pin), method: best.set.method }); } catch (_) { return false; }
+    const zw = val(W, goal); return !!(s1 && s1.ok) && isNum(zw) && Math.abs(zw - s1.z) <= 3e-4 * Math.max(1, Math.abs(s1.z));
+  };
+
+  // data cells of one row (or one column) that belong together: the pairs that are easily swapped
+  const text = (r, c) => { const v = e.data[r]?.[c]; return typeof v === 'string' && v ? v : ''; };
+  const pairs = []; e.data.forEach((row, r) => row.forEach((c, j) => { if (!c || typeof c !== 'object') return; const [k, i] = c.k.split('.'); if (i === undefined || best.cells.includes(at[c.k])) return;
+    row.forEach((d, j2) => { if (j2 > j && d && typeof d === 'object' && d.k.startsWith(`${k}.`)) { let h = r; while (h >= 0 && !(text(h, j) && text(h, j2))) h--; if (h >= 0) pairs.push([at[c.k], at[d.k], text(r, 0), text(h, j), text(h, j2)]); } });
+    e.data.forEach((row2, r2) => { const d = row2[j]; if (r2 > r && d && typeof d === 'object' && d.k.startsWith(`${k}.`) && text(r, 0) && text(r2, 0)) { let h = r; while (h >= 0 && !text(h, j)) h--; pairs.push([at[c.k], at[d.k], h >= 0 && j > 0 ? text(h, j) : '', text(r, 0), text(r2, 0)]); } }); }));
+
   // a decision that is not asked for as an answer is read from the student's sheet (cell(name) gives its value)
   return (vals, ai, cell = () => NaN) => {
-    const x = idx.map((i, k) => { if (i >= 0) return vals[i]; const v = cell(best.cells[k]); return v === '' ? NaN : v; }), own = idx.some((i) => i < 0);
-    if (x.some((v) => typeof v !== 'number' || !isFinite(v))) return own ? null : ai === goalI ? null : '<p>Fill in all the decisions first. Then I can test your whole plan.</p>';
-    if (own && x.every((v) => v === 0)) return `<h4>Your plan is still empty</h4><p>The decision cells ${best.set.changing} on your sheet are all 0. Open <b>Solver</b>, let it change these cells, and press Solve. Then use the new total as your answer.</p>`;
-    const M = new SheetModel({ ...base, ...Object.fromEntries(best.cells.map((c, i) => [c, String(x[i])])) }), out = [], plan = q.names.map((k, i) => `${esc(k)} = ${plain(x[i])}`).join(', ');
+    const c0 = ex.answers[ai].cell;
+    // an answer that has nothing to do with the plan (the profit with one price): the normal search explains it
+    if (c0 && !relies(c0)) {
+      const up = new Set(chainOf(c0)), o = isNum(vals[ai]) && vals[ai] !== 0 && overs.find((k) => (k.step === c0 || up.has(k.step)) && [wrongValue(base, k, c0)].some((w) => isNum(w) && !same(w, rightValue(base, c0), 0.0005) && same(vals[ai], w, 0.0005)));
+      return o ? `<h4>Let's find the mistake in “${esc(ex.answers[ai].label)}”</h4><p><b>What is wrong:</b> ${o.why}</p><p><b>How to fix it:</b> ${o.fix} With the cells of <b>Paste the data</b>: ${Object.keys(o.over).slice(0, 4).map((d) => `<code>${d}: ${esc(base[d])}</code>`).join(' ')}</p>` : null;
+    }
+    const get = (c) => { try { return cell(c); } catch (_) { return NaN; } };
+    const x = idx.map((i, k) => { if (i >= 0) return vals[i]; const v = get(best.cells[k]); return v === '' ? NaN : v; }), own = idx.some((i) => i < 0);
+    const goalVal = goalI >= 0 ? vals[goalI] : NaN, plans = (q.traps || []).filter((t) => t.plan).map((t) => ({ ...t, x: t.plan((k) => rightValue(base, at[k])) }));
+    const empty = own && x.every((v) => v === 0);
+    if (empty && ai === goalI && isNum(goalVal)) { // the decision cells are empty: was the total found in another way?
+      const byHand = overs.find((o) => o.step === goal && same(wrongValue(base, o, goal), goalVal)) || plans.find((t) => same(val(withPlan(t.x), goal), goalVal));
+      if (byHand) return `<h4>Your total does not come from a plan in Solver</h4><p><b>What is wrong:</b> ${byHand.why}</p><p><b>How to fix it:</b> ${byHand.fix} The decision cells ${best.set.changing} on your sheet are still 0. Let <b>Solver</b> change them.</p>`;
+    }
+    if (x.some((v) => !isNum(v))) return own ? null : ai === goalI ? null : '<p>Fill in all the decisions first. Then I can test your whole plan.</p>';
+    if (empty) return `<h4>Your plan is still empty</h4><p>The decision cells ${best.set.changing} on your sheet are all 0. Open <b>Solver</b>, let it change these cells, and press Solve. Then use the new total as your answer.</p>`;
+    const M = withPlan(x), out = [], plan = q.names.map((k, i) => `${esc(k)} = ${plain(x[i])}`).join(', '), z = val(M, goal), bz = rightValue(base, goal);
     if (x.some((v) => v < 0)) out.push('A decision cannot be negative here. Tick <b>Changing cells cannot be negative</b> in the Solver window.');
-    best.rules.forEach((rl) => {
-      if (rl.op === 'int' || rl.op === 'bin') { const cs = list(rl.l); if (cs.some((c) => { const v = M.value(c); return Math.abs(v - Math.round(v)) > 1e-3 || (rl.op === 'bin' && (v < -1e-3 || v > 1.001)); })) out.push(rl.op === 'int' ? 'These decisions must be <b>whole numbers</b>. Add a constraint of the type “whole number” for the changing cells.' : 'These decisions must be <b>0 or 1</b> (no or yes). Add a constraint of the type “yes or no”.'); return; }
-      const L = list(rl.l), R = list(rl.r);
-      L.forEach((c, i) => { const v = M.value(c), lim = R.length ? M.value(R.length === 1 ? R[0] : R[i]) : +rl.r, tol = 0.003 * Math.max(1, Math.abs(lim)); const nm = Array.isArray(rl.name) ? rl.name[i] : rl.name, u = rl.unit ? ` ${rl.unit}` : '';
-        if (rl.op === '<=' && v > lim + tol) out.push(`<b>${esc(nm)}</b>: your plan has ${s(v, 2)}${u}, but only ${s(lim, 2)}${u} is allowed.`);
-        else if (rl.op === '>=' && v < lim - tol) out.push(`<b>${esc(nm)}</b>: your plan gives ${s(v, 2)}${u}, but at least ${s(lim, 2)}${u} is needed.`);
-        else if (rl.op === '=' && Math.abs(v - lim) > tol) out.push(`<b>${esc(nm)}</b>: your plan gives ${s(v, 2)}${u}, but it must be exactly ${s(lim, 2)}${u}.`); });
-    });
-    const z = M.value(at[q.goal]), bz = new SheetModel(base).value(at[q.goal]), word = q.max === false ? 'costs' : 'gives';
-    if (out.length) return `<h4>Your plan breaks a rule</h4><p>I tried your plan (${plan}) in the model.</p><ul>${out.slice(0, 4).map((t) => `<li>${t}</li>`).join('')}</ul><p><b>How to fix it:</b> check that this rule is in the Solver window, that the sign (≤, ≥, =) points the right way, and that the formula for it uses the right row of numbers. Then press Solve again.</p>`;
-    const worse = q.max === false ? z - bz : bz - z;
-    if (worse > 0.002 * Math.max(1, Math.abs(bz))) return `<h4>Your plan is allowed, but not the best</h4><p>Your plan (${plan}) follows all the rules and ${word} ${s(z, 2)}. There is a plan that ${word} ${s(bz, 2)}.</p><p><b>How to fix it:</b></p><ul><li>Check the objective formula: it must use the right ${q.max === false ? 'cost' : 'profit'} for each decision.</li><li>Check that Solver is set to <b>${q.max === false ? 'Min' : 'Max'}</b> and that all decisions are in “By changing”.</li><li>Check that you did not add a rule that is not in the text.</li><li>Then press Solve again.</li></ul>`;
+    const notWhole = best.rules.find((rl) => (rl.op === 'int' || rl.op === 'bin') && list(rl.l).some((c) => { const v = M.value(c); return Math.abs(v - Math.round(v)) > 1e-3 || (rl.op === 'bin' && (v < -1e-3 || v > 1.001)); }));
+    if (notWhole) out.push(notWhole.op === 'int' ? 'These decisions must be <b>whole numbers</b>. Add a constraint of the type “whole number” for the changing cells.' : 'These decisions must be <b>0 or 1</b> (no or yes). Add a constraint of the type “yes or no”.');
+    const broken = [];
+    lines.forEach((rl) => { const v = M.value(rl.l), lim = /^[A-Z]/.test(rl.r) ? M.value(rl.r) : +rl.r, tol = 0.003 * Math.max(1, Math.abs(lim)), u = rl.unit; let t = '';
+      if (rl.op === '<=' && v > lim + tol) t = `<b>${esc(rl.name)}</b>: your plan has ${s(v, 2)}${u}, but only ${s(lim, 2)}${u} is allowed.`;
+      else if (rl.op === '>=' && v < lim - tol) t = `<b>${esc(rl.name)}</b>: your plan gives ${s(v, 2)}${u}, but at least ${s(lim, 2)}${u} is needed.`;
+      else if (rl.op === '=' && Math.abs(v - lim) > tol) t = `<b>${esc(rl.name)}</b>: your plan gives ${s(v, 2)}${u}, but it must be exactly ${s(lim, 2)}${u}.`;
+      if (t) { broken.push({ ...rl, v, lim }); out.push(t); } });
+    const worse = max ? bz - z : z - bz, bad = out.length > 0 || worse > 0.002 * Math.max(1, Math.abs(bz)), word = max ? 'gives' : 'costs', fitted = grg && !max; // a fit has no plan and no cost
+    if (bad) {
+      // ---- the student's cells against the model with the student's own plan ----
+      const right = {}, mine = {}; steps.forEach((c) => { right[c] = val(M, c); const v = get(c); mine[c] = v; });
+      if (goalI >= 0 && isNum(goalVal) && !isNum(mine[goal])) mine[goal] = goalVal;
+      const numeric = steps.filter((c) => isNum(mine[c])), okAt = (c) => same(mine[c], right[c], 0.002) || Math.abs(mine[c] - right[c]) < 0.02 * Math.min(1, Math.abs(right[c]) || 1), follows = numeric.length === steps.length || (numeric.length >= 0.6 * steps.length && numeric.some(okAt));
+      const found = [], used = new Set();
+      const code = (c) => `The right formula in ${c} is <code>${esc(base[c])}</code>`;
+      // typical slips: the student's cell shows exactly the number of the slip for this plan
+      overs.forEach((o) => { const c = o.step, W = withPlan(x, o.over), hit = Object.keys(o.over).find((d) => { const w = val(W, d), v = isNum(mine[d]) ? mine[d] : d === goal ? goalVal : NaN; return isNum(w) && isNum(right[d]) && !same(w, right[d], 0.002) && same(v, w); }); if (!hit || used.has(c) || used.has(hit) || !matters.has(hit)) return; used.add(c); Object.keys(o.over).forEach((d) => used.add(d)); found.push({ why: `Look at cell ${hit} (${esc(nameOf(hit))}). ${o.why}`, fix: `${o.fix} ${code(hit)}`, over: o.over }); });
+      // other formula cells that give a wrong number although the cells before them are right
+      if (follows && !notWhole) { const wrong = steps.filter((c) => matters.has(c) && isNum(mine[c]) && isNum(right[c]) && !okAt(c)), first = wrong.filter((c) => !used.has(c) && ![...chainOf(c)].some((d) => d !== c && wrong.includes(d)));
+        if (first.length && !(goalI >= 0 && first.length === 1 && first[0] === goal && same(goalVal, z, 0.002))) { const c = first[0], more = first.slice(1).filter((d) => d[0] === c[0] && (ex.ref.names[d] || '').split(', row')[0] === (ex.ref.names[c] || '').split(', row')[0]); used.add(c);
+          found.push({ why: `The formula in cell ${c} is not right. It should give: ${about(c)}. For your plan that is ${s(right[c], 2)}, but your cell shows ${s(mine[c], 2)}. When this cell is wrong, Solver works with a wrong number.`, fix: `${code(c)}${more.length ? `. Correct the other rows in the same way: ${more.slice(0, 6).map((d) => `${d} <code>${esc(base[d])}</code>`).join(', ')}` : ''}`, cell: c, all: [c, ...more] }); } }
+      const slipOver = Object.assign({}, ...found.map((f) => f.over || {})), explained = found.some((f) => f.over) && leads(x, { over: slipOver });
+      // ---- wrong versions of the model that lead to exactly this plan ----
+      const t0 = Date.now(), test = (t) => Date.now() - t0 < 2500 && leads(x, t), cellOk = (c) => isNum(mine[c]) && okAt(c);
+      const inner = found.filter((f) => !(f.cell || Object.keys(f.over || {})[0] || '').includes(goal)), innerCells = inner.flatMap((f) => f.all || Object.keys(f.over || {})), covers = (r) => [r.l, r.r].some((c) => /^[A-Z]/.test(c) && [...chainOf(c)].some((d) => innerCells.includes(d))), one = (L, f) => { const h = []; for (const t of L) { if (test(t.m)) h.push(t); if (h.length > 1) return null; } return h.length ? f(h[0]) : null; }, yesNo = whole.length > 0;
+      const trap = () => {
+        const swapped = (L) => one(L.map(([a, b2, ...w]) => ({ a, b2, w, m: { over: { [a]: base[b2], [b2]: base[a] } } })).filter(({ a, b2 }) => a !== b2 && !same(+base[a], +base[b2])), ({ a, b2, w: [what, n1, n2] }) => ({ why: `Your plan is the best one when two numbers of the table have changed places${what ? ` in “${esc(what)}”` : ''}: ${esc(n1)} got the number of ${esc(n2)}, and the other way round.`, fix: `${what ? `${esc(what)}: ` : ''}${esc(n1)} has ${s(+base[a], 4)} (cell ${a}) and ${esc(n2)} has ${s(+base[b2], 4)} (cell ${b2}). Correct your table or your formula` }));
+        if (inner.length) return !grg && e.traps !== false ? swapped(pairs.filter(([a, b2]) => innerCells.some((c) => refs(base[c]).includes(a) && refs(base[c]).includes(b2)))) : null;
+        const p1 = plans.find((t) => t.x.every((v, i) => Math.abs(v - x[i]) <= 0.002 * Math.max(1, Math.abs(v)))); if (p1) return p1;
+        const p2 = (q.traps || []).find((t) => t.when && t.when(x, (k) => rightValue(base, at[k]), broken)); if (p2) return p2;
+        const sg = { '<=': '≤', '>=': '≥', '=': '=' }, sym = { '<=': 'at most', '>=': 'at least', '=': 'exactly' }, show = (r) => `${r.l} ${sg[r.op]} ${r.r}`, isCell = (c) => /^[A-Z]/.test(c), given = (c) => isCell(c) && !String(base[c]).startsWith('=');
+        const missing = (L) => ({ why: `Your plan is the best one when nothing keeps ${L.length > 1 ? 'these rules' : 'this rule'}: <b>${L.map((r) => esc(r.name)).join('</b> and <b>')}</b>.${L.map((r) => { const on = steps.includes(r.l); return !on ? '' : cellOk(r.l) ? ` Your cell ${r.l} shows the right number, but nothing in Solver keeps it ${{ '<=': 'at or below', '>=': 'at or above', '=': 'exactly at' }[r.op]} the limit.` : isNum(mine[r.l]) ? '' : ` No cell on your sheet works out “${esc(nameOf(r.l))}”.`; }).join('')}`, fix: L.map((r) => `${steps.includes(r.l) && !cellOk(r.l) ? `Work out “${esc(nameOf(r.l))}” in cell ${r.l}: <code>${esc(base[r.l])}</code>. ` : ''}This constraint must stand in the Solver window: <b>${show(r)}</b>.`).join(' ') });
+        // a broken rule that no cell of the student works out: it was simply left out
+        if (!grg && e.traps !== false && broken.length && broken.length < 4 && broken.every((r) => steps.includes(r.l) && !isNum(mine[r.l])) && test({ rows: lines.filter((r) => !broken.some((k) => k.l === r.l && k.r === r.r)) })) return missing(broken);
+        const wrongModel = (L) => { for (const o of L) { const over = o.cells || Object.fromEntries(Object.entries(o.over || {}).flatMap(([k, f]) => (typeof f === 'function' ? Object.keys(at).filter((y) => y.startsWith(`${k}.`)).map((y) => [at[y], '=' + fill(f(+y.split('.')[1]))]) : [[at[k], '=' + fill(f)]]))); if (Object.keys(over).some((c) => used.has(c) || cellOk(c) && !same(val(withPlan(x, over), c), right[c], 0.002))) continue; if (test({ over, rows: o.rules ? o.rules(lines) : lines, ...(o.fixed ? { fixed: o.fixed } : {}) })) { const c = Object.keys(over)[0]; return { why: `${grg && !max ? 'Your numbers are the best ones' : 'Your plan is the best one'} with this mistake: ${o.why}`, fix: `${o.fix}${c ? ` ${code(c)}` : ''}` }; } } return null; };
+        const w1 = wrongModel((q.traps || []).filter((t) => t.over || t.rules || t.fixed)); if (w1) return w1;
+        // one decision stayed at its start value
+        for (let i = 0; i < x.length; i++) { const start = +ex.model[best.cells[i]], given = +(ex.data[+best.cells[i].slice(1) - 1] || [])[COL.indexOf(best.cells[i][0])]; if (isNum(given) && given !== 0 && same(x[i], given, 0.0005) && !same(start, given, 0.0005) && test({ fixed: { [i]: given } })) return { why: `${esc(q.names[i])} still has its start number ${plain(given)}. Solver only changed the other cells.`, fix: `Write all decision cells, <b>${best.set.changing}</b>, in “By changing”, and solve again.` }; }
+        const last = () => (found.length ? null : wrongModel(overs.map((o) => ({ ...o, cells: o.over })))); // the typical slips of the formulas
+        if (grg) return last();
+        if (notWhole && !broken.length && test({ int: [] })) return { why: 'Solver was allowed to use parts. The rule about ' + (notWhole.op === 'int' ? 'whole numbers' : 'yes or no (0 or 1)') + ' is missing in the Solver window.', fix: `Add it as a constraint for the changing cells and press Solve again. Do not round the numbers yourself.` };
+        const wrongSign = (r, op) => ({ why: `Your plan is the best one when one rule is read the wrong way. <b>${esc(r.name)}</b>: ${r.op === '<=' ? 'the rule says “at most”, but your model does not let it go below the limit' : 'the rule says “at least”, but your model does not let it go above the limit'}.`, fix: `Change this constraint in the Solver window to <b>${show(r)}</b>` });
+        const set = (r, n1) => lines.map((k) => (k === r ? { ...k, ...n1 } : k)), flip = { '<=': '>=', '>=': '<=' };
+        if (e.traps !== false && !best.rules.some((r) => r.op === 'int')) {
+          const gs = lines.filter((r) => given(r.r)), sw = [], other = []; gs.forEach((a1, i) => gs.forEach((b1, j) => { if (i !== j && a1.op === b1.op && a1.r !== b1.r && a1.unit === b1.unit && steps.includes(a1.l) === steps.includes(b1.l)) { if (j > i) sw.push({ a1, b1, m: { rows: lines.map((r) => (r === a1 ? { ...r, r: b1.r } : r === b1 ? { ...r, r: a1.r } : r)) } }); other.push({ a1, b1, m: { rows: set(a1, { r: b1.r }) } }); } }));
+          const f1 = one(sw, ({ a1, b1 }) => ({ why: `Your plan is the best one when two limits have changed places: ${esc(a1.name)} got the limit of ${esc(b1.name)}, and the other way round.`, fix: `${esc(a1.name)}: ${s(val(M, a1.r), 2)}${a1.unit} (cell ${a1.r}). ${esc(b1.name)}: ${s(val(M, b1.r), 2)}${b1.unit} (cell ${b1.r}). Put each limit next to its own row` })); if (f1) return f1;
+          if (broken.length && broken.length < 4 && test({ rows: lines.filter((r) => !broken.some((k) => k.l === r.l && k.r === r.r)) })) return missing(broken);
+          const f2 = one(lines.filter((r) => flip[r.op]).map((r) => ({ r, m: { rows: set(r, { op: flip[r.op] }) } })), ({ r }) => wrongSign(r, flip[r.op])); if (f2) return f2;
+          const dec = lines.filter((r) => flip[r.op] && best.cells.includes(r.l) && !best.cells.includes(r.r)); if (!yesNo && dec.length === 2 && test({ rows: lines.map((r) => (dec.includes(r) ? { ...r, op: flip[r.op] } : r)) })) return { why: `Your plan is the best one when two rules are read the wrong way round: ${dec.map((r) => `<b>${esc(r.name)}</b> must be “${sym[r.op]}”, not “${sym[flip[r.op]]}”`).join(', and ')}.`, fix: `Turn the two signs round in the Solver window: <b>${dec.map(show).join('; ')}</b>` };
+          if (broken.length === 0 && !yesNo) { const f3 = one(lines.filter((r) => r.op !== '=' && best.cells.includes(r.l)).map((r) => ({ r, m: { rows: set(r, { op: '=' }) } })), ({ r }) => wrongSign(r, '=')); if (f3) return f3;
+            for (const op of ['<=', '>=']) { const L = lines.filter((r) => r.op === op && steps.includes(r.l)); if (L.length > 1 && L.length < 4 && test({ rows: lines.map((r) => (L.includes(r) ? { ...r, op: '=' } : r)) })) return { why: `Your plan is the best one when these rules are read as “exactly”: <b>${L.map((r) => esc(r.name)).join('</b> and <b>')}</b>. They only say “${sym[op]}”, so ${op === '<=' ? 'something may be left over' : 'more is allowed'}.`, fix: `Use ${sg[op]} and not = in the Solver window: <b>${L.map(show).join('; ')}</b>` }; } }
+          // the best plan as long as some decisions stay at 0
+          const zero = x.map((v, i) => (Math.abs(v) < 1e-6 ? i : -1)).filter((i) => i >= 0), need = zero.filter((i) => best.x[i] > 1e-6), many = need.length > 1;
+          if (!out.length && need.length && test({ fixed: Object.fromEntries(zero.map((i) => [i, 0])) })) return { why: `Your plan is the best one only as long as ${need.map((i) => `<b>${esc(q.names[i])}</b>`).join(' and ')} stay${many ? '' : 's'} at 0. But the best plan uses ${many ? 'them' : 'it'}.`, fix: `Do not leave a decision out because one of its numbers looks bad. What counts is the total. Let Solver change all cells <b>${best.set.changing}</b> at the same time, and check that the ranges in all your formulas reach to the last one` };
+          if (!yesNo) { const f4 = swapped(pairs); if (f4) return f4;
+            const f5 = one(other, ({ a1, b1 }) => ({ why: `Your plan is the best one when a rule uses the limit of another row: ${esc(a1.name)} is compared with the limit of ${esc(b1.name)}.`, fix: `The limit for ${esc(a1.name)} stands in cell ${a1.r}: ${s(val(M, a1.r), 2)}${a1.unit}. Use this cell in the constraint` })); if (f5) return f5; }
+          if (test({ sense: !max })) return { why: `Solver looked for the ${max ? 'smallest' : 'largest'} total. Your plan is the best one for the wrong choice of Max or Min.`, fix: `Choose <b>${max ? 'Max' : 'Min'}</b> in the Solver window` };
+        }
+        return last();
+      };
+      const hit = explained ? null : trap(); if (hit) found.push(hit); // what happened in Solver, seen from the plan
+      const head = out.length ? `<h4>Your plan breaks a rule</h4><p>I tried your plan (${plan}) in the model.</p><ul>${out.slice(0, 4).map((t) => `<li>${t}</li>`).join('')}</ul>` : fitted ? `<h4>There is a better fit than yours</h4><p>With your numbers (${plan}) the ${esc(nameOf(goal).toLowerCase())} is ${s(z, 2)}. The best numbers bring it down to ${s(bz, 2)}.</p>` : `<h4>Your plan is allowed, but not the best</h4><p>Your plan (${plan}) follows all the rules and ${word} ${s(z, 2)}. There is a plan that ${word} ${s(bz, 2)}.</p>`;
+      const sgn = { '<=': '≤', '>=': '≥', '=': '=' };
+      if (broken.length && !hit && !broken.every(covers)) { const r = broken.find((k) => !covers(k)), on = steps.includes(r.l);
+        found.push({ why: on && cellOk(r.l) ? `Your cell ${r.l} shows ${s(r.v, 2)}${r.unit}, and that is right for this plan. So the formula is fine, but nothing in Solver keeps it ${r.op === '<=' ? 'below' : r.op === '>=' ? 'above' : 'at'} the limit.` : on && !isNum(mine[r.l]) ? `No cell on your sheet works out “${esc(nameOf(r.l))}”. Solver can only keep a rule when a formula cell shows the number for your plan.` : `Your plan has ${s(r.v, 2)}${r.unit}, and nothing in your model keeps it ${r.op === '<=' ? 'at or below' : r.op === '>=' ? 'at or above' : 'at exactly'} ${s(r.lim, 2)}${r.unit}.`, fix: `${on && !cellOk(r.l) ? `Write this formula in a cell: <code>${esc(base[r.l])}</code>. ` : ''}This constraint must stand in the Solver window: <b>${r.l} ${sgn[r.op]} ${r.r}</b>` }); }
+      const end = (t) => `${t}${/[.!?]$/.test(t.replace(/<[^>]+>/g, '')) ? '' : '.'}`;
+      if (found.length) return head + found.slice(0, 3).map((f, i) => `${found.length > 1 ? `<p><b>Mistake ${i + 1}</b></p>` : ''}<p><b>What is wrong:</b> ${f.why}</p><p><b>How to fix it:</b> ${end(f.fix)}</p>`).join('') + '<p>Then press Solve again.</p>';
+      if (out.length) return `${head}<p><b>How to fix it:</b> add this rule in the Solver window and press Solve again.</p>`;
+      const slack = lines.filter((r) => r.op === '<=' && steps.includes(r.l) && /^[A-Z]/.test(r.r)).map((r) => ({ r, left: val(M, r.r) - val(M, r.l), bl: rightValue(base, r.r) - rightValue(base, r.l) })).filter((t) => t.left > 0.02 * Math.abs(val(M, t.r.r)) && t.bl < 1e-3 * Math.abs(val(M, t.r.r)));
+      const goalOk = isNum(goalVal) ? same(goalVal, z, 0.002) : cellOk(goal);
+      return `${head}<p><b>What is wrong:</b> ${goalOk ? `Your formula for the total is right: it shows ${s(z, 2)} for ${fitted ? 'these numbers' : 'this plan'}. The problem is ${fitted ? 'the numbers that Solver changes' : 'the plan itself'}.` : isNum(goalVal) ? `Your total does not fit your plan. For this plan the total is ${s(z, 2)}, but you have ${s(goalVal, 2)}. So the formula that Solver used is not right.` : 'Solver did not find the best plan with your model.'}${slack.length ? ` Your plan leaves ${slack.map((t) => `${s(t.left, 2)} of “${esc(t.r.name)}”`).join(' and ')} unused, and the best plan uses all of ${slack.length > 1 ? 'them' : 'it'}.` : ''}</p><p><b>How to fix it:</b> ${goalOk ? '' : `The total must be <code>${esc(base[goal])}</code>. `}${fitted ? '' : 'Do not try numbers by hand. '}Open Solver, set <b>${goal}</b> to <b>${max ? 'Max' : 'Min'}</b>, and write <b>${best.set.changing}</b> in “By changing”.${lines.length ? ` Give it only these rules: ${best.rules.filter((r) => r.op !== 'int' && r.op !== 'bin').map((r) => `${r.l} ${{ '<=': '≤', '>=': '≥', '=': '=' }[r.op]} ${r.r}`).join('; ')}.` : ''} Then press Solve.</p>`;
+    }
     // the plan is right, so a formula after it is wrong: is it one of the typical slips?
-    const c = ex.answers[ai].cell, slipped = c && !best.cells.includes(c) && typeof vals[ai] === 'number' && overs.find((o) => { const w = wrongValue(base, o, c); return typeof w === 'number' && Math.abs(w - rightValue(base, c)) > 1e-9 && Math.abs(w - vals[ai]) <= 0.0005 * Math.max(1, Math.abs(w)); });
-    if (slipped) return `<h4>Your plan is right, one formula is not</h4><p>Your plan (${plan}) is the best one. But look at <b>${esc(ex.answers[ai].label)}</b>.</p><p><b>What is wrong:</b> ${slipped.why}</p><p><b>How to fix it:</b> ${slipped.fix} With the cells of <b>Paste the data</b>, the right formula in ${slipped.step} is <code>${esc(base[slipped.step])}</code></p>`;
-    if (ai === goalI) return `<h4>Your plan is right, the total is not</h4><p>Your plan (${plan}) is the best one. Look at the formula for the total. It must multiply each decision by its own number and add them up:</p><p><code>${esc(base[at[q.goal]])}</code></p>`;
+    const c = c0, slipped = c && !best.cells.includes(c) && typeof vals[ai] === 'number' && [...overs.filter((o) => o.step === c), ...overs.filter((o) => o.step !== c && !Object.keys(o.over).some((d) => same(get(d), rightValue(base, d))))].find((o) => { const w = wrongValue(base, o, c); return typeof w === 'number' && Math.abs(w - rightValue(base, c)) > 1e-9 && Math.abs(w - vals[ai]) <= 0.0005 * Math.max(1, Math.abs(w)); });
+    if (slipped) return `<h4>Your ${fitted ? 'fit' : 'plan'} is right, one formula is not</h4><p>${fitted ? 'Your numbers' : 'Your plan'} (${plan}) ${fitted ? 'are the best ones' : 'is the best one'}. But look at <b>${esc(ex.answers[ai].label)}</b>.</p><p><b>What is wrong:</b> ${slipped.why}</p><p><b>How to fix it:</b> ${slipped.fix} With the cells of <b>Paste the data</b>, the right formula in ${slipped.step} is <code>${esc(base[slipped.step])}</code></p>`;
+    if (ai === goalI) return `<h4>Your plan is right, the total is not</h4><p>Your plan (${plan}) is the best one. Look at the formula for the total. ${grg ? 'The right one is:' : 'It must multiply each decision by its own number and add them up:'}</p><p><code>${esc(base[at[q.goal]])}</code></p>`;
     return null;
   };
 }

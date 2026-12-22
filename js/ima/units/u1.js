@@ -43,7 +43,7 @@ export default {
     mc('1-rq', 'Which one is the best research question for a survey study?', 'Does trust in the brand make German e-bike customers more loyal?', [
       ['What do customers all over the world really want?', 'This is far too wide. It does not say who you study or what you connect.'],
       ['Should our firm open a new shop in Berlin next year?', 'This is a decision for the manager. Research can help with it, but data cannot answer it directly.'],
-      ['Is customer loyalty a good thing for firms and for people?', 'This asks for an opinion. It cannot be tested with data.']],
+      ['Is customer loyalty a good thing for firms and for people?', 'This asks what is good, and that is an opinion. Data can show how things are, but not what people should find good.']],
       'It names who you study (German e-bike customers) and which two things you connect (trust and loyalty). So you can collect data and test it.', 'A good question says who you study and which things you connect.'),
     mc('1-deductive', 'You take a known theory, write hypotheses from it, and test them with a survey. What is this way of working called?', 'Deductive', [
       ['Inductive', 'Inductive goes the other way: it starts with data and builds a theory from it.'],
@@ -52,8 +52,8 @@ export default {
       'Deductive goes from theory down to data. Memory trick: <b>D</b>eductive = <b>d</b>own from theory to data.', 'Ask yourself: what comes first, the theory or the data?'),
     mc('1-inductive', 'A student does 12 open interviews with export managers. From the interviews they build a new model of how trust grows. Which approach is this?', 'Inductive', [
       ['Deductive', 'Deductive would start with a finished model and test it. Here the model comes at the end.'],
-      ['Causal', 'A causal study tests if X makes Y change. Interviews alone cannot show that.'],
-      ['Quantitative', 'Quantitative research works with numbers from many people. This is 12 open interviews.']],
+      ['Causal', 'A causal study tests if one thing makes another thing change. Here nothing is tested yet. The student builds a new model from interviews.'],
+      ['Quantitative', 'Quantitative research works with numbers from many people. Here you have words from 12 open interviews, so the data is qualitative.']],
       'The data comes first and the theory comes last. That is inductive.', 'What comes first here, the data or the theory?'),
     mc('1-secondary', 'Which of these is secondary data?', 'Export numbers you download from Eurostat', [
       ['Answers from your own online survey', 'You collected this yourself for your own question. That is primary data.'],
@@ -62,28 +62,28 @@ export default {
       'Somebody else (Eurostat) collected the numbers, and for another reason than yours. That makes it secondary data.', 'Who collected the data first: you or somebody else?'),
     mc('1-secondary-risk', 'What is the most common problem with secondary data?', 'It may not measure exactly what you need', [
       ['It always takes longer to get than a survey', 'It is the other way round. Secondary data is normally faster and cheaper.'],
-      ['It can never be used in a scientific study', 'It is used a lot in research, for example in studies of firms and countries.'],
-      ['It only exists as text and never as numbers', 'A lot of it is numbers, like trade data and yearly reports.']],
+      ['It can never be used in a scientific study', 'It can. Researchers use it a lot, for example trade numbers in studies of countries. You only have to check if it fits your question.'],
+      ['It only exists as text and never as numbers', 'It can be text or numbers. A lot of it is numbers, like export data from Eurostat.']],
       'It was collected for another reason. So the definitions, the year or the group of people may not fit your question.', 'Think about why somebody else collected it.'),
     mc('1-causal', 'Shops with more staff also sell more. Why can you <b>not</b> yet say that more staff causes higher sales?', 'Shop size could explain both', [
-      ['The two things do not move together', 'They do: shops with more staff also sell more.'],
-      ['Sales can never be measured with numbers', 'Sales are easy to measure with numbers.'],
-      ['A cause can only be found with interviews', 'Interviews can give ideas, but an experiment is the best way to check a cause.']],
+      ['The two things do not move together', 'They do move together: shops with more staff also sell more. But moving together is only the first of three rules for a cause.'],
+      ['Sales can never be measured with numbers', 'You can measure sales with numbers, for example in euro per month. The problem is that something else can be behind both staff and sales.'],
+      ['A cause can only be found with interviews', 'Interviews can give you ideas about causes, but they cannot test them. An experiment is the best way to check a cause.']],
       'A third thing can be behind both. Big shops have more staff <b>and</b> more sales. You must rule this out before you say "causes".', 'Remember the ice cream example. Is there a third thing?'),
     mc('1-cause3', 'Which of these is <b>not</b> needed to say that X causes Y?', 'X and Y have the same unit', [
-      ['X comes before Y in time', 'This is needed. A cause must come before its effect.'],
-      ['X and Y move together', 'This is needed. Without it there is no link at all.'],
-      ['No third thing explains both', 'This is needed. Otherwise the link can be false.']],
+      ['X comes before Y in time', 'This is needed, because a cause must come before its effect. You had to find the one that is <b>not</b> needed.'],
+      ['X and Y move together', 'This is needed. If they do not move together, there is no link at all. You had to find the one that is <b>not</b> needed.'],
+      ['No third thing explains both', 'This is needed. Think of ice cream and drowning: hot weather is behind both. You had to find the one that is <b>not</b> needed.']],
       'Units do not matter. Money (kr) can cause a change in trust (1 to 7). You need: they move together, X comes first, and no third thing.', 'There are three rules for a cause. One option is not on the list.'),
     mc('1-experiment', 'Which method is best for showing that free delivery <b>causes</b> more orders?', 'Give free delivery to a random half of the customers', [
       ['Ask 500 customers if they like free delivery', 'This tells you what people like, not what makes them order.'],
-      ['Interview ten managers about free delivery', 'This gives ideas, but it cannot show a cause.'],
+      ['Interview ten managers about free delivery', 'The managers tell you what they think. This gives you ideas, but it does not show what customers really do with free delivery.'],
       ['Compare orders with a firm that has free delivery', 'The two firms differ in many other ways, so a third thing can explain it.']],
       'This is an experiment. Chance decides who gets free delivery, so the two halves are alike in everything else. A difference in orders then comes from the free delivery.', 'Look for the option where only one thing is different between two groups.'),
     mc('1-construct', 'Which of these is a construct (a latent variable)?', 'Trust in a brand', [
-      ['Age in years', 'You can ask for age directly with one question.'],
-      ['Number of bikes sold', 'You can count this directly.'],
-      ['Price of a bike in euro', 'You can read this directly from the price tag.']],
+      ['Age in years', 'Age is not hidden. You can ask for it directly with one question. A construct is something you cannot see or count.'],
+      ['Number of bikes sold', 'You can count sold bikes directly. A construct is something you cannot see or count.'],
+      ['Price of a bike in euro', 'You can read this directly from the price tag. A construct is something you cannot see or count.']],
       'You cannot see or count trust directly. You need several questions to catch it.', 'Which one can you not see or count directly?'),
     mc('1-relval', 'A survey question gives almost the same result every time, but it measures price feelings and not trust as planned. What is true?', 'It is reliable but not valid', [
       ['It is valid but not reliable', 'It is the other way round. Steady = reliable. Measuring the wrong thing = not valid.'],
@@ -92,18 +92,18 @@ export default {
       'Steady results = reliable. But it does not measure the right thing, so it is not valid.', 'Reliable = steady. Valid = the right thing.'),
     mc('1-equiv', 'You compare trust in Denmark and Spain. What must you check before you compare the numbers?', 'That the questions mean the same in both countries', [
       ['That the average trust is the same in both countries', 'The averages may differ. That is what you want to find out.'],
-      ['That both countries have the same number of people', 'The size of the country does not matter for this.'],
+      ['That both countries have the same number of people', 'A big and a small country can be compared well. The size does not change what a question means to people.'],
       ['That all people answer in English and not at home', 'People should answer in the language they know best. Then you need a good translation.']],
       'This is called equivalence. If the questions mean different things, a difference in the numbers can come from the questions and not from trust.', 'Think of apples and pears.'),
     mc('1-backtrans', 'What is back-translation used for?', 'To find mistakes in a translated survey', [
-      ['To make the survey shorter to answer', 'Translation does not make a survey shorter.'],
-      ['To turn text answers into numbers', 'That is called coding.'],
-      ['To get more people to answer it', 'It does not change how many answer. It makes the text right.']],
+      ['To make the survey shorter to answer', 'Back-translation does not remove any question, so the survey stays just as long. It checks if the words still mean the same.'],
+      ['To turn text answers into numbers', 'That is called coding: you give every kind of answer a number, for example 1 = yes and 2 = no. It has nothing to do with translation.'],
+      ['To get more people to answer it', 'People never see the back-translation, so it does not bring you more answers. It is a check for you: is the translated text right?']],
       'One person translates the survey, and another translates it back. Where the two texts differ, the translation has a problem.', 'Compare the first text with the one that comes back.'),
     mc('1-emic', 'A researcher uses the same trust questions in ten countries, so the results can be compared. What is this called?', 'An etic approach', [
-      ['An emic approach', 'Emic means a measure made for one culture from the inside.'],
-      ['An inductive approach', 'Inductive is about building theory from data.'],
-      ['A causal approach', 'Causal is about X making Y change.']],
+      ['An emic approach', 'Emic means a measure made for one culture only. Here the same questions are used in ten countries.'],
+      ['An inductive approach', 'Inductive means that you build a theory from data. The question here is another one: does every country get the same questions or its own?'],
+      ['A causal approach', 'Causal means that you test if one thing makes another thing change. Here the point is that all countries get the same questions.']],
       'Etic = one shared measure for all cultures. Emic = made for one culture.', 'Etic is about all cultures. Emic is about one.'),
     mcg('1-hyp', 'Is it a good hypothesis?', (r) => {
       const [a, b] = r.pick([['trust', 'loyalty'], ['service quality', 'satisfaction'], ['a fair price', 'the wish to buy again'], ['export experience', 'export sales']]);
@@ -111,11 +111,22 @@ export default {
         wrong: [[`How can firms work with ${a} and ${b}?`, 'This is a question. A hypothesis is a statement you can test.'], [`We should improve ${a} as soon as we can.`, 'This is advice. You cannot test it with data.'], [`${a[0].toUpperCase() + a.slice(1)} is important in many ways.`, 'This is too vague. It does not say what it is linked to or in which direction.']],
         why: 'It is a statement, it links two things, and it says the direction (higher goes with higher). So data can support it or not.', hint: 'A hypothesis is a statement with two things and a direction.' }; }),
     read('1-types', 'Name the type of study', (r) => {
-      const all = r.shuffle([['Ten open talks with customers to find out what bothers them', 0], ['Counting how many customers are over 50 years old', 1], ['Giving half of the shops a new sign and measuring if sales change', 2], ['Reading online reviews to get first ideas', 0], ['A report on the average price of e-bikes in four countries', 1], ['Testing if a longer guarantee makes more people buy', 2]]).slice(0, 4);
+      const all = r.shuffle([
+        ['Ten open talks with customers to find out what bothers them', 0, { 1: 'Descriptive tells how things are in numbers, for example how many customers have a problem. Here you do not know the problems yet.', 2: 'Causal means you test if one thing makes another thing change. Open talks do not test anything yet.' }],
+        ['Counting how many customers are over 50 years old', 1, { 0: 'Exploratory means you look around for first ideas. Here you already know what you want to count: customers over 50.', 2: 'Causal means you test if one thing makes another thing change. Counting people over 50 does not test any change.' }],
+        ['Giving half of the shops a new sign and measuring if sales change', 2, { 0: 'Exploratory means you look around for first ideas. Here you already have a clear idea to test: does the new sign change sales?', 1: 'In a descriptive study you change nothing, you only tell how things are. Here you change the sign in half of the shops and watch what happens.' }],
+        ['Reading online reviews to get first ideas', 0, { 1: 'Descriptive gives an exact picture of how things are, for example "42% are over 50". First ideas are not an exact picture yet.', 2: 'Causal means you test if one thing makes another thing change. Reading reviews does not test anything yet.' }],
+        ['A report on the average price of e-bikes in four countries', 1, { 0: 'Exploratory means you know little and look for first ideas. Here you already know what to measure: the average price.', 2: 'Causal means you test if one thing makes another thing change. An average price does not tell you what causes the price.' }],
+        ['Testing if a longer guarantee makes more people buy', 2, { 0: 'Exploratory means you look around for first ideas. Here you already have a clear idea to test: a longer guarantee makes more people buy.', 1: 'Descriptive only tells how things are, for example how many people buy. Here you want to know if the guarantee <b>makes</b> more people buy.' }]]).slice(0, 4);
       const y = ['You know little and look for ideas. That is exploratory.', 'It only describes how things are. That is descriptive.', 'It tests if one thing makes another thing change. That is causal.'];
-      return { q: 'What type of study is each of these?', parts: all.map(([t, a]) => ({ label: t, o: ['Exploratory', 'Descriptive', 'Causal'], a, why: y[a] })), hint: 'Looking for ideas = exploratory. Telling how things are = descriptive. Testing if X changes Y = causal.' }; }),
+      return { q: 'What type of study is each of these?', parts: all.map(([t, a, no]) => ({ label: t, o: ['Exploratory', 'Descriptive', 'Causal'], a, no, why: y[a] })), hint: 'Looking for ideas = exploratory. Telling how things are = descriptive. Testing if X changes Y = causal.' }; }),
     order('1-steps', 'The steps of a study', 'Put the steps of a deductive survey study in the right order. Tap the first step first.', ['Write the research question', 'Read theory and write hypotheses', 'Plan the design and the survey', 'Collect the data', 'Analyse the data', 'Report the results'],
-      'You must know the question before you read theory, and you need the hypotheses before you can write the survey questions.', 'Theory comes before data in a deductive study.'),
+      'You must know the question before you read theory, and you need the hypotheses before you can write the survey questions. Then you collect, analyse and report the data, because each step needs the one before it.', 'Theory comes before data in a deductive study.', [
+      [0, 1, 'You read theory before you had a research question. The question tells you which theory you need, so write it first.'],
+      [1, 2, 'You planned the survey before you had hypotheses. The hypotheses tell you what to ask, so they come first.'],
+      [2, 3, 'You collected data before you had a plan. You need the finished survey, and you must know who gets it, before you can collect answers.'],
+      [3, 4, 'You analysed the data before you collected it. Without answers there is nothing to analyse.'],
+      [4, 5, 'You reported the results before the analysis. The analysis gives you the results, so it comes first.']]),
   ],
   cards: [
     ['Deductive or inductive: which one starts with theory?', 'Deductive. It goes from theory to data. Inductive goes from data to theory.'],

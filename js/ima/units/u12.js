@@ -1,5 +1,12 @@
 // Unit 12: extra PLS-SEM tools (overview)
-import { mc, mcg, cal, read, order, table, f2, f3 } from '../kit.js';
+import { mc, mcg, cal, read, order, table, f2, f3, runSteps } from '../kit.js';
+
+// draws new numbers until all typical mistakes and half-way results are different, so that the student always gets the fitting text
+const apart = (m) => {
+  const far = (a, b, k) => Math.abs(a - b) > Math.max(1.7 * 10 ** -k, 0.004 * Math.max(Math.abs(a), Math.abs(b))), half = runSteps(m.steps).slice(0, -1);
+  return m.mist.every(([a], i) => m.mist.slice(i + 1).every(([b]) => far(a, b, Math.max(m.dp, 2))) && half.every((s) => far(a, s.v, 3)));
+};
+const clean = (make) => (r) => { let m; for (let i = 0; i < 80; i++) { m = make(r); if (apart(m)) break; } return m; };
 
 export default {
   n: 12, id: 'more', title: 'Extra tools in PLS-SEM', blurb: 'Importance and performance, comparing countries, big constructs and hidden groups.',
@@ -30,55 +37,66 @@ export default {
   items: [
     mcg('12-ipma', 'Where should the manager start?', (r) => {
       const n = r.shuffle(['Service', 'Quality', 'Design', 'Price']), v = [[0.42, 48], [0.45, 83], [0.08, 41], [0.06, 88]], rows = r.shuffle(n.map((x, i) => [x, ...v[i]]));
-      return { q: 'This is an IPMA for loyalty. Where should Solsikke Bikes work first?', table: table(['', 'Importance (total effect)', 'Performance (0 to 100)'], rows.map((x) => [x[0], f2(x[1]), x[2]])), right: n[0], wrong: [[n[1], 'Very important, but performance is already high (83). There is little to win.'], [n[2], 'Performance is low, but it hardly matters for loyalty (0.08).'], [n[3], 'Low importance and already very good. Leave it.']], why: 'High importance and low performance: here one step forward gives the most loyalty.', hint: 'Look for high importance <b>and</b> low performance.' }; }),
+      return { q: 'This is an IPMA for loyalty. Where should Solsikke Bikes work first?', table: table(['', 'Importance (total effect)', 'Performance (0 to 100)'], rows.map((x) => [x[0], f2(x[1]), x[2]])), right: n[0], wrong: [[n[1], `You looked only at importance. ${n[1]} is very important (0.45), but it is already at 83 of 100, so there is little left to improve.`], [n[2], `You looked only at performance. ${n[2]} is low (41), but it hardly matters for loyalty (0.08). So a better score there would change very little.`], [n[3], `${n[3]} hardly matters for loyalty (0.06), and it is already very good (88). So leave it as it is.`]], why: `${n[0]} has a strong effect on loyalty (0.42) and only 48 of 100 points. So a strong effect and a lot of room to improve come together here.`, hint: 'Look for high importance <b>and</b> low performance.' }; }),
     mc('12-ipmaaxes', 'What do the two sides of an importance-performance map show?', 'Total effects and average scores', [
-      ['p-values and the size of the sample', 'These are not in the map.'],
-      ['Loadings and weights of the questions', 'These belong to the measurement model.'],
-      ['R² and f² of all the constructs', 'These are other checks of the structural model.']],
+      ['p-values and the size of the sample', 'A p-value tells you if an effect is real. The map answers another question: where should a manager work first? For this you need how much something matters and how good you are today.'],
+      ['Loadings and weights of the questions', 'Loadings and weights show how the questions fit to their construct. The map is about whole constructs: how much they matter and how good you are today.'],
+      ['R² and f² of all the constructs', 'R² and f² check how good the model is. The map helps a manager to choose where to work first, so it shows how much something matters and how good you are today.']],
       'Importance = total effect on the outcome. Performance = average score from 0 to 100.', 'Importance is about the effect. Performance is about how good you are today.'),
-    cal('12-perf', 'Performance from 0 to 100', (r) => {
+    cal('12-perf', 'Performance from 0 to 100', clean((r) => {
       const hi = r.pick([5, 7]), m = r.step(2.2, hi - 0.6, 0.1);
       return { q: `Service has an average of <b>${m}</b> on a scale from <b>1 to ${hi}</b>. What is its performance on the 0 to 100 scale?`, label: 'Performance', dp: 1, steps: [{ t: 'Take the average minus the lowest possible answer', x: `${m} - 1` }, { t: 'Find the length of the scale', x: `${hi} - 1` }, { t: 'Divide step 1 by step 2 and multiply by 100', x: '{1} / {2} * 100' }],
-        mist: [[m / hi * 100, 'The scale starts at 1, not at 0. Take away 1 on the top and at the bottom.'], [(m - 1) / hi * 100, `At the bottom you need ${hi} − 1 = ${hi - 1}.`]],
-        hints: ['Lowest answer = 0, highest answer = 100. How far is the average on this way?', `Average = ${m}, lowest = 1, highest = ${hi}. Formula: (average − lowest) ÷ (highest − lowest) × 100.`] }; }),
+        limits: [0, 100, 'Performance goes from 0 to 100, so your number is not possible.'],
+        mist: [[m / hi * 100, `You divided ${m} by ${hi}. But the scale starts at 1, not at 0. Take away 1 on the top and at the bottom: (${m} − 1) ÷ (${hi} − 1) × 100.`], [(m - 1) / hi * 100, `The top is right, but at the bottom you divided by ${hi}. You need the length of the scale: ${hi} − 1 = ${hi - 1}.`],
+          [m / (hi - 1) * 100, `The bottom is right, but on the top you must also take away the lowest answer: ${m} − 1.`], [(hi - m) / (hi - 1) * 100, `This is how much is still missing up to 100. Performance is the way from the lowest answer up to the average: ${m} − 1 on the top.`], [(m - 1) / (hi - 1), 'The division is right, but the scale goes from 0 to 100. Multiply your number by 100.']],
+        hints: ['Lowest answer = 0, highest answer = 100. How far is the average on this way?', `Average = ${m}, lowest = 1, highest = ${hi}. Formula: (average − lowest) ÷ (highest − lowest) × 100.`] }; })),
     mc('12-mga', 'The path trust → loyalty is significant in Germany (0.31) and not in Poland (0.19). Is it proven that the countries differ?', 'No, you must test the difference itself', [
-      ['Yes, because only one path is significant', 'This is a classic trap. Maybe Poland just had fewer people in the sample.'],
-      ['Yes, because 0.31 is bigger than 0.19', 'The difference of 0.12 can still be luck.'],
-      ['No, countries can never be compared', 'They can, with MGA, after you checked with MICOM.']],
+      ['Yes, because only one path is significant', 'This is a classic trap. "Not significant in Poland" does not mean "different from Germany". Maybe there were just fewer people from Poland in the sample.'],
+      ['Yes, because 0.31 is bigger than 0.19', '0.31 is bigger, but the difference of 0.12 can still be luck. You need a test for the difference.'],
+      ['No, countries can never be compared', 'You can compare countries. First check with MICOM that you measure the same thing, then test the difference with MGA.']],
       'Use a multigroup analysis (MGA). It gives a p-value for the difference between the two paths.', 'You need a p-value for the difference.'),
     mc('12-micom', 'What do you check with MICOM?', 'If a construct means the same in both groups', [
-      ['If a path is stronger in one of the two groups', 'This is MGA. It comes after MICOM.'],
-      ['If there are hidden groups in the whole sample', 'This is FIMIX-PLS.'],
-      ['If a manager should work on service or on price', 'This is IPMA.']],
+      ['If a path is stronger in one of the two groups', 'You find this with MGA, which compares the paths. MICOM comes before: it checks if you may compare at all.'],
+      ['If there are hidden groups in the whole sample', 'You find hidden groups with FIMIX-PLS. For MICOM you already know the two groups, for example two countries.'],
+      ['If a manager should work on service or on price', 'You see this in an IPMA, the map of importance and performance. MICOM does not say what to improve.']],
       'It is the check for measurement invariance. If it fails, a difference between countries may come from the questions.', 'Remember "equivalence" from unit 1.'),
     read('12-micomread', 'What does MICOM allow?', (r) => {
-      const all = r.shuffle([['Step 1 yes, step 2 no', 0, 'Without step 2 the construct is built in different ways. Do not compare.'], ['Step 1 yes, step 2 yes, step 3 no', 1, 'This is partial invariance. You may compare the paths.'], ['All three steps yes', 2, 'This is full invariance. You may also put the data together.']]);
-      return { q: 'What may you do after each result?', parts: all.map(([label, a, why]) => ({ label, o: ['Do not compare', 'Compare paths', 'Compare and pool'], a, why })), hint: 'Step 1 + 2 = partial. All three = full.' }; }),
-    mc('12-micom2', 'Which MICOM steps must be OK before you may compare paths between two countries?', 'Steps 1 and 2', [['Only step 1', 'The same questions alone are not enough. The construct must also be built in the same way.'], ['Only step 3', 'You cannot jump to step 3.'], ['All three steps', 'This is needed to put the data together. For comparing paths, partial is enough.']],
+      const all = r.shuffle([['Step 1 yes, step 2 no', 0, 'Without step 2 the construct is built in different ways, so you would compare two different things.', { 1: 'To compare paths, steps 1 and 2 must both be OK. Here step 2 failed.', 2: 'To pool means to put the data of both groups together. For this, all three steps must be OK. Here already step 2 failed.' }], ['Step 1 yes, step 2 yes, step 3 no', 1, 'Steps 1 and 2 are OK. This is partial invariance, and it is enough to compare the paths.', { 0: 'You are too strict. You need step 3 only if you want to put the data of both groups together.', 2: 'Comparing is right, but pooling is not. To pool means to put the data of both groups together. For this, step 3 must be OK too, and it failed.' }], ['All three steps yes', 2, 'This is full invariance. You may compare the paths and also put the data of both groups together (pool).', { 0: 'All three checks are passed, so nothing stops you from comparing.', 1: 'Comparing the paths is right, but you may do even more here, because step 3 is OK too.' }]]);
+      return { q: 'What may you do after each result?', parts: all.map(([label, a, why, no]) => ({ label, o: ['Do not compare', 'Compare paths', 'Compare and pool'], a, no, why })), hint: 'Step 1 + 2 = partial. All three = full.' }; }),
+    mc('12-micom2', 'Which MICOM steps must be OK before you may compare paths between two countries?', 'Steps 1 and 2', [['Only step 1', 'The same questions alone are not enough. The construct must also be built in the same way.'], ['Only step 3', 'Step 3 looks at the averages and variances. It only makes sense after steps 1 and 2: the same questions, and a construct that is built in the same way.'], ['All three steps', 'You are too strict. You need all three steps only to put the data of both countries together. To compare paths, the first two are enough.']],
       'Configural and compositional invariance = partial invariance. This is enough for MGA.', 'Partial invariance is enough.'),
     mc('12-hoc', 'What is a good reason to use a higher-order construct?', 'The model gets fewer arrows', [
-      ['The sample gets more people', 'The number of people stays the same.'],
-      ['The questions need no check', 'You must check all levels.'],
+      ['The sample gets more people', 'The number of people stays the same. You only put small constructs together into a big one, and this changes the model, not the sample.'],
+      ['The questions need no check', 'It is the opposite. You must check the small constructs <b>and</b> the big one.'],
       ['The theory is not needed', 'You need a good theory that says the parts belong together.']],
       'Three parts with an arrow to four outcomes make 12 arrows. One big construct makes only 4. This is easier to read.', 'Count the arrows.'),
     mc('12-fimix', 'You think there are different types of customers, but you do not know who belongs to which type. What helps?', 'FIMIX', [
-      ['MGA', 'For MGA you must know the groups before.'],
-      ['MICOM', 'MICOM also needs known groups.'],
-      ['IPMA', 'IPMA shows importance and performance.']],
+      ['MGA', 'For MGA you must know before who belongs to which group. Here you do not know this yet.'],
+      ['MICOM', 'MICOM checks if a construct means the same in groups that you already know. Here you do not know the groups yet.'],
+      ['IPMA', 'IPMA shows a manager what to improve first. It does not look for groups of customers.']],
       'It looks for hidden groups (unobserved heterogeneity) and helps you choose how many there are.', 'The groups are hidden.'),
     mc('12-hidden', 'In the full sample the effect of price is 0.02 and not significant. Later you find two groups: 0.40 and −0.38. What does this teach you?', 'Hidden groups can cancel each other out', [
-      ['The price does not matter to anybody', 'It matters a lot, but in opposite directions.'],
-      ['The sample had too many people in it', 'The size is not the problem.'],
-      ['The two groups must be deleted now', 'They are your most important finding.']],
+      ['The price does not matter to anybody', 'Price matters a lot in both groups (0.40 and −0.38). But it works in opposite directions, so you do not see it in the full sample.'],
+      ['The sample had too many people in it', 'The number of people is not the problem. The problem is that you mixed two groups that react in opposite ways.'],
+      ['The two groups must be deleted now', 'Do not delete them. They are your most important finding, because they explain why the full sample shows nothing.']],
       'The plus and the minus give about zero. So it is good to look for hidden groups.', 'What do you get if you mix plus and minus?'),
     read('12-tool', 'Pick the right tool', (r) => {
       const O = ['IPMA', 'MICOM', 'MGA', 'FIMIX-PLS'];
-      const all = r.shuffle([['Which driver should we improve first?', 0, 'Importance and performance in one map.'], ['Is trust measured in the same way in both countries?', 1, 'Measurement invariance.'], ['Is the effect of price stronger in Spain than in Denmark?', 2, 'Comparing a path between known groups.'], ['Are there customer types that we do not know yet?', 3, 'Hidden groups.']]);
-      return { q: 'Which tool answers the question?', parts: all.map(([label, a, why]) => ({ label, o: O, a, why })), hint: 'Improve = IPMA. Same meaning = MICOM. Known groups = MGA. Hidden groups = FIMIX.' }; }),
+      const does = ['IPMA shows which driver to improve first.', 'MICOM checks if a construct means the same in groups that you already know.', 'MGA compares the paths between groups that you already know.', 'FIMIX-PLS looks for groups that you do not know yet.'];
+      const here = ['Here you do not look at groups. You want to choose what to improve.', 'Here you know the two countries, and you ask if trust is measured in the same way in both.', 'Here you know the two countries, and you ask if one effect is stronger in one of them.', 'Here you look for customer types that you do not know yet.'];
+      const all = r.shuffle([['Which driver should we improve first?', 0, 'It shows in one map how important each driver is and how good you are today.'], ['Is trust measured in the same way in both countries?', 1, 'This check is called measurement invariance.'], ['Is the effect of price stronger in Spain than in Denmark?', 2, 'It tests if a path is really different in two known groups.'], ['Are there customer types that we do not know yet?', 3, 'It helps you to find hidden groups.']]);
+      return { q: 'Which tool answers the question?', parts: all.map(([label, a, why]) => ({ label, o: O, a, no: Object.fromEntries(does.map((t, k) => [k, `${t} ${here[a]}`]).filter(([k]) => k !== a)), why })), hint: 'Improve = IPMA. Same meaning = MICOM. Known groups = MGA. Hidden groups = FIMIX.' }; }),
     read('12-mgaread', 'Read an MGA table', (r) => {
       const n = r.shuffle(['Quality → Loyalty', 'Trust → Loyalty', 'Price → Loyalty']), rows = r.shuffle([[0.45, 0.18, 0.008], [0.22, 0.27, 0.51], [0.12, 0.34, 0.023]]);
-      return { q: 'MICOM is OK. The level is 5%. In which country is the effect stronger?', table: table(['Arrow', 'Germany', 'Poland', 'p of the difference'], rows.map((x, i) => [n[i], ...x.map(f3)])), parts: rows.map((x, i) => ({ label: n[i], o: ['Germany', 'Poland', 'No clear difference'], a: x[2] > 0.05 ? 2 : x[0] > x[1] ? 0 : 1, why: x[2] > 0.05 ? `p = ${f3(x[2])}. The difference can be luck.` : `p = ${f3(x[2])}, so the difference is real.` })), hint: 'First the p of the difference. Then the bigger path.' }; }),
-    order('12-order', 'Compare two countries', 'Put the steps in the right order.', ['Use the same questions in both countries', 'Check that the measures are good in each country', 'Run MICOM', 'Run MGA', 'Explain the differences'], 'You must know that you measure the same thing before you compare it.', 'MICOM comes before MGA.'),
+      return { q: 'MICOM is OK. The level is 5%. In which country is the effect stronger?', table: table(['Arrow', 'Germany', 'Poland', 'p of the difference'], rows.map((x, i) => [n[i], ...x.map(f3)])), parts: rows.map((x, i) => ({ label: n[i], o: ['Germany', 'Poland', 'No clear difference'], a: x[2] > 0.05 ? 2 : x[0] > x[1] ? 0 : 1,
+        no: x[2] > 0.05 ? { 0: `Look first at the p of the difference. It must be below 0.05 before you can say that one country is stronger. (And the path in Germany, ${f3(x[0])}, is even the smaller one.)`, 1: `You compared the two paths: ${f3(x[1])} is a bit bigger than ${f3(x[0])}. But look first at the p of the difference. It must be below 0.05.` }
+          : { [x[0] > x[1] ? 1 : 0]: `You are right that there is a difference, but you chose the wrong country. Compare the two paths: ${f3(Math.max(x[0], x[1]))} is bigger than ${f3(Math.min(x[0], x[1]))}.`, 2: `"No clear difference" is for a p above 0.05. Here p is ${f3(x[2])}, and this is below 0.05.` },
+        why: x[2] > 0.05 ? `p = ${f3(x[2])}. The difference can be luck.` : `p = ${f3(x[2])}, so there is a real difference, and the path in ${x[0] > x[1] ? 'Germany' : 'Poland'} is bigger.` })), hint: 'First the p of the difference. Then the bigger path.' }; }),
+    order('12-order', 'Compare two countries', 'Put the steps in the right order.', ['Use the same questions in both countries', 'Check that the measures are good in each country', 'Run MICOM', 'Run MGA', 'Explain the differences'], 'You must know that you measure the same thing before you compare it.', 'MICOM comes before MGA.', [
+      [0, 1, 'The same questions come first. You must ask them in both countries before you can check how good the measures are.'],
+      [1, 2, 'Check the measures in each country before MICOM. The questions must work well in each country alone, before you compare how they work in both.'],
+      [2, 3, 'MICOM comes before MGA. First you must know that the construct means the same in both countries. If not, a difference between the paths could come only from the questions.'],
+      [3, 4, 'Explain the differences at the end. First MGA must show which differences are real.']]),
   ],
   cards: [
     ['IPMA: where do you start?', 'High importance and low performance.'],

@@ -5,6 +5,10 @@ import { pathModel, measureFig } from '../figs.js';
 const CASE = { q: [70, 50, 'Quality'], s: [70, 170, 'Service'], t: [280, 110, 'Satisfaction'], l: [490, 110, 'Loyalty'] };
 const ARR = [['q', 't'], ['s', 't'], ['t', 'l']];
 
+// typical mistakes: two mistakes that give the same number are shown only once (the first one).
+// on = results on the way (steps): "you are on the way" fits them better than a mistake
+const uniq = (m, on = [], tol = 0.003) => m.filter(([v], i) => ![...on, ...m.slice(0, i).map((x) => x[0])].some((w) => Math.abs(w - v) <= Math.max(tol, 0.004 * Math.abs(v))));
+
 export default {
   n: 7, id: 'pls', title: 'PLS-SEM: the basics', blurb: 'What a path model is, how to read one, and when to use PLS-SEM.',
   lesson: [
@@ -50,75 +54,94 @@ export default {
   ],
   items: [
     mc('7-why', 'What can SEM do that one normal regression cannot?', 'Test a whole chain of links at once', [
-      ['Calculate a p-value for a predictor', 'A regression can do this too.'],
-      ['Work with more than one predictor', 'A multiple regression can do this too.'],
-      ['Explain the differences in an outcome', 'A regression does this too, with R².']],
+      ['Calculate a p-value for a predictor', 'A regression gives you a p-value for every predictor too. So this is nothing new in SEM.'],
+      ['Work with more than one predictor', 'A regression can have many predictors too. So this is nothing new in SEM. Think about the number of outcomes.'],
+      ['Explain the differences in an outcome', 'A regression does this too, for one outcome, and shows it with R². So this is nothing new in SEM.']],
       'A regression has one outcome. In SEM, satisfaction can be an outcome and a predictor in the same model.', 'How many outcomes does a regression have?'),
     mc('7-goal', 'What is the goal of PLS-SEM?', 'Explain as much of the outcomes as possible', [
-      ['Copy the covariance table as well as possible', 'This is the goal of CB-SEM.'],
-      ['Put customers into groups that are alike', 'This is the goal of cluster analysis.'],
-      ['Show that the null hypothesis is really true', 'You can never prove H0.']],
+      ['Copy the covariance table as well as possible', 'This is the goal of CB-SEM, the other kind of SEM. It wants a model that copies how the questions vary together (their covariances).'],
+      ['Put customers into groups that are alike', 'To put people into groups you use cluster analysis. PLS-SEM works with arrows between constructs, not with groups of people.'],
+      ['Show that the null hypothesis is really true', 'No method can show that H0 is true. You can only reject it or not reject it.']],
       'It makes the unexplained part of the outcomes as small as possible. So it gives a high R² and is good for prediction.', 'Think of R².'),
     mcg('7-endo', 'Find the endogenous constructs', (r) => {
       const [a, b, c, d] = r.pick([['Quality', 'Service', 'Satisfaction', 'Loyalty'], ['Price', 'Design', 'Trust', 'Buying'], ['Training', 'Contacts', 'Skill', 'Export']]);
-      return { q: 'Which constructs are <b>endogenous</b>?', fig: pathModel({ q: [70, 50, a], s: [70, 170, b], t: [280, 110, c], l: [490, 110, d] }, ARR), right: `${c} and ${d}`, wrong: [[`${a} and ${b}`, 'No arrow points at them. They are exogenous.'], [`Only ${d}`, `${c} also has arrows pointing at it.`], [`Only ${c}`, `${d} also has an arrow pointing at it.`]],
+      return { q: 'Which constructs are <b>endogenous</b>?', fig: pathModel({ q: [70, 50, a], s: [70, 170, b], t: [280, 110, c], l: [490, 110, d] }, ARR), right: `${c} and ${d}`, wrong: [[`${a} and ${b}`, 'No arrow points at these two. The arrows only go out from them. Such constructs are called exogenous.'], [`Only ${d}`, `${d} is right, but you missed one. ${c} also has arrows pointing at it, from ${a} and ${b}.`], [`Only ${c}`, `${c} is right, but you missed one. ${d} also has an arrow pointing at it, from ${c}.`]],
         why: 'Endogenous = at least one arrow points at it. The model explains it.', hint: 'Look for circles with an arrow pointing <b>at</b> them.' }; }),
     mc('7-inner', 'What is the structural (inner) model?', 'The arrows between the constructs', [
-      ['The links from constructs to questions', 'This is the measurement model (outer model).'],
-      ['The list of all people in the sample', 'This has nothing to do with the model.'],
-      ['The setting of the computer program', 'The model is your theory, not a setting.']],
+      ['The links from constructs to questions', 'The links from a construct to its questions (circle to boxes) are the measurement model, also called the outer model.'],
+      ['The list of all people in the sample', 'The list of people belongs to your data. A model is the drawing with circles and arrows.'],
+      ['The setting of the computer program', 'A setting is a choice in the program, like the number of rounds. The structural model is your theory, drawn with arrows.']],
       'Structural model = between the circles. Measurement model = between a circle and its boxes.', 'Inner = between the circles.'),
     mc('7-reflective', 'The construct "joy" is measured with: "I smile when I ride", "Riding makes me happy", "I look forward to riding". Which kind of measure is this?', 'Reflective', [
       ['Formative', 'In a formative measure the parts are different things that build the construct. Here all three say nearly the same.'],
-      ['Nominal', 'This is a scale type.'],
-      ['Exogenous', 'This tells if arrows between constructs point at it.']],
+      ['Nominal', 'Nominal is a type of scale: answers that are only names, like countries. The question here is how the three sentences belong to joy.'],
+      ['Exogenous', 'Exogenous means that no arrow from another construct points at it. It does not say how you measure the construct.']],
       'If joy goes up, all three answers go up. The questions can replace each other. So the construct causes the answers.', 'If joy goes up, do all three answers go up?'),
     read('7-refform', 'Reflective or formative?', (r) => {
-      const all = r.shuffle([['Satisfaction: "I am happy with it", "It was a good choice"', 0, 'Both answers go up together, because satisfaction causes them.'], ['Service: fast delivery, easy returns, kind staff', 1, 'Three different parts that build service. One can be good and another bad.'], ['Stress in life: lost a job, moved house, got divorced', 1, 'These events build stress. They do not have to happen together.'], ['Trust: "They keep promises", "I can rely on them"', 0, 'Trust causes both answers. They say nearly the same.'], ['Marketing: ads, prices, shops, products', 1, 'Four different parts that build the marketing of a firm.'], ['Wish to buy again: "I will buy again", "I plan to stay"', 0, 'The wish causes both answers.']]).slice(0, 4);
-      return { q: 'Is the construct measured in a reflective or a formative way?', parts: all.map(([label, a, why]) => ({ label, o: ['Reflective', 'Formative'], a, why })), hint: 'If one goes up, must the others go up too? Yes = reflective. No = formative.' }; }),
+      const all = r.shuffle([
+        ['Satisfaction: "I am happy with it", "It was a good choice"', 0, 'Both answers go up together, because satisfaction causes them.', 'In a formative measure, the questions are different parts. Here both sentences say nearly the same.'],
+        ['Service: fast delivery, easy returns, kind staff', 1, 'Three different parts that build service. One can be good and another bad.', 'In a reflective measure, all answers go up and down together. But delivery can be fast while the staff are not kind.'],
+        ['Stress in life: lost a job, moved house, got divorced', 1, 'These events build stress. They do not have to happen together.', 'In a reflective measure, all answers go up and down together. But a person can lose a job and not move house.'],
+        ['Trust: "They keep promises", "I can rely on them"', 0, 'Trust causes both answers. They say nearly the same.', 'In a formative measure, the questions are different parts. Here a person who says yes to one will normally say yes to the other too.'],
+        ['Marketing: ads, prices, shops, products', 1, 'Four different parts that build the marketing of a firm.', 'In a reflective measure, all parts go up and down together. But a firm can have more ads and not more shops.'],
+        ['Wish to buy again: "I will buy again", "I plan to stay"', 0, 'The wish causes both answers.', 'In a formative measure, the questions are different parts. Here both sentences say nearly the same. If the wish gets stronger, both go up.']]).slice(0, 4);
+      return { q: 'Is the construct measured in a reflective or a formative way?', parts: all.map(([label, a, why, no]) => ({ label, o: ['Reflective', 'Formative'], a, no: { [1 - a]: no }, why })), hint: 'If one goes up, must the others go up too? Yes = reflective. No = formative.' }; }),
     mc('7-arrows', 'In a path model the arrows go <b>from the questions to the construct</b>. What does it mean?', 'The measure is formative', [
-      ['The measure is reflective', 'In a reflective measure, the arrows go from the construct to the questions.'],
-      ['The construct is the outcome', 'Outcome or not depends on the arrows between the constructs.'],
-      ['The model contains a mistake', 'This is allowed. It is one of the two ways to measure.']],
+      ['The measure is reflective', 'You turned it around. In a reflective measure, the arrows go from the construct <b>out</b> to the questions.'],
+      ['The construct is the outcome', 'A construct is an outcome if an arrow from another <b>construct</b> points at it. Here the arrows come from the questions.'],
+      ['The model contains a mistake', 'This is not a mistake. Arrows may go out to the questions or in from the questions. These are the two ways to measure.']],
       'The questions <b>form</b> the construct. So the arrows go in.', 'The questions form it.'),
     mc('7-dropform', 'Why is it risky to drop a question from a <b>formative</b> construct?', 'You lose a part of its meaning', [
-      ['The sample gets smaller', 'No person is removed when you drop a question.'],
-      ['The alpha gets too high', "Cronbach's alpha is not used for formative measures."],
-      ['The other questions change', 'The answers of people stay the same.']],
+      ['The sample gets smaller', 'The sample is the number of people. If you drop a question, all people stay in the data.'],
+      ['The alpha gets too high', "Alpha checks if questions say nearly the same. In a formative construct they are different on purpose, so you do not use Cronbach's alpha there."],
+      ['The other questions change', 'People have already answered, so the other questions stay the same. But the construct is now built from fewer parts.']],
       'Each question is a different piece. In a reflective construct, questions can replace each other. Here they cannot.', 'Think of service without "kind staff".'),
     read('7-cbsem', 'PLS-SEM or CB-SEM?', (r) => {
-      const all = r.shuffle([['You want to find the key drivers of loyalty and predict it', 0, 'Prediction and key drivers: PLS-SEM.'], ['You want to confirm a well-known theory with a test of the whole model fit', 1, 'Confirming a theory with a global fit test: CB-SEM.'], ['Your model has several formative constructs', 0, 'PLS-SEM handles formative constructs easily.'], ['Your model has a loop: A to B to C and back to A', 1, 'PLS-SEM does not allow loops.'], ['You want to use the scores of the constructs in a later analysis', 0, 'PLS-SEM gives you a score for every person.'], ['You need to let error terms be linked with each other', 1, 'Only CB-SEM can do this.']]).slice(0, 4);
-      return { q: 'Which method fits better?', parts: all.map(([label, a, why]) => ({ label, o: ['PLS-SEM', 'CB-SEM'], a, why })), hint: 'PLS-SEM: predict, drivers, formative, scores. CB-SEM: confirm a theory, global fit, loops, linked errors.' }; }),
+      const all = r.shuffle([
+        ['You want to find the key drivers of loyalty and predict it', 0, 'Prediction and key drivers: PLS-SEM.', 'CB-SEM is made to test if a whole theory fits the data. Here you want to predict and to see what matters most.'],
+        ['You want to confirm a well-known theory with a test of the whole model fit', 1, 'Confirming a theory and testing the fit of the whole model: CB-SEM.', 'PLS-SEM is made to predict and to explain the outcomes. It has no well-accepted test for the fit of the whole model.'],
+        ['Your model has several formative constructs', 0, 'PLS-SEM handles formative constructs easily.', 'CB-SEM can use formative constructs only with extra rules in the model, and this is often difficult.'],
+        ['Your model has a loop: A to B to C and back to A', 1, 'CB-SEM can work with loops.', 'PLS-SEM does not allow loops. The arrows between the constructs may never lead back to the start.'],
+        ['You want to use the scores of the constructs in a later analysis', 0, 'PLS-SEM gives you a score for every person.', 'CB-SEM does not give one clear score for each person on a construct. So you have nothing safe to use later.'],
+        ['You need to let error terms be linked with each other', 1, 'Only CB-SEM can do this.', 'An error term is the part of an answer that the construct does not explain. PLS-SEM does not let you link these parts.']]).slice(0, 4);
+      return { q: 'Which method fits better?', parts: all.map(([label, a, why, no]) => ({ label, o: ['PLS-SEM', 'CB-SEM'], a, no: { [1 - a]: no }, why })), hint: 'PLS-SEM: predict, drivers, formative, scores. CB-SEM: confirm a theory, global fit, loops, linked errors.' }; }),
     mc('7-badreason', 'Which reason alone is <b>not</b> a good reason to choose PLS-SEM?', 'I only got a few answers', [
-      ['My model has formative constructs', 'This is a good reason.'],
-      ['I want to predict the outcome', 'This is a good reason. PLS-SEM is made for it.'],
-      ['I need the construct scores later', 'This is a good reason, for example for NCA.']],
+      ['My model has formative constructs', 'This is a good reason, because PLS-SEM handles formative constructs easily. You had to find the one that is <b>not</b> good.'],
+      ['I want to predict the outcome', 'This is a good reason, because PLS-SEM is made for prediction. You had to find the one that is <b>not</b> good.'],
+      ['I need the construct scores later', 'This is a good reason. PLS-SEM gives you a score for every person, and you can use it in other methods. You had to find the one that is <b>not</b> good.']],
       'PLS-SEM can run with few people, but it cannot make a weak sample strong. You still need enough people to find your effects.', 'Which one sounds like an excuse?'),
     mcg('7-tenrule', '10-times rule', (r) => {
       const [a, b, c] = r.shuffle([2, 4, 6, 3, 5, 7]).slice(0, 3), m = Math.max(a, b, c), sum = a + b + c;
-      return { q: `In your model, <b>${a}</b> arrows point at satisfaction, <b>${b}</b> at trust and <b>${c}</b> at loyalty. All constructs are reflective. How many people does the 10-times rule ask for?`, right: `${m * 10}`, wrong: [[`${sum * 10}`, 'You used all the arrows. Only the construct with the <b>most</b> arrows counts.'], [`${m}`, 'You forgot to multiply by 10.'], [`${Math.min(a, b, c) * 10}`, 'This is the construct with the fewest arrows. Use the one with the most.']],
+      return { q: `In your model, <b>${a}</b> arrows point at satisfaction, <b>${b}</b> at trust and <b>${c}</b> at loyalty. All constructs are reflective. How many people does the 10-times rule ask for?`, right: `${m * 10}`, wrong: [[`${sum * 10}`, `You used all ${sum} arrows together. Only the construct with the <b>most</b> arrows counts, and that is ${m}.`], [`${m}`, `You found the right construct (${m} arrows), but you forgot to multiply by 10.`], [`${Math.min(a, b, c) * 10}`, 'This is the construct with the fewest arrows. Use the one with the most.']],
         why: `The most arrows at one construct: ${m}. Times 10 = ${m * 10}. Remember that this is only a rough guide.`, hint: 'Find the construct with the most arrows pointing at it.' }; }),
     cal('7-inverse', 'Inverse square root method', (r) => {
-      const p = r.pick([0.12, 0.15, 0.18, 0.2, 0.22, 0.25, 0.3]);
+      const p = r.pick([0.12, 0.15, 0.18, 0.2, 0.22, 0.25, 0.3]), w = Math.floor(2.486 / p);
       return { q: `The smallest path you want to find is <b>${p}</b>. You use a 5% level and 80% power, so the constant is <b>2.486</b>. How many people do you need at least?`, label: 'Number of people', dp: 0, up: true, steps: [{ t: 'Divide the constant by the smallest path', x: `2.486 / ${p}` }, { t: 'Square it and round up to a whole person', x: '{1}^2' }],
-        mist: [[Math.ceil(2.486 / p), 'You forgot to square. Square the number, then round up.'], [Math.ceil((2.486 * p) ** 2), 'You multiplied. Divide 2.486 by the path.'], [Math.ceil(2.486 / p / p), 'You squared only the path. Divide first, then square the whole result.']],
+        mist: uniq([[Math.ceil(2.486 / p), 'You forgot to square. Square the number, then round up.'], [Math.ceil((2.486 * p) ** 2), 'You multiplied. Divide 2.486 by the path, then square the result.'], [Math.ceil(2.486 / p / p), 'You squared only the path. Divide first, then square the whole result.'], [Math.ceil(2.486 ** 2 / p), 'You squared only 2.486. Divide first, then square the whole result.'], [Math.ceil(2 * 2.486 / p), 'You multiplied by 2. Squaring means that you multiply the number by itself.']]),
+        limits: [w * w, (w + 1) ** 2, `2.486 ÷ ${p} lies between ${w} and ${w + 1}. So the square must lie between ${w} × ${w} = ${w * w} and ${w + 1} × ${w + 1} = ${(w + 1) ** 2}.`],
         hints: ['Small paths are hard to see, so they need more people. The path is therefore at the bottom of the fraction.', `Constant = 2.486 (for 5% and 80% power). Smallest path = ${p}. Formula: (constant ÷ path)².`] }; }),
     mc('7-smaller', 'You want to find a path of 0.10 and not only 0.20. What happens to the number of people you need?', 'It gets about 4 times bigger', [
       ['It gets about 2 times bigger', 'The formula squares the number. Half the path gives 2² = 4 times more people.'],
-      ['It stays about the same as before', 'The size of the path is the main thing in the formula.'],
+      ['It stays about the same as before', 'The number must change, because the path stands in the formula: (2.486 ÷ path)². A smaller path gives a bigger result.'],
       ['It gets about half as big as before', 'It is the other way round. Small effects are harder to find.']],
       'n = (2.486 ÷ path)². Half the path means double the number inside, and squared it is 4 times. From 155 to about 619 people.', 'The formula has a square in it.'),
     mc('7-order', 'Which part of the results do you check first?', 'The measurement model', [
       ['The path coefficients', 'You cannot trust the arrows before you know that the questions measure well.'],
       ['The R² of the outcome', 'R² is part of the structural model. This comes second.'],
-      ['The mediation effect', 'This comes even later.']],
+      ['The mediation effect', 'A mediation effect goes through a construct in the middle (unit 11). It is made of arrows, so you check it even later.']],
       'If the ruler is broken, you do not use what you measured. First measurement, then structure.', 'Would you trust a result from a broken ruler?'),
     mc('7-single', 'Why should you be careful with a construct that has only <b>one</b> question?', 'You cannot check how reliable it is', [
-      ['The program does not accept it', 'PLS-SEM works with single items without a problem.'],
-      ['It always has a negative effect', 'The number of questions does not decide the sign.'],
-      ['It cannot be used for facts', 'For facts like age or sales, one question is fine.']],
+      ['The program does not accept it', 'The program accepts it. PLS-SEM can calculate with one question. The problem is that you cannot see how good this question is.'],
+      ['It always has a negative effect', 'An effect is negative when one thing goes up and the other goes down. The number of questions does not change that.'],
+      ['It cannot be used for facts', 'It is the other way round. For facts like age or sales, one question is fine. It is risky for feelings like trust.']],
       'With one question there is nothing to compare it with. For facts (age, sales) this is fine. For feelings, use several questions.', 'Reliability compares several questions with each other.'),
-    order('7-proc', 'The PLS-SEM procedure', 'Put the main steps in the right order.', ['Draw the structural model', 'Choose how to measure each construct', 'Collect and check the data', 'Run the PLS algorithm', 'Check the measurement models', 'Check the structural model', 'Draw conclusions'], 'First the theory, then the data, then the results. And in the results: measurement before structure.', 'Theory, data, run, measurement, structure.'),
+    order('7-proc', 'The PLS-SEM procedure', 'Put the main steps in the right order.', ['Draw the structural model', 'Choose how to measure each construct', 'Collect and check the data', 'Run the PLS algorithm', 'Check the measurement models', 'Check the structural model', 'Draw conclusions'], 'First the theory, then the data, then the results. And in the results: measurement before structure.', 'Theory, data, run, measurement, structure.', [
+      [0, 1, 'You chose how to measure before you drew the model. The drawing tells you which constructs you have. Only then can you decide how to measure each one.'],
+      [1, 2, 'You collected data before you chose the measures. The measures are your survey questions, and you need them before you can ask people.'],
+      [2, 3, 'You ran the algorithm before you had checked data. The algorithm needs data, and bad data gives bad results.'],
+      [3, 4, 'You checked the measurement models before you ran the algorithm. The numbers you check, like the loadings, come from the algorithm.'],
+      [4, 5, 'You checked the structural model before the measurement models. If the questions measure badly, you cannot trust the arrows.'],
+      [5, 6, 'You drew conclusions before you checked the structural model. The arrows in it are your hypotheses, so look at them first.']]),
   ],
   cards: [
     ['Exogenous or endogenous: which one has arrows pointing at it?', 'Endogenous. The model explains it.'],
