@@ -1619,3 +1619,60 @@ html.workview .sheetfoot:has(.sheetmsg:not(:empty), .selstat:not(:empty)) { bott
 .sheetfoot:has(.sheetmsg:not(:empty), .selstat:not(:empty)) .growbtn { display: none; }
 @media (max-width: 980px) { body.hasbar .sheetfoot:has(.sheetmsg:not(:empty), .selstat:not(:empty)) { bottom: 110px; } }
 @media (max-width: 600px) { .selstat { font-size: .76rem; gap: 10px; white-space: nowrap; } }
+
+/* ---------- phones and small windows, second round ---------- */
+/* a table with sentences instead of numbers: read it from the left; on a phone every row becomes a small block */
+.wordtable table.data td, .wordtable table.data th { text-align: left; vertical-align: top; }
+@media (max-width: 600px) {
+  .wordtable table.data, .wordtable table.data tbody, .wordtable table.data tr, .wordtable table.data td { display: block; }
+  .wordtable table.data tr:first-child { display: none; }
+  .wordtable table.data tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .wordtable table.data td { border: 0; padding: 1px 0; }
+  .wordtable table.data td:nth-child(2) { font-weight: 600; }
+}
+/* a power such as e^−(profit ÷ R) stays on one line */
+.panel.problem sup, .recapbody sup, .solution sup, .hints sup { white-space: nowrap; }
+@media (max-width: 600px) {
+  .problem table.data td, .problem table.data th { padding-inline: 7px; } .problem table.data td:first-child, .problem table.data th:first-child { padding-left: 0; }
+  /* drawings keep letters you can read: swipe sideways instead */
+  .ldrawbox { overflow-x: auto; } .ldrawbox .ldraw { min-width: 400px; } .ldrawbox .ldraw.tree { min-width: 480px; }
+  /* test result: the score of each question stands under its title */
+  .resrow { flex-wrap: wrap; } .resrow .exstat { display: block; flex-basis: 100%; padding-left: 42px; }
+}
+/* the way back to all courses (on phones the logo is hidden): big enough for a finger */
+.hero .crumbs { margin: 0 0 8px; } .hero .crumbs a { display: inline-block; padding: 6px 0; }
+/* start page: the three courses side by side */
+@media (min-width: 1061px) { .coursegrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.coursecont + .coursegrid { margin-top: 28px; }
+/* while a page is still loading, keep the footer below the screen, so it does not jump down later */
+main#app:has(> .prerender), main#app:has(> p:only-child) { min-height: calc(100vh - 80px); }
+/* the thin bars and dots look the same, but a finger can hit them */
+.lecpath a, .gdots button { position: relative; }
+.lecpath a::after, .gdots button::after { content: ""; position: absolute; inset: -8px 0; }
+.gdots button::after { inset: -8px -4px; }
+
+/* low windows (a phone held sideways, or a laptop at 200% zoom and more): the two bars leave the room to the page */
+@media (max-height: 520px) {
+  .fbbar .fbtext { display: none; } .fbbar .fbin { padding-top: 6px; padding-bottom: 6px; } .fbbar .btn.big { padding: 7px 16px; }
+  .fbbar .fbicon { width: 28px; height: 28px; font-size: .9rem; }
+}
+@media (max-height: 520px) and (max-width: 980px) {
+  .top { position: static; } dialog.drawer { inset: 0 0 0 auto; height: 100vh; } .drwsplit { top: 0; }
+  body.hasbar main { padding-bottom: 80px; }
+}
+@media (max-height: 520px) and (min-width: 480px) and (max-width: 700px) {
+  .fbin { flex-direction: row; align-items: center; } .fbbtns .btn { flex: none; }
+}
+@media (max-height: 330px) and (max-width: 980px) { .fbbar { position: static; } body.hasbar main { padding-bottom: 20px; } }
+
+/* exam on a laptop: the row of problems always fits, also beside the open formulas */
+html.workview .exstrip { container-type: inline-size; }
+html.workview .exstrip .exdot { flex: 1 1 0; min-width: 0; }
+@container (max-width: 590px) { .exstrip .exdt b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .exstrip .exdot { position: relative; gap: 6px; padding-inline: 8px; } }
+
+/* ---------- keyboard ---------- */
+/* first Tab on every page: jump over the menu */
+.skip { position: fixed; left: 12px; top: -80px; z-index: 100; padding: 10px 18px; border-radius: 99px; background: var(--sage); color: var(--bg); font-weight: 600; text-decoration: none; }
+.skip:focus { top: 12px; }
+main h1:focus { outline: none; } /* a new page puts the reader at its title; that is no button */
+button.chip { font-family: inherit; line-height: inherit; }
