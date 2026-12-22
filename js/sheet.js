@@ -689,7 +689,7 @@ export class SheetView {
     // Excel's moving dashed border around copied cells, and the fill handle (the small square at the corner of the selection)
     this.ants = document.createElement('div'); this.ants.className = 'ants hidden'; this.ants.setAttribute('aria-hidden', 'true');
     this.fillBox = document.createElement('div'); this.fillBox.className = 'fillbox hidden'; this.fillBox.setAttribute('aria-hidden', 'true');
-    this.fillH = document.createElement('div'); this.fillH.className = 'fillh'; this.fillH.title = 'Drag to fill the next cells (formulas move along)';
+    this.fillH = document.createElement('div'); this.fillH.className = 'fillh'; this.fillH.title = 'Drag to fill the next cells: formulas move along, and 1, 2 goes on with 3, 4';
     this.fillH.setAttribute('aria-hidden', 'true');
     this.fillH.addEventListener('pointerdown', (e) => this.fillStart(e));
     wrap.append(this.ants, this.fillBox, this.fillH);
