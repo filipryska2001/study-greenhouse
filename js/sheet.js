@@ -192,7 +192,7 @@ const FUNCS = {
   LOG: (a) => { const x = num(a[0]); const b = opt(a[1], 10); if (x <= 0) err('#NUM!'); return Math.log(x) / Math.log(b); },
   LOG10: (a) => Math.log10(num(a[0])),
   POWER: (a) => chk(Math.pow(num(a[0]), num(a[1]))),
-  ROUND: (a) => { const d = opt(a[1], 0); const f = Math.pow(10, d); return Math.round(num(a[0]) * f) / f; },
+  ROUND: (a) => { const f = Math.pow(10, opt(a[1], 0)), x = num(a[0]); return (Math.sign(x) * Math.round(+(Math.abs(x) * f).toPrecision(15))) / f; }, // 15 digits, like Excel: 1.005 gives 1.01 and -2.5 gives -3
   IF: (a) => { const v = num(a[0]) ? a[1] : a[2]; return typeof v === 'string' && v !== '' ? v : num(a[0]) ? opt(a[1], 1) : opt(a[2], 0); },
   VAR: (a) => variance(flat(a), 1), 'VAR.S': (a) => variance(flat(a), 1), 'VAR.P': (a) => variance(flat(a), 0), VARP: (a) => variance(flat(a), 0),
   STDEV: (a) => Math.sqrt(variance(flat(a), 1)), 'STDEV.S': (a) => Math.sqrt(variance(flat(a), 1)), 'STDEV.P': (a) => Math.sqrt(variance(flat(a), 0)),
@@ -205,7 +205,7 @@ const FUNCS = {
   IRR: (a) => { const v = flat([a[0]]); if (!v.some((x) => x > 0) || !v.some((x) => x < 0)) err('#NUM!'); return chk(F.irr(v, opt(a[1], 0.1))); }, // like Excel: needs money in and money out
   EFFECT: (a) => { const n = num(a[0]), m = Math.trunc(num(a[1])); return Math.pow(1 + n / m, m) - 1; },
   NOMINAL: (a) => { const e = num(a[0]), m = Math.trunc(num(a[1])); return m * (Math.pow(1 + e, 1 / m) - 1); },
-  'NORM.S.DIST': (a) => F.normsdist(num(a[0])),
+  'NORM.S.DIST': (a) => { const z = num(a[0]); return opt(a[1], 1) ? F.normsdist(z) : Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI); },
   NORMSDIST: (a) => F.normsdist(num(a[0])),
   // ---- statistics, simulation and models (Business Analytics) ----
   SUMPRODUCT: (a) => { const v = a.map((x) => (Array.isArray(x) ? x : [x])); if (v.some((x) => x.length !== v[0].length)) err('#VALUE!'); return v[0].reduce((s, _, i) => s + v.reduce((q, x) => q * (typeof x[i] === 'number' ? x[i] : 0), 1), 0); },
@@ -333,13 +333,14 @@ export const FUNC_HELP = {
   MAX: ['number1, [number2], ...', 'Largest value'],
   COUNT: ['value1, [value2], ...', 'Counts numbers'],
   IF: ['test, value_if_true, value_if_false', 'Chooses a value based on a test'],
+  IFERROR: ['value, value_if_error', 'Shows something else when the value is an error'],
   'VAR.S': ['number1, [number2], ...', 'Sample variance'],
   'VAR.P': ['number1, [number2], ...', 'Population variance'],
   VAR: ['number1, [number2], ...', 'Sample variance'],
   'STDEV.S': ['number1, [number2], ...', 'Sample standard deviation'],
   'STDEV.P': ['number1, [number2], ...', 'Population standard deviation'],
   STDEV: ['number1, [number2], ...', 'Sample standard deviation'],
-  'NORM.S.DIST': ['z, [cumulative]', 'Standard normal cumulative distribution N(z)'],
+  'NORM.S.DIST': ['z, [cumulative]', 'Standard normal distribution N(z) (cumulative = 1: chance of z or less)'],
   NORMSDIST: ['z', 'Standard normal cumulative distribution N(z)'],
   SUMPRODUCT: ['array1, [array2], ...', 'Multiplies the lists cell by cell, then adds up'],
   SUMSQ: ['number1, [number2], ...', 'Adds up the squares'],
@@ -468,6 +469,15 @@ export class SheetModel {
         break;
       }
       case 'fn': {
+        // like Excel, IF works out only the side it needs, so =IF(B2=0,0,B1/B2) has no error when B2 is 0
+        if (n.name === 'IF' && n.args.length > 1) {
+          const test = this.evalAst(n.args[0], stack);
+          if (!(Array.isArray(test) && test.length > 1)) {
+            const at = num(test) ? 1 : 2, side = n.args[at] && this.evalAst(n.args[at], stack);
+            return FUNCS.IF(at === 1 ? [1, side] : [0, undefined, side]);
+          }
+        }
+        if (n.name === 'IFERROR') return this.ifError(n.args, stack);
         const f = FUNCS[n.name];
         if (!f) err('#NAME?');
         const args = n.args.map((a) => this.evalAst(a, stack));
@@ -480,7 +490,20 @@ export class SheetModel {
     }
     err('#ERROR!');
   }
+  // =IFERROR(B1/B2,0): the second part when the first one is an error. A circle of cells stays an error,
+  // and so does a calculation with a whole block (Excel would check it cell by cell).
+  ifError([value, other], stack) {
+    if (!value) err('#ERROR!');
+    let v;
+    try { v = this.evalAst(value, stack); if (typeof v === 'number' && !isFinite(v)) err('#NUM!'); return v ?? 0; }
+    catch (e) {
+      if (!(e instanceof SheetError) || e.code === '#CIRC!' || isBlock(value)) throw e;
+      return (other && this.evalAst(other, stack)) ?? 0;
+    }
+  }
 }
+// does this part of a formula work cell by cell on a block, as in B2:B5/C2:C5?
+const isBlock = (n) => !!n && (n.k === 'range' || (n.k === 'bin' && (isBlock(n.l) || isBlock(n.r))) || (n.k === 'neg' && isBlock(n.e)) || (n.k === 'fn' && EACH.has(n.name) && n.args.some(isBlock)));
 
 export function parseLiteral(raw) {
   let s = plainNumber(raw).replace(/\s+%$/, '%');
