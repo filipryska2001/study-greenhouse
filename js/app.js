@@ -57,6 +57,7 @@ function saveSolvedWork(k, st, from) {
   } catch (_) { /* storage full: the download then uses the latest attempt */ }
 }
 const key = (l, e) => `${l.id}/${e.id}`;
+const itemKey = (l, it) => (l.mix ? it.id : `${l.id}/${it.id}`); // a question of a saved test: in a mix the id already names the lecture
 // Two tabs: every tab holds a copy of all saved work and writes the whole copy back. So when another tab saves something, take
 // it over at once, or this tab would later wipe it. Only the exercise or test on the screen keeps the work of this tab.
 let openKey = null, openTest = null; // what is on the screen: key in `state`, lecture id in `tests`
@@ -624,10 +625,12 @@ function renderHome() {
       </aside>
     </section>
 
-    ${review.length ? `<section class="review">
+    ${review.length || LECTURES.some(begun) ? `<section class="review">
       <div class="sechead"><h2>Review</h2><a class="btn ghost small" href="${surprise()}">Surprise me ↻</a></div>
-      <p class="muted small">Exercises worth another go: ones you have not solved yet, missed in a test, or not practised for a while. Coming back to them later is what makes it stick.</p>
-      <div class="revlist">${review.slice(0, 6).map((x) => `<a class="revitem" href="${lecHref(x.l, x.e.id)}"><span class="revwhy">${x.why}</span><b>${esc(x.e.title)}</b><span class="muted small">${unit(x.l)} ${x.l.n} · ${esc(x.e.ch)}</span></a>`).join('')}</div>
+      <p class="muted small">${review.length ? `Exercises worth another go: ones that went wrong, that you have not solved yet, or have not practised for a while. ${review.length > 6 ? `${review.length} are waiting, here are the first 6. ` : ''}You get new numbers, and one leads to the next.` : 'Nothing to repeat today. An exercise comes back here when it goes wrong, or after some days. That is what makes it stick.'}</p>
+      ${review.length ? `<div class="revlist">${review.slice(0, 6).map((x) => `<a class="revitem" href="${lecHref(x.l, x.e.id)}"><span class="revwhy">${x.why}</span><b>${esc(x.e.title)}</b><span class="muted small">${unit(x.l)} ${x.l.n} · ${esc(x.e.ch)}</span></a>`).join('')}</div>` : ''}
+      <div class="panel mixcard"><div><h3>Mix of 5</h3><p class="muted small">Five exercises from different ${unit(LECTURES[0]).toLowerCase()}s. You are not told where they come from, so you practise the hard part: finding the right method.</p></div>
+        <button type="button" class="btn primary" id="mixBtn">${mixOpen() ? `Go on with your mix (question ${(+mixOpen().i || 0) + 1} of ${mixOpen().items.length})` : 'Start a mix'} →</button></div>
     </section>` : ''}
     <div class="sechead reveal"><h2>Your path</h2><span class="legend"><i class="lv1"></i>Tried <i class="lv2"></i>Practised <i class="lv3"></i>Mastered (solved ${MASTER_AT}×)</span></div>
     ${hasExam ? `<a class="examhero zoomin" href="#/exam">
@@ -691,7 +694,8 @@ function renderHome() {
     } catch (_) { toast('Sorry, the download did not work. Try again.'); }
     dlAll.disabled = false;
   };
-  app.querySelectorAll('.review a').forEach((a) => a.addEventListener('click', (ev) => { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); openForReview(a.getAttribute('href')); }));
+  app.querySelectorAll('.review a').forEach((a) => a.addEventListener('click', (ev) => { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); if (a.matches('.revitem')) startRound('Review', review.map((x) => x.k), { href: course.home, t: 'Finish review' }); openForReview(a.getAttribute('href')); }));
+  document.getElementById('mixBtn')?.addEventListener('click', () => startMix());
   wireHomeMotion();
 }
 
@@ -818,46 +822,75 @@ function startTest(l, size) {
   if (location.hash === `${lecHref(l, 'test')}`) { route(); window.scrollTo(0, 0); } else location.hash = `${lecHref(l, 'test')}`;
 }
 
+// ---------- a mix of 5: exercises from different lectures, and the page does not say which ----------
+// It is a test with a made-up lecture behind it: `exercises` holds all types of the course, with their full key ('l3/ytm') as id.
+const MIX = 5, mixId = () => `mix-${course.id}`;
+const mixOpen = () => { const t = tests[mixId()]?.current; return t && !t.finished && Array.isArray(t.items) && t.items.length ? t : null; };
+const mixLec = () => ({ id: mixId(), n: 'mix', mix: true, course, title: 'Mix of 5', lesson: LECTURES[0].lesson,
+  exercises: ALL().map((x) => ({ id: x.k, title: x.e.title, ch: x.e.ch, own: x.e.id, lec: x.l, gen: (r) => x.e.gen(r) })) });
+const testName = (l) => (l.mix ? l.title : `${unit(l)} ${l.n} test`);
+const begun = (l) => l.exercises.some((e) => progress[key(l, e)]?.tries);
+function startMix(fresh = false) {
+  const l = mixLec(), to = lecHref(l, 'test');
+  if (fresh || !mixOpen()) {
+    const r = rng(newSeed()), started = LECTURES.filter(begun), few = started.length < 2; // one lecture is no mix
+    if (few) toast(`Some of these come from ${unit(LECTURES[0]).toLowerCase()}s you have not practised yet.`, 5000);
+    const again = new Set(reviewQueue().map((x) => x.k)), before = new Set((tests[l.id]?.current?.items || []).map((it) => it.id));
+    // first what waits in Review, then what the student has tried, then new types. What was in the last mix comes last.
+    // Quizzes, oral questions and the long cases stay out: there is no method to choose, or they take an hour.
+    const rank = (k) => (before.has(k) ? 3 : again.has(k) ? 0 : progress[k]?.tries ? 1 : 2);
+    const piles = r.shuffle(few ? LECTURES : started).map((x) => r.shuffle(x.exercises.filter((e) => !e.done && !/^Case:/.test(e.title)).map((e) => key(x, e))).sort((a, b) => rank(a) - rank(b))).filter((p) => p.length);
+    piles.sort((a, b) => rank(a[0]) - rank(b[0]));
+    const ids = []; for (let i = 0; ids.length < MIX && piles.some((p) => p[i]); i++) piles.forEach((p) => { if (p[i] && ids.length < MIX) ids.push(p[i]); });
+    tests[l.id] = { ...tests[l.id], current: { size: MIX, items: ids.map((id) => ({ id, seed: newSeed(), inputs: {}, sheet: null, result: null })), i: 0, started: Date.now(), finished: false } };
+    save(TKEY, tests);
+  }
+  if (location.hash === to) { route(); window.scrollTo(0, 0); } else location.hash = to;
+}
+// the formulas beside a mix: all lectures, closed, because opening the right one is part of the exercise
+const mixRecap = () => `<p class="muted small">Which ${unit(LECTURES[0]).toLowerCase()} do you need? Open it here.</p>${LECTURES.map((x) => `<details class="mixrecap"><summary>${unit(x)} ${x.n}: ${esc(x.title)}</summary>${x.recap}</details>`).join('')}`;
+
 const dotsHTML = (t) => `<div class="steps">${t.items.map((it, j) => `<span class="dot ${j === t.i ? 'cur' : ''} ${it.result ? (it.result.score === 1 ? 'good' : it.result.score > 0 ? 'part' : 'miss') : ''}"></span>`).join('')}</div>`;
 
 function renderTest(l) {
   const t = tests[l.id]?.current;
-  if (!t) { location.hash = `${lecHref(l)}`; return; }
+  if (!t) { location.replace(l.mix ? course.home : lecHref(l)); return; }
   // a saved test with an exercise that the site no longer has (after an update), or a damaged one, can never open again: let go of it
   if (!Array.isArray(t.items) || !t.items.length || !t.items.every((it) => l.exercises.some((e) => e.id === it?.id))) {
-    delete tests[l.id].current; save(TKEY, tests); location.replace(lecHref(l)); toast('This saved test does not fit the site any more. Please start a new one.'); return;
+    delete tests[l.id].current; save(TKEY, tests); location.replace(l.mix ? course.home : lecHref(l)); toast('This saved test does not fit the site any more. Please start a new one.'); return;
   }
   if (t.finished) return renderTestResult(l, t);
   t.i = Math.min(t.items.length - 1, Math.max(0, Math.trunc(+t.i) || 0));
   const item = t.items[t.i];
   openTest = l.id;
-  const ck = `${l.id}/${item.id}`;
+  const ck = itemKey(l, item);
   if (CHANGED[ck] && item.v !== CHANGED[ck] && !item.result) Object.assign(item, { v: CHANGED[ck], inputs: {}, sheet: null, links: {} }); // started before an update: the question has other numbers now
   const e = l.exercises.find((x) => x.id === item.id);
   const ex = e.gen(rng(item.seed));
   const persist = () => save(TKEY, tests);
-  setTitle(`${unit(l)} ${l.n} test`);
-  setLast(`${unit(l)} ${l.n} test`, `Question ${t.i + 1} of ${t.items.length}`);
+  const from = e.lec || l; // the lecture this question comes from (in a mix every question has its own)
+  setTitle(testName(l));
+  setLast(testName(l), `Question ${t.i + 1} of ${t.items.length}`);
   const last = t.i + 1 >= t.items.length;
 
   app.innerHTML = '';
   app.appendChild(h(`
-    <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> <a href="${lecHref(l)}">${unit(l)} ${l.n}</a> <span>/</span> Test</nav>
+    <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> ${l.mix ? l.title : `<a href="${lecHref(l)}">${unit(l)} ${l.n}</a> <span>/</span> Test`}</nav>
     <div class="exhead">
-      <div><p class="eyebrow">Test · question ${t.i + 1} of ${t.items.length}</p><h1>${esc(e.title)}</h1></div>
+      <div><p class="eyebrow">${l.mix ? l.title : 'Test'} · question ${t.i + 1} of ${t.items.length}</p><h1>${l.mix && !item.result ? 'Which method fits here?' : esc(e.title)}</h1></div>
       <div class="exbtns"><button class="btn ghost" id="recapBtn">${recapName(l)}</button><button class="btn ghost" id="quitBtn">End test</button></div>
     </div>
     ${dotsHTML(t)}
     ${questionHTML(ex, item.inputs)}
     <p class="reportrow">${reportButton()}</p>
     ${feedbackBar(`<button class="btn primary big" id="checkBtn">Submit answer</button><button class="btn primary big hidden" id="nextBtn">${last ? 'See my score →' : 'Next question →'}</button>`)}
-    <dialog id="recapDlg"><div class="dlghead"><b>${esc(recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}${lessonNames(l.course.id, l.recap)}</div></dialog>
+    <dialog id="recapDlg"><div class="dlghead"><b>${esc(l.mix ? `${recapName(l)}${l.lesson ? 's' : ''}` : recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.mix ? mixRecap() : l.recap + lessonNames(l.course.id, l.recap)}</div></dialog>
   `));
   document.body.classList.add('hasbar');
   setFeedback('', 'One try per question', '<span class="kbd">Enter ↵</span> submits. Hints are allowed, and counted.');
 
-  const q = wireQuestion(ex, item, persist, { lec: l.n, id: e.id, dir: l.course.dir, test: true });
-  document.getElementById('reportBtn').onclick = () => openReport(`${reportCourse(l)}${unit(l)} ${l.n} test · ${e.title} (${e.id})`, item.seed);
+  const q = wireQuestion(ex, item, persist, { lec: from.n, id: e.own || e.id, dir: l.course.dir, test: true });
+  document.getElementById('reportBtn').onclick = () => openReport(`${reportCourse(l)}${testName(l)} · ${e.title} (${e.id})`, item.seed);
   const checkBtn = document.getElementById('checkBtn');
   const nextBtn = document.getElementById('nextBtn');
   const lock = (fresh) => {
@@ -870,6 +903,8 @@ function renderTest(l) {
     if (s.score === 1) setFeedback('ok', pick(PRAISE), 'Full marks on this one. The worked solution is under your answers.');
     else setFeedback('bad', `${s.right} of ${s.total} correct`, 'Read the worked solution under your answers, then go on.');
     if (fresh && s.score === 1) celebrate();
+    // a mix now tells what it was: that is the moment to learn which words in the text point to this method
+    if (l.mix) { app.querySelector('.exhead h1').textContent = e.title; app.querySelector('.exhead .eyebrow').textContent = `${l.title} · question ${t.i + 1} of ${t.items.length} · this was ${unit(from)} ${from.n}`; }
     app.querySelector('.steps').outerHTML = dotsHTML(t);
   };
   const submit = () => {
@@ -877,7 +912,7 @@ function renderTest(l) {
     const res = q.grade();
     if (res.every((r) => r.empty) && !window.confirm('You have not entered any answers. Submit anyway?')) return;
     const right = res.filter((r) => r.ok).length;
-    item.result = { right, total: res.length, score: right / res.length, hints: q.hintsUsed() };
+    item.result = { right, total: res.length, score: right / res.length, hints: q.hintsUsed(), ok: res.map((r) => r.ok) };
     if (item.result.score === 1 && recordSolve()) setTimeout(() => celebrate(), 300);
     persist(); lock(true);
     // the answer boxes are locked now: the keyboard goes on from the button that leads to the next question (a held Enter does not press it)
@@ -915,58 +950,86 @@ function finishTest(l, t) {
   rec.best[t.size] = Math.max(rec.best[t.size] ?? 0, t.pct);
   rec.history = (rec.history || []).concat([{ size: t.size, pct: t.pct, at: Date.now() }]).slice(-20);
   t.items.forEach((it) => {
-    const k = `${l.id}/${it.id}`;
+    const k = itemKey(l, it);
     const p = progress[k] = progress[k] || { tries: 0, correct: 0, solved: false };
-    if (it.result && it.result.score === 1) { p.tries++; p.correct++; p.solved = true; p.last = Date.now(); saveSolvedWork(k, it, 'test'); }
-    else if (it.result) { p.tries++; p.missed = Date.now(); } // comes back in Review
+    if (it.result && it.result.score === 1) { p.tries++; p.correct++; p.solved = true; p.last = Date.now(); delete p.soon; saveSolvedWork(k, it, 'test'); }
+    else if (it.result) { p.tries++; p.missed = Date.now(); p.where = 'test'; } // comes back in Review
   });
   save(PKEY, progress);
 }
 
 function renderTestResult(l, t) {
-  setTitle(`${unit(l)} ${l.n} test result`);
+  setTitle(`${testName(l)} result`);
   // a saved test can come from a backup file: make sure its numbers are numbers before they are shown
   t.pct = +t.pct || 0; t.size = +t.size || 0; t.points = +t.points || 0;
   t.items.forEach((it) => { const r = it.result; if (r) { r.right = +r.right || 0; r.total = +r.total || 0; r.hints = +r.hints || 0; } });
-  const full = t.items.filter((it) => it.result?.score === 1).length;
-  const msg = t.pct >= 90 ? 'You are ready for the next one.' : t.pct >= 70 ? 'Practise the ones you missed, then try a longer test.' : t.pct >= 40 ? 'Go through the solutions and practise the weak types.' : `Start with the ${l.lesson ? 'lesson' : 'formula recap'} and practise the types one by one.`;
+  const full = t.items.filter((it) => it.result?.score === 1).length, missed = [...new Set(t.items.filter((it) => it.result?.score !== 1).map((it) => itemKey(l, it)))];
+  const msg = l.mix ? (full === t.items.length ? 'You found the right method every time.' : 'Look at the ones you missed: which words in the question point to the method? Then practise them with new numbers.')
+    : t.pct >= 90 ? 'You are ready for the next one.' : t.pct >= 70 ? 'Practise the ones you missed, then try a longer test.' : t.pct >= 40 ? 'Go through the solutions and practise the weak types.' : `Start with the ${l.lesson ? 'lesson' : 'formula recap'} and practise the types one by one.`;
   app.innerHTML = '';
   app.appendChild(h(`
-    <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> <a href="${lecHref(l)}">${unit(l)} ${l.n}</a> <span>/</span> Test result</nav>
+    <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> ${l.mix ? '' : `<a href="${lecHref(l)}">${unit(l)} ${l.n}</a> <span>/</span> `}${l.mix ? 'Mix result' : 'Test result'}</nav>
     <section class="panel result">
       <div class="resulthead">
         ${ring(t.pct / 100, { size: 120, w: 10, label: `${t.pct}%`, cls: t.pct >= 70 ? 'done' : '' })}
         <div>
-          <p class="eyebrow">${unit(l)} ${pad(l.n)} · ${t.size}-question test</p>
+          <p class="eyebrow">${l.mix ? l.title : `${unit(l)} ${pad(l.n)} · ${t.size}-question test`}</p>
           <h1>${t.pct >= 90 ? 'Excellent!' : t.pct >= 70 ? 'Good work!' : t.pct >= 40 ? 'Getting there.' : 'Keep practising.'}</h1>
-          <p class="muted" style="margin:0">${+t.points.toFixed(2)} of ${t.items.length} points · ${full} fully correct${tests[l.id]?.best?.[t.size] === t.pct && t.pct > 0 ? ' · your best on this test size' : ''}</p>
+          <p class="muted" style="margin:0">${+t.points.toFixed(2)} of ${t.items.length} points · ${full} fully correct${tests[l.id]?.best?.[t.size] === t.pct && t.pct > 0 ? (l.mix ? ' · your best mix' : ' · your best on this test size') : ''}</p>
         </div>
       </div>
       <p>${msg}</p>
       <div class="checkrow">
-        ${TEST_SIZES.map((n) => `<button class="btn ${n === t.size ? '' : 'ghost'} again" data-n="${n}">New ${n}-question test</button>`).join('')}
+        ${missed.length ? `<button class="btn primary" id="fixBtn">Practise the ${missed.length === 1 ? 'one' : missed.length} you missed →</button>` : ''}
+        ${l.mix ? `<button class="btn ${missed.length ? 'ghost' : ''}" id="newMix">New mix</button><a class="btn ghost" href="${course.home}">Back to ${esc(courseName())}</a>` : `${TEST_SIZES.map((n) => `<button class="btn ${n === t.size && !missed.length ? '' : 'ghost'} again" data-n="${n}">New ${n}-question test</button>`).join('')}
         <a class="btn ghost" href="${lecHref(l)}">Back to ${unit(l).toLowerCase()}</a>
-        <button class="btn ghost dlbtn">↓ Download Excel file</button>
+        <button class="btn ghost dlbtn">↓ Download Excel file</button>`}
       </div>
     </section>
     <h2>Question by question</h2>
+    <p class="muted small">Open a question to see your answers and the solution.</p>
     <div class="exlist">
       ${t.items.map((it, j) => {
         const e = l.exercises.find((x) => x.id === it.id);
         const r = it.result;
         const cls = !r ? 'miss' : r.score === 1 ? 'good' : r.score > 0 ? 'part' : 'miss';
-        return `<a class="exrow resrow ${cls}" href="${lecHref(l, e.id)}">
+        return `<details class="tres" data-j="${j}"><summary class="exrow resrow ${cls}">
           <span class="exnum">${j + 1}</span>
-          <span class="extitle">${esc(e.title)}<span class="exch">${esc(e.ch)}</span></span>
-          <span class="exstat">${r ? `${r.right} / ${r.total}${r.hints ? ` · ${r.hints} hint${r.hints > 1 ? 's' : ''}` : ''}` : 'not answered'} · practise →</span>
-        </a>`;
+          <span class="extitle">${esc(e.title)}<span class="exch">${e.lec ? `${unit(e.lec)} ${e.lec.n} · ` : ''}${esc(e.ch)}</span></span>
+          <span class="exstat">${r ? `${r.right} / ${r.total}${r.hints ? ` · ${r.hints} hint${r.hints > 1 ? 's' : ''}` : ''}` : 'not answered'}</span>
+        </summary><div class="panel tresin"></div></details>`;
       }).join('')}
     </div>
   `));
   app.querySelectorAll('.again').forEach((b) => b.onclick = () => startTest(l, +b.dataset.n));
-  wireDownload(l);
-  setLast(`${unit(l)} ${l.n}: ${l.title}`, `Test done: ${t.pct}%. Practise the ones you missed`, `${lecHref(l)}`);
+  // a question is drawn when it is opened (a simulation takes a moment)
+  app.querySelectorAll('.tres').forEach((d) => d.addEventListener('toggle', () => { const box = d.querySelector('.tresin'); if (d.open && !box.childElementCount) try { box.append(h(answeredHTML(l, t.items[+d.dataset.j]))); } catch (_) { box.append(h('<p>This question can not be shown any more.</p>')); } }));
+  const fix = document.getElementById('fixBtn'), nm = document.getElementById('newMix');
+  if (fix) fix.onclick = () => { startRound('What you missed', missed, { href: location.hash, t: 'Back to your result' }); openKeyed(missed[0]); };
+  if (nm) nm.onclick = () => startMix(true);
+  if (!l.mix) wireDownload(l);
+  setLast(l.mix ? l.title : `${unit(l)} ${l.n}: ${l.title}`, `${l.mix ? 'Mix' : 'Test'} done: ${t.pct}%. Practise the ones you missed`, l.mix ? location.hash : `${lecHref(l)}`);
   if (t.pct >= 70 && !t.celebrated) { t.celebrated = Date.now(); save(TKEY, tests); celebrate(); }
+}
+
+// one finished test question: the text, your answer next to the right one, and the solution
+function answeredHTML(l, it) {
+  const e = l.exercises.find((x) => x.id === it.id), k = itemKey(l, it), x = ALL().find((y) => y.k === k);
+  const link = x ? `<p><a href="${lecHref(x.l, x.e.id)}">Practise this type →</a></p>` : '';
+  if (oldNumbers(k, it)) return `<p>We improved this exercise since your test, so your question can not be shown any more.</p>${link}`;
+  const ex = e.gen(rng(it.seed)); let sheet = null;
+  const mine = (a, i) => {
+    const v = String(it.inputs?.[i] ?? '').trim(); if (!v) return 'no answer';
+    if (a.kind === 'choice') return esc(a.options[+v - 1] ?? 'no answer');
+    if (a.kind === 'talk' || !/^=?\$?[A-Za-z]\$?\d{1,3}$/.test(v)) return esc(v);
+    const c = v.replace(/[=$]/g, '').toUpperCase(), n = (sheet ||= new SheetModel(it.sheet || {})).value(c); // a cell: show the number in it as well
+    return `${esc(c)}${typeof n === 'number' ? ` = ${fmtAnswer(n, a.kind)}` : ''}`;
+  };
+  const right = (a) => (a.kind === 'choice' ? esc(a.options[a.value - 1]) : a.kind === 'talk' ? esc(a.model) : fmtAnswer(a.value, a.kind));
+  const ok = Array.isArray(it.result?.ok) ? it.result.ok : [];
+  return `<div class="problem">${partLines(ex.text)}</div>
+    <ul class="treslist">${ex.answers.map((a, i) => `<li><span>${esc(a.label)}</span> <span>Your answer: <b class="${ok[i] === true ? 'isok' : ok[i] === false || !it.result ? 'isbad' : ''}">${mine(a, i)}${ok[i] === true ? ' ✓' : ok[i] === false ? ' ✕' : ''}</b></span>${ok[i] === true && a.kind !== 'talk' ? '' : ` <span>Right answer: <b>${right(a)}</b></span>`}</li>`).join('')}</ul>
+    ${ex.quiz ? '' : `<h3>Step-by-step solution</h3><ol class="solution">${withNotes(ex.steps).map((s) => `<li><div>${s.t}</div>${s.x ? `<code class="xl">${esc(s.x)}</code>${noteHTML(s.w)}` : ''}${s.v ? `<div class="sv">= <b>${s.v}</b></div>` : ''}</li>`).join('')}</ol>`}${link}`;
 }
 
 // ---------- my notes: a private notepad under each exercise type ----------
@@ -1011,7 +1074,11 @@ function renderExercise(l, e) {
   const k = key(l, e);
   let st = state[k];
   if (st && CHANGED[k] && st.v !== CHANGED[k]) { if (hasWork(st)) toast('We improved this exercise since your last visit, so you get new numbers.', 6000); st = undefined; }
-  const solvedBefore = reviewHash === location.hash && st?.counted ? st : null;
+  // opened from Review: new numbers when these were solved already, or when they went wrong (work on a new type that is still open stays)
+  const back = progress[k]?.missed > (progress[k]?.last || 0) && hasWork(st);
+  const solvedBefore = reviewHash === location.hash && (st?.counted || back) ? st : null;
+  if (round && !round.list.includes(k)) round = null;
+  const nextUp = round && nextInRound(k);
   reviewHash = ''; openKey = k;
   if (!st || solvedBefore) { st = state[k] = freshWork(k); save(SKEY, state); }
   const ex = e.gen(rng(st.seed));
@@ -1024,7 +1091,7 @@ function renderExercise(l, e) {
 
   app.innerHTML = '';
   app.appendChild(h(`
-    <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> <a href="${lecHref(l)}">${unit(l)} ${l.n}</a> <span>/</span> ${esc(e.title)}</nav>
+    <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> <a href="${lecHref(l)}">${unit(l)} ${l.n}</a> <span>/</span> ${esc(e.title)}${round ? ` <span>·</span> <b>${esc(round.name)}: ${round.list.indexOf(k) + 1} of ${round.list.length}</b>${nextUp ? ' <a href="#" id="roundSkip">Skip →</a>' : ''}` : ''}</nav>
     <div class="exhead">
       <div><p class="eyebrow">${esc(e.ch)} · exercise ${idx + 1} of ${l.exercises.length} · <span class="lvchip lv${mastery(progress[k]).lv}">${mastery(progress[k]).name}</span></p><h1>${esc(e.title)}</h1></div>
       <div class="exbtns">
@@ -1047,6 +1114,7 @@ function renderExercise(l, e) {
   askBar();
 
   const q = wireQuestion(ex, st, persist, { lec: l.n, id: e.id, dir: l.course.dir });
+  document.getElementById('roundSkip')?.addEventListener('click', (ev) => { ev.preventDefault(); openKeyed(nextUp); });
   const goNext = document.getElementById('goNext'), checkBtn = document.getElementById('checkBtn'), solBtn = document.getElementById('solBtn');
   const check = () => {
     const res = q.grade(true);
@@ -1062,18 +1130,26 @@ function renderExercise(l, e) {
     if (allOk) {
       let goal = false;
       const wasLv = mastery(p).lv;
-      if (!counted) { p.correct++; st.counted = true; persist(); goal = recordSolve(); }
+      if (!counted) { p.correct++; st.counted = true; persist(); goal = recordSolve(); if (st.slip) p.soon = 1; else delete p.soon; } // went wrong on the way: it comes back after a day
       p.solved = true; if (!counted || !p.last) p.last = Date.now();
       saveSolvedWork(k, state[k] || st, 'practice');
       const m = mastery(p);
       if (m.lv === 3 && wasLv < 3) setTimeout(() => toast(`${LEAF} <b>Mastered:</b> ${esc(e.title)}`), 400);
       if (goal) setTimeout(() => toast(`<b>Daily goal reached!</b> ${streak()} day streak.`), 900);
-      setFeedback('ok', own ? 'Now compare your answers' : goal ? 'Daily goal reached!' : pick(PRAISE), `${own ? 'Tick the points you had. Did you miss some? Say the answer again with them. ' : ''}${m.lv === 3 ? `Mastered. You solved it ${+p.correct || 0} times. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> for more practice` : `Solved ${+p.correct || 0}× so far. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> to lock it in`}${nextEx ? '<span class="keytip">, or press Enter to move on</span>' : ''}.`);
+      setFeedback('ok', own ? 'Now compare your answers' : goal ? 'Daily goal reached!' : pick(PRAISE), `${own ? 'Tick the points you had. Did you miss some? Say the answer again with them. ' : ''}${m.lv === 3 ? `Mastered. You solved it ${+p.correct || 0} times. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> for more practice` : `Solved ${+p.correct || 0}× so far. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> to lock it in`}${nextEx || round ? '<span class="keytip">, or press Enter to move on</span>' : ''}.`);
       const ag = document.getElementById('again'); if (ag) ag.onclick = (ev) => { ev.preventDefault(); newNumbers(); };
       if (!own) document.getElementById('solution').classList.remove('hidden'); // the good answers already stand under each box
       checkBtn.classList.add('hidden'); goNext.classList.remove('hidden');
+      if (round) { // opened from Review or from a result: the big button goes on in that list
+        round.done.add(k); const to = nextInRound(k);
+        goNext.textContent = `${to ? `Next: ${round.list.length - round.done.size} to go` : round.back.t} →`;
+        goNext.href = to ? hrefOf(to) : round.back.href;
+        goNext.onclick = (ev) => { if (!to || ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); openKeyed(to); };
+      }
       celebrate();
     } else {
+      // a wrong answer (not an empty box, not a rounding slip): remember it, so that this exercise comes back in Review
+      if (!counted && !own && res.some((r) => !r.ok && !r.blank && !r.empty && !r.near)) { st.slip = 1; persist(); if (p.solved) { p.missed = Date.now(); p.where = ''; } }
       const right = res.filter((r) => r.ok).length, near = res.some((r) => r.near), open = res.filter((r) => r.blank).length, word = ex.quiz ? 'question' : 'part';
       if (right && right + open === res.length) { // nothing is wrong, some boxes are still empty
         const nos = res.map((r, i) => (r.ok ? i + 1 : 0)).filter(Boolean), Word = word[0].toUpperCase() + word.slice(1);
@@ -1134,17 +1210,53 @@ const ALL = () => LECTURES.flatMap((l) => l.exercises.map((e, i) => ({ l, e, i, 
 const DAY = 86400000;
 
 // ----- weak spots and review: things to come back to, like the review queue in learning apps -----
-// 1. tried but never solved, 2. missed in a test since the last solve, 3. solved but not practised for a while (spaced review)
+// 1. wrong since the last solve (practice, test or exam), 2. solved but not practised for a while (spaced review), 3. tried but never solved
 function reviewQueue() {
   const now = Date.now(), out = [];
   ALL().forEach((x) => {
     const p = progress[x.k];
-    if (!p || !p.tries) return;
-    if (!p.solved) out.push({ ...x, why: 'Not solved yet', w: 3 });
-    else if (p.missed && p.missed > (p.last || 0)) out.push({ ...x, why: 'Missed in a test', w: 2 });
-    else if (p.last && (p.correct || 0) < MASTER_AT + 2 && now - p.last > (p.correct >= MASTER_AT ? 7 : 3) * DAY) out.push({ ...x, why: `Last solved ${Math.round((now - p.last) / DAY)} days ago`, w: 1 });
+    if (!p || !(p.tries || p.missed)) return; // an exercise can be missed in the exam before it was ever tried
+    if (p.missed > (p.last || 0)) out.push({ ...x, why: p.where === 'exam' ? 'Missed in an exam' : p.where === 'test' ? 'Missed in a test' : 'Wrong last time', w: 1 });
+    else if (!p.solved) out.push({ ...x, why: 'Not solved yet', w: 3 });
+    else if (p.soon && now - p.last > DAY) out.push({ ...x, why: 'Not right at first', w: 2 });
+    else if (p.last && (p.correct || 0) < MASTER_AT + 2 && now - p.last > (p.correct >= MASTER_AT ? 7 : 3) * DAY) out.push({ ...x, why: `Last solved ${Math.round((now - p.last) / DAY)} days ago`, w: 2 });
   });
-  return out.sort((a, b) => b.w - a.w);
+  // take turns between the three, so that a pile of unsolved ones never hides the others (the oldest first)
+  const pile = (w) => out.filter((x) => x.w === w).sort((a, b) => (progress[a.k].last || 0) - (progress[b.k].last || 0)), piles = [pile(1), pile(2), pile(3)], turns = [], mix = [];
+  for (let i = 0; turns.length < out.length; i++) piles.forEach((q) => { if (q[i]) turns.push(q[i]); });
+  // and mix the lectures: not two in a row from the same one, as long as there is another
+  while (turns.length) { const i = turns.findIndex((x) => x.l !== mix[mix.length - 1]?.l); mix.push(turns.splice(Math.max(0, i), 1)[0]); }
+  return mix;
+}
+// A round: a list of exercises that is worked through one after the other (Review, "Practise these next", what a test missed).
+// { name, list: [keys], done: Set of keys, back: { href, t } for the button at the end }. Only in memory: it ends when another page opens.
+let round = null;
+const startRound = (name, list, back) => { round = { name, list, back, done: new Set() }; };
+const nextInRound = (k) => { const i = round.list.indexOf(k); return [...round.list.slice(i + 1), ...round.list.slice(0, i)].find((x) => !round.done.has(x)); };
+const hrefOf = (k) => { const x = ALL().find((y) => y.k === k); return x ? lecHref(x.l, x.e.id) : course.home; };
+const openKeyed = (k) => openForReview(hrefOf(k));
+
+// The box on the result page of an exam: the exercises behind the lost points. They also go into Review (once: the time of
+// the exam is the time of the mistake, so an exercise that was solved after it does not come back).
+function practiseNext({ types, theory, at, filled }, el) {
+  const all = ALL(), list = types.map((k) => all.find((x) => x.k === k)).filter(Boolean).slice(0, 5);
+  if (filled) {
+    let news = false;
+    list.forEach(({ k }) => { const p = progress[k] ||= { tries: 0, correct: 0, solved: false }; if (!(p.missed >= at)) { p.missed = at; p.where = 'exam'; news = true; } });
+    if (news) save(PKEY, progress);
+  }
+  const lecs = theory.map((n) => LECTURES.find((l) => l.n === n)).filter(Boolean);
+  if (!list.length && !lecs.length) return;
+  const since = (x) => progress[x.k]?.last > at, open = list.filter((x) => !since(x));
+  el.hidden = false; el.innerHTML = '';
+  el.append(h(`<h2>Practise these next</h2>
+    ${list.length ? `<p class="muted">These exercises train the parts where you lost the most points. You get new numbers.${filled ? ' They also wait for you in Review.' : ''}</p>
+    <div class="revlist">${list.map((x) => `<a class="revitem ${since(x) ? 'isdone' : ''}" data-k="${x.k}" href="${lecHref(x.l, x.e.id)}">${since(x) ? '<span class="revwhy">✓ Solved since</span>' : ''}<b>${esc(x.e.title)}</b><span class="muted small">${unit(x.l)} ${x.l.n} · ${esc(x.e.ch)}</span></a>`).join('')}</div>
+    ${open.length ? `<p><button type="button" class="btn primary">${open.length === 1 ? 'Practise it' : `Practise ${open.length === 2 ? 'both' : `all ${open.length}`}, one by one`} →</button></p>` : ''}` : ''}
+    ${lecs.length ? `<p class="muted small">Multiple choice: read the formula recap again in ${lecs.map((l) => `<a href="${lecHref(l)}">${unit(l)} ${l.n}: ${esc(l.title)}</a>`).join(', ')}.</p>` : ''}`));
+  const go = (k) => { const ks = open.map((x) => x.k); startRound('From your exam', ks.includes(k) ? ks : [k], { href: location.hash, t: 'Back to your result' }); openKeyed(k); };
+  el.querySelectorAll('.revitem').forEach((a) => { a.onclick = (ev) => { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); go(a.dataset.k); }; });
+  const b = el.querySelector('.btn'); if (b) b.onclick = () => go(open[0].k);
 }
 // Opening an exercise from Review or Surprise me gives new numbers when the old ones were already solved: otherwise the
 // old right answers are still in the boxes and there is nothing to practise.
@@ -1153,7 +1265,8 @@ const openForReview = (href) => { reviewHash = href; if (location.hash === href)
 function surprise() {
   // mixed practice across lectures: prefer review items, then unsolved types, then anything
   const q = reviewQueue();
-  const pool = q.length ? q : ALL().filter((x) => !progress[x.k]?.solved);
+  const known = ALL().filter((x) => begun(x.l) || !LECTURES.some(begun)), open = known.filter((x) => !progress[x.k]?.solved); // nothing from lectures the student has not reached
+  const pool = q.length ? q : open.length ? open : known;
   const pickFrom = pool.length ? pool : ALL();
   const x = pickFrom[Math.floor(Math.random() * Math.min(pickFrom.length, q.length ? 5 : pickFrom.length))];
   return `${lecHref(x.l, x.e.id)}`;
@@ -1194,7 +1307,8 @@ function openSearch() {
     ...(course.page && course.exam && loaded[course.id] ? [{ t: 'Mock exam', s: `${courseName(course)} · multiple choice with a clock`, href: course.exam, g: 'Go to' }] : []),
     { t: 'Mock exam', s: 'Finance · a full random exam with a score', href: '#/exam', g: 'Go to' },
     { t: 'Study exam', s: 'Finance · a full exam with hints, formulas, Check and solutions', href: '#/exam/study', g: 'Go to' },
-    ...(course.page || !chosen ? [] : [{ t: 'Surprise me', s: 'A random exercise, weak spots first', href: null, act: () => { loadCourse().then(() => openForReview(surprise()), () => toast('The course could not load. Check your internet.')); }, g: 'Go to' }]),
+    ...(course.page || !chosen ? [] : [{ t: 'Surprise me', s: 'A random exercise, weak spots first', href: null, act: () => { loadCourse().then(() => openForReview(surprise()), () => toast('The course could not load. Check your internet.')); }, g: 'Go to' },
+      { t: 'Mix of 5', s: 'Five exercises from different places in the course. You find the right method', href: null, act: () => { loadCourse().then(() => startMix(), () => toast('The course could not load. Check your internet.')); }, g: 'Go to' }]),
     { t: 'All courses', s: 'The start page: choose a course', href: '#/', g: 'Go to' },
     ...live.map((c) => ({ t: `${courseName(c)} home`, s: 'Your path and today’s goal', href: c.home, g: 'Go to' })),
     // the course you are in comes first
@@ -1388,6 +1502,8 @@ function route() { try { return drawPage(); } catch (e) { crashed(e); } }
 function drawPage() {
   if (reviewHash !== location.hash) reviewHash = ''; // the student went somewhere else in the meantime
   openKey = openTest = null;
+  undoToast?.close(); undoToast = null; // the Undo of the page before would cover buttons of this one
+  if (!/^#\/(l|bada)\/\d+\/(?!test$)/.test(location.hash)) round = null; // a round lasts from exercise to exercise
   document.body.classList.remove('hasbar');
   document.documentElement.classList.remove('workview'); app.style.removeProperty('--workh'); app.style.removeProperty('--lw');
   document.onkeydown = null;
@@ -1424,6 +1540,7 @@ function drawPage() {
   if (at?.page === 'own') return loaded[at.course.id].render(app, at.rest, courseCtx(at.course));
   if (at?.page === 'lecture') {
     const l = LECTURES.find((x) => String(x.n) === at.rest[0] && x.exercises), sub = at.rest[1];
+    if (at.rest[0] === 'mix' && sub === 'test') return renderTest(mixLec());
     if (l) {
       if (sub === 'test') return renderTest(l);
       const e = sub && l.exercises.find((x) => x.id === sub);
@@ -1436,7 +1553,7 @@ function drawPage() {
     const study = at.rest[0] === 'study';
     if (!lazyDone.exam) app.innerHTML = `<p>Loading the ${study ? 'study' : 'mock'} exam…</p>`;
     const recaps = Object.fromEntries(LECTURES.map((l) => [l.n, l.recap]));
-    lazy('exam').then(({ renderExam }) => { if (location.hash === want) try { renderExam(app, { gradeOne, setTitle, study, recaps, notesHTML, wireNotes }); toSpot(); } catch (e) { crashed(e); } },
+    lazy('exam').then(({ renderExam }) => { if (location.hash === want) try { renderExam(app, { gradeOne, setTitle, study, recaps, notesHTML, wireNotes, practiseNext }); toSpot(); } catch (e) { crashed(e); } },
       () => { if (location.hash === want) app.innerHTML = '<p>Sorry, the mock exam could not load. Check your internet and reload the page.</p>'; });
     return LATER;
   }

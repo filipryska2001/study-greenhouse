@@ -114,8 +114,8 @@ function home() {
         <div class="cardmeta">Lesson ${s.seen} / ${s.lessons} · ${s.done} / ${s.total} questions</div></a>`; }).join('')}</section>`).join('')}
     <p class="muted small imanote">Made from the public SDU course page and the course books, in our own words. The real lecture plan comes in February 2027, so the order may change. The course book is the 3rd edition of the PLS-SEM primer: where the older edition gives another number, the lesson says so. Always trust your lecturer first.</p>`;
   const start = (title, pool, n = 10) => startRun(title, pool, n, '#/ima');
-  $('#mix').onclick = () => { const known = UNITS.filter((u, i) => st[i].seen || st[i].done).flatMap((u) => u.items); start('Mix', known.length >= 10 ? known : UNITS[0].items); };
-  $('#again').onclick = () => start('Repeat', ITEMS.filter((it) => due(it.id)));
+  $('#mix').onclick = () => start(MIX, mixPool());
+  $('#again').onclick = () => start(REPEAT, ITEMS.filter((it) => due(it.id)));
   // tables and calculations: from the units the student has started; a beginner gets all of them, with a warning
   const some = (title, pool, n) => { const own = pool.filter((it) => st[it.u - 1].seen || st[it.u - 1].done); if (own.length < 4) ctx.toast('Some of these come from units you have not read yet.', 5000); start(title, own.length < 4 ? pool : own, n); };
   $('#tables').onclick = () => some('Read the output', ITEMS.filter((it) => it.kind === 'read' && it.u >= 3 && it.u <= 13), 6);
@@ -271,9 +271,12 @@ function single(it) {
 }
 
 // ---------- a practice round ----------
+// a mix: from the units the student has started, spread over them. The unit is only named after the answer: finding it is part of the task
+const MIX = 'Mix', REPEAT = 'Repeat', MISSED = 'What you missed';
+const mixPool = () => { const known = UNITS.filter((u) => { const s = unitStats(u); return s.seen || s.done; }).flatMap((u) => u.items); return known.length >= 10 ? known : UNITS[0].items; };
 function startRun(title, pool, n, back) {
   if (!pool.length) return;
-  S.run = { title, back, list: pickItems(pool, n).map((x) => ({ ...x, again: 0, r: null })), i: 0 };
+  S.run = { title, back, list: pickItems(pool, n, title === MIX).map((x) => ({ ...x, again: 0, r: null })), i: 0 };
   save(); go('#/ima/run');
 }
 function run() {
@@ -283,13 +286,13 @@ function run() {
   ctx.setTitle(R.title); ctx.setLast(R.title, 'Market Analytics · practice');
   app.innerHTML = `${crumbs(`<a href="${R.back}">${ctx.esc(R.title)}</a>`)}
     <div class="imalesson"><div class="imabar" role="progressbar" aria-valuenow="${R.i}" aria-valuemin="0" aria-valuemax="${R.list.length}" aria-label="Progress"><i style="width:${(100 * R.i) / R.list.length}%"></i></div>
-    <h1 class="eyebrow">Question ${R.i + 1} of ${R.list.length} · ${UNITS[it.u - 1].title}${x.again ? ' · once more' : ''}</h1><div id="q"></div></div>
+    <h1 class="eyebrow">Question ${R.i + 1} of ${R.list.length}${R.title === MIX ? '' : ` · ${UNITS[it.u - 1].title}`}${x.again ? ' · once more' : ''}</h1><div id="q"></div></div>
     ${ctx.feedbackBar(`<button class="btn ghost big" id="quit">Stop</button><button class="btn primary big" id="check">Check</button><button class="btn primary big hidden" id="next">Next →</button>`)}`;
   $('#quit').onclick = () => { S.run = null; save(); roundOver(R.back); location.hash = R.back; };
   $('#next').onclick = () => { R.i++; save(); run(); window.scrollTo(0, 0); toTitle(); };
   if (x.r !== null) { R.i++; save(); return run(); } // answered before the page was reloaded
   ask(x, { onDone: (ok) => {
-    x.r = ok ? 1 : 0;
+    x.r = ok ? 1 : 0; if (R.title === MIX) $('h1').append(` · this was unit ${it.u}: ${UNITS[it.u - 1].title}`);
     if (!ok && !x.again) R.list.push({ id: x.id, seed: newSeed(), again: 1, r: null }); // a wrong one comes once more at the end
     save();
   } });
@@ -298,15 +301,17 @@ function run() {
 const roundOver = (back) => { const m = /^#\/ima\/u\/(\d+)$/.exec(back), u = m && UNITS[m[1] - 1]; ctx.setLast(u ? u.title : 'Your path', u ? `Market Analytics · unit ${u.n}` : 'Market Analytics · course home', back); };
 function runEnd() {
   const R = S.run, base = R.list.filter((x) => !x.again), good = base.filter((x) => x.r === 1).length, pct = Math.round((100 * good) / base.length);
+  const m = /^#\/ima\/u\/(\d+)$/.exec(R.back), nu = m && UNITS[m[1]], us = m && unitStats(UNITS[m[1] - 1]), on = nu && us.done >= us.total * 0.6; // the same limit as "Next" on the course home
+  // Repeat goes on with the rest of what waits, not with new questions
+  const rest = R.title === REPEAT ? ITEMS.filter((it) => due(it.id)) : R.title === MISSED ? base.map((x) => byId[x.id]).filter((it) => S.items[it.id]?.miss) : null, over = rest && !rest.length;
   const wrong = base.filter((x) => x.r === 0), fixed = R.list.filter((x) => x.again && x.r === 1).length;
   document.body.classList.remove('hasbar'); document.onkeydown = null;
   app.innerHTML = `${crumbs(ctx.esc(R.title))}
     <section class="panel result imaend"><div class="resulthead">${ctx.ring(pct / 100, { size: 120, w: 10, label: `${pct}%`, cls: pct >= 70 ? 'done' : '' })}<div><p class="eyebrow">${ctx.esc(R.title)}</p><h2 role="heading" aria-level="1">${pct >= 90 ? 'Excellent!' : pct >= 70 ? 'Good work!' : pct >= 40 ? 'Getting there.' : 'A good start.'}</h2><p class="muted">${good} of ${base.length} right the first time${wrong.length ? `. ${fixed} of ${wrong.length} right when they came back` : ''}.</p></div></div>
-    <div class="checkrow"><button class="btn primary" id="more">10 more</button><a class="btn ghost" href="${R.back}">Done</a></div></section>
+    <div class="checkrow">${on ? `<a class="btn primary" href="#/ima/u/${nu.n}">Next unit: ${nu.title} →</a>` : ''}${over ? '' : `<button class="btn ${on ? 'ghost' : 'primary'}" id="more">${rest ? `Go on: ${rest.length} left to repeat` : '10 more'}</button>`}<a class="btn ${over ? 'primary' : 'ghost'}" href="${R.back}">${over ? 'All done' : 'Done'}</a></div></section>
     ${wrong.length ? `<h2>Look at these again</h2><div class="exlist">${wrong.map((x) => `<a class="exrow resrow miss" href="#/ima/q/${x.id}"><span class="extitle">${plain(byId[x.id].title)}<span class="exch">Unit ${byId[x.id].u} · ${UNITS[byId[x.id].u - 1].title}</span></span><span class="exstat">try again →</span></a>`).join('')}</div>` : ''}`;
   roundOver(R.back);
-  const m = /^#\/ima\/u\/(\d+)$/.exec(R.back);
-  $('#more').onclick = () => startRun(R.title, m ? UNITS[m[1] - 1].items : ITEMS.filter((it) => base.some((x) => byId[x.id].kind === it.kind) && (S.items[it.id] || S.seen[it.u].length)), 10, R.back);
+  if ($('#more')) $('#more').onclick = () => startRun(R.title, rest || (R.title === MIX ? mixPool() : null) || (m ? UNITS[m[1] - 1].items : ITEMS.filter((it) => base.some((x) => byId[x.id].kind === it.kind) && (S.items[it.id] || S.seen[it.u].length))), 10, R.back);
   if (pct >= 70) ctx.celebrate();
   S.run = null; save();
 }
@@ -407,14 +412,18 @@ function testResult(now) {
   const good = rows.filter((r) => r.ok).length, pct = Math.round((100 * good) / rows.length), pass = pct >= 60;
   const per = UNITS.map((u) => ({ u, r: rows.filter((r) => r.u === u.n) })).filter((x) => x.r.length).map((x) => ({ ...x, g: x.r.filter((r) => r.ok).length }));
   const weak = per.filter((x) => x.g < x.r.length).sort((a, b) => a.g / a.r.length - b.g / b.r.length).slice(0, 3);
+  // the question types that were wrong, from the weakest units first
+  const share = Object.fromEntries(per.map((x) => [x.u.n, x.g / x.r.length])), missed = rows.filter((r) => !r.ok).sort((a, b) => share[a.u] - share[b.u]).slice(0, 5);
+  const since = (r) => { const p = S.items[r.x.id]; return !!p && !p.miss && p.last > T.done; };
   ctx.setTitle('Test result');
   app.innerHTML = `${crumbs('<a href="#/ima/exam">Mock exam</a>', 'Result')}
     <section class="panel result"><div class="resulthead">${ctx.ring(pct / 100, { size: 120, w: 10, label: `${pct}%`, cls: pass ? 'done' : '' })}<div><p class="eyebrow">${rows.length} questions</p><h2 role="heading" aria-level="1">${pct >= 85 ? 'Excellent!' : pass ? 'That is a pass here.' : 'Not a pass yet.'}</h2><p class="muted">${good} of ${rows.length} right. Our guess for passing is 60%.</p>${T.late ? '<p class="muted">The time ran out, so the test was handed in for you. Questions without an answer count as wrong.</p>' : ''}</div></div>
     ${weak.length ? `<p>Work on these first: ${weak.map((x) => `<a href="#/ima/u/${x.u.n}">${x.u.title}</a> (${x.g} of ${x.r.length})`).join(', ')}.</p>` : ''}
     <div class="checkrow">${good < rows.length ? '<button class="btn primary" id="fix">Practise what you missed</button>' : ''}<a class="btn ghost" href="#/ima/exam">New test</a><a class="btn ghost" href="#/ima">Course home</a></div></section>
+    ${missed.length ? `<section class="panel nextbox"><h2>Practise these next</h2><p class="muted">These question types cost you points. They also wait for you under “to repeat”.</p><div class="revlist">${missed.map((r) => `<a class="revitem ${since(r) ? 'isdone' : ''}" href="#/ima/q/${r.x.id}">${since(r) ? '<span class="revwhy">✓ Right since</span>' : ''}<b>${plain(byId[r.x.id].title)}</b><span class="muted small">Unit ${r.u} · ${UNITS[r.u - 1].title}</span></a>`).join('')}</div></section>` : ''}
     <h2>Every question</h2>
     ${rows.map(({ x, q, ok }, i) => `<details class="panel imares ${ok ? 'ok' : 'bad'}"><summary><span class="exnum">${ok ? '✓' : '✕'}</span><span>${i + 1}. ${plain(q.q).slice(0, 130)}${plain(q.q).length > 130 ? '…' : ''}</span></summary><div class="prose"><p>${q.q}</p>${q.fig || ''}${q.table || ''}
       <p><b>Your answer:</b> ${x.a === null || !q.o[x.a] ? 'none' : q.o[x.a].t}${!ok && x.a !== null && q.o[x.a]?.why ? `. ${q.o[x.a].why}` : ''}</p>${ok ? '' : `<p><b>Right answer:</b> ${q.o.find((o) => o.ok).t}</p>`}<p><b>Why:</b> ${q.why}</p>${q.steps ? `<ol>${q.steps.map((s) => `<li>${s.t}<br><code>${s.shown} = ${minus(num(s.v))}</code></li>`).join('')}</ol>` : ''}<p><a href="#/ima/q/${x.id}">Practise this one →</a></p></div></details>`).join('')}`;
-  const f = $('#fix'); if (f) f.onclick = () => startRun('What you missed', rows.filter((r) => !r.ok).map((r) => byId[r.x.id]), rows.length, '#/ima');
+  const f = $('#fix'); if (f) f.onclick = () => startRun(MISSED, rows.filter((r) => !r.ok).map((r) => byId[r.x.id]), rows.length, '#/ima');
   if (now && pass) ctx.celebrate();
 }

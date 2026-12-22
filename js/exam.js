@@ -200,7 +200,7 @@ export function renderExam(app, opts) {
         <div class="exbtns">${study ? '' : `<span class="examclock" title="Time used, breaks not counted. The real exam lasts 4 hours."><b id="clock">0:00:00</b> <span class="muted">/ 4:00:00</span></span>`}
           ${study && !done ? '<button class="btn ghost" id="recapBtn" title="The formulas for the problem on screen">Formulas</button> ' : ''}${done ? `<button class="btn primary" id="newExam">New ${study ? 'study exam' : 'exam'}</button>` : `${study ? '' : '<button class="btn" id="pauseBtn">Pause</button> '}<button class="btn ghost" id="quitExam">Give up this exam</button>`}</div>
       </div>
-      ${done ? '<section class="panel result examresult" id="scorebox"></section>' : study ? '' : `
+      ${done ? '<section class="panel result examresult" id="scorebox"></section><section class="panel nextbox" id="nextBox" hidden></section>' : study ? '' : `
       <section class="panel expause" id="pausePanel" hidden>
         <h2>Exam paused</h2>
         <p>The clock has stopped. Your answers and your spreadsheet are saved. The questions are hidden until you continue.</p>
@@ -515,6 +515,36 @@ export function renderExam(app, opts) {
     };
     app.querySelectorAll('.selfmark input').forEach((rb) => rb.addEventListener('change', () => { cur.marks[rb.closest('.selfmark').dataset.id] = +rb.value; showScore(); }));
     showScore();
+    // ---- after handing in: which exercises train the parts that went wrong (app.js draws the list and puts them into Review)
+    const lost = {}, theory = new Set();
+    exam.problems.forEach((pr, pi) => {
+      if (pr.mc) { pr.questions.forEach((q, qi) => { if (cur.mc[`${pi}-${qi}`] !== q.correct) theory.add(q.lecture); }); return; }
+      pr.parts.filter((part) => !part.explain).forEach((part, n) => {
+        const bad = app.querySelectorAll(`[data-a^="${pi}-${pr.parts.indexOf(part)}-"].bad`).length, k = pr.trains?.[n];
+        if (bad && k) lost[k] = (lost[k] || 0) + (part.points * bad) / part.answers.length;
+      });
+    });
+    const filled = [cur.inputs, cur.mc, cur.texts].some((o) => Object.values(o).some((v) => String(v ?? '').trim()));
+    opts.practiseNext?.({ types: Object.entries(lost).sort((a, b) => b[1] - a[1]).map(([k]) => k), theory: [...theory].sort(), at: (store[HK] || []).find((x) => x.seed === cur.seed && x.start === cur.start)?.date || Date.now(), filled }, document.getElementById('nextBox'));
+    // ---- a long page: the solution and the hints of what was right are closed, and one button leaves only what went wrong
+    let right = 0, all = 0;
+    exam.problems.forEach((pr, pi) => {
+      const box = document.getElementById(`prob${pi}`), parts = [...box.querySelectorAll('.qpart')];
+      parts.forEach((q) => {
+        if (q.querySelector('textarea')) return; // own words: the student marks these
+        all++; if (q.matches('.bad') || q.querySelector('.arow.bad')) return;
+        right++; q.classList.add('gotit');
+        const hs = q.querySelector('.exhints'); if (!hs) return;
+        const d = document.createElement('details'); d.className = 'hintfold'; d.innerHTML = '<summary>Hints for this question</summary>'; hs.before(d); d.append(hs);
+      });
+      if (parts.every((q) => q.classList.contains('gotit') || q.querySelector('textarea'))) { const sol = box.querySelector('.examsol'); if (sol) sol.open = false; }
+      if (parts.every((q) => q.classList.contains('gotit'))) box.classList.add('gotit');
+    });
+    if (right && right < all) {
+      const only = document.createElement('p'), work = document.getElementById('exwork');
+      only.innerHTML = '<button type="button" class="btn ghost" aria-pressed="false">Show only what I missed</button>'; work.before(only);
+      const b = only.firstChild; b.onclick = () => { const on = work.classList.toggle('onlymiss'); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Show everything' : 'Show only what I missed'; };
+    }
     const fresh = () => { delete store[S]; persist(); again(); };
     document.getElementById('newExam').onclick = fresh; document.getElementById('newExam2').onclick = fresh;
   }

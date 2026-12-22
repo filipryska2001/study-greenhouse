@@ -79,10 +79,15 @@ export function mark(id, ok) {
 export const unitStats = (u) => { const lv = u.items.map((it) => level(it.id)); return { lv, done: u.items.filter((it) => S.items[it.id]?.ok > 0).length, total: u.items.length, seen: S.seen[u.n].length, lessons: u.lesson.length }; };
 
 // ---- choose questions: first the ones you got wrong, then new ones, then the ones you may have forgotten ----
-export function pickItems(pool, n) {
+// mix: one question from each unit before a unit gets a second one. Neighbours come from different units where that is possible.
+export function pickItems(pool, n, mix = false) {
   const r = rng(newSeed());
   const rank = (it) => (S.items[it.id]?.miss ? 0 : !S.items[it.id] ? 1 : due(it.id) ? 2 : 3);
-  return r.shuffle(pool).map((it) => [rank(it), it]).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, it]) => ({ id: it.id, seed: newSeed() }));
+  const all = r.shuffle(pool).map((it) => [rank(it), it]).sort((a, b) => a[0] - b[0]).map(([, it]) => it), had = {};
+  const nth = new Map(all.map((it) => [it, (had[it.u] = (had[it.u] || 0) + 1)])); // its number inside its own unit
+  const left = (mix ? all.sort((a, b) => nth.get(a) - nth.get(b)) : all).slice(0, n), out = [];
+  while (left.length) { const i = left.findIndex((it) => it.u !== out[out.length - 1]?.u); out.push(left.splice(Math.max(0, i), 1)[0]); }
+  return out.map((it) => ({ id: it.id, seed: newSeed() }));
 }
 
 // ---- the timed test: only multiple choice, like the real one. The main methods get more questions. ----
