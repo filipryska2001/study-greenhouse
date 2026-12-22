@@ -12,6 +12,7 @@ const COLS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const REF_COLORS = ['#2f6fb5', '#c2473a', '#7a4fb0', '#2f7a55', '#c2742c', '#b03a7c', '#1f8a8a'];
 const ROWS = 200;
 const START_C = 8, START_R = 30;
+const COL_A = 170, SHEET_MIN = 820; // px: column A and the narrowest sheet, as in style.css (table.grid)
 
 class SheetError extends Error {
   constructor(code) { super(code); this.code = code; }
@@ -613,6 +614,7 @@ export class SheetView {
     this.saveRaw = saveRaw;
     this.onChange = (raw) => { saveRaw(raw); this.record(); };
     this.sel = 'A1'; this.inputs = {};
+    this.need = {}; this.fit = {}; this.fitMin = 0; // column widths for long numbers, see fitNumbers()
     this.sizes = { cols: { ...(opts.sizes?.cols || {}) }, rows: { ...(opts.sizes?.rows || {}) } };
     this.onSizes = opts.onSizes || (() => {});
     // cell formats from the ribbon: { B2: { b, i, u, al, nf, dp, sym, fill, color, bt, bb, bl, br } }
@@ -697,7 +699,8 @@ export class SheetView {
     wireInk(this);
     this.wireDrop();
     this.applySizes();
-    new ResizeObserver(() => this.placeOverlays()).observe(table);
+    new ResizeObserver(() => { this.placeOverlays(); requestAnimationFrame(() => { if (this.el.isConnected) this.fitNumbers(); }); }).observe(table);
+    document.fonts?.ready.then(() => { if (this.el.isConnected) { this.measureNumbers(); this.fitNumbers(); } }); // measured again with the real font
     // like the status bar in Excel: sum, average and count of the selected cells
     const foot = document.createElement('div');
     foot.className = 'sheetfoot';
@@ -975,16 +978,17 @@ export class SheetView {
   // column widths and row heights
   applySizes() {
     const custom = Object.keys(this.sizes.cols).length > 0;
-    const def = (ci) => (ci === 0 ? 170 : null);
+    const def = (ci) => (ci === 0 ? Math.max(COL_A, this.fit[0] || 0) : this.fit[ci]);
+    const ownW = (ci) => Math.max(this.sizes.cols[ci] ?? this.defaultColW(ci), this.need[ci] || 0);
     this.colEls.forEach((col, i) => {
       if (i === 0) { col.style.width = '38px'; return; }
-      const w = this.sizes.cols[i - 1] ?? (custom ? this.defaultColW(i - 1) : def(i - 1));
+      const w = custom ? ownW(i - 1) : def(i - 1);
       col.style.width = w ? `${w}px` : '';
     });
     if (custom) {
-      let total = 38; for (let ci = 0; ci < this.nc; ci++) total += this.sizes.cols[ci] ?? this.defaultColW(ci);
+      let total = 38; for (let ci = 0; ci < this.nc; ci++) total += ownW(ci);
       this.table.style.width = `${total}px`; this.table.style.minWidth = '0';
-    } else { this.table.style.width = ''; this.table.style.minWidth = ''; }
+    } else { this.table.style.width = ''; this.table.style.minWidth = this.fitMin ? `${this.fitMin}px` : ''; }
     this.rowEls.forEach((tr, r) => {
       const h = this.sizes.rows[r];
       tr.style.height = h ? `${h}px` : '';
@@ -992,7 +996,7 @@ export class SheetView {
     });
     this.placeOverlays();
   }
-  defaultColW(ci) { return this.baseW?.[ci] ?? (ci === 0 ? 170 : 96); }
+  defaultColW(ci) { return this.baseW?.[ci] ?? (ci === 0 ? COL_A : 96); }
   // the widths the columns have right now, before the first one gets a custom size
   freezeWidths() {
     if (this.baseW) return;
@@ -1006,7 +1010,7 @@ export class SheetView {
     const x0 = e.clientX, y0 = e.clientY;
     const w0 = kind === 'col' ? (this.sizes.cols[i] ?? this.table.rows[0].cells[i + 1].offsetWidth) : (this.sizes.rows[i] ?? this.rowEls[i].offsetHeight);
     const move = (ev) => {
-      if (kind === 'col') this.sizes.cols[i] = Math.round(Math.max(28, Math.min(900, w0 + ev.clientX - x0)));
+      if (kind === 'col') this.sizes.cols[i] = Math.round(Math.max(28, this.need[i] || 0, Math.min(900, w0 + ev.clientX - x0)));
       else this.sizes.rows[i] = Math.round(Math.max(18, Math.min(300, w0 + ev.clientY - y0)));
       this.applySizes();
     };
@@ -1468,6 +1472,48 @@ export class SheetView {
       td.classList.toggle('error', !!(v && v.error));
     }
     this.paintAll();
+    this.measureNumbers();
+    this.fitNumbers();
+  }
+
+  // ---------- a number is never shown with digits cut off: like in Excel, its column grows ----------
+  // the width every column needs for its numbers; it stays that wide until the sheet is empty again, so the columns do not jump
+  measureNumbers() {
+    if (!Object.keys(this.model.raw).length) { this.need = {}; return; }
+    if (this.showF) return;
+    const ctx = (this.measure ||= document.createElement('canvas').getContext('2d')), fonts = {};
+    for (const ref in this.model.raw) {
+      const inp = this.inputs[ref], f = this.fmt[ref] || {}; if (!inp) continue;
+      const text = inp.value, td = inp.parentElement;
+      if (!td.classList.contains('num') || td.classList.contains('editing') || f.wrap || this.mergeAt(ref)) continue;
+      const k = `${!!f.b}|${f.fs}|${f.font}`;
+      if (!fonts[k]) { const cs = getComputedStyle(inp); fonts[k] = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; }
+      ctx.font = fonts[k];
+      const w = Math.ceil(ctx.measureText(text).width * 1.04) + 18, ci = splitRef(ref)[0]; // 18 = the space left and right of the text
+      if (w > (this.need[ci] || 0)) this.need[ci] = w;
+    }
+  }
+  // shares the width of the sheet: columns with a long number get what they need, the others share the rest (never less than on a small screen)
+  fitNumbers() {
+    const own = Object.keys(this.sizes.cols).length > 0, full = this.wrap.clientWidth, fit = {};
+    let min = 0;
+    if (!own && full && !this.showF) {
+      const W = Math.max(full, SHEET_MIN), least = Math.min(96, (W - 38 - COL_A) / (this.nc - 1));
+      for (;;) {
+        let fixed = 38 + Math.max(COL_A, fit[0] || 0), flex = 0;
+        for (let ci = 1; ci < this.nc; ci++) if (fit[ci]) fixed += fit[ci]; else flex++;
+        const share = flex ? Math.max(least, (W - fixed) / flex) : 0;
+        min = fixed + share * flex;
+        const more = Object.keys(this.need).filter((ci) => +ci < this.nc && !fit[ci] && this.need[ci] > (+ci === 0 ? COL_A : share));
+        if (!more.length) break;
+        more.forEach((ci) => { fit[ci] = this.need[ci]; });
+      }
+      if (min <= W + 1) min = 0;
+    }
+    const now = JSON.stringify([own ? this.need : fit, Math.ceil(min)]);
+    if (now === this.fitted) return;
+    this.fitted = now; this.fit = fit; this.fitMin = Math.ceil(min);
+    this.applySizes();
   }
 
   // ---------- formats on screen ----------
@@ -1649,7 +1695,7 @@ export class SheetView {
     Object.entries(this.sizes[key]).forEach(([i, v]) => { let j = +i; if (n > 0) { if (j >= at) j += n; } else { if (j >= at - n) j += n; else if (j >= at) return; } if (j < max) sz[j] = v; });
     this.sizes[key] = sz;
     this.model.raw = raw; this.model.cache = {}; this.fmt = fmt;
-    this.clip = null; this.clearAnts();
+    this.clip = null; this.clearAnts(); this.need = {};
     if (n > 0) { if (axis === 'row') this.addRows(n, true); else this.addCols(n, true); this.sizes[axis === 'row' ? 'nr' : 'nc'] = axis === 'row' ? this.nr : this.nc; }
     this.onChange(this.model.raw); this.onFmt(); this.onSizes(this.sizes);
     this.editing = null;
@@ -1810,7 +1856,7 @@ export class SheetView {
     let c = data.maxC, r = data.maxR;
     Object.keys(this.fmt).forEach((ref) => { const [cc, rr] = splitRef(ref); c = Math.max(c, cc); r = Math.max(r, rr); });
     this.merges.forEach((g) => { c = Math.max(c, g.c2); r = Math.max(r, g.r2); });
-    this.clip = null; this.clearAnts(); this.clearRange();
+    this.clip = null; this.clearAnts(); this.clearRange(); this.need = {};
     this.ensure(c, r);
     this.sizes.nc = this.nc; this.sizes.nr = this.nr;
     this.onChange(this.model.raw); this.onFmt(); this.onSizes(this.sizes);
