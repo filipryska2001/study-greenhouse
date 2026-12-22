@@ -319,6 +319,7 @@ const discount = {
         S('k2', 'Cost of the bigger order', '{p2}*{big}', 'price times boxes', 'money'),
         S('save', 'Saved by ordering more', '{k1}-{k2}', 'first cost minus second cost. Above 0 means that the bigger order is cheaper.', 'money'),
       ],
+      check: (v) => Math.abs(v('save')) > 1, // a tie has no best order
       answers: [{ label: `Cost of ${n(q, 0)} boxes`, of: 'k1', kind: 'money' }, { label: `Cost of ${n(b3, 0)} boxes`, of: 'k2', kind: 'money', how: 'Do the same again for the bigger order. It reaches the next price step.' }, { label: 'Saving with the bigger order (minus if it costs more)', of: 'save', kind: 'money', how: 'Cost of the small order minus cost of the big one.' },
         { make: (v) => choose('What should the firm do, if it has no use for the extra boxes but can store them for free?', [['Order the bigger number', v('save') > 0 ? 'More boxes for less money.' : 'The bigger order costs more in total, and the firm has no use for the extra boxes.'], [`Order exactly ${n(q, 0)}`, v('save') > 0 ? 'The bigger order costs less in total, and you even get more boxes.' : 'The lower price per box does not make up for the extra boxes you pay for.']], v('save') > 0 ? 0 : 1, { how: 'Look at the saving. If it is above 0, the bigger order costs less in total, and you even get more boxes. If it is below 0, you pay more for boxes you do not need.' }), kind: 'choice' }],
       more: (at, fill) => [ // the prices read from the table by eye, without VLOOKUP
