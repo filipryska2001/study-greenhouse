@@ -1144,7 +1144,7 @@ function shortCases(r, g) {
   });
   const [q, model, hints] = r.pick(CONCEPT[r.pick(cases).lec]);
   parts.push({ ...explain(4, q, model), hints });
-  return { title: G.title, pool: 'short-' + g, cases: cases.map((c) => c.id), lectures: [...new Set(cases.map((c) => c.lec))].sort(), intro, data, parts, steps };
+  return { title: G.title, pool: 'short-' + g, cases: cases.map((c) => c.id), caseLecs: cases.map((c) => c.lec), lectures: [...new Set(cases.map((c) => c.lec))].sort(), intro, data, parts, steps };
 }
 
 // ---------------------------------------------------------------- the words of the real exam
@@ -1171,6 +1171,34 @@ const GROUPS = {
 };
 const GROUP_WEIGHT = { T: 1, V: 1, I: 1, R: 1, S: 0.9, O: 0.8 };
 
+// Which exercise trains each part, for "Practise these next" on the result page: one list for every part with a calculation,
+// in the order of the parts. A short case is built from an exercise, so it names that one. tests/check.mjs checks that they all exist.
+const TRAINS = {
+  retirement: ['l2/retirement', 'l2/savings', 'l2/retirement'],
+  loan: ['l2/ear', 'l2/loan-pmt', 'l2/loan-pmt', 'l2/balloon'],
+  'pension-monthly': ['l2/ear', 'l2/retirement', 'l2/retirement', 'l2/savings'],
+  'family-plan': ['l1/lump', 'l2/savings', 'l2/loan-pmt'],
+  'bond-and-share': ['l3/bond-price', 'l3/bond-price', 'l3/gordon', 'l3/two-stage'],
+  'bond-two-stage': ['l3/bond-price', 'l3/two-stage'],
+  'capm-gordon': ['l5/capm', 'l3/gordon', 'l3/gordon', 'l3/two-stage'],
+  'ytm-wacc': ['l3/ytm', 'l6/cost-of-debt', 'l6/cost-of-equity', 'l6/wacc-market'],
+  'uncertain-project': ['l5/scenario', 'l5/scenario', 'l4/npv-irr', 'l4/npv-irr', 'l4/npv-capm'],
+  'wacc-npv': ['l6/wacc', 'l6/cost-of-equity', 'l6/wacc', 'l4/npv-irr'],
+  'capm-portfolio': ['l5/capm', 'l5/capm', 'l5/capm-solve', 'l5/capm', 'l5/portfolio-beta'],
+  'mm-tax': ['l7/unlevered-value', 'l7/tax-shield', 'l7/recapitalisation'],
+  'mm-swap': ['l7/tax-vs-no-tax', 'l7/tax-vs-no-tax'],
+  'beta-wacc': ['l7/beta', 'l7/beta', 'l7/beta'],
+  'property-option': ['l9/black-scholes', 'l9/real-option', 'l9/parity-put', 'l8/option-profit'],
+  'call-option': ['l9/black-scholes', 'l9/intrinsic', 'l8/option-profit'],
+};
+const trains = (pr) => {
+  if (pr.mc) return [];
+  if (pr.cases) return pr.cases.map((id, i) => `l${pr.caseLecs[i]}/${id}`);
+  // the two-projects problem has parts that are not always there: the answer tells which part it is
+  if (pr.pool === 'two-projects') return pr.parts.filter((x) => !x.explain).map(({ answers: [a] }) => (/^Discount/.test(a.label) ? 'l5/capm' : /^MIRR/.test(a.label) ? 'l4/mirr' : /^IRR/.test(a.label) ? 'l4/npv-irr' : 'l4/mutually-exclusive'));
+  return TRAINS[pr.pool] || [];
+};
+
 // old: an exam from before the update of 22 December keeps the numbers that the student worked with
 export function buildExam(seed, old = false) {
   const r = Object.assign(rng(seed), { old }), style = r.chance(0.5) ? 2025 : 2024, count = style === 2025 ? 3 : 4;
@@ -1178,7 +1206,7 @@ export function buildExam(seed, old = false) {
   while (chosen.length < count) { const g = byWeight(r, left.map((x) => [GROUP_WEIGHT[x], x])); chosen.push(g); left = left.filter((x) => x !== g); }
   const calc = Object.keys(GROUP_WEIGHT).filter((g) => chosen.includes(g)).map((g, i) => {
     const pr = hinted(GROUPS[g](r));
-    pr.points = style === 2025 && i === 2 ? 30 : 25; pr.kind = g; allot(pr.parts, pr.points);
+    pr.points = style === 2025 && i === 2 ? 30 : 25; pr.kind = g; allot(pr.parts, pr.points); pr.trains = trains(pr);
     return pr;
   });
   const problems = style === 2025 ? [mcProblem(r, 20, [...new Set(calc.flatMap((pr) => pr.lectures))]), ...calc] : calc;

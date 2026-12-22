@@ -1706,3 +1706,19 @@ html { -webkit-tap-highlight-color: color-mix(in srgb, var(--sage) 16%, transpar
 @media (max-width: 700px) { .fbbtns .btn { text-align: center; } .keytip { display: none; } body.hasbar:has(.fbbar.ok) main { padding-bottom: 245px; } }
 /* phones: smaller plants on the buttons of the bar, so that they do not stand on the text above */
 @media (max-width: 700px) { .fbbar .btn.primary::after { width: 20px; height: 20px; top: -13px; } .fbbar .btn.primary::before { width: 24px; height: 24px; left: -8px; top: -9px; } }
+
+/* ---- smarter practice: "Practise these next", mix of 5, test questions that open, and the shorter exam result ---- */
+.mixcard { display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; flex-wrap: wrap; margin-top: 14px; padding: 18px 22px; }
+.mixcard > div { flex: 1 1 320px; } .mixcard h3 { margin: 0 0 2px; } .mixcard p { margin: 0; }
+.nextbox { margin: 18px 0; padding: 20px 28px; } .nextbox h2 { margin: 0 0 4px; } .nextbox > p { margin: 0 0 14px; } .nextbox > .revlist + p { margin: 16px 0 0; } .nextbox > p:last-child { margin: 14px 0 0; }
+.nextbox .revitem { background: var(--field); } .revitem.isdone { border-left-color: var(--ok); } .isdone .revwhy { color: var(--ok); }
+.tres > summary { cursor: pointer; list-style: none; } .tres > summary::-webkit-details-marker { display: none; }
+.tres > summary::before { content: "+"; order: 9; flex: none; color: var(--muted); font-size: 1.2rem; line-height: 1; } .tres[open] > summary::before { content: "\2212"; }
+.tresin { margin: 8px 0 14px; padding: 20px 24px; } .tresin h3 { margin: 18px 0 6px; }
+.treslist { list-style: none; margin: 14px 0 0; padding: 0; } .treslist li { display: flex; flex-wrap: wrap; gap: 2px 18px; padding: 8px 0; border-top: 1px solid var(--line2); } .treslist li > :first-child { flex: 1 1 100%; color: var(--muted); font-size: .92rem; }
+.isok { color: var(--ok); } .isbad { color: var(--bad); }
+.hintfold { margin-top: 10px; } .hintfold summary { cursor: pointer; color: var(--sage-ink); font-size: .92rem; }
+.onlymiss .gotit { display: none; }
+.mixrecap { border-top: 1px solid var(--line); padding: 10px 0; } .mixrecap summary { cursor: pointer; font-weight: 600; }
+#roundSkip { display: inline-block; padding: 4px 6px; }
+@media (max-width: 600px) { .nextbox, .tresin { padding: 16px 16px; } .mixcard .btn { width: 100%; } }

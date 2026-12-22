@@ -69,7 +69,10 @@ await course('Business Analytics', 'bada/lectures/', 'bada/index.html', 'bada');
 
 // ---- the mock exam ----
 const { buildExam } = await js('exam-problems.js');
-for (let s = 1; s <= SEEDS; s++) try { scan(buildExam(seedOf(s)), 'Mock exam', seedOf(s)); } catch (err) { fail(`Mock exam: ${err.message}`, `seed ${seedOf(s)}`); }
+const known = new Set(); for (let n = 1; n <= 9; n++) for (const e of (await js(`lectures/l${n}.js`)).default.exercises) known.add(`l${n}/${e.id}`);
+// "Practise these next" on the result page: every part with a calculation names an exercise that exists
+const trains = (x, seed) => { for (const pr of x.problems) if (!pr.mc) { const n = pr.parts.filter((p) => !p.explain).length; if (pr.trains.length !== n || !pr.trains.every((k) => known.has(k))) fail(`Mock exam ${pr.pool}: ${n} parts to calculate, but the exercises to practise are ${pr.trains.join(', ') || 'missing'}`, `seed ${seed}`); } };
+for (let s = 1; s <= Math.max(SEEDS, 400); s++) try { const x = buildExam(seedOf(s)); trains(x, seedOf(s)); if (s <= SEEDS) scan(x, 'Mock exam', seedOf(s)); } catch (err) { fail(`Mock exam: ${err.message}`, `seed ${seedOf(s)}`); }
 console.log(`Mock exam: ${SEEDS} exams.`);
 
 // ---- International Market Analytics: questions ----
