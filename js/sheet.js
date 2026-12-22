@@ -599,6 +599,7 @@ function shiftFormula(raw, dc, dr) {
 // Takes the cells of one row or column and returns i -> what cell number i gets (0 = the first cell taken), or null when they are only copied.
 export function series(cells) {
   const even = (v) => { const st = v[1] - v[0]; return v.every((x, i) => i === 0 || Math.abs(x - v[i - 1] - st) <= 1e-9 * Math.max(1, Math.abs(st))) ? st : null; };
+  if (cells.some((x) => String(x).trim()[0] === '=')) return null; // formulas: their references move along instead (=$B$1 must stay =$B$1)
   const raws = cells.map((x) => String(x).trim()), lits = raws.map((x) => (x && x[0] !== '=' ? parseLiteral(x) : ''));
   if (lits.every((x) => typeof x === 'number')) {
     if (raws.length < 2) return null; // one number is copied, like in Excel
@@ -686,7 +687,7 @@ export class SheetView {
     this.onUp = () => { this.dragging = false; this.selDragging = false; document.removeEventListener('mousemove', this.onEdge); clearInterval(this.edgeT); this.edgeT = 0; document.documentElement.classList.remove('sheetdrag'); };
     document.addEventListener('mouseup', this.onUp, { signal: this.gone.signal });
     this.gone.signal.addEventListener('abort', this.onUp); // a drag that was still going on ends too
-    this.onEdge = (e) => { this.edgeXY = [e.clientX, e.clientY]; if (!this.edgeT) this.edgeT = setInterval(() => this.edgeScroll(), 50); };
+    this.onEdge = (e) => { if (!(e.buttons & 1)) return this.onUp(); /* the release was not heard, e.g. in another window */ this.edgeXY = [e.clientX, e.clientY]; if (!this.edgeT) this.edgeT = setInterval(() => this.edgeScroll(), 50); };
     this.fref = bar.querySelector('.fref');
 
     const wrap = document.createElement('div');
@@ -1041,7 +1042,7 @@ export class SheetView {
     document.documentElement.classList.add(kind === 'col' ? 'colresize' : 'rowresize');
     if (kind === 'col') this.freezeWidths();
     const x0 = e.clientX, y0 = e.clientY;
-    const w0 = kind === 'col' ? (this.sizes.cols[i] ?? this.table.rows[0].cells[i + 1].offsetWidth) : (this.sizes.rows[i] ?? this.rowEls[i].offsetHeight);
+    const w0 = kind === 'col' ? this.table.rows[0].cells[i + 1].offsetWidth : (this.sizes.rows[i] ?? this.rowEls[i].offsetHeight);
     const move = (ev) => {
       if (kind === 'col') this.sizes.cols[i] = Math.round(Math.max(28, this.need[i] || 0, Math.min(900, w0 + ev.clientX - x0)));
       else this.sizes.rows[i] = Math.round(Math.max(18, Math.min(300, w0 + ev.clientY - y0)));

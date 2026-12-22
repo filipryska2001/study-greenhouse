@@ -241,7 +241,10 @@ function gradeOne(a, parsed) {
   // with yearly coupons is often only 0.03% off). So an answer that hits a known mistake to the shown decimals, and does
   // not hit the right value, is a mistake.
   const exact = (u, v) => Math.abs(u - v) <= (a.dp ? 0.6 * 10 ** -a.dp : a.kind === 'pct' ? 0.000051 : a.kind === 'money' ? 0.0051 : 0.00051);
-  const right = (u) => exact(u, a.value) || (a.kind !== 'pct' && Math.abs(u - +(+a.value).toFixed(2)) < 1e-9);
+  // The right value typed with fewer decimals (18.3% for 18.27%) is right too, unless the known mistake gives exactly this number.
+  const per = a.kind === 'pct' ? 100 : 1, twin = (u, v) => Math.abs(u - v) < 1e-9 * Math.max(1, Math.abs(v));
+  const short = (u) => [0, 1, 2, 3].some((d) => twin(u * per, +(a.value * per).toFixed(d))) && !(a.mistakes || []).some((m) => twin(u, m.value) && !twin(m.value, a.value));
+  const right = (u) => exact(u, a.value) || short(u) || (a.kind !== 'pct' && Math.abs(u - +(+a.value).toFixed(2)) < 1e-9);
   const known = !cands.some(right) && (a.mistakes || []).find((m) => isFinite(m.value) && cands.some((c) => exact(c, m.value) && Math.abs(c - m.value) < Math.abs(c - a.value)));
   if (known) return { ok: false, msg: known.msg };
   if (cands.some((c) => close(c, a.value, a.kind))) return { ok: true, msg: `Correct: ${fmtAnswer(a.value, a.kind)}` };
