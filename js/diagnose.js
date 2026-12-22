@@ -390,7 +390,7 @@ function editsOf(cx, raw, opts = {}) {
         if (twins.length > 1 && twins[0].n === n) {
           const allAt = (f) => '=' + ser(twins.reduce((r0, q) => put(r0, q.path, f(q.n)), root));
           if (Math.abs(v) >= 0.5 && typedHere) add('pct', 1.45, allAt((q) => (q.k === 'num' ? { k: 'pct', e: q } : B('/', q, N(100)))), () => `<b>Percent.</b> ${D()} is used as a whole number, in ${twins.length} places of this formula. A percentage must be typed as ${nf(v)}% or ${nf(v / 100)}. As it stands, Excel reads it as ${nf(v * 100)}%.`);
-          if (!opts.lightOnly) numCells.forEach((r2) => { const v2 = V(r2); if (r2 === ref || tight(v2, v) || (n.k === 'ref' && n.v === r2)) return; add('wrongcell', 2.05, allAt(() => R(r2)), () => `<b>Wrong ${n.k === 'ref' ? 'cell' : 'number'}.</b> You used ${D()} in ${twins.length} places of this formula. These places need ${cx.cell(r2, raw)}.`); });
+          if (!opts.lightOnly) numCells.forEach((r2) => { const v2 = V(r2); if (r2 === ref || tight(v2, v) || (n.k === 'ref' && n.v === r2)) return; add('wrongcell', 2.05, allAt(() => R(r2)), () => `<b>Wrong ${n.k === 'ref' ? 'cell' : 'number'}.</b> You used ${D()} in ${twins.length} places of this formula. These places need ${cx.cell(r2, raw)}.${v * v2 < 0 && Math.abs(Math.abs(v / v2) - 1) < 0.02 ? ' The minus sign is missing.' : ''}`); });
         }
         // ----- rate per period, number of periods -----
         const lbl = cx.label(n.k === 'ref' ? n.v : null, v, raw), ratey = isRate || cx.pctLike(n.k === 'ref' ? n.v : null, v, raw) || /rate|return|yield|interest/i.test(lbl);
@@ -499,7 +499,7 @@ function editsOf(cx, raw, opts = {}) {
           if (ar.k !== 'range') return;
           const c1 = ar.a[0], c2 = ar.b[0], r1 = +ar.a.slice(1), r2 = +ar.b.slice(1);
           if (c1 !== c2 || r1 > r2) return;
-          const tryR = (na, nb, txt) => { if (na < 1 || nb < na) return; const a2 = n.args.slice(); a2[i] = na === nb ? R(c1 + na) : { k: 'range', a: c1 + na, b: c1 + nb }; add('range', nb - na < r2 - r1 ? 2.4 : 1.6, mk(path, { ...n, args: a2 }), () => `<b>The range is one cell off.</b> ${n.name} uses <code>${ser(ar)}</code>. ${txt(c1 + na, c1 + nb)}${n.name === 'IRR' ? ' IRR needs every cash flow, also the amount paid at the start (year 0).' : ''}`); };
+          const tryR = (na, nb, txt) => { if (na < 1 || nb < na || (na === nb && r2 > r1)) return; const a2 = n.args.slice(); a2[i] = na === nb ? R(c1 + na) : { k: 'range', a: c1 + na, b: c1 + nb }; add('range', nb - na < r2 - r1 ? 2.4 : 1.6, mk(path, { ...n, args: a2 }), () => `<b>The range is one cell off.</b> ${n.name} uses <code>${ser(ar)}</code>. ${txt(c1 + na, c1 + nb)}${n.name === 'IRR' ? ' IRR needs every cash flow, also the amount paid at the start (year 0).' : ''}`); };
           tryR(r1 - 1, r2, (x) => `It leaves out ${cx.cell(x, raw)}. Start the range one cell earlier: <code>${c1 + (r1 - 1)}:${ar.b}</code>.`);
           tryR(r1 + 1, r2, (x, y) => `It also takes in ${cx.cell(ar.a, raw)}, and that cell does not belong to it. Use <code>${x === y ? x : x + ':' + y}</code>.`);
           tryR(r1, r2 + 1, (x, y) => `It stops one cell too early and leaves out ${cx.cell(y, raw)}. Use <code>${ar.a}:${y}</code>.`);

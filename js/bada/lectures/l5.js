@@ -80,6 +80,7 @@ const draw = {
       slips: [
         // round 6
         { id: 'x-z1', at: 'x', wrong: 'NORM.INV({u1},{a},{b})', why: 'You used the bell curve, with the lowest cost as the mean and the highest cost as the standard deviation. But here all costs between the two are equally likely.', fix: 'Start at the lowest cost and go the share u of the way up to the highest cost.' },
+        { id: 'y-distm', at: 'y', wrong: 'NORM.DIST({u2},{m},{sd},TRUE)*{m}', why: 'You used NORM.DIST. It turns a value into a chance, but the random number is already a chance. Then you multiplied by the mean.', fix: 'You go from a chance to a value, so use NORM.INV with the random number, the mean and the standard deviation. It needs no further step.' },
         { id: 'y-z2', at: 'y', wrong: '{m}+NORM.S.INV({u2})', why: 'You added the number of standard deviations itself. It is only a count, not a number of units.', fix: 'Multiply it by the standard deviation first, then add it to the mean.' },
         // round 5
         { id: 'c-all3', at: 'c', wrong: '{q.1}+{q.2}+{q.3}', why: 'You added all three probabilities, so your second border is 1. Every random number is below 1, so the third bill can never come out.', fix: 'The second border needs only the first two probabilities added.' },
@@ -131,7 +132,7 @@ const draw = {
         { id: 'c-m3', at: 'c', wrong: '{q.2}+{q.3}', why: 'You added from the other end of the list.', fix: 'Start with the first bill: add the first two probabilities.' },
         { id: 'c-m4', at: 'c', wrong: '{q.1}*{q.2}', why: 'You multiplied the probabilities.', fix: 'Add them: one bill or the other.' },
         { id: 'z-m1', at: 'z', wrong: 'IF({u3}<{q.3},{d.3},IF({u3}<{q.3}+{q.2},{d.2},{d.1}))', why: 'You started from the most expensive bill.', fix: 'Go through the list from the first bill to the last, and add up the probabilities in this order.' },
-        { id: 'z-m2', at: 'z', wrong: 'IF({u3}<{q.1},{d.1},IF({u3}<{q.2},{d.2},{d.3}))', why: 'You took the wrong bill. The random number is above the second probability alone. But this probability is not the border. You must first add up the probabilities.', fix: 'The second border is the first two probabilities added. If the random number is below it, take the second bill.' },
+        { id: 'z-m2', at: 'z', wrong: 'IF({u3}<{q.1},{d.1},IF({u3}<{q.2},{d.2},{d.3}))', why: 'Your result is the third bill. But the random number is still below the second border, so this run gets the second bill. The second border is not the second probability alone. It is the first two probabilities added up.', fix: 'The second border is the first two probabilities added. If the random number is below it, take the second bill.' },
         { id: 'z-m3', at: 'z', wrong: 'IF({u3}>{q.1},{d.1},IF({u3}>{c},{d.2},{d.3}))', why: 'The sign is the wrong way round.', fix: 'A bill fits when the random number is below its border.' },
         { id: 'z-m4', at: 'z', wrong: '{d.3}*{u3}', why: 'You multiplied the largest bill by the random number.', fix: 'One run gets one bill from the list. Compare the random number with the borders.' },
         { id: 'z-m5', at: 'z', wrong: 'AVERAGE({d})', why: 'This is the plain average of the three bills.', fix: 'One run gets one bill from the list. Compare the random number with the borders.' },
@@ -257,7 +258,7 @@ const runs = {
         { id: 'pl-m2', at: 'pl', wrong: 'NORM.DIST(0,{av},STDEV.S({g}),TRUE)', why: 'You used the bell curve. This is a guess from the average and the spread of the runs.', fix: 'Count the runs with a profit below 0 and divide by the number of runs.' },
         { id: 'pl-m3', at: 'pl', wrong: 'COUNTIF({g},"<"&{av})/COUNT({g})', why: 'You counted the runs below the average.', fix: 'A loss is a profit below 0.' },
         { id: 'pl-m4', at: 'pl', wrong: 'COUNTIF({g},"<0")/COUNTIF({g},">0")', why: 'You divided by the runs with a profit.', fix: 'Divide by all runs.' },
-        { id: 'pl-m5', at: 'pl', wrong: 'COUNTIF({g},"<0")/100', why: 'You divided by 100.', fix: 'Divide by the number of runs.' },
+        { id: 'pl-m5', at: 'pl', wrong: 'COUNTIF({g},"<0")/100', why: 'You divided the number of runs with a loss by 100, as if there were 100 runs. A share compares this number with all the runs you have.', fix: 'Divide by the number of runs.' },
       ],
       meaning: (v) => `On average the shop ${v('av') > 0 ? 'earns' : 'loses'} ${n(Math.abs(v('av')), 0)} in the month, and ${p(v('pl'), 0)} of the runs lose money. ${v('av') > 0 ? 'So the shop looks like a good idea, if the firm can live with a loss in a bad month.' : 'So the shop does not look like a good idea with these numbers.'} But ten runs are only enough to learn the idea, not to decide. The firm should do 1,000 runs or more first. Then the average and the share of losses are much more exact.`,
     };
@@ -319,6 +320,8 @@ const report = {
         ];
       },
       slips: [
+        { id: 'q-05max', at: 'q', wrong: '0.05*MAX({x})', why: 'You took 5% of the best result. But a percentile is not a share of an amount. It is a place in the sorted list: about 5% of the runs are below it.', fix: 'Let Excel find this place in the list with PERCENTILE.INC and 0.05.' },
+        { id: 'q-05av', at: 'q', wrong: '0.05*{av}', why: 'You took 5% of the average. But a percentile is not a share of an amount. It is a place in the sorted list: about 5% of the runs are below it.', fix: 'Let Excel find this place in the list with PERCENTILE.INC and 0.05.' },
         // round 5
         { id: 'av-21', at: 'av', wrong: 'SUM({x})/(COUNT({x})+1)', why: 'You divided by one more than the number of runs. The first row of the list is only the heading, so it is not a run.', fix: 'Divide by the number of runs, or use AVERAGE.' },
         { id: 'pl-21', at: 'pl', wrong: 'COUNTIF({x},"<0")/(COUNT({x})+1)', why: 'You divided by one more than the number of runs. The first row of the list is only the heading, so it is not a run.', fix: 'Divide by the number of runs.' },
@@ -373,7 +376,7 @@ const report = {
         { id: 'pl-m1', at: 'pl', wrong: 'COUNTIF({x},">0")/COUNT({x})', why: 'This is the share of runs with a profit.', fix: 'Count the results below 0.' },
         { id: 'pl-m2', at: 'pl', wrong: 'COUNTIF({x},"<0")/COUNTIF({x},">0")', why: 'You divided by the runs with a profit.', fix: 'Divide by all runs.' },
         { id: 'pl-m3', at: 'pl', wrong: 'COUNTIF({x},"<0")/(COUNT({x})-1)', why: 'You divided by one less than the number of runs.', fix: 'Divide by all runs.' },
-        { id: 'pl-m4', at: 'pl', wrong: 'COUNTIF({x},"<0")/100', why: 'You divided by 100.', fix: 'Divide by the number of runs in the list.' },
+        { id: 'pl-m4', at: 'pl', wrong: 'COUNTIF({x},"<0")/100', why: 'You divided the number of runs with a loss by 100, as if there were 100 runs. A share compares this number with all the runs you have.', fix: 'Divide by the number of runs in the list.' },
         { id: 'pl-m5', at: 'pl', wrong: 'NORM.DIST(0,{av},{sd},TRUE)', why: 'You used the bell curve. This is a guess from the average and the spread.', fix: 'Count the runs below 0 and divide by the number of runs.' },
         { id: 'pl-m6', at: 'pl', wrong: 'COUNTIF({x},"<"&{av})/COUNT({x})', why: 'You counted the runs below the average.', fix: 'A loss is a result below 0.' },
         { id: 'pl-m7', at: 'pl', wrong: 'SUMIF({x},"<0")/SUMIF({x},">0")', why: 'You used the money, not the number of runs.', fix: 'Count the runs below 0 and divide by the number of runs.' },
@@ -526,7 +529,7 @@ const flaw = {
         S('own', 'Profit with the average demand', '({p}-{c})*MIN({ad},{k})-{f}', 'what the owner expects', 'n2'),
         B('g', N, 'Profit of the day', (i) => `({$p}-{$c})*MIN({d.${i}},{$k})-{$f}`, 'you sell the smaller number: demand or limit', 'n2'),
         S('av', 'True average profit', 'AVERAGE({g})', 'average after the calculation, not before', 'n2'),
-        S('gap', 'The owner is too optimistic by', '{own}-{av}', 'the flaw of averages', 'n2'),
+        S('gap', 'Gap between the two profits', '{own}-{av}', 'the flaw of averages', 'n2'),
       ],
       check: (v) => v('gap') > 100 && v('av') > 0,
       answers: [{ label: 'Profit the owner expects', of: 'own', kind: 'money' }, { label: 'True average profit', of: 'av', kind: 'money', how: 'Work out the profit for each day in its own row. Use MIN(demand, limit) for the boxes sold. Then average the profits.' }, { label: 'How much too high is the owner’s number?', of: 'gap', kind: 'money', how: 'Compare the two profits.' }],
@@ -570,9 +573,11 @@ const flaw = {
         ];
       },
       slips: [
+        { id: 'g-fper', at: 'g', wrong: (i) => `({$p}-{$c}-{$f})*MIN({d.${i}},{$k})`, why: 'You took the kitchen cost of the whole day off every single box. But it is paid once a day.', fix: 'Multiply price minus cost by the boxes sold first. Then subtract the kitchen cost once.' },
         // round 6
         { id: 'g-z1', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$k})`, why: 'This is only the money from the boxes sold. What the boxes cost to make and the cost of the kitchen are not taken off.', fix: 'Multiply price minus cost by the boxes sold, then subtract the kitchen cost of the day.' },
         { id: 'av-z2', at: 'av', wrong: 'AVERAGE({g.1},{g.2},{g.3},{g.4},{g.5},{g.6},{g.7})', why: 'You left out the last day.', fix: 'Use all eight days.' },
+        ...[[2, 7], [3, 8], [4, 8], [1, 6], [1, 5], [3, 7]].map(([a, b]) => ({ id: `av-r${a}${b}`, at: 'av', wrong: `AVERAGE({g.${a}}:{g.${b}})`, ...(x.slice(a - 1, b).every((v) => v >= cap) ? { why: 'Your number is the profit of a day on which the kitchen sells its full limit. The quiet days, with fewer boxes sold, do not show in it.', fix: 'Every day counts with its own demand. Work out the profit of each day in its own row, and take the average of all eight rows.' } : { why: `Your average does not use all the days. ${a > 1 ? `It starts at day ${a}${b < 8 ? ` and stops at day ${b}` : ''}` : `It stops at day ${b}`}, so ${a - 1 + 8 - b === 1 ? 'one day is' : `${['', '', 'two', 'three', 'four'][a - 1 + 8 - b]} days are`} left out.`, fix: 'Mark the profits of all eight days inside AVERAGE.' }) })),
         { id: 'av-z3', at: 'av', wrong: '({p}-{c})*{ad}-{f}', why: 'You worked with the average demand again. That is the number of the owner. It hides that the kitchen loses customers on busy days.', fix: 'Work out the profit of every day first. Then take the average of these profits.' },
         // round 5
         { id: 'ad-seven', at: 'ad', wrong: 'SUM({d})/7', why: 'You divided by one less than the number of days. That is only for a variance.', fix: 'Divide by all eight days, or use AVERAGE.' },
@@ -621,8 +626,10 @@ const flaw = {
         { id: 'g-m3', at: 'g', wrong: (i) => `({$p}-{$c})*MAX({d.${i}},{$k})-{$f}`, why: 'You took the larger of demand and kitchen limit as the boxes sold. But the kitchen cannot sell more than it makes, and not more than people ask for.', fix: 'Take the smaller of the two: MIN(demand, limit).' },
         { id: 'g-m4', at: 'g', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$k})-({$p}-{$c})*MAX({d.${i}}-{$k},0)-{$f}`, why: 'You also subtracted the boxes above the limit. These sales are already gone, because you count only up to the limit.', fix: 'Leave that part out. A lost sale must be taken off only once.' },
         { id: 'g-m5', at: 'g', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$k})-{$f}/8`, why: 'You shared the kitchen cost over the days. But it is already the cost of one day.', fix: 'Subtract the full kitchen cost on every day.' },
-        { id: 'g-m6', at: 'g', wrong: (i) => `({$p}-{$c})*{$k}-{$f}`, why: 'You sold the full limit on every day.', fix: 'On a quiet day you only sell what people ask for: MIN(demand, limit).' },
-        { id: 'g-m7', at: 'g', wrong: (i) => `({$p}-{$c})*MIN({$ad},{$k})-{$f}`, why: 'You used the average demand on every day.', fix: 'Use the demand of the day in each row.' },
+        // some days in a row are all at the limit: an average of only these days shows the same number, so then it proves nothing
+        ...([[2, 7], [3, 8], [4, 8], [1, 6], [1, 5], [3, 7], [1, 7], [2, 8]].some(([a, b]) => x.slice(a - 1, b).every((v) => v >= cap)) ? [] : [
+          { id: 'g-m6', at: 'g', wrong: (i) => `({$p}-{$c})*{$k}-{$f}`, why: 'You sold the full limit on every day.', fix: 'On a quiet day you only sell what people ask for: MIN(demand, limit).' },
+          { id: 'g-m7', at: 'g', wrong: (i) => `({$p}-{$c})*MIN({$ad},{$k})-{$f}`, why: 'You used the average demand on every day.', fix: 'Use the demand of the day in each row.' } ]),
         { id: 'av-m1', at: 'av', wrong: 'SUM({g})', why: 'You added the profits of all days.', fix: 'Use AVERAGE.' },
         { id: 'av-m2', at: 'av', wrong: 'MEDIAN({g})', why: 'This is the middle profit, not the average.', fix: 'Use AVERAGE.' },
         { id: 'av-m3', at: 'av', wrong: 'AVERAGE({g.1},{g.2},{g.3},{g.4},{g.5},{g.6},{g.7})', why: 'You left out the last day.', fix: 'Use the profits of all days.' },

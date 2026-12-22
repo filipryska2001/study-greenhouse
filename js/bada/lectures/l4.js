@@ -254,7 +254,8 @@ const ce = {
         { id: 'rp-n3', at: 'rp', wrong: '{emv}+{l}', why: 'You took the possible loss as the price of the risk. The risk premium compares two values of the whole deal.', fix: 'Take the EMV minus the certainty equivalent.' },
         { id: 'emv-n2', at: 'emv', wrong: '{p}*({w}-{l})+{l}+(1-{p})*{l}', why: 'You counted the loss twice.', fix: 'Take chance times profit, plus (1 minus the chance) times the negative result.' },
         { at: 'emv', wrong: '{p}*{w}-(1-{p})*{l}', why: 'You turned the loss into a gain: minus times minus gives plus.', fix: 'The loss is already typed as a negative number, so add it.' },
-        { at: 'u2', wrong: '1-EXP({l}/{R})', why: 'You used the loss as if it were a gain. The formula has its own minus: 1 − e^(−x/R). Here x is already a negative number, so there are two minus signs. In your formula one of them is lost.', fix: 'Put the loss with its own minus sign in the place of x. Minus times minus gives plus, so inside EXP you need a plus. The utility then comes out negative.' },
+        { at: 'u2', wrong: '1-EXP({l}/{R})', why: 'You used the loss as if it were a gain. The formula is 1 − e^(−x/R). It has a minus of its own, and x is the loss, which is a negative number too. In your formula one of these two minus signs is lost.', fix: 'Keep the minus of the formula in front of the cell with the loss, as you do for the profit. The cell brings its own minus. The utility of a loss must come out below 0.' },
+        { id: 'eu-lin', at: 'eu', wrong: '{emv}/{R}', why: 'You divided the EMV by R. That is only a straight line: it does not use the utility formula, so the risk is not counted.', fix: 'Work out the utility of each payoff with 1 − EXP(−x/R) first. Then take the average of the two utilities with their chances.' },
         { at: 'eu', wrong: '1-EXP(-{emv}/{R})', why: 'You put the EMV into the utility formula. Then the risk is lost.', fix: 'Find the utility of each payoff first, and take the average after that.' },
         { at: 'ce', wrong: '{R}*LN(1-{eu})', why: 'You forgot the minus sign.', fix: 'CE = −R × ln(1 − EU).' },
         { at: 'ce', wrong: '-{R}*LOG(1-{eu})', why: 'You used LOG, which is the logarithm with base 10.', fix: 'Use LN, the natural logarithm. It is the opposite of EXP.' },
@@ -477,6 +478,8 @@ const insurance = {
         ];
       },
       slips: [
+        { id: 'eu-price', at: 'eu', wrong: '1-EXP({pr}/{R})', why: 'You worked out the utility of paying the price of the insurance. But this question is about the firm without insurance: it pays no price, and it can lose the whole load.', fix: 'Use the loss in the utility formula, and multiply by the chance that the load is lost.' },
+        { id: 'eu-price2', at: 'eu', wrong: '1-EXP(-{pr}/{R})', why: 'You put the price of the insurance into the utility formula. But this question is about the firm without insurance: it pays no price, and it can lose the whole load.', fix: 'Use the loss in the utility formula, and multiply by the chance that the load is lost.' },
         // round 6
         { id: 'u-z1', at: 'u', wrong: '1-EXP(({L}-{pr})/{R})', why: 'You took the price of the insurance off the loss. But this is the case without insurance, so the firm loses the full amount and pays no price.', fix: 'Use the full loss, divided by R.' },
         { id: 'mx-z2', at: 'mx', wrong: 'LN(1-{eu})', why: 'You forgot to multiply by R. LN alone is not an amount of money.', fix: 'Multiply LN of 1 minus EU by R.' },
@@ -489,6 +492,9 @@ const insurance = {
           { id: 'el-copied' + z, at: 'el', wrong: `${v}*${L}`, why: `The formula is right, but it works with a chance that is ten times too ${t}. The decimal point of the percent slipped in your copy.`, fix: 'Write the chance of the question again: one percent is 0.01.' },
           { id: 'eu-copied' + z, at: 'eu', wrong: `${v}*(1-EXP(${L}/${R}))`, why: `The formula is right, but it works with a chance that is ten times too ${t}. The decimal point of the percent slipped in your copy.`, fix: 'Write the chance of the question again: one percent is 0.01.' },
           { id: 'mx-copied' + z, at: 'mx', wrong: `${R}*LN(1-${v}*(1-EXP(${L}/${R})))`, why: `The formulas are right, but they work with a chance that is ten times too ${t}. The decimal point of the percent slipped in your copy.`, fix: 'Write the chance of the question again: one percent is 0.01.' }]; }),
+        { id: 'eu-lin', at: 'eu', wrong: '-{el}/{R}', why: 'You divided the expected loss by R. That is not a utility. The utility formula 1 − EXP(−x/R) is missing, so your number does not show how much a very large loss hurts.', fix: 'Take the utility of the full loss with 1 − EXP(loss ÷ R). Then multiply it by the chance of losing the load.' },
+        { id: 'eu-lin2', at: 'eu', wrong: '{el}/{R}', why: 'You divided the expected loss by R. That is not a utility. The utility formula 1 − EXP(−x/R) is missing. And a loss must give a utility below 0.', fix: 'Take the utility of the full loss with 1 − EXP(loss ÷ R). Then multiply it by the chance of losing the load.' },
+        { id: 'eu-lin3', at: 'eu', wrong: '-{el}', why: 'This is the expected loss with a minus, so it is money and not a utility. The utility formula is not used.', fix: 'Take the utility of the full loss with 1 − EXP(loss ÷ R). Then multiply it by the chance of losing the load.' },
         { id: 'eu-avgloss', at: 'eu', wrong: '1-EXP({el}/{R})', why: 'You took the utility of the average loss. But the average loss never happens: the firm loses the whole load or nothing. This way the risk disappears.', fix: 'Take the utility of the full loss first. Then multiply it by the chance of losing the load.' },
         { id: 'mx-n1', at: 'mx', wrong: '-{ce}-{pr}', why: 'You took off the price of the insurance. This is what the firm gains when it buys, not the highest price it should pay.', fix: 'Leave the price out. Compare it with your answer after that.' },
         { id: 'mx-n2', at: 'mx', wrong: '-{ce}+{pr}', why: 'You added the price of the insurance. But the most the firm should pay does not depend on the price that is asked.', fix: 'Leave the price out: the answer is the certainty equivalent without its minus.' },
@@ -602,6 +608,7 @@ const test = {
         ];
       },
       slips: [
+        { id: 'eu-lin', at: 'eu', wrong: '{emv}/{R}', why: 'You divided the EMV by R. That is not a utility. The formula 1 − EXP(−x/R) is missing, so the risk is not counted.', fix: 'Work out the utility of the gain and of the loss with 1 − EXP(−x/R). Then average the two with their chances.' },
         // round 6
         { id: 'ce-z1', at: 'ce', wrong: '{eu}', why: 'This is the expected utility. It is a score for how good the deal feels, not an amount of money.', fix: 'Turn it back into money: minus R times LN of 1 minus this number.' },
         { id: 'ce-z2', at: 'ce', wrong: '{emv}-({w}-{l})^2/(2*{R})', why: 'You used the short cut with the variance, but with the gain minus the loss in the place of the variance.', fix: 'Use the exact way: utility of both results, the average with the chances, then minus R times LN of 1 minus it.' },

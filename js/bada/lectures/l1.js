@@ -86,6 +86,7 @@ const profitModel = {
         ];
       },
       slips: [
+        { id: 'cost-30', at: 'cost', wrong: '({f}/30+{v})*{q}', why: 'You shared the rent and staff over 30 days, and then you multiplied by the number of boxes. But days and boxes do not belong together. The rent and staff are counted far too often now.', fix: 'The rent and staff are paid once a month. So add the full amount once to the food and packing of all boxes.' },
         // round 6
         { id: 'cost-z1', at: 'cost', wrong: '{f}/{q}+{v}*{q}', why: 'You divided the rent and staff by the boxes. That is the rent and staff for one box, but the food and packing are counted for all boxes.', fix: 'Add the full rent and staff of the month to the food and packing of all boxes.' },
         { id: 'cost-z2', at: 'cost', wrong: '{f}+{v}+{q}', why: 'You only added the numbers of the question. A cost per box and a number of boxes must be multiplied, not added.', fix: 'Multiply the food and packing per box by the boxes. Then add the rent and staff once.' },
@@ -315,6 +316,7 @@ const targetPrice = {
         ];
       },
       slips: [
+        { id: 'need-minf', at: 'need', wrong: '{v}*{q}+{g}-{f}', why: 'You subtracted the shop cost. But the money from the customers must pay the shop too. So the shop cost makes the needed amount larger, not smaller.', fix: 'Add the shop cost to the parts and the target profit.' },
         // round 6
         { id: 'price-z1', at: 'price', wrong: '({f}+{g})/({p}-{v})', why: 'You used the break-even formula. It gives the number of services needed at the price of today. But the number of services stays the same here, and the price is what you look for.', fix: 'Share the shop cost and the target profit over the services. Then add the parts per service.' },
         { id: 'price-z2', at: 'price', wrong: '({f}+{g})/{q}-{v}', why: 'You took the parts off. But the customer must pay them on top of the shop cost and the profit.', fix: 'Add the parts per service.' },
@@ -343,7 +345,7 @@ const targetPrice = {
         { at: 'prof', wrong: '{p}*{q}-{f}', why: 'You left out the parts.', fix: 'Each service costs parts. Use price minus parts as the margin per service.' },
         { at: 'need', wrong: '{f}+{g}', why: 'This leaves out the parts for all services.', fix: 'Add parts × services. The price must pay for them too.' },
         { at: 'need', wrong: '{v}*{q}+{g}', why: 'You left out the monthly shop cost.', fix: 'Add the shop cost to the parts and the target profit.' },
-        { at: 'need', wrong: '{f}+{v}*{q}', why: 'This price only reaches break-even, with zero profit.', fix: 'Add the target profit to the costs before you divide.' },
+        { at: 'need', wrong: '{f}+{v}*{q}', why: 'You left out the target profit. This money only pays all the costs, so the shop earns nothing: it just breaks even.', fix: 'Add the target profit to the costs. The money that comes in must pay for both.' },
         { at: 'up', wrong: '({price}-{p})/{price}', why: 'You divided by the new price.', fix: 'A change in percent is always measured from the old number. Divide by today’s price.' },
         // more (round 7)
         { id: 'prof-m1', at: 'prof', wrong: '{p}*{q}', why: 'This is the revenue. No cost is taken off yet.', fix: 'Subtract the parts for all services and the shop cost.' },
@@ -399,6 +401,8 @@ const discount = {
           lib: [] },
       ],
       slips: [
+        { id: 'p2-pct', at: 'p2', wrong: '{c.3}/100*{c.2}', why: 'You used the price in the last row as a percentage of the price above it. But the table gives the price of one box in DKK, not a percentage.', fix: 'Use the price of the last row as it is.' },
+        { id: 'p1-pct', at: 'p1', wrong: '{c.2}/100*{c.1}', why: 'You used the price in the second row as a percentage of the price above it. But the table gives the price of one box in DKK, not a percentage.', fix: 'Use the price of the second row as it is.' },
         // round 6
         { id: 'k1-z1', at: 'k1', wrong: '{q}*{c.3}', why: 'You used the price of the last row for the order you need. But this order is still too small for that row.', fix: 'Use the price of the last row whose order size is not above your order.' },
         { id: 'p1-z2', at: 'p1', wrong: 'VLOOKUP({q},{t.1}:{c.3},1)', why: 'You read the first column of the table. It holds the order sizes, not the prices.', fix: 'The last number in VLOOKUP must be 2, because the prices stand in the second column.' },

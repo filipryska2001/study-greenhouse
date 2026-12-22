@@ -369,6 +369,7 @@ function describe(t, raw, cx, ref, M) {
     if (ws && wp && eq(ws.x, wp.x) && ws.how !== wp.how) return { kind: 'wrongfn', text: `<b>Right start, wrong next step.</b> You start from ${piece(ws.x)} and then ${ws.how}. This step must ${wp.how} instead: ${code(p)}.` };
     if (leaf(s) && leaf(p)) {
       if (same(E(s), -E(p), 1e-9)) return { kind: 'sign', text: `<b>Sign.</b> ${say(s)} needs the opposite sign here.` };
+      if (s.k === 'num' && s.v === 100 && Number.isInteger(E(p))) return { kind: 'typo', text: /COUNT[A-Z]*\(/i.test(String(raw[t.cell] ?? '')) && /\/\s*100(?![\d.])/.test(String(raw[t.cell])) ? `<b>Divided by the wrong number.</b> You divided by 100. But a share is the number you counted, divided by how many there are in total. That is ${say(p)}. A percent sign only changes how the result is shown.` : `<b>Wrong number.</b> You typed 100. This place needs ${say(p)}.` };
       if (s.k === 'num' && cx && lookalike(E(s), E(p))) return { kind: 'typo', text: `<b>Typing mistake.</b> You typed ${nf(E(s))}. This place needs ${say(p)}. Click the cell instead of typing the number.` };
       return { kind: 'input', text: `<b>Wrong number in this place.</b> You used ${say(s)}. This place needs ${say(p)}.` };
     }

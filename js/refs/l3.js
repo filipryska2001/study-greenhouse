@@ -133,9 +133,9 @@ export default {
     },
     answers: ['D2', 'D3', 'D4', 'D5'],
     names: {
-      D1: 'Next year dividend: the dividend just paid times (1 plus the dividend growth)',
-      D2: 'Price today: next year dividend divided by (required return minus dividend growth)',
-      D3: 'Dividend yield: next year dividend divided by the price today',
+      D1: 'Dividend of next year: the dividend just paid times (1 plus the dividend growth)',
+      D2: 'Price today: dividend of next year divided by (required return minus dividend growth)',
+      D3: 'Dividend yield: dividend of next year divided by the price today',
       D4: 'Capital-gains yield: the dividend growth rate (the price rises at the same rate)',
       D5: 'Price in later years: price today times (1 plus the dividend growth) to the power of the number of years',
     },

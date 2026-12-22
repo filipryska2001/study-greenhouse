@@ -2417,8 +2417,39 @@ const R8 = {
 };
 const old8 = (id, ex, d, ref) => new Set(R8[id] ? R8[id](ex, d, ref).filter((e) => !e.alt).map((e) => e.id) : []);
 Object.entries(R8).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n.filter((e) => e.first && !e.alt), ...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id)), ...n.filter((e) => !(e.first && !e.alt))]; }; });
-const half8 = { 'missing-cf': () => ({ full: ['pct'] }), 'growing': () => ({ full: ['pct'] }), 'savings': () => ({ full: ['pct'] }), 'fee-loan': (d) => ({ full: [[d.at(/Years/)], [d.at(/yearly rate/), d.at(/Years/)]] }) };
+const daily10 = (d) => [/Bank A compounding/, /Bank B compounding/].map((x) => d.at(x)).filter((c) => +d.raw[c] >= 100); // 365 typed in the power is not read as a cell
+const half8 = { 'ear': (d) => ({ full: [...daily10(d).map((c) => [c]), ...(daily10(d).length > 1 ? [daily10(d)] : [])] }), 'missing-cf': () => ({ full: ['pct'] }), 'growing': () => ({ full: ['pct'] }), 'savings': () => ({ full: ['pct'] }), 'fee-loan': (d) => ({ full: [[d.at(/Years/)], [d.at(/yearly rate/), d.at(/Years/)]] }) };
 // ---- end of round 8 ----
+// ==== round 10: two percents of the question are the same number (coupon 3.5% and new yield 3.5%). A typed 3.5% then belongs to no
+// certain cell, so the app leaves the whole formula as typed. The model once more, with exactly these formulas typed.
+const twin10 = (ref, d, list) => {
+  const nos = Object.keys(d.raw).filter((c) => /^\s*-?[\d.]+\s*%?\s*$/.test(String(d.raw[c]))), v = (c) => String(d.raw[c]).replace(/\s/g, ''), tw = nos.filter((c) => /%$/.test(v(c)) && nos.some((x) => x !== c && v(x) === v(c))); if (!tw.length) return [];
+  const has = (f) => (String(f).match(/[A-Z]\d+/g) || []).some((x) => tw.includes(x)), put = (f, on) => String(f).replace(/([A-Z]\d+)(:[A-Z]\d+)?(?![\d(])/g, (x, a, b) => (b || ref.cells[a] !== undefined || !on.includes(a) ? x : `(${v(a)})`));
+  const main = list.filter((e) => e && !e.alt && !e.two && !e.typo && !e.up && ref.cells[e.step] !== undefined && !/[+~]|-typed|-half$/.test(String(e.id))).slice(0, 260);
+  const val = (o, c) => { try { return new SheetModel({ ...d.raw, ...ref.cells, ...o }).value(c); } catch (_) { return NaN; } };
+  // with two equal numbers some mistakes change nothing (the coupon from the new yield, when both are the same)
+  const live = (e) => { const w = val(e.over || { [e.step]: e.wrong }, e.step), v = val({}, e.step); return typeof w !== 'number' || !isFinite(w) || Math.abs(w - v) > 1e-7 * Math.max(1e-6, Math.abs(v)); };
+  return [nos, tw].map((on) => { const one = (o) => Object.fromEntries(Object.entries(o).map(([c, f]) => [c, has(f) ? put(f, on) : f])); return { alt: one(ref.cells), names: {}, lib: main.filter(live).map((e) => { const o = one(e.over || { [e.step]: e.wrong }); return { ...e, own: 1, ...(e.over ? { over: o } : { wrong: o[e.step] }) }; }) }; }).filter((a, i, l) => !i || JSON.stringify(a.alt) !== JSON.stringify(l[0].alt));
+};
+// two equal numbers in the question: an entry that then gives the right number is no mistake in this version
+const twinLive = (ref, d, list) => {
+  const v = Object.values(d.raw).map((x) => String(x).replace(/\s/g, '')).filter((x) => /^-?[\d.]+%$/.test(x)); if (new Set(v).size === v.length) return list;
+  const val = (o, c) => { try { return new SheetModel({ ...d.raw, ...ref.cells, ...o }).value(c); } catch (_) { return NaN; } };
+  return list.filter((e) => { if (!e || e.alt || !(e.wrong || e.over)) return true; const w = val(e.over || { [e.step]: e.wrong }, e.step), u = val({}, e.step); return typeof w !== 'number' || !isFinite(w) || Math.abs(w - u) > 1e-7 * Math.max(1e-6, Math.abs(u)); });
+};
+// A mistake in a late step, written with the earlier steps (D1) where it holds one of them word for word. The number is the
+// same, and now it is also found on top of another mistake in that earlier step.
+const stack10 = (ref, d, list) => {
+  const C = ref.cells, w2 = Object.fromEntries(Object.entries(d.raw).map(([c, t], i) => { const m = /^\s*(-?[\d.]+)\s*(%?)\s*$/.exec(t); return [c, m ? `${+(m[1] * (1 + 0.0137 * (i + 1))).toPrecision(12)}${m[2]}` : t]; })), at = (raw, f, c) => { try { return new SheetModel({ ...raw, ...C, [c]: f }).value(c); } catch (_) { return NaN; } };
+  const body = Object.fromEntries(Object.keys(C).map((c) => [c, String(C[c]).slice(1)]).filter(([, b]) => /[-+*/^(]/.test(b) && b.length > 4)), below = (c, x, k = 0) => k < 9 && (String(C[c]).match(/[A-Z]\d+/g) || []).some((y) => y === x || (C[y] !== undefined && y !== c && below(y, x, k + 1)));
+  // a step that another layout leaves out cannot stand in the shared entries
+  const none = new Set(list.filter((e) => e && e.alt).flatMap((e) => Object.keys(e.alt).filter((c) => e.alt[c] === '=1.7390851332')));
+  return list.map((e) => {
+    if (!e || e.alt || typeof e.wrong !== 'string' || C[e.step] === undefined) return e; let f = e.wrong;
+    for (const s of Object.keys(body)) { if (none.has(s)) continue; if (s === e.step || !f.includes(body[s]) || !below(e.step, s)) continue; const g = f.split(`(${body[s]})`).join(s).split(body[s]).join(s); if (g !== f && [d.raw, w2].every((r) => { const u = at(r, f, e.step), v = at(r, g, e.step); return typeof u === 'number' && Math.abs(u - v) <= 1e-9 * Math.max(1e-9, Math.abs(u)); })) f = g; }
+    return f === e.wrong ? e : { ...e, wrong: f, flat10: e.wrong };
+  });
+};
 // ==== round 9: a percent typed wrong by hand (rounded, without the % sign, the decimal point in another place), alone and
 // together with one of the known mistakes. The list stands in a copy of the model of its own.
 const slip9 = (ref, d, list, max = 350) => {
@@ -2440,7 +2471,7 @@ const slip9 = (ref, d, list, max = 350) => {
   });
   const M = new SheetModel({ ...d.raw, ...cells }), at = (m, c) => { try { return m.value(c); } catch (_) { return NaN; } }, live = (e) => { const w = at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step), v = at(M, e.step); return typeof w === 'number' && isFinite(w) && Math.abs(w - v) > 1e-7 * Math.max(1e-6, Math.abs(v)); };
   // the same number twice: only the first text stays (the order of the list decides, as for a single mistake)
-  const seen = new Set(), only = pairs.filter((e) => { const k = e.step + '|' + (+at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step)).toPrecision(9); return seen.has(k) ? false : seen.add(k); });
+  const seen = new Set(all.map(([e, x]) => `${e.step}|${(+at(new SheetModel({ ...d.raw, ...cells, [e.step]: '=' + x }), e.step)).toPrecision(9)}`)), only = pairs.filter((e) => { const k = e.step + '|' + (+at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step)).toPrecision(9); return seen.has(k) ? false : seen.add(k); });
   const thin = only.length <= max ? only : only.filter((_, i) => Math.floor((i * max) / only.length) !== Math.floor(((i - 1) * max) / only.length));
   return [{ alt: { ...cells }, names: {}, lib: [...out, ...thin].filter(live) }];
 };
@@ -2463,6 +2494,29 @@ const R9 = {
 };
 Object.entries(R9).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n.filter((e) => e.first && !e.alt), ...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id)), ...n.filter((e) => !(e.first && !e.alt))]; }; });
 // ---- end of round 9 ----
+const R10 = {
+  'ear': (ex, d) => {
+    const a = d.at(/Bank A quoted/), m = d.at(/Bank A compounding/), b = d.at(/Bank B quoted/), k = d.at(/Bank B compounding/), con = (c) => /contin/i.test(String(d.raw[c])), ear = (r, n) => (con(n) ? `=EXP(${r})-1` : `=EFFECT(${r},${n})`), fix = (x) => `Use the quoted rate and the compounding of Bank ${x}.`, why = (x, y) => `This is the answer for Bank ${y}. You used the rate and the compounding of Bank ${y} in the step for Bank ${x}.`;
+    return [q('a-from-b', 'D1', ear(b, k), why('A', 'B'), fix('A')), q('b-from-a', 'D2', ear(a, m), why('B', 'A'), fix('B')),
+      ...(con(m) ? [q('a-nominal-12', 'D1', `=NOMINAL(${a},12)`, 'There are two mistakes. NOMINAL goes the other way: from an effective rate to a quoted rate, and here the quoted rate is given. And Bank A adds interest all the time (continuous), not every month.', 'Effective rate = EXP(quoted rate) − 1.')]
+        : [q('a-nominal-12', 'D1', `=NOMINAL(${a},12)`, 'NOMINAL goes the other way: from an effective rate to a quoted rate. Here the quoted rate is given, and you need the effective rate.', 'Use EFFECT with the quoted rate and the compounding of Bank A.')])];
+  },
+  'growing': (ex, d) => {
+    if (!d.has(/[Rr]ent just paid/)) return []; const P = d.at(/[Rr]ent just paid/);
+    return first([q('rent-only-copied', 'D1', `=${P}`, 'This is the rent that was just paid. That money is already gone. The next rent comes in one year, and it is higher by the yearly increase.', "Next year's rent = rent just paid × (1 + yearly increase).")]);
+  },
+  'changing-rate': (ex, d) => {
+    if (!d.has(/first period/) || !d.has(/second period/)) return [];
+    const r1 = d.at(/rate, first/), y1 = d.at(/Years, first/), r2 = d.at(/rate, second/), y2 = d.at(/Years, second/), F = 'Divide by (1 + first yearly rate / 12)^(years of the first period × 12).'; const own = 'You moved the second block back by its OWN number of years. It must go back over the years that come BEFORE it: the first period.', yr = 'You also counted in whole years, but the rate is added every month.';
+    return only([
+      q('back-own-years', 'D7', `=D6/(1+${r1})^${y2}`, `There are two mistakes. ${own} ${yr}`, F),
+      q('back-own-years-rate', 'D7', `=D6/(1+${r2})^${y2}`, `You moved the second block back with its OWN rate and its OWN number of years. It must go back over the first period, with the rate of the first period. ${yr}`, F),
+      q('back-own-months-rate', 'D7', `=D6/(1+D4)^D3`, 'You moved the second block back with its OWN rate and its OWN number of months. It must go back over the months that come BEFORE it: the first period, with the rate of the first period.', F),
+    ]);
+  },
+};
+Object.entries(R10).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n, ...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id))]; }; });
+// ---- end of round 10 ----
 // the cells that a cell builds on, directly and through other cells
 const under = (cells, c, seen = new Set()) => { (String(cells[c] || '').match(/[A-Z]\d+/g) || []).forEach((x) => { if (cells[x] !== undefined && !seen.has(x)) { seen.add(x); under(cells, x, seen); } }); return seen; };
 // a formula with every step written out, so that only the numbers of the question are left
@@ -2484,16 +2538,18 @@ const same = (id, l) => l.map((e) => { const t = SAME[id] && SAME[id][e.id], x =
 // not follow when the numbers move, so the same mistakes are also kept with typed numbers.
 const typedCopy = (d, cells, lib, names = {}) => {
   const num = Object.keys(d.raw).filter((c) => /^\s*-?[\d.]+\s*%?\s*$/.test(String(d.raw[c]))), lit = (f) => String(f).replace(/([A-Z]\d+)(:[A-Z]\d+)?(?!\d)/g, (x, a, b) => (b || !num.includes(a) || cells[a] !== undefined ? x : `(${String(d.raw[a]).trim()})`)).replace(/\b1([+-])\((\d+(?:\.\d+)?)%\)(?![*\/^])/g, (_, o, v) => String(+(1 + (o + v) / 100).toPrecision(12))), all = (o) => Object.fromEntries(Object.entries(o).map(([c, f]) => [c, lit(f)]));
-  return { alt: all(cells), names, lib: lib.filter((e) => !e.alt && !e.up).map((e) => ({ ...e, own: 1, wrong: e.wrong && lit(e.wrong), over: e.over && all(e.over) })) };
+  // a layout without one of the steps keeps the formulas as they were written before stack10
+  const none = Object.keys(cells).filter((c) => cells[c] === '=1.7390851332'), old = (e) => (e.flat10 && none.some((c) => new RegExp(`${c}(?!\\d)`).test(e.wrong)) ? { ...e, wrong: e.flat10 } : e);
+  return { alt: all(cells), names, lib: lib.filter((e) => !e.alt && !e.up).map(old).map((e) => ({ ...e, own: 1, wrong: e.wrong && lit(e.wrong), over: e.over && all(e.over) })) };
 };
 const all = (id) => (ex, d, ref) => {
   const own = OWN[id] || [], drop = DROP[id] || [], tag = (l) => l.filter((e) => !drop.includes(e.id)).map((e) => (e.lib ? { ...e, lib: tag(e.lib) } : own.includes(e.id) ? { ...e, own: 1 } : e));
-  const gone7 = new Set([...old7(id, ex, d, ref), ...old8(id, ex, d, ref), ...(R9[id] ? R9[id](ex, d, ref).filter((e) => !e.alt).map((e) => e.id) : [])]), list = tag(same(id, [...[...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : [])].filter((e) => !gone7.has(e.id)), ...(NEW[id] ? NEW[id](ex, d, ref) : [])])), main = lift(ref.cells, list.filter((e) => !e.alt));
+  const gone7 = new Set([...old7(id, ex, d, ref), ...old8(id, ex, d, ref), ...(R9[id] ? R9[id](ex, d, ref).filter((e) => !e.alt).map((e) => e.id) : [])]), list = stack10(ref, d, tag(same(id, [...[...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : [])].filter((e) => !gone7.has(e.id)), ...(NEW[id] ? NEW[id](ex, d, ref) : [])]))), main = lift(ref.cells, list.filter((e) => !e.alt));
   list.filter((e) => e.alt && e.typed).forEach((e) => list.push(typedCopy(d, { ...(id === 'missing-cf' ? e.alt : {}), ...ref.cells, ...e.alt }, [...(e.lib || []), ...list.filter((x) => !x.alt)], e.names)));
   if (TYPED.includes(id)) list.push(typedCopy(d, ref.cells, list));
   const alts = list.filter((e) => e.alt).map((e) => ({ ...e, lib: lift({ ...ref.cells, ...e.alt }, e.lib || []) }));
   // every answer in one cell: a helper cell of the student that is no step then does not get in the way
   const one = {}; ref.answers.forEach((c) => { if (under(ref.cells, c).size) one[c] = '=' + spell(ref.cells, String(ref.cells[c]).slice(1)); });
-  return [...main, ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, list), ...slip9(ref, d, main)];
+  return [...twinLive(ref, d, main), ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, list), ...twin10(ref, d, main), ...slip9(ref, d, main)];
 };
 export default Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)]));

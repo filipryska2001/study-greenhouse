@@ -68,7 +68,7 @@ export function partText(x, y, { say, val, nf, esc, known, inExp }) {
   if (y.k === 'bin' && (y.op === '+' || y.op === '*') && key(y.r) === key(x)) return `<b>A piece is missing.</b> You still need to ${W[y.op](code(y.l))}: ${c1(y)}.`;
   if (x.k === 'bin' && W[x.op] && key(x.l) === key(y)) return `<b>One piece too many.</b> In ${c1(x)} you also ${W[x.op](code(x.r))}. That does not belong here. Use only ${code(y)}.`;
   if (x.k === 'ref' && y.k === 'ref') return `<b>Wrong cell.</b> You used ${say(key(x))}. This place needs ${say(key(y))}.`;
-  if ((y.k === 'neg' && key(y.e) === key(x)) || (x.k === 'neg' && key(x.e) === key(y))) return `<b>Plus and minus.</b> You wrote ${c1(x)}. It must be ${c1(y)}.${inExp ? (y.k === 'neg' ? ' With the minus, EXP brings money back to today. Without it, the money grows forward in time.' : ' Without the minus, EXP lets the money grow. With the minus, it goes back in time.') : ' Excel needs a minus in front of money you pay and no minus in front of money you get.'}`;
+  if ((y.k === 'neg' && key(y.e) === key(x)) || (x.k === 'neg' && key(x.e) === key(y))) return `<b>Plus and minus.</b> You wrote ${c1(x)}. It must be ${c1(y)}.${inExp ? (y.k === 'neg' ? ' With the minus, EXP brings money back to today. Without it, the money grows forward in time.' : ' Without the minus, EXP lets the money grow. With the minus, it goes back in time.') : /\b(?:LN|LOG|EXP|SQRT)\b/.test(key(x)) ? '' : ' Excel needs a minus in front of money you pay and no minus in front of money you get.'}`;
   return sumDiff(x, y, { say, esc });
 }
 

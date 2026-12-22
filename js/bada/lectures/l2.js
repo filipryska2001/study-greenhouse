@@ -397,6 +397,8 @@ const tree2 = {
         ];
       },
       slips: [
+        { id: 'small-g', at: 'small', wrong: '{p}*{late}+(1-{g})*{sl}', why: 'For the weak market you used the chance that growing fails. But a weak market has nothing to do with growing. Its chance is what is left from the chance of a strong market.', fix: 'Use 1 minus the chance of a strong market.' },
+        { id: 'big-g', at: 'big', wrong: '{p}*{bh}+(1-{g})*{bl}', why: 'For the weak market you used the chance that growing fails. But a weak market has nothing to do with growing. Its chance is what is left from the chance of a strong market.', fix: 'Use 1 minus the chance of a strong market.' },
         // round 5
         { id: 'late-stay', at: 'late', wrong: '{stay}+0', why: 'You kept the profit of staying small, but growing is worth more on average.', fix: 'Take the larger of the two values.' },
         { id: 'late-gl', at: 'late', wrong: '{gl}-{c}', why: 'You used only the case that growing fails.', fix: 'Use the EMV of growing and compare it with staying small.' },
@@ -517,6 +519,7 @@ const flip = {
         ];
       },
       slips: [
+        { id: 'e2-scale', at: 'e2', wrong: '{e1}*{q}/{p}', why: 'You made the first EMV smaller in step with the chance. But a lower chance also makes the loss more likely, so the EMV falls more than that.', fix: 'Work out the EMV again with the low guess: chance times gain, minus 1 minus this chance times loss.' },
         // round 6
         { id: 'flip-z1', at: 'flip', wrong: '{s}/{e1}', why: 'You divided the safe money by the EMV of the app. But this EMV already uses the guess of the boss, and you are looking for the chance itself.', fix: 'Divide what the firm misses if the app fails (safe money plus loss) by the whole distance between gain and loss.' },
         { id: 'flip-z2', at: 'flip', wrong: '({s}-{l})/({w}+{l})', why: 'You subtracted the loss from the safe money. But if the app fails, the firm misses the safe money and also pays the loss, so both count.', fix: 'Add the loss to the safe money. Then divide by gain plus loss.' },

@@ -98,9 +98,10 @@ export default {
 },
   'mm2-tax': function ref(ex, d) {
   const de = d.at(/^Debt-equity ratio$/), wacc = d.at(/^WACC$/), rd = d.at(/^Pre-tax cost of debt$/), t = d.at(/^Tax rate$/), de2 = d.at(/^New debt-equity ratio$/);
+  // (with a ratio of 1 both weights are 1/(1+1). A typed one is then read as the debt share, which more students work out)
+  const e1 = { D1: `=1/(1+${de})` }, d2 = { D2: `=${de}/(1+${de})` };
   const cells = {
-    D1: `=1/(1+${de})`,
-    D2: `=${de}/(1+${de})`,
+    ...(parseFloat(d.raw[de]) === 1 ? { ...d2, ...e1 } : { ...e1, ...d2 }),
     D3: `=${rd}*(1-${t})`,
     D4: `=(${wacc}-D2*D3)/D1`,
     D5: `=${de}*(1-${t})`,

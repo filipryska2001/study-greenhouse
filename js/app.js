@@ -432,7 +432,7 @@ function wireQuestion(ex, st, persist, where = null) {
         await new Promise((ok) => setTimeout(ok, 30));
         try { const { explain, loadRef, linkCells } = await loadHelp(() => lazy('explain')); const refSheet = where ? await loadRef(where.lec, where.id, ex, where.dir) : null;
           // Solver exercises first test the whole plan: which rule does it break, or how much better is the best one?
-          const plan = ex.why ? ex.why(ex.answers.map((q, j) => (q.kind === 'choice' || q.kind === 'talk' ? NaN : candidates(given(j)?.error ? null : given(j), q.kind)[0])), i, (c) => view.valueOf(c)) : null;
+          const plan = ex.why ? ex.why(ex.answers.map((q, j) => (q.kind === 'choice' || q.kind === 'talk' ? NaN : candidates(given(j)?.error ? null : given(j), q.kind)[0])), i, (c) => view.valueOf(c), (c) => model.get(c)) : null;
           box.innerHTML = plan || explain(ex, i, model, (st.links[i] && st.links[i].ref && inputs[i].value.trim() === st.links[i].txt) ? st.links[i].ref : inputs[i].value, dataRaw(), refSheet); try { linkCells(box, view); } catch (_) {} } catch (e) { box.innerHTML = helpError(e); if (e && e.notLoaded) box.dataset.retry = '1'; }
         const x = document.createElement('button'); x.type = 'button'; x.className = 'hintx'; x.textContent = '×'; x.title = 'Close the explanation'; x.setAttribute('aria-label', 'Close the explanation'); x.onclick = () => { delete box.dataset.retry; btn.click(); }; box.prepend(x);
         if (!btn.isConnected) return; // checked again in the meantime

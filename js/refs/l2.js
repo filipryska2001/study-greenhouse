@@ -94,8 +94,8 @@ export default {
       },
       answers: ['D2'],
       names: {
-        D1: 'Next year rent: the rent just paid times one plus the yearly increase',
-        D2: 'PV of the growing perpetuity: next year rent divided by the discount rate minus the increase',
+        D1: 'Rent of next year: the rent just paid times one plus the yearly increase',
+        D2: 'PV of the growing perpetuity: the rent of next year divided by the discount rate minus the increase',
       },
     };
   }

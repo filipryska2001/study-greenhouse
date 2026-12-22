@@ -83,9 +83,9 @@ export default {
   }
   const first = rows.W, last = rows.Z, sumRow = ex.data.length + 2;
   cells[`E${sumRow}`] = `=SUM(E${first}:E${last})`;
-  names[`E${sumRow}`] = 'Projects accepted with CAPM rates: count the projects whose expected return is higher than their own CAPM return';
+  names[`E${sumRow}`] = 'Projects accepted with CAPM rates: count ALL the projects whose expected return is higher than their own CAPM return (there can be more than one)';
   cells[`F${sumRow}`] = `=SUM(F${first}:F${last})`;
-  names[`F${sumRow}`] = 'Projects accepted with the firm WACC: count the projects whose expected return is higher than the WACC';
+  names[`F${sumRow}`] = 'Projects accepted with the firm WACC: count ALL the projects whose expected return is higher than the WACC (there can be more than one)';
   return { cells, answers: [`D${rows.W}`, `D${rows.Z}`, `E${sumRow}`, `F${sumRow}`], names };
 },
   'risk-adjusted': function ref(ex, d) {

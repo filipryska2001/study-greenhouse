@@ -208,7 +208,7 @@ const LIB = {
         { id: 'fv-annuity', step: 'D2', wrong: `=FV(${r},${n},-${p})`,
           why: 'In FV you put the amount in the "payment" place (pmt), as if the same amount were paid in every year. The money is paid in only once, today, so it belongs in the pv place.',
           fix: 'Use =FV(rate, years, 0, −amount today), or amount today × (1 + return)^years.' },
-        { id: 'fv-sign', step: 'D2', wrong: `=FV(${r},${n},0,${p})`,
+        { id: 'fv-sign', step: 'D2', wrong: `=-${p}*D1`,
           why: 'The size of your answer is right, but it comes out below zero. FV always turns the amount round: a number above zero goes in, a number below zero comes out. The value of the investment is a plain amount above zero.',
           fix: 'Turn it round once: =FV(rate, years, 0, −amount today).' },
         { id: 'fv-swap', step: 'D2', wrong: `=${p}*(1+${n})^${r}`,
@@ -2308,7 +2308,7 @@ const R6 = {
     const int = d.at(/Interest paid/), div = d.at(/Dividends paid/), neq = d.at(/New shares/), F = 'Net new borrowing = interest paid − cash flow to creditors.';
     return [
       ...first([
-        q('nnb-rest-of-all', 'D4', `=D1-${int}-${div}-${neq}`, 'You took the interest, the dividends and the new shares off the cash flow from assets, as if all of them were payments. But new shares bring money IN. And what is left after the payments is the money that goes to repay loans. New borrowing is the opposite: the money that is missing.', 'First cash flow to shareholders = dividends − new shares. Then cash flow to creditors = cash flow from assets − cash flow to shareholders. Last, net new borrowing = interest paid − cash flow to creditors.'),
+        q('nnb-rest-of-all+', 'D4', `=D1-${int}-${div}-${neq}`, 'You took the interest, the dividends and the new shares off the cash flow from assets, as if all of them were payments. But new shares bring money IN. And what is left after the payments is the money that goes to repay loans. New borrowing is the opposite: the money that is missing.', 'First cash flow to shareholders = dividends − new shares. Then cash flow to creditors = cash flow from assets − cash flow to shareholders. Last, net new borrowing = interest paid − cash flow to creditors.'),
         ...(plainNo(d, neq) ? [q('nnb-rest-signed', 'D4', `=D1-${int}-${div}+${neq}`, 'Your answer has the right size but the opposite sign. This is the money that is LEFT after all payments, so it goes to repay loans. New borrowing is the money that is missing, so the sign must be turned.', F)] : []),
       ]),
       q('nnb-div-minus-new', 'D4', `=${int}-${div}`, 'You took the dividends off the interest. The dividends go to the shareholders. From the interest you must take off the cash flow to creditors.', F),
@@ -2465,6 +2465,25 @@ const R8 = {
 Object.entries(R8).forEach(([id, f]) => { const g = NEW[id], o = OLD7[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n.filter((e) => e.first && !e.alt), ...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id)), ...n.filter((e) => !(e.first && !e.alt))]; }; OLD7[id] = (ex, d, ref) => new Set([...(o ? o(ex, d, ref) : []), ...f(ex, d, ref).filter((e) => !e.alt).map((e) => e.id)]); });
 const half8 = { 'dupont': (d) => (d.has(/Return on equity/) ? { full: [[d.at(/Return on equity/)]] } : {}) };
 // ---- end of round 8 ----
+// ==== round 10: two percents of the question are the same number (coupon 3.5% and new yield 3.5%). A typed 3.5% then belongs to no
+// certain cell, so the app leaves the whole formula as typed. The model once more, with exactly these formulas typed.
+const twin10 = (ref, d, list) => {
+  const nos = Object.keys(d.raw).filter((c) => /^\s*-?[\d.]+\s*%?\s*$/.test(String(d.raw[c]))), v = (c) => String(d.raw[c]).replace(/\s/g, ''), tw = nos.filter((c) => /%$/.test(v(c)) && nos.some((x) => x !== c && v(x) === v(c))); if (!tw.length) return [];
+  const has = (f) => (String(f).match(/[A-Z]\d+/g) || []).some((x) => tw.includes(x)), put = (f, on) => String(f).replace(/([A-Z]\d+)(:[A-Z]\d+)?(?![\d(])/g, (x, a, b) => (b || ref.cells[a] !== undefined || !on.includes(a) ? x : `(${v(a)})`));
+  const main = list.filter((e) => e && !e.alt && !e.two && !e.typo && !e.up && ref.cells[e.step] !== undefined && !/[+~]|-typed|-half$/.test(String(e.id))).slice(0, 260);
+  return [nos, tw].map((on) => { const one = (o) => Object.fromEntries(Object.entries(o).map(([c, f]) => [c, has(f) ? put(f, on) : f])); return { alt: one(ref.cells), names: {}, lib: main.map((e) => { const o = one(e.over || { [e.step]: e.wrong }); return { ...e, own: 1, ...(e.over ? { over: o } : { wrong: o[e.step] }) }; }) }; }).filter((a, i, l) => !i || JSON.stringify(a.alt) !== JSON.stringify(l[0].alt));
+};
+// A mistake in a late step, written with the earlier steps (D1) where it holds one of them word for word. The number is the
+// same, and now it is also found on top of another mistake in that earlier step.
+const stack10 = (ref, d, list) => {
+  const C = ref.cells, w2 = Object.fromEntries(Object.entries(d.raw).map(([c, t], i) => { const m = /^\s*(-?[\d.]+)\s*(%?)\s*$/.exec(t); return [c, m ? `${+(m[1] * (1 + 0.0137 * (i + 1))).toPrecision(12)}${m[2]}` : t]; })), at = (raw, f, c) => { try { return new SheetModel({ ...raw, ...C, [c]: f }).value(c); } catch (_) { return NaN; } };
+  const body = Object.fromEntries(Object.keys(C).map((c) => [c, String(C[c]).slice(1)]).filter(([, b]) => /[-+*/^(]/.test(b) && b.length > 4)), below = (c, x, k = 0) => k < 9 && (String(C[c]).match(/[A-Z]\d+/g) || []).some((y) => y === x || (C[y] !== undefined && y !== c && below(y, x, k + 1)));
+  return list.map((e) => {
+    if (!e || e.alt || typeof e.wrong !== 'string' || C[e.step] === undefined) return e; let f = e.wrong;
+    for (const s of Object.keys(body)) { if (s === e.step || !f.includes(body[s]) || !below(e.step, s)) continue; const g = f.split(`(${body[s]})`).join(s).split(body[s]).join(s); if (g !== f && [d.raw, w2].every((r) => { const u = at(r, f, e.step), v = at(r, g, e.step); return typeof u === 'number' && Math.abs(u - v) <= 1e-9 * Math.max(1e-9, Math.abs(u)); })) f = g; }
+    return f === e.wrong ? e : { ...e, wrong: f };
+  });
+};
 // ==== round 9: a percent typed wrong by hand (rounded, without the % sign, the decimal point in another place), alone and
 // together with one of the known mistakes. The list stands in a copy of the model of its own.
 const slip9 = (ref, d, list, max = 350) => {
@@ -2486,7 +2505,7 @@ const slip9 = (ref, d, list, max = 350) => {
   });
   const M = new SheetModel({ ...d.raw, ...cells }), at = (m, c) => { try { return m.value(c); } catch (_) { return NaN; } }, live = (e) => { const w = at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step), v = at(M, e.step); return typeof w === 'number' && isFinite(w) && Math.abs(w - v) > 1e-7 * Math.max(1e-6, Math.abs(v)); };
   // the same number twice: only the first text stays (the order of the list decides, as for a single mistake)
-  const seen = new Set(), only = pairs.filter((e) => { const k = e.step + '|' + (+at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step)).toPrecision(9); return seen.has(k) ? false : seen.add(k); });
+  const seen = new Set(all.map(([e, x]) => `${e.step}|${(+at(new SheetModel({ ...d.raw, ...cells, [e.step]: '=' + x }), e.step)).toPrecision(9)}`)), only = pairs.filter((e) => { const k = e.step + '|' + (+at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step)).toPrecision(9); return seen.has(k) ? false : seen.add(k); });
   const thin = only.length <= max ? only : only.filter((_, i) => Math.floor((i * max) / only.length) !== Math.floor(((i - 1) * max) / only.length));
   return [{ alt: { ...cells }, names: {}, lib: [...out, ...thin].filter(live) }];
 };
@@ -2544,6 +2563,19 @@ const R9 = {
 };
 Object.entries(R9).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n.filter((e) => e.first && !e.alt), ...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id)), ...n.filter((e) => !(e.first && !e.alt))]; }; });
 // ---- end of round 9 ----
+const R10 = {
+  'two-year': (ex, d) => {
+    const A = d.at(/^Current assets/), F = d.at(/^Net fixed assets/), L = d.at(/^Current liabilities/), n = (c, k) => k + c.slice(1), why = 'You counted the net fixed assets too. Working capital is only about the short term: machines and buildings do not belong in it.', fix = 'Net working capital = current assets − current liabilities.';
+    return [q('nwc-with-fixed-2', 'D3', `=${n(A, 'C')}+${n(F, 'C')}-${n(L, 'C')}`, why, fix), q('nwc-with-fixed-1', 'D2', `=${n(A, 'B')}+${n(F, 'B')}-${n(L, 'B')}`, why, fix)];
+  },
+  'lump': (ex, d) => {
+    if (!d.has(/Amount today/)) return []; const p = d.at(/Amount today/), n = d.at(/Years/), r = d.at(/per year/);
+    const sign = () => q('own-sign', 'D2', `=-${p}*D1`, 'Your amount comes out below zero. The money that is in the fund at the end is an amount above zero. (FV turns the sign round by itself: a number above zero goes in, a number below zero comes out.)', 'Turn the sign round once. With FV: put a minus in front of the amount today.');
+    return [{ alt: { E6: `=${r}`, E7: `=${n}`, D1: '=(1+E6)^E7', D2: `=${p}*D1` }, names: { E6: 'Rate per year', E7: 'Number of years' }, lib: [sign()] }];
+  },
+};
+Object.entries(R10).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n, ...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id))]; }; });
+// ---- end of round 10 ----
 // the cells that a cell builds on, directly and through other cells
 const under = (cells, c, seen = new Set()) => { (String(cells[c] || '').match(/[A-Z]\d+/g) || []).forEach((x) => { if (cells[x] !== undefined && !seen.has(x)) { seen.add(x); under(cells, x, seen); } }); return seen; };
 // a formula with every step written out, so that only the numbers of the question are left
@@ -2569,12 +2601,12 @@ const typedCopy = (d, cells, lib, names = {}) => {
 };
 const all = (id) => (ex, d, ref) => {
   const own = OWN[id] || [], drop = DROP[id] || [], tag = (l) => l.filter((e) => !drop.includes(e.id)).map((e) => (e.lib ? { ...e, lib: tag(e.lib) } : own.includes(e.id) ? { ...e, own: 1 } : e));
-  const old7 = new Set([...(OLD7[id] ? OLD7[id](ex, d, ref) : []), ...(R9[id] ? R9[id](ex, d, ref).filter((e) => !e.alt).map((e) => e.id) : [])]), list = tag(same(id, [...[...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : [])].filter((e) => !old7.has(e.id)), ...(NEW[id] ? NEW[id](ex, d, ref) : [])])), main = lift(ref.cells, list.filter((e) => !e.alt));
+  const old7 = new Set([...(OLD7[id] ? OLD7[id](ex, d, ref) : []), ...(R9[id] ? R9[id](ex, d, ref).filter((e) => !e.alt).map((e) => e.id) : [])]), list = stack10(ref, d, tag(same(id, [...[...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : [])].filter((e) => !old7.has(e.id)), ...(NEW[id] ? NEW[id](ex, d, ref) : [])]))), main = lift(ref.cells, list.filter((e) => !e.alt));
   list.filter((e) => e.alt && e.typed).forEach((e) => list.push(typedCopy(d, { ...ref.cells, ...e.alt }, [...(e.lib || []), ...list.filter((x) => !x.alt)], e.names)));
   if (TYPED.includes(id)) list.push(typedCopy(d, ref.cells, list));
   const alts = list.filter((e) => e.alt).reduce((l, e) => { const k = JSON.stringify(e.alt), o = l.find((x) => JSON.stringify(x.alt) === k); if (o) o.lib = [...e.lib, ...o.lib]; else l.push({ ...e }); return l; }, []).map((e) => ({ ...e, lib: lift({ ...ref.cells, ...e.alt }, e.lib || []) }));
   // every answer in one cell: a helper cell of the student that is no step then does not get in the way
-  const one = {}; ref.answers.forEach((c) => { if (under(ref.cells, c).size) one[c] = '=' + spell(ref.cells, String(ref.cells[c]).slice(1)); });
-  return [...main, ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, list), ...slip9(ref, d, main)];
+  const one = {}; if (id !== 'cf-identity') ref.answers.forEach((c) => { if (under(ref.cells, c).size) one[c] = '=' + spell(ref.cells, String(ref.cells[c]).slice(1)); });
+  return [...main, ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, list), ...twin10(ref, d, main), ...slip9(ref, d, main)];
 };
 export default Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)]));

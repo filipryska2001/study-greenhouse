@@ -2052,4 +2052,26 @@ const extend = (id, f) => (ex, d, ref) => {
       const fit = own.filter((e) => { if (a.no && a.no.test(e.id)) return false; const o = over1(e), w = { ...cells, ...o }; return !upsOf(w, e.step).has(e.step); });
       return { ...a, lib: [...al, ...fit, ...later([...al, ...fit], cells, skip), ...pairs([...al, ...fit.filter((e) => !e.solo || e.pair)], cells, skip, d.raw, new Set(al.map((e) => e.id)))] }; })];
 };
-export default Object.fromEntries(Object.entries(LIB).map(([id, f]) => [id, extend(id, f)]));
+// ---- round 9: these come first ----
+const NINE_IN = (nine, all) => Object.fromEntries(Object.entries(all).map(([id, f]) => [id, !nine[id] ? f : (ex, d, ref) => { const L = f(ex, d, ref); let N = []; try { N = nine[id](ex, d, ref, L).filter(Boolean); } catch (_) { N = []; } return [...N, ...L]; }]));
+const LAST = Object.fromEntries(Object.entries(LIB).map(([id, f]) => [id, extend(id, f)]));
+const NINE = {
+  // 1 minus the ratio of the two values
+  'wacc': (ex, d) => {
+    if (!d.has(/^Equity \(market/)) return []; const E = d.at(/^Equity \(market/), D = d.at(/^Debt \(market/), F = (a) => `${a} weight = ${a.toLowerCase()} ÷ (equity + debt).`;
+    const w = (a, b) => `You divided ${a} by ${b} and took this off 1. But a weight is a part of the WHOLE firm, so you must divide by equity PLUS debt, and not by ${b} alone.`;
+    return [m2('n9-1de', 'D1', `=1-${D}/${E}`, w('debt', 'equity'), F('Equity')), m2('n9-1ed', 'D1', `=1-${E}/${D}`, w('equity', 'debt'), F('Equity')), m2('n9-2ed', 'D2', `=1-${E}/${D}`, w('equity', 'debt'), F('Debt')), m2('n9-2de', 'D2', `=1-${D}/${E}`, w('debt', 'equity'), F('Debt'))];
+  },
+  // years x bond price can be 1,000 too: then the app writes these two cells for the face value. So the right formula is given here, without the 1,000
+  'wacc-market': (ex, d) => {
+    const n = d.at(/^Number of bonds/), y = d.at(/^Years to maturity/), q = d.at(/^Bond price/); if (parseFloat(d.raw[y]) * parseFloat(d.raw[q]) !== 1000) return [];
+    const F = 'One percent of the face value of 1,000 is 10. So the value of the bonds = number of bonds × price in percent × 10.', raw = `=${n}*${q}*10`;
+    return [{ ...m2('n9-money', 'D2', `=${n}*${q}`, 'You read the bond price as money. It is a percentage of the face value of 1,000, so one bond is worth much more than that number.', F), raw }, { ...m2('n9-face', 'D2', `=${n}*1000*${q}`, 'You used the price number without dividing by 100. It is a percentage of the face value, so the bonds came out 100 times too big.', F), raw }];
+  },
+  'project-hurdle': (ex, d, ref) => {
+    const S = Object.keys(ref.cells).filter((c) => /^[EF]/.test(c) && +c.slice(1) > 5), sE = S.find((c) => c[0] === 'E'), sF = S.find((c) => c[0] === 'F'), M = new SheetModel({ ...d.raw, ...ref.cells }), nE = M.value(sE), nF = M.value(sF);
+    if (nE === nF) return [];
+    return [m2('n9-copy', sF, `=${sE}`, 'You gave the result of the first test again. There each project was compared with its OWN required return. Now the firm uses one number for all projects: its WACC. So every project must be tested once more, against the WACC.', 'Count every project whose expected return is higher than the WACC of the firm.')];
+  },
+};
+export default NINE_IN(NINE, LAST);
