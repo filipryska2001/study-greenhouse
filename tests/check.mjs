@@ -1,0 +1,99 @@
+// Checks every exercise and question of all three courses, without a browser.
+// Run: node tests/check.mjs            (nothing to install)
+//      node tests/check.mjs 50         (fewer random versions of each type, faster)
+//      node tests/check.mjs --root /path/to/another/copy
+// It makes many random versions of each type and fails when one crashes, when a text shows NaN or undefined,
+// when the answer we show would be refused, or when a file that is named somewhere does not exist.
+// A few types are slow to make (simulations, price searches): those stop early, after about a second and at least 15 versions.
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const args = process.argv.slice(2), at = args.indexOf('--root');
+const root = at >= 0 ? pathToFileURL(args.splice(at, 2)[1].replace(/\/*$/, '/')) : new URL('../', import.meta.url);
+const SEEDS = +args[0] || 100, SLOW = 1000, seedOf = (s) => (s * 2654435761) >>> 0 || 1;
+
+// the little bit of browser that the modules touch while they load
+const store = {};
+globalThis.window = globalThis;
+globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+globalThis.document = { addEventListener() {}, documentElement: { classList: { contains: () => false }, dataset: {} } };
+
+const js = (f) => import(new URL('js/' + f, root));
+const read = (f) => readFileSync(new URL(f, root), 'utf8');
+const bad = new Map();
+const fail = (what, example = '') => { const b = bad.get(what) || { n: 0, example }; b.n++; bad.set(what, b); };
+const c = await js('core.js');
+
+// ---- texts must never show NaN, undefined and the like ----
+const BROKEN = /\bNaN\b|\bundefined\b|\bInfinity\b|\[object /;
+const scan = (o, where, seed, seen = new Set()) => {
+  if (typeof o === 'string') {
+    const m = o.match(BROKEN);
+    if (m) fail(`${where}: "${m[0]}" in a text`, `seed ${seed}: ${o.slice(Math.max(0, m.index - 40), m.index + 30)}`);
+  } else if (o && typeof o === 'object' && !seen.has(o)) { seen.add(o); for (const x of Object.values(o)) scan(x, where, seed, seen); }
+};
+
+// ---- the answer we show must be accepted when a student types it ----
+const NOT_TYPED = new Set(['choice', 'pick', 'talk']);
+const accepted = (a) => { const q = c.parseAnswer(c.fmtAnswer(a.value, a.kind)); return !!q && c.candidates(q, a.kind).some((u) => c.close(u, a.value, a.kind, a.dp)); };
+const checkAnswers = (x, id, seed) => {
+  if (!x.answers?.length) fail(`${id}: no answers`, `seed ${seed}`);
+  for (const a of x.answers || []) {
+    if (a.kind === 'talk') continue; // a written answer has no number
+    if (typeof a.value !== 'number' || !Number.isFinite(a.value)) fail(`${id}: answer "${a.label}" is not a number`, `seed ${seed}: ${a.value}`);
+    else if (!NOT_TYPED.has(a.kind) && !a.options && !accepted(a)) fail(`${id}: the shown answer to "${a.label}" is refused`, `seed ${seed}: ${a.value}`);
+  }
+};
+
+// ---- Finance and Business Analytics: exercises with a spreadsheet ----
+const page = read('finance/index.html');
+const course = async (name, dir, link) => {
+  let types = 0, made = 0;
+  const files = readdirSync(new URL('js/' + dir, root)).filter((f) => /^l\d+\.js$/.test(f));
+  for (const f of files) for (const e of (await js(dir + f)).default.exercises) {
+    const l = f.slice(1, -3), id = `${name} ${l}/${e.id}`;
+    types++;
+    if (link && !page.includes(`#/l/${l}/${e.id}"`)) fail(`${id}: missing on finance/index.html`);
+    const t0 = performance.now();
+    for (let s = 1; s <= SEEDS && (s <= 15 || performance.now() - t0 < SLOW); s++) {
+      const seed = seedOf(s);
+      try { const x = e.gen(c.rng(seed)); made++; scan(x, id, seed); checkAnswers(x, id, seed); } catch (err) { fail(`${id}: ${err.message}`, `seed ${seed}`); }
+    }
+  }
+  if (!types) fail(`${name}: no exercises found`);
+  console.log(`${name}: ${types} exercise types, ${made} exercises.`);
+};
+await course('Finance', 'lectures/', true);
+await course('Business Analytics', 'bada/lectures/', false);
+
+// ---- the mock exam ----
+const { buildExam } = await js('exam-problems.js');
+for (let s = 1; s <= SEEDS; s++) try { scan(buildExam(seedOf(s)), 'Mock exam', seedOf(s)); } catch (err) { fail(`Mock exam: ${err.message}`, `seed ${seedOf(s)}`); }
+console.log(`Mock exam: ${SEEDS} exams.`);
+
+// ---- International Market Analytics: questions ----
+const bank = await js('ima/bank.js'), kit = await js('ima/kit.js');
+let made = 0;
+if (new Set(bank.ITEMS.map((it) => it.id)).size !== bank.ITEMS.length) fail('Market Analytics: two questions have the same id');
+for (const it of bank.ITEMS) for (let s = 1; s <= SEEDS; s++) {
+  const id = `Market Analytics ${it.u}/${it.id}`, seed = seedOf(s);
+  try {
+    const q = bank.makeQ(it.id, seed); made++; scan(q, id, seed);
+    if (q.o && q.o.filter((o) => o.ok).length !== 1) fail(`${id}: not exactly one right option`, `seed ${seed}`);
+    if (q.o && new Set(q.o.map((o) => o.t)).size !== q.o.length) fail(`${id}: two options are the same`, `seed ${seed}`);
+    if (q.parts?.some((p) => !(p.a >= 0 && p.a < p.o.length))) fail(`${id}: a part has no right option`, `seed ${seed}`);
+    if (q.kind === 'calc' && !kit.checkCalc(q, [parseFloat(kit.fmt(q).replace('−', '-'))]).ok) fail(`${id}: the shown answer is refused`, `seed ${seed}: ${q.value}`);
+  } catch (err) { fail(`${id}: ${err.message}`, `seed ${seed}`); }
+}
+console.log(`Market Analytics: ${bank.ITEMS.length} question types, ${made} questions.`);
+
+// ---- every file that is named in index.html or in an import exists ----
+const must = (from, name, base) => { if (!existsSync(new URL(name, base))) fail(`${from} names a file that does not exist: ${name}`); };
+for (const m of read('index.html').matchAll(/(?:href|src)="(?!https?:|#|data:|mailto:)\/?([^"?#]+)/g)) must('index.html', m[1], root);
+for (const f of readdirSync(new URL('js/', root), { recursive: true })) if (String(f).endsWith('.js')) {
+  for (const m of read('js/' + f).matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)'(\.[^'?]+)/g)) must('js/' + f, m[1], new URL('js/' + f, root));
+}
+
+for (const [what, b] of bad) console.log(`PROBLEM ${what} (${b.n}x) ${b.example}`);
+console.log(bad.size ? `${bad.size} problems.` : 'All good.');
+process.exit(bad.size ? 1 : 0);
