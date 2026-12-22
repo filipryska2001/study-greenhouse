@@ -15,12 +15,18 @@ const drawerW = () => Math.min(parseFloat(getComputedStyle(document.documentElem
 const setDW = (px) => { if (px) document.documentElement.style.setProperty('--drw', `${Math.round(px)}px`); else document.documentElement.style.removeProperty('--drw'); };
 let wantDW = load().drawerW || 0, draggingDW = false;
 if (wantDW) setDW(clampDW(wantDW));
+// screen readers: how wide the part is now, in % of the window
+function sayWidth(sp, width) {
+  const say = () => sp.setAttribute('aria-valuenow', Math.round((100 * width()) / window.innerWidth));
+  sp.setAttribute('aria-valuenow', '50'); // measured when it is used, so that drawing the page stays fast
+  sp.addEventListener('focus', say); sp.addEventListener('keydown', () => requestAnimationFrame(say));
+}
 function drawerSplit() {
   if (document.querySelector('.drwsplit')) return;
   const sp = document.createElement('div');
   sp.className = 'drwsplit'; sp.tabIndex = 0; sp.setAttribute('role', 'separator'); sp.setAttribute('aria-orientation', 'vertical');
   sp.setAttribute('aria-label', 'Drag to change the width of the formulas'); sp.title = 'Drag to make the formulas wider or narrower. Double-click to reset.';
-  document.body.appendChild(sp);
+  document.body.appendChild(sp); sayWidth(sp, drawerW);
   const store = (px) => { wantDW = px ? Math.round(px) : 0; const l = load(); if (wantDW) l.drawerW = wantDW; else delete l.drawerW; save(l); };
   sp.addEventListener('pointerdown', (ev) => {
     ev.preventDefault(); sp.setPointerCapture(ev.pointerId); document.documentElement.classList.add('dragcol'); draggingDW = true;
@@ -165,7 +171,7 @@ export function wireLayout(grid, kind = 'practice', { work = true } = {}) {
     const sp = document.createElement('div');
     sp.className = 'colsplit'; sp.tabIndex = 0; sp.setAttribute('role', 'separator'); sp.setAttribute('aria-orientation', 'vertical');
     sp.setAttribute('aria-label', 'Drag to change the width of the exercise'); sp.title = 'Drag to make the exercise wider or narrower. Double-click to reset.';
-    grid.appendChild(sp);
+    grid.appendChild(sp); sayWidth(sp, trackW);
     const store = (px) => { wantLW = px ? Math.round(px) : 0; const l = load(); if (px) l[lwKey] = Math.round(px); else delete l[lwKey]; save(l); };
     sp.addEventListener('pointerdown', (ev) => {
       ev.preventDefault(); sp.setPointerCapture(ev.pointerId); root.classList.add('dragcol'); draggingLW = true;

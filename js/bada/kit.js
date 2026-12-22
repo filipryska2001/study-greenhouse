@@ -458,9 +458,11 @@ export function chart({ series, marks = [], x = '', y = '', w = 420, h = 210, ar
 // a decision tree: node = { d: text } decision (square), { c: text } chance (circle), { e: text } end; kids = [[branch text, node], ...]
 export function tree(root, w = 520) {
   let row = 0; const out = [], depth = (q) => 1 + Math.max(0, ...(q.kids || []).map((k) => depth(k[1]))), D = depth(root), dx = (w - 130) / Math.max(1, D - 1);
+  // the same tree in words, for a screen reader
+  const say = (q) => (q.e !== undefined ? `result ${q.e}` : `${q.d !== undefined ? 'choice' : 'chance'} ${q.d ?? q.c}: (${q.kids.map(([t, k]) => `${t}: ${say(k)}`).join('; ')})`);
   const go = (q, lv) => { const ks = (q.kids || []).map(([t, k]) => [t, go(k, lv + 1), k.best]); const y = ks.length ? (ks[0][1].y + ks[ks.length - 1][1].y) / 2 : 24 + 40 * row++; const x = 16 + lv * dx;
     ks.forEach(([t, k, b]) => { out.push(`<path class="ln ${b ? 'sage' : 'thin'}" d="M${x + 10} ${y}L${x + 34} ${k.y}H${k.x - 10}"/><text x="${x + 38}" y="${k.y - 6}">${esc(t)}</text>`); });
     if (q.d !== undefined) out.push(`<rect class="nd" x="${x - 10}" y="${y - 10}" width="20" height="20" rx="3"/>`, `<text class="sage" x="${x - 10}" y="${y - 16}">${esc(q.d)}</text>`); else if (q.c !== undefined) out.push(`<circle class="nd" cx="${x}" cy="${y}" r="10"/>`, `<text class="sage" x="${x + 8}" y="${y - 16}" text-anchor="end">${esc(q.c)}</text>`); else out.push(`<text x="${x - 4}" y="${y + 4}"><tspan class="sage">${esc(q.e)}</tspan></text>`);
     return { x, y }; };
-  go(root, 0); return `<svg class="ldraw tree" viewBox="0 0 ${w} ${24 + 40 * row}" role="img" aria-label="Decision tree">${out.join('')}</svg>`;
+  go(root, 0); return `<svg class="ldraw tree" viewBox="0 0 ${w} ${24 + 40 * row}" role="img" aria-label="${esc(`Decision tree. ${say(root)}`)}">${out.join('')}</svg>`;
 }

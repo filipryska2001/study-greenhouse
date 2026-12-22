@@ -138,6 +138,8 @@ export function renderExam(app, opts) {
         : `<div class="hint open"><span class="hn">${i + 1}</span><div class="ht">${t}</div><button type="button" class="hintx" data-i="${i}" aria-label="Close hint ${i + 1}" title="Close this hint">×</button></div>`)).join('')
         + (open < list.length ? `<button type="button" class="hint closed" data-key="${key}"><span class="hn">${open + 1}</span><span>Show hint ${open + 1}</span><span class="hk">${HINT_KIND[open] || ''} · ${open + 1} of ${list.length}</span></button>` : '');
     };
+    // the hints are drawn again: put the focus on the one that was opened (it is read out) or closed
+    const hintFocus = (box, i) => { const el = box.querySelectorAll('.hint')[i]; if (el) { if (el.tagName !== 'BUTTON') el.tabIndex = -1; el.focus({ preventScroll: true }); } };
     const hintsHTML = (key) => (hintOf[key] ? `<div class="exhints${done ? ' done' : ''}" data-h="${key}">${hintsInner(key)}</div>` : '');
 
     const partHTML = (pr, pi, part, qi) => {
@@ -432,10 +434,10 @@ export function renderExam(app, opts) {
       app.querySelectorAll('.exhints').forEach((box) => box.addEventListener('click', (ev) => {
         const key = box.dataset.h;
         const x = ev.target.closest('.hintx, .hint.reopen');
-        if (x) { const i = +x.dataset.i, h = new Set(cur.hintsHid[key] || []); if (x.classList.contains('hintx')) h.add(i); else h.delete(i); cur.hintsHid[key] = [...h]; persist(); box.innerHTML = hintsInner(key); return; }
+        if (x) { const i = +x.dataset.i, h = new Set(cur.hintsHid[key] || []); if (x.classList.contains('hintx')) h.add(i); else h.delete(i); cur.hintsHid[key] = [...h]; persist(); box.innerHTML = hintsInner(key); hintFocus(box, i); return; }
         const b = ev.target.closest('.hint.closed'); if (!b) return;
         cur.hintsOpen[key] = usedOf(key) + 1; persist();
-        box.innerHTML = hintsInner(key);
+        box.innerHTML = hintsInner(key); hintFocus(box, usedOf(key) - 1);
       }));
 
       // ---- answers

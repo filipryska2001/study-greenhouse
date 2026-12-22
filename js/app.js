@@ -467,9 +467,11 @@ function wireQuestion(ex, st, persist, where = null) {
           : `<div class="hint open"><span class="hn">${i + 1}</span><div>${hintNotes(t)}${namesHTML(namesIn(course.id, t, askText(ex)))}</div><button type="button" class="hintx" data-i="${i}" aria-label="Close hint ${i + 1}" title="Close this hint">×</button></div>`)
         : `<button class="hint closed" data-i="${i}" ${i === open ? '' : 'disabled'}><span class="hn">${i + 1}</span><span>${i === open ? `Show hint ${i + 1}` : `Hint ${i + 1}`}</span><span class="hk">${['Where to start', 'How to set it up', 'The last step'][i] || ''}</span></button>`).join('')}`;
     const b = hintsEl.querySelector('.hint.closed:not([disabled])');
-    if (b) b.onclick = () => { st.hintsOpen[hk] = open + 1; persist(); renderHints(); };
+    // the list is drawn again: put the focus on the hint that was opened (it is read out), or on the row that was closed
+    const at = (i) => { const el = hintsEl.querySelectorAll('.hint')[i]; if (el) { if (el.tagName !== 'BUTTON') el.tabIndex = -1; el.focus({ preventScroll: true }); } };
+    if (b) b.onclick = () => { st.hintsOpen[hk] = open + 1; persist(); renderHints(); at(open); };
     // a hint once opened can be closed (×) and opened again; it still counts as used
-    hintsEl.querySelectorAll('.hintx, .hint.reopen').forEach((x) => { x.onclick = () => { const i = +x.dataset.i, h = new Set(st.hintsHid[hk] || []); if (x.classList.contains('hintx')) h.add(i); else h.delete(i); st.hintsHid[hk] = [...h]; persist(); renderHints(); }; });
+    hintsEl.querySelectorAll('.hintx, .hint.reopen').forEach((x) => { x.onclick = () => { const i = +x.dataset.i, h = new Set(st.hintsHid[hk] || []); if (x.classList.contains('hintx')) h.add(i); else h.delete(i); st.hintsHid[hk] = [...h]; persist(); renderHints(); at(i); }; });
   };
   renderHints();
   let hintTimer;
@@ -876,7 +878,10 @@ function renderTest(l) {
     item.result = { right, total: res.length, score: right / res.length, hints: q.hintsUsed() };
     if (item.result.score === 1 && recordSolve()) setTimeout(() => celebrate(), 300);
     persist(); lock(true);
+    // the answer boxes are locked now: the keyboard goes on from the button that leads to the next question (a held Enter does not press it)
+    setTimeout(() => nextBtn.focus({ preventScroll: true }), 0);
   };
+  nextBtn.addEventListener('keydown', (ev) => { if (ev.repeat) ev.preventDefault(); });
   checkBtn.onclick = submit;
   q.inputs.forEach((inp) => inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (inp.tagName !== 'TEXTAREA' || ev.ctrlKey || ev.metaKey)) submit(); }));
   if (item.result) { q.grade(); lock(false); }
@@ -889,11 +894,11 @@ function renderTest(l) {
   nextBtn.onclick = () => {
     if (t.i + 1 < t.items.length) t.i++;
     else finishTest(l, t);
-    persist(); route(); window.scrollTo(0, 0);
+    persist(); route(); window.scrollTo(0, 0); focusTitle();
   };
   document.getElementById('quitBtn').onclick = () => {
     if (!window.confirm('End the test now? Unanswered questions count as 0.')) return;
-    finishTest(l, t); persist(); route(); window.scrollTo(0, 0);
+    finishTest(l, t); persist(); route(); window.scrollTo(0, 0); focusTitle();
   };
   const toggleF = wireFormulas(l);
   pageKeys = { f: toggleF, h: () => document.querySelector('#hints .hint.closed:not([disabled])')?.click() };
@@ -931,7 +936,7 @@ function renderTestResult(l, t) {
         ${ring(t.pct / 100, { size: 120, w: 10, label: `${t.pct}%`, cls: t.pct >= 70 ? 'done' : '' })}
         <div>
           <p class="eyebrow">${unit(l)} ${pad(l.n)} · ${t.size}-question test</p>
-          <h2>${t.pct >= 90 ? 'Excellent!' : t.pct >= 70 ? 'Good work!' : t.pct >= 40 ? 'Getting there.' : 'Keep practising.'}</h2>
+          <h1>${t.pct >= 90 ? 'Excellent!' : t.pct >= 70 ? 'Good work!' : t.pct >= 40 ? 'Getting there.' : 'Keep practising.'}</h1>
           <p class="muted" style="margin:0">${+t.points.toFixed(2)} of ${t.items.length} points · ${full} fully correct${tests[l.id]?.best?.[t.size] === t.pct && t.pct > 0 ? ' · your best on this test size' : ''}</p>
         </div>
       </div>
@@ -1027,7 +1032,7 @@ function renderExercise(l, e) {
         <button class="btn ghost" id="dlBtn" title="Download this exercise as an Excel file: your spreadsheet with its formulas, the question, your answers, your notes and the solution">↓ Download</button>
       </div>
     </div>
-    <nav class="lecpath" aria-label="Exercises in this ${unit(l).toLowerCase()}">${l.exercises.map((x, i) => `<a href="${lecHref(l, x.id)}" class="lv${lvs[i]} ${x === e ? 'cur' : ''}" title="${esc(x.title)}" aria-label="${esc(x.title)}" ${x === e ? 'aria-current="page"' : ''}></a>`).join('')}</nav>
+    <nav class="lecpath" aria-label="Exercises in this ${unit(l).toLowerCase()}">${l.exercises.map((x, i) => `<a href="${lecHref(l, x.id)}" class="lv${lvs[i]} ${x === e ? 'cur' : ''}" title="${esc(x.title)}" aria-label="${esc(x.title)}, ${['new', 'tried', 'practised', 'mastered'][lvs[i]] || 'new'}" ${x === e ? 'aria-current="page"' : ''}></a>`).join('')}</nav>
     ${questionHTML(ex, st.inputs, notesHTML(k))}
     <p class="reportrow">${reportButton()}</p>
     ${feedbackBar(`<button class="btn ghost big" id="solBtn" title="Show solution (S)">Show solution</button><button class="btn primary big" id="checkBtn">Check</button>${nextEx ? `<a class="btn primary big hidden" id="goNext" href="${lecHref(l, nextEx.id)}">Next exercise →</a>` : `<a class="btn primary big hidden" id="goNext" href="${lecHref(l)}">Back to ${unit(l).toLowerCase()} →</a>`}`)}
@@ -1177,6 +1182,7 @@ function toastUndo(text, k, old, href) {
 // ----- search palette (Ctrl+K or /) -----
 function openSearch() {
   if (document.getElementById('palette')) return;
+  const was = document.activeElement; // the focus goes back there when the window closes
   const live = COURSES.filter((c) => c.status === 'live');
   // opens at once with the courses that are here; the others are added when they arrive
   let waiting = live.filter((c) => !loaded[c.id]).length;
@@ -1202,10 +1208,10 @@ function openSearch() {
   let items = build();
   const wrap = document.createElement('div');
   wrap.id = 'palette'; wrap.className = 'palette';
-  wrap.innerHTML = `<div class="palbox" role="dialog" aria-label="Search">
+  wrap.innerHTML = `<div class="palbox" role="dialog" aria-modal="true" aria-label="Search">
     <div class="palin"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <input id="palq" placeholder="Search all courses, e.g. ${esc(course.find || 'NPV, bond, WACC')}" autocomplete="off"><span class="kbd">Esc</span></div>
-    <div class="pallist" id="pallist"></div>
+    <input id="palq" role="combobox" aria-label="Search all courses" aria-expanded="true" aria-autocomplete="list" aria-controls="pallist" placeholder="Search all courses, e.g. ${esc(course.find || 'NPV, bond, WACC')}" autocomplete="off"><span class="kbd">Esc</span></div>
+    <div class="pallist" id="pallist" role="listbox" aria-label="Results" tabindex="-1"></div>
     <div class="palfoot"><span><span class="kbd">↑</span><span class="kbd">↓</span> move</span><span><span class="kbd">Enter ↵</span> open</span><span><span class="kbd">?</span> all shortcuts</span></div></div>`;
   document.body.appendChild(wrap);
   const q = wrap.querySelector('#palq'), list = wrap.querySelector('#pallist');
@@ -1220,18 +1226,20 @@ function openSearch() {
     shown = shown.slice(0, 40);
     idx = Math.min(idx, Math.max(0, shown.length - 1));
     let g = '';
-    list.innerHTML = shown.length ? shown.map((it, i) => `${it.g !== g ? `<div class="palg">${(g = it.g)}</div>` : ''}<a class="palitem ${i === idx ? 'on' : ''}" data-i="${i}" ${it.href ? `href="${it.href}"` : 'href="#"'}><b>${esc(it.t)}</b><span>${esc(it.s)}</span></a>`).join('') : `<p class="muted small" style="padding:12px 16px">${waiting ? 'Still loading the courses…' : 'Nothing found. Try another word.'}</p>`;
+    list.innerHTML = shown.length ? shown.map((it, i) => `${it.g !== g ? `<div class="palg" role="presentation">${(g = it.g)}</div>` : ''}<a class="palitem ${i === idx ? 'on' : ''}" id="pal${i}" role="option" aria-selected="${i === idx}" tabindex="-1" data-i="${i}" ${it.href ? `href="${it.href}"` : 'href="#"'}><b>${esc(it.t)}</b><span>${esc(it.s)}</span></a>`).join('') : `<p class="muted small" style="padding:12px 16px">${waiting ? 'Still loading the courses…' : 'Nothing found. Try another word.'}</p>`;
+    if (shown.length) q.setAttribute('aria-activedescendant', `pal${idx}`); else q.removeAttribute('aria-activedescendant');
     list.querySelector('.palitem.on')?.scrollIntoView({ block: 'nearest' });
   };
-  const close = () => wrap.remove();
+  const close = (back) => { wrap.remove(); if (back) was?.focus?.({ preventScroll: true }); };
   const go = (i) => { const it = shown[i]; if (!it) return; close(); if (it.act) it.act(); else location.hash = it.href; };
   q.addEventListener('input', () => { idx = 0; draw(); });
   q.addEventListener('keydown', (ev) => {
     if (ev.key === 'ArrowDown') { idx = Math.min(idx + 1, shown.length - 1); draw(); ev.preventDefault(); }
     else if (ev.key === 'ArrowUp') { idx = Math.max(idx - 1, 0); draw(); ev.preventDefault(); }
     else if (ev.key === 'Enter') { go(idx); ev.preventDefault(); }
-    else if (ev.key === 'Escape') close();
   });
+  // the arrow keys walk through the results; Tab stays in the window, Esc closes it from everywhere
+  wrap.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); close(true); } else if (ev.key === 'Tab') { ev.preventDefault(); q.focus(); } });
   list.addEventListener('click', (ev) => { const a = ev.target.closest('.palitem'); if (a) { ev.preventDefault(); go(+a.dataset.i); } });
   wrap.addEventListener('mousedown', (ev) => { if (ev.target === wrap) close(); });
   draw(); q.focus();

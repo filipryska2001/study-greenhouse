@@ -7,7 +7,7 @@
 :root {
   --bg: #ebe7de; --paper: #f6f3ec; --field: #f9f7f1; --ink: #1f2a2a; --ink2: #3a4544; --muted: #5b625e; --line: #dbd4c6; --line2: #e6e0d4; --grid: #cdc5b5; --btnline: #a49b88;
   --sage: #2f5d50; --sage-ink: #2f5d50; --sage2: #e3ebe4; --sage3: #9db3a2; --clay: #c47b5c; --clay-ink: #9a5334; --clay2: #f6e8df; --clay3: #ecd3c4;
-  --ok: #2b7350; --okbg: #e6f1ea; --bad: #a84a34; --badbg: #f8e9e4; --near: #a87a1f; --nearbg: #f7efdc;
+  --ok: #2b7350; --okbg: #e6f1ea; --bad: #a84a34; --badbg: #f8e9e4; --near: #8a5a00; --nearbg: #f7efdc;
   --lv0: #d6cfbf; --lv1: #e2b866; --lv2: #9db3a2; --lv3: #2f5d50;
   --head: #efebe2; --formula: #ebf0e9; --hintbg: #f3eee3;
   --radius: 18px; --shadow: 0 1px 2px rgba(31,42,42,.04), 0 8px 24px rgba(31,42,42,.05);
@@ -41,7 +41,12 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; font: 15.5px/1.6 "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: var(--bg); min-height: 100vh; transition: background .25s, color .25s; }
 a { color: var(--sage-ink); text-underline-offset: 3px; }
-:focus-visible { outline: 3px solid color-mix(in srgb, var(--sage) 45%, transparent); outline-offset: 2px; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--sage) 72%, transparent); outline-offset: 2px; }
+dialog.solverdlg .fdhead { z-index: 4; } /* the plants on the buttons slide under the title when the window scrolls */
+/* Tab must not stop on something under the top bar or the answer bar */
+html:not(.workview):has(> body.hasbar) { scroll-padding-bottom: 92px; } @media (max-width: 700px) { html:not(.workview):has(> body.hasbar) { scroll-padding-bottom: 136px; } }
+html:not(.workview) main :where(a, button, input, textarea, select, summary) { scroll-margin-top: 88px; }
+@media (max-height: 520px) { html:not(.workview):has(> body.hasbar) { scroll-padding-bottom: 72px; } }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .86em; background: var(--line2); padding: 1px 6px; border-radius: 5px; }
 h1 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); font-weight: 600; letter-spacing: -.025em; line-height: 1.15; margin: .15em 0 .4em; }
 h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.015em; margin: 1.8em 0 .7em; }
@@ -327,7 +332,10 @@ table.data th { font-weight: 600; color: var(--muted); font-size: .82rem; }
 .arow label.pickopt { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 14px; font-weight: 400; line-height: 1.45; border: 2px solid var(--line); border-radius: 12px; background: var(--field); cursor: pointer; transition: border-color .15s, background .15s; }
 .pickopt:hover { border-color: var(--sage); }
 .pickopt:has(input:checked) { border-color: var(--sage); background: var(--sage2); }
-.pickopt:has(input:focus-visible) { box-shadow: 0 0 0 4px var(--sage2); }
+.pickopt:has(input:focus-visible) { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 72%, transparent); } .pickopt input:focus-visible { outline: none; }
+/* the picked answer after Check: a sign, not only a colour */
+.arow.ok .pickopt:has(input:checked) span::after { content: " ✓"; color: var(--ok); font-weight: 700; }
+.arow.bad .pickopt:has(input:checked) span::after { content: " ✕"; color: var(--bad); font-weight: 700; }
 .pickopt input { margin: 4px 0 0; flex: none; accent-color: var(--sage); }
 .arow.ok .pickopt:has(input:checked) { border-color: var(--ok); background: var(--okbg); }
 .arow.bad .pickopt:has(input:checked) { border-color: var(--bad); background: var(--badbg); }
@@ -393,7 +401,7 @@ table.data th { font-weight: 600; color: var(--muted); font-size: .82rem; }
 /* test result */
 .resulthead { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
 .resulthead .ring b { font-size: 1.6rem; letter-spacing: -.03em; }
-.resulthead h2 { margin: 4px 0 2px; font-size: 1.6rem; }
+.resulthead h2, .resulthead h1 { margin: 4px 0 2px; font-size: 1.6rem; }
 
 /* test */
 .steps { display: flex; gap: 6px; margin: 8px 0 4px; flex-wrap: wrap; }
