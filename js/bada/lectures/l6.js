@@ -192,6 +192,8 @@ const normNV = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'Q-z1', at: 'Q', wrong: 'NORM.DIST({cr},{m},{s},TRUE)', why: 'You used NORM.DIST. It turns an amount into a chance. But the ratio is a chance already, and you need the amount.', fix: 'Go the other way: use NORM.INV with the ratio, the mean and the standard deviation.' },
         // round 5
         { id: 'cu-markup', at: 'cu', wrong: '({p}-{c})/{c}', why: 'This is the margin as a share of the cost. Here you need it in DKK.', fix: 'Stop after price minus cost.' },
         // round 5
@@ -310,11 +312,14 @@ const simNV = {
               { id: `m-abs-${q}`, step: `${L}${busy(q)}`, over: put(L, (i) => fill(`ABS({$${q}}-{d.${i}})`)), why: 'On a busy day your leftovers are above 0. But this number is the cakes that were missing: more people wanted a cake than you baked. Nothing is left over on such a day.', fix: 'Take cakes baked minus demand, and never less than 0: MAX(baked minus demand, 0).' },
               { id: `m-all-${q}`, step: `${L}${ro}`, over: put(L, () => fill(`{$${q}}+0`)), why: 'You counted every cake you baked as a leftover.', fix: 'Only the cakes that nobody buys are left over: baked minus demand, and never less than 0.' },
               { id: `m-other-${q}`, step: `${L}${ro}`, over: put(L, (i) => fill(`MAX({$${o}}-{d.${i}},0)`)), why: 'You used the number of cakes of the other plan for the leftovers.', fix: 'Use the cakes baked in this plan.' }] })),
-          { alt: { ...P('M', 'N', 'a', 'g'), ...P('O', 'P', 'b', 'h') }, names: { ...put('M', day('Cakes sold, plan A')), ...put('N', day('Leftover cakes, plan A')), ...put('O', day('Cakes sold, plan B')), ...put('P', day('Leftover cakes, plan B')) }, lib: [
-              ...lib('M', 'N', 'a'), ...lib('O', 'P', 'b')] },
+          // one for each plan: the cakes sold in the other plan never look like a right number here
+          ...[['M', 'N', 'a', 'g', 'A'], ['O', 'P', 'b', 'h', 'B']].map(([S, L, q, k, w]) => ({ alt: P(S, L, q, k), names: { ...put(S, day(`Cakes sold, plan ${w}`)), ...put(L, day(`Leftover cakes, plan ${w}`)) }, lib: lib(S, L, q) })),
         ];
       },
       slips: [
+        // round 6
+        { id: 'g-z1', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$a})+{$v}*MAX({$a}-{d.${i}},0)-{$c}*{$b}`, why: 'You sold the cakes of plan A, but paid for the cakes of plan B.', fix: 'Use the number of plan A in every part.' },
+        { id: 'ha-z2', at: 'ha', wrong: '{ga}', why: 'This is the average profit of plan A. The question asks for plan B.', fix: 'Take the average of the profits in the column of plan B.' },
         // round 5
         ...[['g', 'a'], ['h', 'b']].flatMap(([k, q]) => [
           { id: k + '-revonly', at: k, wrong: (i) => `{$p}*MIN({d.${i}},{$${q}})`, why: 'This is only the money from the cakes sold. The baking cost is missing, so this is not the profit yet.', fix: 'Subtract the cost of all cakes baked. Leftover cakes also bring their next-day money.' },
@@ -340,7 +345,7 @@ const simNV = {
         { at: 'h', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$b})`, why: 'You multiplied the unit margin by the cakes sold. So you paid only for the sold cakes. But the baker also pays for the cakes that are left over.', fix: 'Take price times the cakes sold. Then subtract the cost of all cakes baked.' },
         { at: 'g', wrong: (i) => `({$p}-{$c})*{d.${i}}`, why: 'You multiplied the unit margin by the cakes that people buy. So you paid only for these cakes. But the baker also pays for the cakes that are left over.', fix: 'Take price times the cakes sold, MIN(demand, baked). Then subtract the cost of all cakes baked.' },
         // more (round 7)
-        { id: 'g-m1', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$a})-{$c}*{$a}+{$v}*0`, why: 'You left out what the leftover cakes bring the day after.', fix: 'Add leftover cakes times the next-day price.' },
+        { id: 'g-m1', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$a})-{$c}*{$a}`, why: 'You left out what the leftover cakes bring the day after.', fix: 'Add leftover cakes times the next-day price.' },
         { id: 'g-m2', at: 'g', wrong: (i) => `{$p}*{d.${i}}+{$v}*MAX({$a}-{d.${i}},0)-{$c}*{$a}`, why: 'You sold more cakes than you baked on busy days.', fix: 'Use MIN(demand, baked) for the cakes sold.' },
         { id: 'g-m3', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$a})+{$v}*MAX({$a}-{d.${i}},0)-{$c}*{$a}-({$p}-{$c})*MAX({d.${i}}-{$a},0)`, why: 'You also subtracted the sales you missed. They are already gone, because you count only cakes sold.', fix: 'Leave this part out.' },
         { id: 'g-m4', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$a})+{$v}*MAX({$a}-{d.${i}},0)-{$c}*{d.${i}}`, why: 'You paid for the demand.', fix: 'You pay for the cakes you bake.' },
@@ -349,7 +354,7 @@ const simNV = {
         { id: 'g-m7', at: 'g', wrong: (i) => `{$p}*MAX({d.${i}},{$a})+{$v}*MAX({$a}-{d.${i}},0)-{$c}*{$a}`, why: 'You took the larger of demand and cakes baked as the cakes sold. But you cannot sell more cakes than you have, and not more than people want.', fix: 'You sell the smaller of demand and cakes baked: use MIN.' },
         { id: 'g-m8', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$a})+{$v}*MAX({$a}-{d.${i}},0)-{$c}*${i === 1 ? '{$a}' : i === 2 ? '{$b}' : '0'}`, why: 'The number of cakes baked has no $ signs in the cost part. In the next rows the formula takes the cells below it.', fix: 'Lock the cell with $ signs before you fill down.' },
         { id: 'h-m1', at: 'h', wrong: (i) => `({$p}-{$c})*{$b}+0*{d.${i}}`, why: 'You sold every cake on every day.', fix: 'You can never sell more than the demand: MIN(demand, baked).' },
-        { id: 'h-m2', at: 'h', wrong: (i) => `{$p}*MIN({d.${i}},{$b})-{$c}*{$b}+{$v}*0`, why: 'You left out what the leftover cakes bring the day after.', fix: 'Add leftover cakes times the next-day price.' },
+        { id: 'h-m2', at: 'h', wrong: (i) => `{$p}*MIN({d.${i}},{$b})-{$c}*{$b}`, why: 'You left out what the leftover cakes bring the day after.', fix: 'Add leftover cakes times the next-day price.' },
         { id: 'h-m3', at: 'h', wrong: (i) => `{$p}*{d.${i}}+{$v}*MAX({$b}-{d.${i}},0)-{$c}*{$b}`, why: 'You sold more cakes than you baked on busy days.', fix: 'Use MIN(demand, baked) for the cakes sold.' },
         { id: 'h-m4', at: 'h', wrong: (i) => `{$p}*MIN({d.${i}},{$b})+{$v}*MAX({$b}-{d.${i}},0)-{$c}*{$b}-({$p}-{$c})*MAX({d.${i}}-{$b},0)`, why: 'You also subtracted the sales you missed. They are already gone, because you count only cakes sold.', fix: 'Leave this part out.' },
         { id: 'h-m5', at: 'h', wrong: (i) => `{$p}*MIN({d.${i}},{$b})-({$c}-{$v})*MAX({$b}-{d.${i}},0)-{$c}*{$b}`, why: 'You counted the leftover cakes twice. They are already paid in the cost of all cakes.', fix: 'Add what the leftovers bring. Then subtract the cost of all cakes once.' },
@@ -393,6 +398,8 @@ const eoq = {
         return [
           { alt: { M1: fill('{o}*{k}'), M2: fill('{q}/2'), M3: fill('M2*{h}'), [at.t]: '=M1+M3' }, names: { M1: 'Deliveries per year: orders times cost per delivery', M2: 'Bags in the store on average: half an order', M3: 'Storage per year: average stock times holding cost per bag' },
             lib: [
+              { id: 't-onlyone', step: at.t, wrong: '=M1+0', why: 'You counted only one of the two costs. The question asks for deliveries and storage together. At the best order size both cost the same, so your answer is exactly half of the total.', fix: 'Add both: orders per year times the cost per delivery, plus half an order times the holding cost per bag.' },
+              { id: 'de-one', step: 'M1', wrong: fill('{k}+0'), why: 'This is the cost of one delivery only. The firm gets many deliveries in a year.', fix: 'Multiply the cost per delivery by the number of orders per year.' },
               { id: 'st-full', step: 'M2', wrong: fill('{q}+0'), why: 'You stored a full order all year.', fix: 'The stock goes from a full order down to 0. On average it is half an order.' },
               { id: 'st-year', step: 'M2', wrong: fill('{D}/2'), why: 'You took half of the bags of the whole year.', fix: 'Take half of one order.' },
               { id: 'de-bags', step: 'M1', wrong: fill('{q}*{k}'), why: 'You multiplied the cost per delivery by the bags in an order.', fix: 'Multiply it by the number of orders per year.' } ] },
@@ -435,7 +442,6 @@ const eoq = {
         { at: 'q', wrong: 'SQRT({D}*{k}/{h})', why: 'You forgot the 2 in the formula.', fix: 'EOQ = √(2 × demand × order cost ÷ holding cost).' },
         { at: 'q', wrong: '2*{D}*{k}/{h}', why: 'You forgot the square root.', fix: 'Put SQRT( ) around it.' },
         { at: 't', wrong: '{o}*{k}+{q}*{h}', why: 'You stored a full order all year.', fix: 'The stock goes from a full order down to 0. On average it is half an order.' },
-        { at: 't', wrong: '{o}*{k}', why: 'You only counted the deliveries.', fix: 'Add the storage: half an order × holding cost per bag.' },
         // more (round 7)
         { id: 'h-m1', at: 'h', wrong: '{i}*{k}', why: 'You used the delivery cost.', fix: 'The percentage belongs to the value of a bag.' },
         { id: 'h-m2', at: 'h', wrong: '{c}/{i}', why: 'You divided by the percentage.', fix: 'Multiply the cost of a bag by it.' },
@@ -456,7 +462,6 @@ const eoq = {
         { id: 'o-m4', at: 'o', wrong: '{D}/({q}/2)', why: 'You divided by half an order.', fix: 'Half an order is only for the storage. Divide by the full order size.' },
         { id: 'o-m5', at: 'o', wrong: 'ROUNDUP({D}/{q},0)', why: 'You rounded up.', fix: 'Keep the decimals here.' },
         { id: 'o-m6', at: 'o', wrong: '12*{D}/{q}', why: 'You multiplied by 12. The bags are already per year.', fix: 'Divide the bags per year by the order size.' },
-        { id: 't-m1', at: 't', wrong: '{q}/2*{h}', why: 'You only counted the storage.', fix: 'Add the deliveries: orders per year times cost per delivery.' },
         { id: 't-m2', at: 't', wrong: '{k}+{q}/2*{h}', why: 'You counted only one delivery.', fix: 'Multiply the cost per delivery by the orders per year.' },
         { id: 't-m3', at: 't', wrong: '{o}*{k}+{h}', why: 'You stored only one bag.', fix: 'The storage is half an order times the holding cost per bag.' },
         { id: 't-m4', at: 't', wrong: '{o}*{k}-{q}/2*{h}', why: 'You subtracted the storage.', fix: 'Both are costs, so add them.' },
@@ -492,6 +497,7 @@ const rop = {
               { id: 'n-div', step: 'M1', wrong: fill('{m}/{L}'), why: 'You divided by the lead time.', fix: 'Multiply the daily sales by the days you wait.' } ] },
           { alt: { M2: fill('{s}^2'), M3: fill('M2*{L}'), [at.sl]: '=SQRT(M3)' }, names: { M2: 'Variance of one day', M3: 'Variance over the lead time' },
             lib: [
+              { id: 'v-noroot', step: at.sl, wrong: '=M3+0', why: 'This is the variance, so the spread squared. The formula needs the standard deviation.', fix: 'Take the square root.' },
               { id: 'v-sq', step: 'M3', wrong: fill('M2*{L}^2'), why: 'You squared the days too.', fix: 'Multiply the variance of one day by the number of days.' },
               { id: 'v-no', step: 'M3', wrong: fill('{s}*{L}'), why: 'You multiplied the standard deviation by the days and then took the root.', fix: 'Square the standard deviation first, then multiply by the days.' } ] },
           { alt: { M4: fill('SQRT({L})'), [at.sl]: fill('{s}*M4') }, names: { M4: 'Root of the lead time' }, lib: [
@@ -499,6 +505,9 @@ const rop = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'ss-z1', at: 'ss', wrong: 'NORM.INV({a},{m},{s})', why: 'This is the sales on one very busy day, with the normal sales in it. The safety stock is only the extra, for all the days you wait.', fix: 'Multiply z by the spread over the lead time.' },
+        { id: 'c-z2', at: 'c', wrong: '{ss}*{h}/100', why: 'You divided by 100. But the holding cost is an amount in DKK per pack, not a percentage.', fix: 'Leave the 100 out.' },
         // round 5
         { id: 'z-one', at: 'z', wrong: '1.645', why: 'You used 1.645. This is z for a safety of 95%, not for the safety in this question.', fix: 'Put the wanted safety into NORM.S.INV.' },
         { id: 'z-233', at: 'z', wrong: '2.576', why: 'You used 2.576. This is the number for 99% with two sides. Here only running out matters, so there is one side.', fix: 'Put the wanted safety into NORM.S.INV.' },
@@ -542,7 +551,6 @@ const rop = {
         { id: 'sl-m1', at: 'sl', wrong: 'SQRT({s}*{L})', why: 'You took the root of the standard deviation too.', fix: 'Only the days go under the root.' },
         { id: 'sl-m2', at: 'sl', wrong: '{m}*SQRT({L})', why: 'You used the average sales.', fix: 'The spread needs the standard deviation per day.' },
         { id: 'sl-m3', at: 'sl', wrong: '{s}/SQRT({L})', why: 'You divided by the root of the days.', fix: 'The spread grows when you wait longer, so multiply.' },
-        { id: 'sl-m4', at: 'sl', wrong: '{s}^2*{L}', why: 'This is the variance.', fix: 'Take the square root.' },
         { id: 'sl-m5', at: 'sl', wrong: '{s}^2*SQRT({L})', why: 'You squared the standard deviation.', fix: 'Use the standard deviation itself.' },
         { id: 'sl-m6', at: 'sl', wrong: '{s}*{L}^2', why: 'You squared the days.', fix: 'Take the square root of the days.' },
         { id: 'sl-m7', at: 'sl', wrong: '{s}*SQRT({L}+1)', why: 'You counted one day too many.', fix: 'Use the lead time as it is given.' },

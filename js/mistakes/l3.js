@@ -2828,14 +2828,98 @@ const six = {
   },
   'changing-r': (ex, d) => {
     const D0 = (/=([A-Z]\d+)\*/.exec(`=${d.at(/[Dd]ividend/)}*`) || [])[1], g = d.at(/[Gg]rowth/), v = parseFloat(String(d.raw[D0]).replace(/,/g, '')), f = 'Next dividend = dividend of the year before × (1 + growth rate), starting with year 1.'; if (!(v > 0)) return [];
+    const every = 'Year 1 = dividend just paid × (1 + growth). Year 2 = dividend of year 1 × (1 + growth), and so on. Do this growth step in EVERY cell of the row, up to year 7.';
     const why = 'Your dividends stay the same in every year. The dividend that was just paid is only the starting point. It grows every year, also in the first one, and these bigger dividends are what the buyer of the share gets.', cp = (x) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((k) => [`D${k}`, x(k)]));
     return [
-      { id: 'dividends-flat-typed', step: 'D2', over: cp((k) => (k === 1 ? `=${v}` : `=D${k - 1}`)), why, fix: f },
-      { id: 'dividends-flat', step: 'D2', over: cp((k) => (k === 1 ? `=${D0}` : `=D${k - 1}`)), why, fix: f },
+      { id: 'dividends-flat-typed', step: 'D2', over: cp((k) => (k === 1 ? `=${v}` : `=D${k - 1}`)), why, fix: every },
+      { id: 'dividends-flat', step: 'D1', over: cp((k) => (k === 1 ? `=${D0}` : `=D${k - 1}`)), why, fix: every },
       { id: 'dividends-from-just-paid', step: 'D7', over: cp((k) => (k === 1 ? `=${D0}` : `=D${k - 1}*(1+${g})`)), why: 'You used the dividend that was just paid as the dividend of year 1. It is already gone. The next one is one growth step bigger, so all your dividends stand one year too early.', fix: f },
     ];
   },
 };
 // ---- end of round 6 ----
+// ==== round 7: whole ideas that no entry had yet, and texts for cells that students make themselves. They come before all other entries.
+// lits: the same entry with typed numbers in the place of cells. sets: [{ cell: number }, ...]
+const lits = (rows, sets) => [...rows, ...rows.flatMap((e) => sets.flatMap((m, i) => { const put = (x) => x.replace(/[A-Z]\d+/g, (c) => (m[c] === undefined ? c : `(${m[c]})`)), w = put(e.wrong); return w === e.wrong ? [] : [{ ...e, id: `${e.id}-lit${i}`, wrong: w }]; }))];
+const numOf = (d, c) => { const r = String(d.raw[c]).replace(/[,\s]/g, ''), v = parseFloat(r); return /%$/.test(r) ? +(v / 100).toPrecision(12) : v; };
+const seven = {
+  'bond-price': (ex, d, ref) => {
+    const F = d.at(/^Face value/), cr = d.at(/Coupon rate/), [, y1, T] = /PV\(([A-Z]\d+),([A-Z]\d+)/.exec(ref.cells.D2) || [], [, y2] = /PV\(([A-Z]\d+),/.exec(ref.cells.D3) || []; if (!T || !y2) return [];
+    const plain = 'You added the face value at its full amount. It is paid back only at maturity, many years from now, so today it is worth less. It must be discounted, just like the coupons.', fp = 'Put the face value inside PV as the last amount: -PV(yield, years, coupon, face value).';
+    const guess = 'You guessed the new price from the change in the yield: one percent more yield, one percent less price. A price does not move like that. Every payment is discounted over its own years, so a bond with many years left moves much more.', fg = 'Work out the price again: -PV(new yield, years, coupon, face value).';
+    const N = (c) => numOf(d, c), c$ = +(N(cr) * N(F)).toPrecision(10), g$ = +(N(y2) - N(y1)).toPrecision(8), S = [{ D1: c$ }, { D1: c$, [F]: N(F) }, { D1: c$, [y1]: N(y1), [y2]: N(y2), [T]: N(T) }, { D1: c$, [y1]: N(y1), [y2]: N(y2), [T]: N(T), [F]: N(F) }];
+    return [...lits(at('D2', [['face-plain-d2', `-PV(${y1},${T},D1)+${F}`, plain, fp]]), S), ...lits(at('D3', [['face-plain-d3', `-PV(${y2},${T},D1)+${F}`, plain, fp]]), S), ...at('D3', [
+      ['new-by-typed-change', `D2*(1-(${g$}))`, guess, fg], ['new-plus-typed-change', `D2*(1+(${g$}))`, 'You let the price move in the SAME direction as the yield, by the same percent. It is the other way round: when investors want a higher yield, they pay less for the same coupons. And the size must be worked out with PV.', fg],
+      ['new-by-yield-change', `D2*(1-(${y2}-${y1}))`, guess, fg], ['new-by-yield-share', `D2*${y1}/${y2}`, 'You changed the price in the same proportion as the yield. A price does not move like that. Every payment is discounted over its own years, so the price must be worked out again.', fg],
+      ['new-plus-yield-change', `D2*(1+(${y2}-${y1}))`, 'You let the price move in the SAME direction as the yield, by the same percent. It is the other way round: when investors want a higher yield, they pay less for the same coupons. And the size must be worked out with PV.', fg],
+    ])];
+  },
+  'bond-semi': (ex, d) => {
+    const F = d.at(/^Face value/), cr = d.at(/Coupon rate/), T = d.at(/Years/), y = d.at(/YTM|[Yy]ield/), m = d.at(/Coupons per year/), fc = 'Value of the coupons = PV(half-year yield, number of half-years, −half-year coupon).', ff = 'Value of the face value = face value / (1 + half-year yield)^(number of half-years).';
+    const N = (c) => numOf(d, c), n1 = +(N(cr) * N(F) / N(m)).toPrecision(10), n2 = +(N(y) / N(m)).toPrecision(10), n3 = N(T) * N(m), sets = [{ D3: n3 }, { D1: n1 }, { D1: n1, D3: n3, [T]: N(T) }, { D2: n2, D3: n3, [T]: N(T) }, { D1: n1, D2: n2, D3: n3, [T]: N(T), [y]: N(y) }, { D1: n1, D2: n2, D3: n3, [T]: N(T), [y]: N(y), [F]: N(F) }];
+    const swap = 'You swapped the coupon rate and the yield. The coupon rate says how much the bond PAYS. The yield is what investors want to earn, so it belongs in the discounting.', half = 'You cut the face value in half. Only the yearly coupon is split into two payments. The face value is paid back once, in full, at the end.';
+    return [...at('D4', [
+      ['rates-swapped', `-PV(${cr}/${m},D3,${y}*${F}/${m},${F})`, swap, 'Use PV(half-year yield, half-years, half-year coupon, face value) with a minus in front.'],
+      ['face-halved', `-PV(D2,D3,D1,${F}/${m})`, half, 'Use the whole face value as the last amount in PV.'],
+    ]), { alt: { L5: '=PV(D2,D3,-D1)', M5: `=${F}/(1+D2)^D3`, D4: '=L5+M5' }, names: { L5: 'Value today of all the coupons', M5: 'Value today of the face value' }, lib: lits([...at('L5', [
+      ['own-cpn-years', `PV(D2,${T},-D1)`, 'You counted the coupons with the number of YEARS. A coupon comes every half-year, so there are twice as many coupons as years.', fc],
+      ['own-cpn-year-rate', `PV(${y},D3,-D1)`, 'You discounted the coupons with the yield of a whole YEAR, but one period is only a half-year. So every coupon got far too small.', fc],
+      ['own-cpn-year-both', `PV(${y},${T},-D1)`, 'You valued one half-year coupon in every YEAR, with the yearly yield. The bond pays this coupon twice a year, so half of the coupons are missing.', fc],
+      ['own-cpn-full', `PV(D2,D3,-D1*${m})`, 'You used the whole yearly coupon for every half-year. Then the bond pays twice as much as it really does.', fc],
+      ['own-cpn-year-all', `PV(${y},${T},-D1*${m})`, 'You valued the coupons as if they came once a year. They come every half-year, so the periods, the yield and the coupon must all be for a half-year.', fc],
+      ['own-cpn-sum', 'D1*D3', 'You added up the coupons without discounting. A coupon that comes later is worth less today.', fc],
+    ]), ...at('M5', [
+      ['own-face-year-rate', `${F}/(1+${y})^D3`, 'You discounted the face value with the yield of a whole YEAR, but you count half-years. So the face value got far too small. Rate and count must belong to the same period.', ff],
+      ['own-face-years', `${F}/(1+D2)^${T}`, 'You discounted the face value with the half-year yield, but only over the number of YEARS. There are twice as many half-years.', ff],
+      ['own-face-year-both', `${F}/(1+${y})^${T}`, 'You discounted the face value once a year with the yearly yield. The yield of this bond is counted per half-year, so use the half-year yield and the number of half-years, just like for the coupons.', ff],
+      ['own-face-full', `${F}`, 'You counted the face value at its full amount. It is paid back only at maturity, so today it is worth less.', ff],
+      ['own-face-one', `${F}/(1+D2)`, 'You moved the face value back only one half-year. It is paid together with the LAST coupon.', ff],
+    ])], sets) }];
+  },
+  'rate-risk': (ex, d, ref) => {
+    const cr = d.at(/Coupon rate/), F = d.at(/Face value/), y = (/=([A-Z]\d+)\/2/.exec(ref.cells.D1) || [])[1], n = { D6: (/=([A-Z]\d+)\*2/.exec(ref.cells.D3) || [])[1], D8: (/=([A-Z]\d+)\*2/.exec(ref.cells.D4) || [])[1] }; if (!cr || !F || !y || !n.D6 || !n.D8) return []; const y0 = d.at(/[Oo]ld yield|[Yy]ield (today|now)/);
+    return [['s', 'S', 'D6', 'D3'], ['l', 'L', 'D8', 'D4']].flatMap(([k, S, A, N]) => at(A, [
+      [`whole-years-${k}`, `-PV(${y},${n[A]},${cr}*${F},${F})/${F}-1`, `You priced bond ${S} as if it paid one coupon a year. It pays every half-year. Then the yield, the number of periods and the coupon must all be for a half-year.`, 'New price = -PV(new yield / 2, years × 2, yearly coupon / 2, face value). Then divide by the face value and subtract 1.'],
+      ...(y0 ? [[`whole-years-both-${k}`, `-PV(${y},${n[A]},${cr}*${F},${F})/-PV(${y0},${n[A]},${cr}*${F},${F})-1`, `You priced bond ${S} as if it paid one coupon a year. It pays every half-year. Then the yield, the number of periods and the coupon must all be for a half-year.`, 'New price = -PV(new yield / 2, years × 2, yearly coupon / 2, face value). Then divide by the face value and subtract 1.']] : []),
+      [`rates-swapped-${k}`, `-PV(${cr}/2,${N},${y}*${F}/2,${F})/${F}-1`, 'You swapped the coupon rate and the new yield. The coupon is fixed: it comes from the coupon rate, also after the yield has changed. The NEW yield belongs in the discounting.', 'New price = -PV(new yield / 2, half-years, coupon rate × face value / 2, face value). Then divide by the face value and subtract 1.'],
+    ]));
+  },
+  'pull-to-par': (ex, d, ref) => {
+    const F = d.at(/Face value/), y = d.at(/YTM|[Yy]ield/), n = d.at(/from now/), fl = 'Price one year before maturity = (coupon + face value) / (1 + yield).', L = [
+      ['last-as-later', 'D4', 'This is the price at the other later date. One year before maturity only ONE year is left, so only the last coupon and the face value are still to come.'],
+      ['last-is-face', `${F}`, 'You gave the face value. The bond is worth exactly that at the end, after the last coupon is paid. One year before, the last coupon is still to come, and both amounts must be discounted for one year.'],
+      ['last-not-discounted', `D1+${F}`, 'You added the last coupon and the face value, but they are paid only after one more year. So they must be discounted for one year.'],
+      ['last-no-coupon', `${F}/(1+${y})`, 'You forgot the last coupon. It is paid at maturity, together with the face value.'],
+      ['last-from-today', `D2/(1+${y})`, 'You divided the price of today. The price of today holds all the coupons, and most of them are already paid one year before maturity.'],
+    ];
+    return ref.cells.D5 && /\(D1\+/.test(ref.cells.D5) && n ? at('D5', L.map(([id, w, why]) => [id, w, why, fl])) : [];
+  },
+  'gordon-solve': (ex, d, ref) => {
+    const P = (/D1\/([A-Z]\d+)/.exec(ref.cells.D2) || [])[1], [, D0, g] = /=([A-Z]\d+)\*\(1\+([A-Z]\d+)\)/.exec(ref.cells.D1 || '') || []; if (!P || !D0) return [];
+    const f = 'Required return = dividend just paid × (1 + growth) / share price + growth.', grew = 'You let the share PRICE grow by one year. You buy the share today, so the price stays as it is. The DIVIDEND must grow, because the first dividend that you get comes in one year.', gv = parseFloat(String(d.raw[g])) / 100, y = 'Dividend yield = next dividend / share price of today.';
+    const ten = 'You typed the growth ten times too big. A percent has two decimals: 4% is 0.04, not 0.4. Click the cell with the growth instead of typing it.';
+    return [...(gv > 0 ? at('D2', [['growth-typed-ten', `D1/${P}+${+(gv * 10).toPrecision(8)}`, ten, 'Required return = dividend yield + dividend growth.']]) : []),
+      { alt: { E31: `=${P}`, E32: `=${D0}*(1+${g})/E31`, D2: `=E32+${g}` }, names: { E31: 'Share price today', E32: 'Dividend yield: the next dividend divided by the share price' }, lib: [
+        { id: 'grew-price-turned', step: 'E32', over: { E31: `=${P}*(1+${g})`, E32: `=E31/${D0}` }, why: `There are two mistakes. ${grew} And you divided the price by the dividend. The dividend yield is the dividend divided by the price.`, fix: y },
+        { id: 'grew-price-back', step: 'E32', over: { E31: `=${P}/(1+${g})`, E32: `=${D0}/E31*(1+${g})` }, why: 'You made the price smaller. You buy the share at the price of today, so use it as it is.', fix: y },
+        ...at('E31', [['less-next-dividend', `${P}-${D0}*(1+${g})`, 'You took the dividend off the price. The buyer pays the whole price today and gets the dividend later. So the dividend is compared with the whole price.', 'Use the share price as it is.']]),
+      ] }];
+  },
+  'gordon': (ex, d, ref) => {
+    const n = (/\^([A-Z]\d+)/.exec(ref.cells.D5 || '') || [])[1]; if (!n) return [];
+    return at('D5', [['price-plus-dividends', `D2+D1*${n}`, 'You added dividends to the price of today. Dividends are paid out to the owner, so they do not make the share price bigger. The price itself grows, at the same rate as the dividend.', 'Price in later years = price today × (1 + growth)^years.']]);
+  },
+  'zeros': (ex, d) => {
+    const A = d.at(/Amount/), T = d.at(/^Years/), R = d.at(/Required return/), t = d.at(/Tax/), F = d.at(/Face value/);
+    return [{ alt: { E31: `=${A}*((1+${R}/2)^2-1)`, D8: `=E31*${t}` }, names: { E31: 'Interest of year 1 on the whole amount' }, lib: at('D8', [0, 1, 2].map((k) => [`even-interest-round-${k}`, `(${A}/${+(numOf(d, F) / (1 + numOf(d, R) / 2) ** (2 * numOf(d, T))).toFixed(k)}*${F}-${A})/${T}*${t}`, 'You spread all the interest evenly over the years. But the interest of a zero grows: it is earned on the debt, and the debt is smallest in the first year. So the interest of year 1 is smaller than the average. Your price of one zero is also typed as a rounded number.', 'Interest of year 1 = amount raised × ((1 + half-year rate)^2 − 1). Multiply it by the tax rate. Use the price of one zero with all its decimals.'])) }];
+  },
+  'changing-r': (ex, d) => {
+    const g = d.at(/[Gg]rowth/), D0 = d.at(/[Dd]ividend just/), R1 = d.at(/R years 1/), R2 = d.at(/R years 4/), R3 = d.at(/R after/), v = D0 && numOf(d, D0), two = (r, x) => ({ ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((k) => [`D${k}`, k === 1 ? `=${x}` : `=D${k - 1}`])), D8: `=D7/(${r}-${g})` });
+    const both = [[R2, 'years 4 to 6'], [R1, 'years 1 to 3']].filter(([r]) => r && v > 0).flatMap(([r, t]) => [v, D0].map((x, i) => ({ id: `flat-and-rate-${r}-${i}`, step: 'D8', over: two(r, x), why: `Your dividends stay the same in every year, but they grow each year, also in the first one. On top of that, you used the rate for ${t}. The price at year 6 is the value of the dividends AFTER year 6, so it needs the rate after year 6.`, fix: 'Let the dividend grow in EVERY cell of your row: the dividend of the year before × (1 + growth). Then price at year 6 = dividend of year 7 / (rate after year 6 − growth).' })));
+    return [...both, ...at('D10', [['later-price-forgotten', 'NPV(' + d.at(/R years 1/) + ',D1,D2,D3)', 'You counted only the dividends of the first three years. The owner still has the share after year 3, and it is worth the price at year 3. That amount must also be moved back to today.', 'Put the price at year 3 together with the dividend of year 3 inside NPV.']])];
+  },
+};
+const drop7 = new Set(['price-inverted+discounted-d0-d1']), clean7 = (l) => l.filter((e) => !drop7.has(e.id)).map((e) => (e.alt ? { ...e, lib: clean7(e.lib) } : e));
+// ---- end of round 7 ----
 // both lists together
-export default Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const N6 = six[id] ? six[id](ex, d, ref) : [], L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = trim(join(L, [...M, ...X], place[id] && { ...place[id], cells: ref.cells }), L); return [...N6.filter((e) => !e.alt), ...all, ...typed(all, d, ref, L), ...N6.filter((e) => e.alt)]; }]));
+export default Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const N6 = [...(seven[id] ? seven[id](ex, d, ref) : []), ...(six[id] ? six[id](ex, d, ref) : [])], L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = trim(join(L, [...M, ...X], place[id] && { ...place[id], cells: ref.cells }), L); return [...N6.filter((e) => !e.alt), ...all, ...typed(all, d, ref, L), ...N6.filter((e) => e.alt)].flatMap((e) => clean7([e])); }]));

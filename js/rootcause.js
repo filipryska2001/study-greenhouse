@@ -48,6 +48,11 @@ export const shift = (raw, dc, dr) => String(raw).replace(/(\$?)([A-Z])(\$?)(\d{
 const words = (raw) => String(raw).replace(/[\s$]/g, '').match(/[A-Z]{1,2}\d{1,3}(?![\d(])|\d+(?:\.\d+)?%?|[A-Z][A-Z.\d]*|[^A-Z\d]/g) || [];
 // how many parts of a formula change
 export const steps2 = (r1, r2) => { const p = words(r1), q = words(r2); let row = q.map((_, i) => i + 1); row.unshift(0); p.forEach((x, i) => { const nx = [i + 1]; q.forEach((y, j) => nx.push(Math.min(nx[j] + 1, row[j + 1] + 1, row[j] + (x === y ? 0 : 1)))); row = nx; }); return { d: row[q.length], rel: row[q.length] / Math.max(p.length, q.length, 1) }; };
+// a column worked out from a row of the question: one cell down here is one cell to the right there
+const alikeT = (r1, c1, r2, c2) => {
+  const p = words(r1), q = words(r2), dc = c2.charCodeAt(0) - c1.charCodeAt(0), dr = +c2.slice(1) - +c1.slice(1); let moves = 0;
+  return p.length === q.length && p.every((x, i) => { const y = q[i]; if (x === y) return true; if (!/^[A-Z]\d+$/.test(x) || y !== String.fromCharCode(x.charCodeAt(0) + dr) + (+x.slice(1) + dc)) return false; moves++; return true; }) && moves > 0;
+};
 const alike = (r1, c1, r2, c2) => {
   const p = words(r1), q = words(r2), dc = c2.charCodeAt(0) - c1.charCodeAt(0), dr = +c2.slice(1) - +c1.slice(1);
   return p.length === q.length && p.every((x, i) => { const y = q[i]; if (x === y) return true; if (/^[A-Z]\d+$/.test(x) && /^[A-Z]\d+$/.test(y)) return y === String.fromCharCode(x.charCodeAt(0) + dc) + (+x.slice(1) + dr); return /^\d+$/.test(x) && /^\d+$/.test(y) && Math.abs(+y - +x) === Math.abs(dc + dr); });
@@ -355,7 +360,7 @@ export function rowMates(raw, data, cell) {
 const matesBoth = (raw, data, cell, loose) => {
   const near = (c, dc, dr) => String.fromCharCode(c.charCodeAt(0) + dc) + (+c.slice(1) + dr), out = [];
   const isF = (c) => c[0] >= 'A' && +c.slice(1) > 0 && data[c] === undefined && String(raw[c] ?? '')[0] === '=' && /[A-Z]\$?\d/.test(raw[c]);
-  const eq = (c) => (loose ? alike(raw[cell], cell, raw[c], c) : shape(raw[c], c) === shape(raw[cell], cell));
+  const eq = (c) => (loose ? alike(raw[cell], cell, raw[c], c) || alikeT(raw[cell], cell, raw[c], c) : shape(raw[c], c) === shape(raw[cell], cell));
   for (const [dc, dr] of [[0, 1], [1, 0]]) { const l = []; for (const s of [-1, 1]) for (let c = near(cell, dc * s, dr * s); isF(c) && eq(c); c = near(c, dc * s, dr * s)) l.push(c); if (l.length) out.push(l); }
   return out;
 };
@@ -386,7 +391,7 @@ export function helperSlip({ raw, data, ref, ai, ansRef, only = null, isStep = n
     nodes(t).forEach(({ n, path }) => {
       if (n.k === 'ref') pool.forEach((y) => { if (y !== bare(n.v)) add(n, path, RF(y), 1, [bare(n.v), y]); });
       if (n.k === 'num' && [...consts].some((v) => v !== n.v)) [...consts].filter((v) => v !== n.v).forEach((v) => add(n, path, N(v), 1.6));
-      if (n.k === 'bin') { if ('+-*/'.includes(n.op)) '+-*/'.split('').filter((o) => o !== n.op).forEach((o) => add(n, path, { ...n, op: o }, 1, null, (q) => ({ ...q, op: o }))); if ('+-*/^'.includes(n.op)) { add(n, path, n.l, 1, null, (q) => q.l); add(n, path, n.r, 1, null, (q) => q.r); } if (n.op === '-' && n.l.k === 'num' && n.l.v === 1) add(n, path, Bn('/', N(1), Bn('+', N(1), n.r)), 1.5); if (n.op === '-' || n.op === '/') add(n, path, { ...n, l: n.r, r: n.l }, 1.1); if (n.op === '^' && n.l.k === 'bin' && n.l.op === '*') { add(n, path, Bn('*', n.l.l, Bn('^', n.l.r, n.r)), 0.8, null, (q) => Bn('*', q.l.l, Bn('^', q.l.r, q.r))); add(n, path, Bn('*', n.l.r, Bn('^', n.l.l, n.r)), 0.8, null, (q) => Bn('*', q.l.r, Bn('^', q.l.l, q.r))); } }
+      if (n.k === 'bin') { if ('+-*/'.includes(n.op)) '+-*/'.split('').filter((o) => o !== n.op).forEach((o) => add(n, path, { ...n, op: o }, 1, null, (q) => ({ ...q, op: o }))); if ('+-*/^'.includes(n.op)) { add(n, path, n.l, 1, null, (q) => q.l); add(n, path, n.r, 1, null, (q) => q.r); } if (n.op === '-' && n.l.k === 'num' && n.l.v === 1) add(n, path, Bn('/', N(1), Bn('+', N(1), n.r)), 1.5); if (n.op === '-' || n.op === '/') add(n, path, { ...n, l: n.r, r: n.l }, 1.1); if (n.op === '-' && consts.has(2) && path.length) add(n, path, Bn('^', n, N(2)), 1.2, null, (q) => Bn('^', q, N(2))); if (n.op === '^' && n.l.k === 'bin' && n.l.op === '*') { add(n, path, Bn('*', n.l.l, Bn('^', n.l.r, n.r)), 0.8, null, (q) => Bn('*', q.l.l, Bn('^', q.l.r, q.r))); add(n, path, Bn('*', n.l.r, Bn('^', n.l.l, n.r)), 0.8, null, (q) => Bn('*', q.l.r, Bn('^', q.l.l, q.r))); } }
       if (n.k === 'fn') { if (/^ROUND/.test(n.name)) add(n, path, n.args[0], 0.3, null, (q) => q.args[0]); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name)) (n.args.length > 1 && /^M/.test(n.name) ? ['MIN', 'MAX'] : ['MIN', 'MAX', 'SUM', 'AVERAGE']).filter((x) => x !== n.name).forEach((x) => add(n, path, { ...n, name: x }, 1)); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name) && n.args.length === 1 && n.args[0].k === 'range') nums.forEach((y) => add(n, path, { ...n, args: [RF(y), n.args[0]] }, n.name === 'AVERAGE' ? 0.8 : 1.5)); }
       if (n.k === 'range') { const a = bare(n.a), b = bare(n.b), v = a[0] === b[0]; for (const [i, j] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) { const g = (c, k) => (v ? c[0] + (+c.slice(1) + k) : String.fromCharCode(c.charCodeAt(0) + k) + c.slice(1)), a2 = g(a, i), b2 = g(b, j); if (+a2.slice(1) > 0 && a2 !== a && isNum(tv(R0, a2)) || b2 !== b && isNum(tv(R0, b2))) add(n, path, { ...n, a: a2, b: b2 }, 1); } }
       if (n.k === 'ref' || n.k === 'bin' || n.k === 'fn') {

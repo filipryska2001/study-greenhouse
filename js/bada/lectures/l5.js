@@ -71,6 +71,9 @@ const draw = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'x-z1', at: 'x', wrong: 'NORM.INV({u1},{a},{b})', why: 'You used the bell curve, with the lowest cost as the mean and the highest cost as the standard deviation. But here all costs between the two are equally likely.', fix: 'Start at the lowest cost and go the share u of the way up to the highest cost.' },
+        { id: 'y-z2', at: 'y', wrong: '{m}+NORM.S.INV({u2})', why: 'You added the number of standard deviations itself. It is only a count, not a number of units.', fix: 'Multiply it by the standard deviation first, then add it to the mean.' },
         // round 5
         { id: 'c-all3', at: 'c', wrong: '{q.1}+{q.2}+{q.3}', why: 'You added all three probabilities, so your second border is 1. Every random number is below 1, so the third bill can never come out.', fix: 'The second border needs only the first two probabilities added.' },
         { id: 'c-half', at: 'c', wrong: '({q.1}+{q.2})/2', why: 'You took the average of the first two probabilities. A border is the sum: all cases up to and including the second bill.', fix: 'Add the first two probabilities and do not divide.' },
@@ -175,6 +178,15 @@ const runs = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'c-z1', at: 'c', wrong: (i) => `({$a}+{$b})/2+0*{w.${i}}`, why: 'You used the average of the lowest and the highest cost in every run. Then the random numbers for the cost are not used, and the simulation does not show that the cost is uncertain.', fix: 'Start at the lowest cost and add the random number times the distance to the highest cost.' },
+        { id: 'c-z2', at: 'c', wrong: (i) => `{$a}+0*{w.${i}}`, why: 'You used the lowest cost in every run. Then every run is too good, and the random numbers for the cost are not used.', fix: 'Start at the lowest cost and add the random number times the distance to the highest cost.' },
+        { id: 'c-z3', at: 'c', wrong: (i) => `{$b}+0*{w.${i}}`, why: 'You used the highest cost in every run. Then every run is too bad, and the random numbers for the cost are not used.', fix: 'Start at the lowest cost and add the random number times the distance to the highest cost.' },
+        { id: 'c-z4', at: 'c', wrong: (i) => `NORM.INV({w.${i}},{$a},{$b})`, why: 'You used the bell curve, with the lowest cost as the mean and the highest cost as the standard deviation. But all costs between the two are equally likely.', fix: 'Start at the lowest cost and add the random number times the distance to the highest cost.' },
+        { id: 'd-z5', at: 'd', wrong: (i) => `2*{$m}*{u.${i}}`, why: 'You saw rightly that a random number of 0.5 means the mean. But you spread the demand evenly from 0 to twice the mean. A normal demand is nearly always close to the mean.', fix: 'Use NORM.INV with the random number, the mean and the standard deviation.' },
+        { id: 'd-z6', at: 'd', wrong: (i) => `NORM.INV({u.${i}},{$sd},{$m})`, why: 'The mean and the standard deviation have changed places.', fix: 'The order in NORM.INV is: random number, mean, standard deviation.' },
+        { id: 'av-z7', at: 'av', wrong: '{p}*AVERAGE({d})', why: 'This is the average money from sales. The cost of the items and the rent are not taken off.', fix: 'Take the average of the ten profits.' },
+        { id: 'pl-z8', at: 'pl', wrong: 'COUNTIF({g},"<"&{av})/COUNT({g})', why: 'You counted the runs with a profit below the average. But such a run can still earn money. A loss is a profit below 0.', fix: 'Count the runs with a profit below 0.' },
         // round 5
         { id: 'd-z', at: 'd', wrong: (i) => `NORM.S.INV({u.${i}})*{$sd}`, why: 'This is only the distance from the mean, so many of your demands are below 0.', fix: 'Add the mean demand, or use NORM.INV with the random number, the mean and the standard deviation.' },
         { id: 'd-minus', at: 'd', wrong: (i) => `{$m}-NORM.S.INV({u.${i}})*{$sd}`, why: 'You subtracted the distance from the mean. Its sign is already inside, so high and low demands have changed places.', fix: 'Add it to the mean.' },
@@ -511,6 +523,17 @@ const flaw = {
         const R = [1, 2, 3, 4, 5, 6, 7, 8], put = (c, f) => Object.fromEntries(R.map((i) => [`${c}${i + 5}`, f(i)])), day = (w) => (i) => `${w}, day ${i}`;
         const g = (f) => Object.fromEntries(R.map((i) => [at[`g.${i}`], f(i)]));
         return [
+          // round 6
+          // the average demand is not above the limit: then many leave MIN out for the owner. With cells, and with the margin typed by hand
+          ...[[`({p}-{c})`, `({$p}-{$c})`, '{f}', '{$f}'], [String(pr - c), String(pr - c), String(fc), String(fc)]].map(([m, m2, k, k2], j) => { const low = x.reduce((t, v) => t + v, 0) / N <= cap, sold = low ? '{ad}' : 'MIN({ad},{k})';
+            return { alt: { [at.own]: fill(`${m}*${sold}-${k}`), ...put('M', (i) => fill(`MIN({d.${i}},{$k})`)), ...g((i) => fill(`${m2}*M${i + 5}-${k2}`)) }, names: { [at.own]: low ? 'Profit with the average demand: price minus cost, times the average demand (it is below the kitchen limit), minus the kitchen' : 'Profit with the average demand: price minus cost, times the smaller of average demand and limit, minus the kitchen', ...put('M', day('Boxes sold: the smaller of demand and limit')) },
+              lib: [
+                { id: 'own-nof' + j, step: at.own, wrong: fill(`${m}*${sold}`), why: 'You forgot the cost of the kitchen.', fix: 'Subtract the kitchen cost of one day.' },
+                { id: 'own-onlyp' + j, step: at.own, wrong: fill(`{p}*${sold}-${k}`), why: 'You used the full price for every box. But each box also costs money to make.', fix: 'Multiply the price minus the cost per box by the boxes sold.' },
+                { id: 'y-max' + j, step: 'M6', over: put('M', (i) => fill(`MAX({d.${i}},{$k})`)), why: 'You took the larger of demand and kitchen limit as the boxes sold. But the kitchen cannot sell more than it makes, and not more than people ask for.', fix: 'Take the smaller of the two on every day: MIN(demand, limit).' },
+                { id: 'y-nodollar' + j, step: 'M7', over: put('M', (i) => fill(`MIN({d.${i}},B${i})`)), why: 'The first day is right, but the kitchen limit has no $ signs. So when you filled the formula down, the limit moved one cell down in every row.', fix: 'Lock the kitchen limit with $ signs in the first row and fill the formula down again.' },
+                { id: 'y-dem' + j, step: 'M6', over: put('M', (i) => fill(`{d.${i}}+0`)), why: 'You sold all the demand, also above the kitchen limit.', fix: 'Use MIN(demand, limit) on every day.' } ] }; }),
+
           // round 5
           { alt: { P1: fill('MIN({ad},{k})'), [at.own]: fill('({p}-{c})*P1-{f}') }, names: { P1: 'Boxes the owner expects to sell: the smaller of average demand and kitchen limit' },
             lib: [
@@ -536,6 +559,10 @@ const flaw = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'g-z1', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$k})`, why: 'This is only the money from the boxes sold. What the boxes cost to make and the cost of the kitchen are not taken off.', fix: 'Multiply price minus cost by the boxes sold, then subtract the kitchen cost of the day.' },
+        { id: 'av-z2', at: 'av', wrong: 'AVERAGE({g.1},{g.2},{g.3},{g.4},{g.5},{g.6},{g.7})', why: 'You left out the last day.', fix: 'Use all eight days.' },
+        { id: 'av-z3', at: 'av', wrong: '({p}-{c})*{ad}-{f}', why: 'You worked with the average demand again. That is the number of the owner. It hides that the kitchen loses customers on busy days.', fix: 'Work out the profit of every day first. Then take the average of these profits.' },
         // round 5
         { id: 'ad-seven', at: 'ad', wrong: 'SUM({d})/7', why: 'You divided by one less than the number of days. That is only for a variance.', fix: 'Divide by all eight days, or use AVERAGE.' },
         { id: 'ad-lim', at: 'ad', wrong: '{k}+0', why: 'This is the kitchen limit, not what people ask for.', fix: 'Take the average of the eight demands.' },

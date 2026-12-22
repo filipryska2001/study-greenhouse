@@ -148,9 +148,11 @@ export function makeCx({ raw, data, ansRef, a, targets, soft, text, stepNames })
   const isTxt = (v) => typeof v === 'string' && v.trim() !== '' && !isNum(parseLiteral(v));
   const hr = (() => { for (let r = 1; r <= 12; r++) if (isTxt(data['A' + r]) && isTxt(data['B' + r])) return r; return 0; })();
   const head = (c) => (hr && isTxt(data[c + hr]) ? data[c + hr] : '');
+  // a second table lower down has its own heading: the nearest text above the numbers
+  const headAt = (c, r) => { for (let i = r - 1; hr && i > hr; i--) { const x = data[c + i]; if (x === undefined || String(x).trim() === '') break; if (isTxt(x)) return x; } return ''; };
   const dataLabel = (ref) => {
     const c = ref[0], r = +ref.slice(1), inTable = hr && r > hr;
-    if (c === 'A') return inTable && head('A') && isNum(parseLiteral(data[ref])) ? `${head('A')} ${data[ref]}` : '';
+    if (c === 'A') { const h0 = headAt('A', r) || head('A'); return inTable && h0 && isNum(parseLiteral(data[ref])) ? `${h0} ${data[ref]}` : ''; }
     const left = data['A' + r], leftNum = left !== undefined && isNum(parseLiteral(left));
     const row = left === undefined ? '' : leftNum ? (inTable && head('A') ? `${head('A')} ${left}` : '') : String(left);
     // a column name only inside the table, and only where the row has more than one value column
@@ -169,7 +171,7 @@ export function makeCx({ raw, data, ansRef, a, targets, soft, text, stepNames })
     if (ref && ref[0] > 'A' && data[String.fromCharCode(ref.charCodeAt(0) - 1) + ref.slice(1)] === undefined) { const t = r[String.fromCharCode(ref.charCodeAt(0) - 1) + ref.slice(1)]; if (typeof t === 'string' && t[0] !== '=' && !isNum(parseLiteral(t)) && t.length <= 40) return t; }
     return '';
   };
-  cx.pctLike = (ref, v, r = raw) => (ref && /%\s*$/.test(String(r[ref] ?? ''))) || givens.some((q) => q.pct && tight(q.v, v));
+  cx.pctLike = (ref, v, r = raw) => (ref && /^\s*(?:=\s*-?\s*[\d.]+|[^=].*)%\s*$/.test(String(r[ref] ?? ''))) || givens.some((q) => q.pct && tight(q.v, v));
   // "B2 (7.25%, “Quoted yearly rate”)"
   // a cell is shown as its number first, then what it is and where it sits: 14,500 (amount lent, cell B1)
   const low = (t) => (t && /^[A-Z][a-z]+(\s|$)/.test(t) && !/[A-Z]/.test(t.slice(1)) ? t[0].toLowerCase() + t.slice(1) : t); // keep names like "Tangkrogen Robotics"

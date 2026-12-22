@@ -981,7 +981,7 @@ const LIB = {
       'You divided the payment by 12. With a monthly rate and monthly periods, PMT already gives the monthly payment.',
       'Use PMT(monthly rate, number of months, -amount owed) as it is.');
     // D5: true monthly rate
-    add('debt-in-rate', 'D6', `=(1+RATE(D2,-D4,D1))^12-1`,
+    add('debt-in-rate', 'D6', `=(1+RATE(D2,-D4,${cash}+${fee}))^12-1`,
       'You used the amount owed in RATE. The true cost compares the payments with the cash that really arrives; the fee never reaches the account. With the debt you just get the quoted rate back.',
       'Use the cash received as pv in RATE: RATE(number of months, -payment, cash received).');
     add('cash-minus-fee-in-rate', 'D6', `=(1+RATE(D2,-D4,${cash}-${fee}))^12-1`,
@@ -1967,7 +1967,7 @@ const R3 = {
     const FR = 'In RATE use the cash received as the amount today: RATE(number of months, -monthly payment, cash received).', FO = 'Amount owed = cash received + set-up fee.', FE = 'Effective yearly rate = (1 + true monthly rate)^12 − 1.';
     return [
       ...only([
-        q('d5-debt', 'D5', `=RATE(D2,-D4,D1)`, 'In RATE you used the amount OWED, with the fee in it. Then the fee has no effect, and you only get the quoted rate of the bank back. The true cost compares your payments with the cash that you really received.', FR),
+        q('d5-debt', 'D5', `=RATE(D2,-D4,${cash}+${fee})`, 'In RATE you used the amount OWED, with the fee in it. Then the fee has no effect, and you only get the quoted rate of the bank back. The true cost compares your payments with the cash that you really received.', FR),
         q('d5-fee-twice', 'D5', `=RATE(D2,-D4,${cash}-${fee})`, 'You took the fee off the cash received, so the fee counts twice. It is already in the debt, and that makes the monthly payment higher. The cash that arrives is the full amount from the question.', FR),
         q('d5-fee-more', 'D5', `=RATE(D2,-D4,D1+${fee})`, 'You put the fee on top of the amount owed, but the amount owed already has the fee in it. And RATE does not need the amount owed. The true cost compares the payments with the money that really arrived in the account, and the fee never arrived.', FR),
         q('d5-fee-as-cash', 'D5', `=RATE(D2,-D4,${fee})`, 'You used the fee as the amount today in RATE. The payments pay for the cash that you received, not for the fee alone.', FR),
@@ -2249,14 +2249,13 @@ const R6 = {
         q('fee-spread', 'D4', `=PMT(D3,D2,-${cash})+${fee}/D2`, 'You split the fee evenly over the months. But the fee is added to the debt at the start, so the borrower also pays INTEREST on it. That interest is missing in your payment.', F4),
       ]),
       q('fee-each-year-twelfth', 'D4', `=PMT(D3,D2,-${cash})+${fee}/12`, 'You added a twelfth of the fee to every payment, so the fee would be paid again each year. It is charged only once and is a part of the debt.', F4),
-      { typed: 1, alt: { E20: `=PMT(D3,D2,-${cash})`, E21: `=PMT(D3,D2,-${fee})`, D4: '=E20+E21' }, names: { E20: 'Payment for the cash part of the loan', E21: 'Payment for the fee', D4: 'Monthly payment: the part for the cash plus the part for the fee' }, lib: first([
+      { typed: 1, alt: { D1: GONE, E20: `=PMT(D3,D2,-${cash})`, E21: `=PMT(D3,D2,-${fee})`, D4: '=E20+E21' }, names: { E20: 'Payment for the cash part of the loan', E21: 'Payment for the fee', D4: 'Monthly payment: the part for the cash plus the part for the fee' }, lib: first([
         q('fee-part-plain', 'E21', `=${fee}/D2`, 'You split the fee evenly over the months. But the fee is added to the debt at the start, so INTEREST must be paid on it too. That interest is missing.', 'Use PMT(monthly rate, number of months, −fee), or put the fee into the debt from the start.'.replace(', or put the fee into the debt from the start', '')),
         q('fee-part-years', 'E21', `=${fee}/${y}`, 'You split the fee over the YEARS and then added it to a monthly payment. It must be spread over the months, and with interest.', 'Use PMT(monthly rate, number of months, −fee).'),
         q('fee-part-twelve', 'E21', `=${fee}/12`, 'You divided the fee by 12, as if it were paid again every year. It is charged once and is paid back over all the months, with interest.', 'Use PMT(monthly rate, number of months, −fee).'),
       ]) },
       // RATE with the whole debt gives the monthly rate of the bank again. So here the monthly rate is no step of its own
       { typed: 1, alt: { D2: GONE, D3: GONE, D1: `=${cash}+${fee}`, D4: `=PMT(${r}/12,${y}*12,-D1)`, D5: `=RATE(${y}*12,-D4,${cash})` }, names: {}, lib: first([
-        q('rate-with-debt', 'D5', `=RATE(${y}*12,-D4,${cash}+${fee})`, 'You put the whole debt into RATE, with the fee in it. Then you only get the rate of the bank back. But the borrower never receives the fee: he pays for a debt that is bigger than the money he got. That is what makes the loan more expensive.'.replace('he pays', 'the payments are').replace('for a debt that is bigger than the money he got', 'for a debt that is bigger than the cash'), F5),
         q('rate-with-cash-less-fee', 'D5', `=RATE(${y}*12,-D4,${cash}-${fee})`, 'You took the fee off the cash. The fee is already in the debt, and so in the payments. The borrower really receives the whole cash amount.', F5),
         q('rate-with-years', 'D5', `=RATE(${y},-D4,${cash})`, 'You used the number of years, but the payment is monthly. RATE needs the number of monthly payments: years × 12.', F5),
       ]) },
@@ -2294,6 +2293,78 @@ const R6 = {
 };
 Object.entries(R6).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => e.first && !e.alt).map((e) => e.id)); return [...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id)), ...n]; }; });
 // ---- end of round 6 ----
+// ==== round 7: each slip in its own helper cell, typed round rates, clearer reasons
+const R7 = {
+  'savings': (ex, d, ref) => {
+    const r = d.at(/Return on the account/), n = d.at(/Number of years/), A = ref.answers[0], B = ref.answers[1], FB = 'Value today = amount in the account at the end / (1 + return)^years.';
+    return first([
+      q('extra-year-after', B, `=${A}/(1+${r})^(${n}-1)`, 'You moved the amount back one year too few. It stands at the end of the last year. From there to today there are as many years as the plan runs.', FB),
+      q('back-one-year-more', B, `=${A}/(1+${r})^(${n}+1)`, 'You moved the amount back one year too many. It stands at the end of the last year, so the power is exactly the number of years.', FB),
+    ]);
+  },
+  'missing-cf': (ex, d) => {
+    const r = d.at(/Discount rate/), a = [0, 1, 2, 3, 4].map((y) => (y ? d.at(new RegExp('^Payment year ' + y + '$'), 'B') : '')), k = [1, 2, 3, 4].find((y) => !d.raw[a[y]]), kn = [1, 2, 3, 4].filter((y) => y !== k), cell = (y) => `E${20 + y}`, F1 = 'Value today = payment / (1 + rate).';
+    return [
+      ...first([q('not-moved-forward', 'D3', '=D2', `This is what the missing payment is worth TODAY. One step is left out: the payment comes in year ${k}. Money that is paid later must be bigger to be worth the same, so let it grow with the rate for ${k} year${k > 1 ? 's' : ''}.`, `Cash flow in year ${k} = missing value today × (1 + rate)^${k}.`)]),
+      ...(k > 1 ? [{ alt: { ...Object.fromEntries(kn.map((y) => [cell(y), `=${a[y]}/(1+${r})^${y}`])), D1: `=${kn.map(cell).join('+')}` }, names: { ...Object.fromEntries(kn.map((y) => [cell(y), `Value today of the payment of year ${y}`])), D1: 'Value today of the known payments: the values above added up' }, lib: [
+        q('one-plain-1', cell(1), `=${a[1]}`, 'You used the payment of year 1 as it is, as if it were paid today. It is paid in one year, so it must be moved back one year first.', F1),
+        q('one-forward-1', cell(1), `=${a[1]}*(1+${r})`, 'You multiplied. That moves the money forward in time. To get the value today you must divide.', F1),
+        q('one-extra-1', cell(1), `=${a[1]}/(1+${r})^2`, 'You moved the payment of year 1 back two years. It is paid in one year, so move it back once.', F1),
+        q('one-rate-1', cell(1), `=${a[1]}/${r}`, 'You divided by the rate alone. That is the formula for a payment that comes every year for ever. To go back one year divide by 1 PLUS the rate.', F1),
+        q('one-minus-1', cell(1), `=${a[1]}*(1-${r})`, 'You took the percent off the payment. Going back one year is the opposite of growing one year, so you divide by (1 + rate).', F1),
+      ] }] : []),
+    ];
+  },
+  'perpetuity': (ex, d) => {
+    const P = d.at(/Yearly payout/), r = d.at(/Return on the fund/), y = d.at(/First payout in year/), R = plainNo(d, r), Y = plainNo(d, y), F1 = 'Value one year before the first payout = yearly payout / return.', F = 'Value today = (payout / return) / (1 + return)^(first payout year − 1).';
+    const rounds = [...new Set([Math.round(R * 100), Math.floor(R * 100), Math.ceil(R * 100)])].filter((k) => k > 0 && Math.abs(k / 100 - R) > 1e-9), fwd = 'You multiplied by the growth. That moves the value FORWARD in time. The payouts lie in the future and you want their value TODAY, so you must go back: divide.';
+    return [
+      ...first(rounds.map((k) => q(`round-rate-${k}`, 'D1', `=${P}/${k / 100}`, `You typed ${k}% for the return, but the fund earns ${+(R * 100).toPrecision(8)}%. You divide by this small number, so a little rounding changes the value a lot.`, `${F1} Click the cell of the return instead of typing it.`))),
+      q('forward-too-far', 'D2', `=D1*(1+${r})^${y}`, `${fwd} And payout / return gives the value one year BEFORE the first payout, so the years to go back are one less.`, F),
+      ...(Y > 2 ? [q('back-one-only', 'D2', `=D1/(1+${r})`, 'You went back one year only. Payout / return gives the value one year before the first payout. From there to today there are more years.', F),
+        q('back-short-one', 'D2', `=D1/(1+${r})^(${y}-2)`, 'You went back one year too few. Payout / return gives the value one year before the first payout, so the years to go back are the first payout year minus 1.', F)] : []),
+      q('forever-as-annuity', 'D1', `=PV(${r},${y},-${P})`, 'You used PV with the year of the first payout as the number of payments. PV counts payments that STOP after some years. This payout never stops, so its value is simply payout / return.', F1),
+      q('forever-as-annuity-less', 'D1', `=PV(${r},${y}-1,-${P})`, 'You valued a few payments that stop, with PV. That is the value of the years of waiting, in which nothing is paid. The payout goes on for ever, so its value is payout / return.', F1),
+    ];
+  },
+  'growing': (ex, d) => {
+    const g = d.at(/increase/), r = d.at(/Discount rate/i); if (!d.has(/Contract years/)) return [];
+    const n = d.at(/Contract years/), P = d.at(/First-year payment/), F = 'Value = first payment / (r − g) × (1 − ((1 + g)/(1 + r))^years).', last = 'You let the payment grow to the end of the contract and then used PV as if this big payment came in EVERY year. But the payments start small and rise step by step, so your value is too high.';
+    return first([
+      q('last-payment-all', 'D4', `=PV(${r},${n},-${P}*(1+${g})^${n})`, last, F), q('last-payment-all-less', 'D4', `=PV(${r},${n},-${P}*(1+${g})^(${n}-1))`, last, F),
+      q('moved-to-end', 'D4', `=D2*(1-D3)*(1+${r})^${n}`, 'You moved the value forward to the end of the contract. The question asks what the contract is worth TODAY, and the formula already gives that.', 'Stop after the formula: nothing more is multiplied.'),
+      q('moved-back-again', 'D4', `=D2*(1-D3)/(1+${r})^${n}`, 'You moved the value back to today once more. The formula already gives the value today, so it is discounted twice.', 'Stop after the formula: nothing more is divided.'),
+    ]);
+  },
+  'changing-rate': (ex, d, ref) => {
+    const m = (c, re) => (re.exec(ref.cells[c]) || [])[1], R = m('D5', /-([A-Z]\d+)\)/), y1 = m('D1', /=([A-Z]\d+)\*/), y2 = m('D3', /=([A-Z]\d+)\*/); if (!R || !y1 || !y2) return [];
+    const F = 'Use PV(first monthly rate, months of the first period, 0, −block 2).';
+    return first([
+      { id: 'years-in-every-count', step: 'D7', over: { D5: `=PV(D2,${y1},-${R})`, D6: `=PV(D4,${y2},-${R})`, D7: `=PV(D2,${y1},0,-D6)` }, why: 'You counted YEARS everywhere, but with the rate of a month. The rent is paid every month, so there are 12 payments in each year. Rate and count must belong together: a monthly rate needs the number of months.', fix: 'Use years × 12 in every cell, also when you move block 2 back to today.' },
+      q('compounded-forward', 'D7', '=FV(D2,D1,0,-D6)', 'You moved block 2 forward in time. It is worth that amount at the START of the second period, which lies in the future. You want the value today, so you must go back: divide by the growth.', F),
+    ]);
+  },
+  'fee-loan': (ex, d) => {
+    const cash = d.at(/Cash received/), fee = d.at(/Set-up fee/);
+    return [
+      ...first([
+        q('fee-left-out', 'D4', `=PMT(D3,D2,-(D1-${fee}))`, 'You left the fee out of the debt. The bank adds the fee to the loan, so the payment must pay back the cash AND the fee, with interest on both.', 'Use PMT(monthly rate, number of months, −(cash + fee)).'),
+        q('nominal-times-12', 'D6', '=D5*12', 'You multiplied the monthly rate by 12. That leaves out that the interest of one month also costs interest in the next months. The effective rate counts that too.', 'Effective rate = (1 + monthly rate)^12 − 1. EFFECT(monthly rate × 12, 12) gives the same.'),
+        q('only-bank-rate', 'D6', `=(1+${d.at(/yearly rate/)}/12)^12-1`, 'Your result is only the rate of the bank again, so the fee has no effect on it. RATE must compare the payments with the CASH that arrived. When it gets the debt with the fee in it, it only finds the rate that the bank already told you.', 'First RATE(number of months, −payment, cash received). Then (1 + that rate)^12 − 1.'),
+        q('rate-with-debt', 'D5', `=RATE(D2,-D4,${cash}+${fee})`, 'You put the whole debt into RATE, with the fee in it. Then you only get the rate of the bank back. But the fee never arrives in the account: the payments are for a bigger debt than the cash that was received. That is what makes the loan more expensive.', 'Use RATE(number of months, −payment, cash received).'),
+      ]),
+    ];
+  },
+  'ear': (ex, d) => ['A', 'B'].flatMap((b, i) => {
+    const c = i ? 'D2' : 'D1', x = d.at(new RegExp(`Bank ${b} quoted`)), m = d.at(new RegExp(`Bank ${b} compounding`)), cont = String(d.raw[m]).toLowerCase() === 'continuous';
+    return cont ? first([2.7, 2.72, 2.718].map((e) => q(`${b}-e-typed-${e}`, c, `=${e}^${x}-1`, `You typed ${e} for the number e. That is rounded, and the two banks differ only a little. EXP knows this number with all its decimals.`, 'Use EXP(quoted rate) − 1.'))) : [];
+  }),
+};
+{ const e2 = []; for (const b of ['a', 'b', 'A', 'B']) for (const k of [3, 4, 5]) e2.push(`${b}-rate-rounded-${k}`); DROP.ear = [...(DROP.ear || []), ...e2]; }
+Object.entries(R7).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n.filter((e) => e.first && !e.alt), ...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id)), ...n.filter((e) => !(e.first && !e.alt))]; }; });
+// the older texts of the same mistakes are replaced
+const old7 = (id, ex, d, ref) => new Set(R7[id] ? R7[id](ex, d, ref).filter((e) => !e.alt).map((e) => e.id) : []);
+// ---- end of round 7 ----
 // the cells that a cell builds on, directly and through other cells
 const under = (cells, c, seen = new Set()) => { (String(cells[c] || '').match(/[A-Z]\d+/g) || []).forEach((x) => { if (cells[x] !== undefined && !seen.has(x)) { seen.add(x); under(cells, x, seen); } }); return seen; };
 // a formula with every step written out, so that only the numbers of the question are left
@@ -2319,7 +2390,7 @@ const typedCopy = (d, cells, lib, names = {}) => {
 };
 const all = (id) => (ex, d, ref) => {
   const own = OWN[id] || [], drop = DROP[id] || [], tag = (l) => l.filter((e) => !drop.includes(e.id)).map((e) => (e.lib ? { ...e, lib: tag(e.lib) } : own.includes(e.id) ? { ...e, own: 1 } : e));
-  const list = tag(same(id, [...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : []), ...(NEW[id] ? NEW[id](ex, d, ref) : [])])), main = lift(ref.cells, list.filter((e) => !e.alt));
+  const gone7 = old7(id, ex, d, ref), list = tag(same(id, [...[...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : [])].filter((e) => !gone7.has(e.id)), ...(NEW[id] ? NEW[id](ex, d, ref) : [])])), main = lift(ref.cells, list.filter((e) => !e.alt));
   list.filter((e) => e.alt && e.typed).forEach((e) => list.push(typedCopy(d, { ...ref.cells, ...e.alt }, [...(e.lib || []), ...list.filter((x) => !x.alt)], e.names)));
   if (TYPED.includes(id)) list.push(typedCopy(d, ref.cells, list));
   const alts = list.filter((e) => e.alt).map((e) => ({ ...e, lib: lift({ ...ref.cells, ...e.alt }, e.lib || []) }));

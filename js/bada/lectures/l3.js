@@ -67,6 +67,11 @@ const evpi = {
       answers: [{ label: 'Best EMV without information (1,000 DKK)', of: 'best' }, { label: 'EV with perfect information (1,000 DKK)', of: 'ev', how: 'Go down each column and find its best payoff. Then take the average of those three with the probabilities.' }, { label: 'EVPI (1,000 DKK)', of: 'evpi', how: 'What does the crystal ball add to the best you can do alone?' }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          // round 6
+          { alt: { M1: fill('{pr.1}*{m1}'), M2: fill('{pr.2}*{m2}'), M3: fill('{pr.3}*{m3}'), [at.ev]: '=M1+M2+M3' },
+            names: { M1: 'Few tourists: best payoff times probability', M2: 'Normal: best payoff times probability', M3: 'Many tourists: best payoff times probability' },
+            lib: ['few tourists', 'normal tourists', 'many tourists'].map((x, i) => ({ id: 'ev-noprob' + i, step: at.ev, wrong: '=' + [1, 2, 3].map((j) => (j === i + 1 ? fill(`{m${j}}`).slice(1) : 'M' + j)).join('+'), why: `The best payoff with ${x} is counted in full. But such a summer comes only with its own probability.`, fix: 'Multiply this payoff by its probability too, like the other two.' })) },
+
           { alt: { ...Object.fromEntries([1, 2, 3].map((i) => ['R' + i, fill(`{ev}-{e${i}}`)])), [at.evpi]: fill('MIN({ev}-{e1},{ev}-{e2},{ev}-{e3})') },
             names: { R1: 'Average regret of 1 boat: what this row misses on average', R2: 'Average regret of 2 boats: what this row misses on average', R3: 'Average regret of 4 boats: what this row misses on average', [at.evpi]: 'EVPI: the smallest average regret, which is the EV with perfect information minus the best EMV' },
             lib: [
@@ -89,6 +94,10 @@ const evpi = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'evpi-z1', at: 'evpi', wrong: '{ev}-SUM({e1}:{e3})', why: 'You subtracted all three EMVs. But the firm rents only one number of boats, so without information it earns only the best of them.', fix: 'Subtract only the largest EMV.' },
+        { id: 'evpi-z2', at: 'evpi', wrong: '{ev}-AVERAGE({e1}:{e3})', why: 'You subtracted the average of the three EMVs. But without information the firm still chooses the best row.', fix: 'Subtract the largest EMV.' },
+        { id: 'best-z3', at: 'best', wrong: 'SUM({e1}:{e3})', why: 'You added the three EMVs. But the firm rents only one number of boats.', fix: 'Take the largest of the three EMVs.' },
         // round 5
         { id: 'm1-avg', at: 'm1', wrong: 'AVERAGE({a.1}:{c.1})', why: 'You took the average of the column. But the number of boats is your own choice, not luck.', fix: 'Take the largest number in the column.' },
         { id: 'm2-avg', at: 'm2', wrong: 'AVERAGE({a.2}:{c.2})', why: 'You took the average of the column. But the number of boats is your own choice, not luck.', fix: 'Take the largest number in the column.' },
@@ -205,6 +214,16 @@ const bayes = {
       answers: [{ label: 'P(thumbs up)', of: 'up', kind: 'pct' }, { label: 'P(success if thumbs up)', of: 'post', kind: 'pct', how: 'Take only the snacks with thumbs up. Which part of them are real successes?' }, { label: 'P(success if thumbs down)', of: 'post2', kind: 'pct', how: 'Now look at the thumbs down. A success gets it with chance 1 − P(up if success). Divide by the chance of a thumbs down.' }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          // round 6
+          { alt: { M1: fill('1-{g}'), M5: fill('1-{t}'), M6: fill('1-{u}'), M2: fill('{g}*M5'), M3: '=M1*M6', M4: '=M2+M3', [at.b]: fill('M1*{u}'), [at.post2]: '=M2/M4' },
+            names: { M1: 'Chance of a flop: 1 minus the chance of a success', M5: 'Thumbs down if success: 1 minus thumbs up if success', M6: 'Thumbs down if flop: 1 minus thumbs up if flop', M2: 'Success and thumbs down: chance of a success times thumbs down if success', M3: 'Flop and thumbs down: chance of a flop times thumbs down if flop', M4: 'P(thumbs down): the two ways added' },
+            lib: [
+              { id: 'down-mix', step: 'M4', wrong: fill('{a}+M2'), why: 'You added the good snacks with a thumbs up and the good snacks with a thumbs down. Together these are just all successes.', fix: 'For all thumbs down, add the good snacks and the flops that get a thumbs down.' },
+              { id: 'down-mixb', step: 'M4', wrong: fill('{b}+M3'), why: 'You added the flops with a thumbs up and the flops with a thumbs down. Together these are just all flops.', fix: 'For all thumbs down, add the good snacks and the flops that get a thumbs down.' },
+              { id: 'down-up', step: 'M3', wrong: fill('M1*{u}'), why: 'These are the flops with a thumbs up. But here you look at the thumbs down.', fix: 'Multiply the chance of a flop by 1 minus “thumbs up if flop”.' },
+              { id: 'down-hit', step: 'M2', wrong: fill('{g}*{t}'), why: 'These are the good snacks with a thumbs up. But here you look at the thumbs down.', fix: 'Multiply the chance of a success by 1 minus “thumbs up if success”.' },
+              { id: 'post2-m2', step: at.post2, wrong: fill('1-{t}'), why: 'This is the chance of a thumbs down if it is a success. The question is the other way round.', fix: 'Multiply it by the chance of a success and divide by P(thumbs down).' } ] },
+
           // round 5
           { alt: { Q1: fill('1-{up}'), Q2: fill('1-{g}'), [at.b]: fill('Q2*{u}'), [at.post2]: fill('{g}*(1-{t})/Q1') }, names: { Q1: 'P(thumbs down): 1 minus P(thumbs up)', Q2: 'Chance of a flop: 1 minus the chance of a success' },
             lib: [
@@ -227,7 +246,6 @@ const bayes = {
               { id: 'n-goodall' + N, step: 'P3', wrong: fill(`${N}*{t}`), why: 'You started from all snacks. But this cell is about the successes only.', fix: 'Start from the number of successes.' },
               { id: 'n-post-good' + N, step: at.post, wrong: '=P3/P1', why: 'You divided by all successes. This only gives back how often a success gets a thumbs up.', fix: 'Divide by all snacks with a thumbs up, good and bad ones.' },
               { id: 'n-post-all' + N, step: at.post, wrong: `=P3/${N}`, why: 'You divided by all snacks. But you know already that this snack has a thumbs up.', fix: 'Divide only by the snacks with a thumbs up.' },
-              { id: 'n-post2-good' + N, step: at.post2, wrong: '=(P1-P3)/P1', why: 'You divided by all successes. This is how often a success gets a thumbs down.', fix: 'Divide by all snacks with a thumbs down, good and bad ones.' },
               { id: 'n-post2-all' + N, step: at.post2, wrong: `=(P1-P3)/${N}`, why: 'You divided by all snacks. But you know already that this snack has a thumbs down.', fix: 'Divide only by the snacks with a thumbs down.' } ] })),
           { alt: { M1: fill('1-{g}'), M2: fill('{g}*(1-{t})'), M3: fill('M1*(1-{u})'), M4: '=M2+M3', [at.b]: fill('M1*{u}'), [at.post2]: '=M2/M4' },
             names: { M1: 'Chance of a flop: 1 minus the chance of a success', M2: 'Success and thumbs down: a good snack the panel missed', M3: 'Flop and thumbs down: a bad snack, and the panel sees it', M4: 'P(thumbs down): the two ways added' },
@@ -297,7 +315,6 @@ const bayes = {
         { id: 'post-m9', at: 'post', wrong: '{a}*{up}', why: 'You multiplied by P(thumbs up).', fix: 'You already know the thumb is up, so divide by it.' },
         { id: 'post-m10', at: 'post', wrong: '{g}*{t}/({g}*{t}+(1-{g})*(1-{t}))', why: 'Below the line you used 1 minus the number of the good snacks for the flops.', fix: 'The flops have their own number: thumbs up if flop.' },
         { id: 'post2-m1', at: 'post2', wrong: '{g}*(1-{t})/{up}', why: 'You divided by the chance of a thumbs up. But the question is about the snacks with a thumbs down, so these are the whole here.', fix: 'Divide by the chance of a thumbs down: 1 minus P(thumbs up).' },
-        { id: 'post2-m2', at: 'post2', wrong: '1-{t}', why: 'This is the chance of a thumbs down if it is a success. The question is the other way round.', fix: 'Multiply it by the chance of a success and divide by P(thumbs down).' },
         { id: 'post2-m3', at: 'post2', wrong: '{g}*{t}/(1-{up})', why: 'On top you used the good snacks with a thumbs up.', fix: 'Use the good snacks with a thumbs down: chance of success times (1 minus thumbs up if success).' },
         { id: 'post2-m4', at: 'post2', wrong: '(1-{g})*(1-{u})/(1-{up})', why: 'This is the chance of a flop after a thumbs down.', fix: 'The question asks for a success. Put the good snacks the panel missed on top.' },
         { id: 'post2-m5', at: 'post2', wrong: '{u}', why: 'This is the chance of a thumbs up if it is a flop.', fix: 'You need the chance of a success after a thumbs down.' },
@@ -373,6 +390,13 @@ const evsi = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'best-z1', at: 'best', wrong: '0*{go0}', why: 'You wrote 0, as if the firm would not launch. But the EMV of launching is above 0, so on average launching is better than doing nothing. A possible loss alone is no reason to stop.', fix: 'Take the larger of the two: the EMV of launching and 0.' },
+        { id: 'best-z2', at: 'best', wrong: 'MIN({go0},0)', why: 'You took the smaller of launching and not launching. But the firm chooses the better one.', fix: 'Use MAX, not MIN.' },
+        { id: 'post-z3', at: 'post', wrong: '{pgo}', why: 'This is how often the study says “go”. The question asks how often a “go” is right.', fix: 'Divide the right “go” (P(good) × P(go if good)) by this number.' },
+        { id: 'post-z4', at: 'post', wrong: '{g}*{t}/((1-{g})*{u})', why: 'You divided the right “go” by the wrong “go”. This compares the two, but it is not a share of all “go”.', fix: 'Divide by all “go” answers: the right ones and the wrong ones together.' },
+        { id: 'ev-z5', at: 'ev', wrong: '{g}*{t}*{w}', why: 'You counted only the money from the right “go”. But the study also says “go” in some bad markets, and then the firm loses money.', fix: 'Subtract the chance of a wrong “go” times the loss.' },
+        { id: 'ev-z6', at: 'ev', wrong: '{g}*{t}*{w}-{u}*{l}', why: 'You counted the wrong “go” in full. But it can only happen in a bad market.', fix: 'Multiply the wrong “go” by the chance of a bad market too: 1 minus the chance of a good market.' },
         // round 5
         { id: 'go0-nochance', at: 'go0', wrong: '{w}-{l}', why: 'You used no chances. Only one of the two markets will come.', fix: 'Multiply the gain by the chance of a good market, and the loss by 1 minus this chance.' },
         { id: 'go0-plus', at: 'go0', wrong: '{g}*{w}+(1-{g})*{l}', why: 'You added the loss as if it were a gain.', fix: 'Subtract the chance of a bad market times the loss.' },
@@ -479,6 +503,7 @@ const efficiency = {
         { ...pick(r, 'What does an efficiency of 60% mean?', [['The expert is worth 60% of what a perfect forecast is worth', 'EVSI ÷ EVPI = 0.6.'], ['The expert is right in 60% of the cases', 'That is not what efficiency measures.'], ['You should pay 60% of the gain', 'The most you should pay is the EVSI.'], ['The house is sound with a chance of 60%', 'That is a probability of a state, not the value of a test.']], { how: 'Look at the formula: efficiency = EVSI ÷ EVPI. What stands on top, and what stands below?' }) }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+
           { alt: { ...Object.fromEntries([1, 2].flatMap((k) => { const c = 'PQ'[k - 1]; return [[c + 1, fill(`{g}*{t${k}}+(1-{g})*{u${k}}`)], [c + 2, fill(`{g}*{t${k}}/${c}1`)], [c + 3, fill(`${c}2*{w}-(1-${c}2)*{l}`)], [at['v' + k], fill(`${c}1*${c}3-{base}`)]]; })) },
             names: { P1: 'P(Anna says buy): sound and buy, plus damaged but buy', P2: 'P(sound if Anna says buy)', P3: 'EMV of buying after Anna says buy', Q1: 'P(Bo says buy): sound and buy, plus damaged but buy', Q2: 'P(sound if Bo says buy)', Q3: 'EMV of buying after Bo says buy' },
             lib: [1, 2].flatMap((k) => { const c = 'PQ'[k - 1], who = k === 1 ? 'Anna' : 'Bo'; return [
@@ -509,6 +534,12 @@ const efficiency = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'evpi-z1', at: 'evpi', wrong: '(1-{g})*{l}', why: 'You worked out the loss that a perfect expert avoids. But without an expert nobody must buy, so this loss is not what the buyer has now.', fix: 'Take the value with perfect information (chance of a sound house times the gain) minus the best EMV without an expert.' },
+        { id: 'v1-z2', at: 'v1', wrong: '{g}*{t1}*{w}-(1-{g})*{l}', why: 'You counted the loss for every damaged house. But the buyer only buys the damaged houses for which Anna says “buy” by mistake.', fix: 'Multiply the loss also by how often Anna says “buy” for a damaged house.' },
+        { id: 'v2-z3', at: 'v2', wrong: '{g}*{t2}*{w}-(1-{g})*{l}', why: 'You counted the loss for every damaged house. But the buyer only buys the damaged houses for which Bo says “buy” by mistake.', fix: 'Multiply the loss also by how often Bo says “buy” for a damaged house.' },
+        { id: 'v2-z4', at: 'v2', wrong: '{g}*{t2}*{w}-(1-{g})*{u2}*{w}', why: 'You used the gain for the damaged houses too. But a damaged house costs money.', fix: 'Use the loss in the part with the damaged houses.' },
+        { id: 'v1-z5', at: 'v1', wrong: '{g}*{t1}*{w}-(1-{g})*{u1}*{w}', why: 'You used the gain for the damaged houses too. But a damaged house costs money.', fix: 'Use the loss in the part with the damaged houses.' },
         // round 5
         { id: 'per-emv', at: 'per', wrong: '{g}*{w}-(1-{g})*{l}', why: 'You also took off the loss of damaged houses. But with perfect information nobody buys a damaged house.', fix: 'Count only the sound houses: chance times gain.' },
         { id: 'per-swap', at: 'per', wrong: '(1-{g})*{w}', why: 'You used the chance of a damaged house.', fix: 'The gain comes only with a sound house.' },
