@@ -6,8 +6,10 @@ import { rng, newSeed, parseAnswer, close as closeTo, candidates, fmtAnswer, esc
 import { COURSES, courseById, placeOf } from './courses.js';
 let course = COURSES[0], LECTURES = [], SheetModel, SheetView;
 const loaded = {}, loading = {}; // course id -> its lectures (or its own page module)
-const loadCourse = (c = course) => (loading[c.id] ||= (c.page ? c.page()
-  : Promise.all([import('./sheet.js'), ...Array.from({ length: c.lectures }, (_, i) => c.file(i + 1))])
+// a file that got lost on a bad connection is asked for again, up to three times
+const again = (get, left = 3) => get().catch((e) => { if (!left) throw e; return new Promise((r) => setTimeout(r, 700)).then(() => again(get, left - 1)); });
+const loadCourse = (c = course) => (loading[c.id] ||= (c.page ? again(() => c.page())
+  : Promise.all([again(() => import('./sheet.js')), ...Array.from({ length: c.lectures }, (_, i) => again(() => c.file(i + 1)))])
     .then(([sheet, ...ls]) => { ({ SheetModel, SheetView } = sheet); return ls.map((m) => Object.assign(m.default, { course: c })); }))
   .then((x) => { loaded[c.id] = x; if (c === course) useCourse(c); return x; })
   .catch((e) => { delete loading[c.id]; throw e; }));
@@ -22,7 +24,7 @@ const recapName = (l) => (l.lesson ? 'Lesson' : 'Formulas'), recapHead = (l) => 
 // so the first page has less to download. lazy() keeps one copy of each, and warmUp() fetches them in the background later.
 const LAZY = { exam: () => import('./exam.js'), explain: () => import('./explain.js'), export: () => import('./export.js'), xlsximport: () => import('./xlsximport.js') };
 const lazyDone = {};
-const lazy = (k) => (lazyDone[k] ||= LAZY[k]().catch((e) => { delete lazyDone[k]; throw e; }));
+const lazy = (k) => (lazyDone[k] ||= again(LAZY[k], 1).catch((e) => { delete lazyDone[k]; throw e; }));
 import { loadObj, saveObj, savedText, stopSaving, onSaveProblem } from './save.js';
 import { SITE } from './site.js';
 import { namesIn, namesHTML, lessonNames, askText, withNotes, noteHTML, hintNotes } from './plain.js';
@@ -1247,7 +1249,13 @@ function tabOf(hash) {
   if (p === 'leaderboard' || p === 'privacy') return p;
   return at?.course.exam && (hash === at.course.exam || hash.startsWith(at.course.exam + '/')) ? 'exam' : 'learn';
 }
-function route() {
+// An error while drawing a page is a mistake in the site or in the saved data, not in the internet: say so, with a way out.
+function crashed(e) {
+  console.error(e);
+  app.innerHTML = `<p>Sorry, this page could not open. Reload the page to try again.</p><p><a class="btn ghost" href="${placeOf(location.hash) ? course.home : '#/'}">Back to ${placeOf(location.hash) ? esc(courseName()) : 'the start page'}</a></p>`;
+}
+function route() { try { drawPage(); } catch (e) { crashed(e); } }
+function drawPage() {
   document.body.classList.remove('hasbar');
   document.documentElement.classList.remove('workview'); app.style.removeProperty('--workh'); app.style.removeProperty('--lw');
   document.onkeydown = null;
@@ -1273,15 +1281,12 @@ function route() {
     // the course is still on its way (first visit straight into it): draw the page as soon as it arrives
     const want = location.hash;
     const slow = setTimeout(() => { if (!loaded[at.course.id] && location.hash === want) app.innerHTML = '<p class="muted">Loading the course…</p>'; }, 500);
-    loadCourse(at.course).then(() => { clearTimeout(slow); if (location.hash === want) { route(); moveNavPill(false); } })
-      .catch(() => { clearTimeout(slow); if (location.hash === want) app.innerHTML = '<p>Sorry, the course could not load. Check your internet and reload the page.</p>'; });
+    loadCourse(at.course).then(() => { clearTimeout(slow); if (location.hash === want) { route(); moveNavPill(false); } },
+      () => { clearTimeout(slow); if (location.hash === want) app.innerHTML = '<p>Sorry, the course could not load. Check your internet and reload the page.</p>'; });
     return;
   }
-  if (at?.page === 'own') {
-    // a course with its own pages draws everything under its home address
-    try { return loaded[at.course.id].render(app, at.rest, courseCtx(at.course)); }
-    catch (e) { console.error(e); app.innerHTML = '<p>Sorry, this page could not open. Reload the page to try again.</p>'; return; }
-  }
+  // a course with its own pages draws everything under its home address
+  if (at?.page === 'own') return loaded[at.course.id].render(app, at.rest, courseCtx(at.course));
   if (at?.page === 'lecture') {
     const l = LECTURES.find((x) => String(x.n) === at.rest[0] && x.exercises), sub = at.rest[1];
     if (l) {
@@ -1296,8 +1301,8 @@ function route() {
     const study = at.rest[0] === 'study';
     if (!lazyDone.exam) app.innerHTML = `<p>Loading the ${study ? 'study' : 'mock'} exam…</p>`;
     const recaps = Object.fromEntries(LECTURES.map((l) => [l.n, l.recap]));
-    return lazy('exam').then(({ renderExam }) => { if (location.hash === want) renderExam(app, { gradeOne, setTitle, study, recaps, notesHTML, wireNotes }); })
-      .catch(() => { app.innerHTML = '<p>Sorry, the mock exam could not load. Check your internet and reload the page.</p>'; });
+    return lazy('exam').then(({ renderExam }) => { if (location.hash === want) try { renderExam(app, { gradeOne, setTitle, study, recaps, notesHTML, wireNotes }); } catch (e) { crashed(e); } },
+      () => { if (location.hash === want) app.innerHTML = '<p>Sorry, the mock exam could not load. Check your internet and reload the page.</p>'; });
   }
   if (parts[0] === 'leaderboard') return renderLeaderboard(app, { setTitle, toast, openSettings });
   if (parts[0] === 'privacy') return renderPrivacy(app, { setTitle });
@@ -1461,3 +1466,4 @@ if ('requestIdleCallback' in window) requestIdleCallback(warmUp, { timeout: 2000
 lbFlush(); // send points that were saved while offline
 // js/boot.js brought the progress over from the old address: say so once.
 try { if (sessionStorage.getItem('rfl-moved-toast')) { sessionStorage.removeItem('rfl-moved-toast'); setTimeout(() => toast(`${LEAF} Welcome to the new address! Your progress came with you.`, 5000), 600); } } catch (_) {}
+window.APPOK = true; // the site has started (js/boot.js looks at this)
