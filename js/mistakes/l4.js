@@ -200,7 +200,7 @@ const base = {
         why: 'You discounted the cash flow of this year twice (you divided by the discount factor two times). Divide by (1 + required return) to the power of the year only once.',
         fix: 'Divide the cash flow once by (1 + required return)^year.' });
       for (let i = 1; i <= tdy; i++) add({ id: 'no-brackets-y' + i, ...withH({ ['F' + row(i)]: `=${cf(i)}/1+${k}^${i}` }, 'F' + row(i)),
-        why: 'The brackets around (1 + required return) are missing. Without them the spreadsheet divides by 1 and then adds the rate to the power of the year, so nothing is discounted.',
+        why: 'This cash flow is not discounted: your number is the cash flow itself. Money of a later year is worth less today, so divide it by the whole (1 + required return), with brackets, once for every year.',
         fix: 'Write the cash flow / (1 + required return)^year, with the brackets.' });
       if (tdy >= 2) add({ id: 'disc-year2-exponent-one', ...withH({ ['F' + row(2)]: `=${cf(2)}/(1+${k})^1` }, 'F' + row(2)),
         why: 'You discounted the year-2 cash flow only one year (power 1). A cash flow of year t is divided by (1 + required return) to the power t, so here the power is 2.',
@@ -367,7 +367,7 @@ const base = {
 'npv-operating': function lib(ex, d, ref) {
     const cost = d.at(/Equipment cost/), rev = d.at(/Revenue per year/), cc = d.at(/Cash costs/), yrs = d.at(/Years/), resale = d.at(/Resale value/), r = d.at(/Return on similar/);
     const pv = `-PV(${r},${yrs},D1,${resale})`;
-    const fxPV = 'Discount every yearly cash flow and the resale value back to today with the return on similar businesses: =-PV(return, years, yearly cash flow, resale value).';
+    const fxPV = 'Discount every yearly cash flow and the resale value back to today with the return on similar businesses, and add them up.';
     const fxIRR = 'Use RATE with the number of years, the yearly cash flow, minus the equipment cost (money you pay out today) and the resale value at the end.';
     const rv = parseFloat(String(d.raw[r])) / (/%/.test(String(d.raw[r])) ? 100 : 1);
     const L = [];
@@ -397,37 +397,37 @@ const base = {
       fix: fxPV });
     add({ id: 'resale-left-out', step: 'D2', wrong: `=-PV(${r},${yrs},D1)`,
       why: 'The resale value is not counted in this present value. Selling the equipment at the end brings in money, so it belongs in the value of the business once, as a plus.',
-      fix: 'Put the resale value as the last argument (fv) of PV: =-PV(return, years, yearly cash flow, resale value). Do not take it off again afterwards.' });
+      fix: 'Bring the resale value back to today over all the years, and add it to the value of the yearly cash flows.' });
     add({ id: 'resale-not-discounted', step: 'D2', wrong: `=-PV(${r},${yrs},D1)+${resale}`,
       why: 'You added the resale value as it is, without discounting it. It only comes in at the end of the last year, so it is worth less today.',
-      fix: 'Put the resale value inside PV as the fv argument, so it is discounted with the rest: =-PV(return, years, yearly cash flow, resale value).' });
+      fix: 'Bring the resale value back to today over all the years before you add it.' });
     add({ id: 'resale-twice', step: 'D2', wrong: `=${pv}+${resale}`,
       why: 'The resale value is already inside PV (the last argument). Adding it once more counts it twice.',
-      fix: 'Use only =-PV(return, years, yearly cash flow, resale value), with nothing added after it.' });
+      fix: 'Count the resale value once, brought back to today over all the years.' });
     add({ id: 'resale-wrong-sign', step: 'D2', wrong: `=-PV(${r},${yrs},D1,-${resale})`,
       why: 'You gave the resale value a minus sign inside PV, so it is treated as money you pay at the end. The yearly cash flow and the resale value are both money you get, so they need the same sign.',
-      fix: 'Give the yearly cash flow and the resale value the same sign: =-PV(return, years, yearly cash flow, resale value).' });
+      fix: 'Give the yearly cash flow and the resale value the same sign, so both make the business worth more.' });
     add({ id: 'cost-as-resale', step: 'D2', wrong: `=-PV(${r},${yrs},D1,${cost})`,
       why: 'You put the equipment cost where the resale value belongs. At the end you get only the resale value, not the price you paid.',
-      fix: 'Use the resale value as the last argument of PV.' });
+      fix: 'At the end of the last year, count only the resale value.' });
     add({ id: 'cost-in-fv', step: 'D3', wrong: '=D2', over: { D2: `=-PV(${r},${yrs},D1,${resale}-${cost})`, D3: '=D2' },
       why: 'You took the equipment cost away from the resale value inside PV. Then the cost is discounted as if you paid it at the end, but you pay it today, so it must not be discounted.',
-      fix: 'Keep only the resale value inside PV, and subtract the full equipment cost afterwards: NPV = present value − equipment cost.' });
+      fix: 'Discount only the yearly cash flows and the resale value. Then subtract the full equipment cost.' });
     add({ id: 'extra-year-discount', step: 'D2', wrong: `=${pv}/(1+${r})`,
       why: 'You divided by (1 + return) once more. PV already discounts every cash flow to today, so this discounts them one year too many.',
-      fix: 'Use the result of PV as it is: =-PV(return, years, yearly cash flow, resale value).' });
+      fix: 'Discount each cash flow for its own number of years only, with no extra division.' });
     add({ id: 'one-year-short', step: 'D2', wrong: `=-PV(${r},${yrs}-1,D1,${resale})`,
       why: 'You used one year less than the life of the business. The business brings cash flows in every year of its life, and the resale value comes at the end of the last year.',
-      fix: 'Use the number of years from the question as nper in PV.' });
+      fix: 'Use the number of years from the question.' });
     add({ id: 'pv-type-begin', step: 'D2', wrong: `=-PV(${r},${yrs},D1,${resale},1)`,
       why: 'You added type 1 to PV, which means the cash flows arrive at the start of each year. Here they come at the end of each year, which is what PV assumes when you leave the type out.',
-      fix: 'Leave out the last argument (type): =-PV(return, years, yearly cash flow, resale value).' });
+      fix: 'Count every cash flow at the end of its year, so the first one is one year away.' });
     add({ id: 'rate-whole-number', step: 'D2', wrong: `=-PV(${+(rv * 100).toFixed(6)},${yrs},D1,${resale})`,
       why: 'You typed the return as a whole number (10 instead of 10%). PV then discounts with 1000% per year, so the present value is almost nothing.',
       fix: 'Use the return cell itself (a percentage), or type it with the % sign.' });
     add({ id: 'pv-sign', step: 'D2', wrong: `=PV(${r},${yrs},D1,${resale})`,
       why: 'You left out the minus in front of PV. Excel gives the present value of money you receive as a negative number, so without the minus your value of the business is negative.',
-      fix: 'Put a minus in front: =-PV(return, years, yearly cash flow, resale value).' });
+      fix: 'The value of the business must be positive. If you use PV, put a minus in front of it.' });
     // ---- D3: NPV
     add({ id: 'cost-not-subtracted', step: 'D3', wrong: '=D2',
       why: 'You stopped at the present value of the business. NPV also takes away what you pay today for the equipment.',
@@ -740,7 +740,7 @@ const base = {
       why: 'You subtracted the whole investment as well as the depreciation. In accounting, the investment is charged only through the yearly depreciation; subtracting it again counts it twice.',
       fix: fxN });
     add({ id: 'tax-bracket', step: 'D2', wrong: `=(${profit}-D1)*1-${tax}`,
-      why: 'The bracket around (1 − tax rate) is missing, so Excel multiplies by 1 and then takes away the tax rate as a tiny number. The profit must be multiplied by the whole (1 − tax rate).',
+      why: 'Your number is still the profit BEFORE tax. The tax takes a part of it, so multiply the profit by the whole (1 − tax rate), with brackets.',
       fix: 'Put brackets around 1 − tax rate. ' + fxN });
     add({ id: 'tax-whole-number', step: 'D2', wrong: `=(${profit}-D1)*(1-${+(tv * 100).toFixed(6)})`,
       why: 'You typed the tax rate as a whole number (30 instead of 30%), so (1 − tax) becomes a large negative number and the net income is far too negative.',
@@ -803,8 +803,8 @@ const base = {
     const npvAt = (r) => diff.reduce((s, x, t) => s + x / (1 + r) ** t, 0);
     let lo = -0.9, hi = 10, x = NaN;
     if (Math.sign(npvAt(lo)) !== Math.sign(npvAt(hi))) { for (let k = 0; k < 200; k++) { const m = (lo + hi) / 2; if (Math.sign(npvAt(m)) === Math.sign(npvAt(lo))) lo = m; else hi = m; } x = (lo + hi) / 2; }
-    const fxR = 'Make a column with the difference of the two plans for every year (plan A − plan B), and take =IRR of that whole column, year 0 to the last year. At that rate the two plans have the same NPV.';
-    const fxN = 'NPV of plan A at the crossover rate = plan A\'s year 0 cash flow + NPV(crossover rate, plan A\'s cash flows from year 1 to the last year).';
+    const fxR = 'Make a column with the difference of the two plans for every year (plan A − plan B), and find the IRR of that whole column, year 0 to the last year. At that rate the two plans have the same NPV.';
+    const fxN = 'NPV of plan A at the crossover rate = plan A\'s year 0 cash flow + the value today of plan A\'s later cash flows, each discounted with the crossover rate.';
     const L = [];
     const add = (e) => { if (ref.cells[e.step] !== undefined) L.push(e); };
     const overD = (f) => { const o = {}; for (let i = 2; i <= N; i++) o['D' + i] = f(i); return { step: 'D' + N, over: o, wrong: o['D' + N] }; };
@@ -861,7 +861,7 @@ const base = {
       why: 'You took the NPV of the difference column. At the crossover rate that is always zero, by definition. The question asks for the NPV of a plan itself at that rate.',
       fix: fxN });
     add({ id: 'npv-diff-flows-a-cost', step: 'F3', wrong: `=B2+NPV(F2,D3:D${N})`,
-      why: 'You discounted the difference column but added plan A\'s cost. Use the cash flows of one plan (plan A) throughout, not the differences.',
+      why: 'Your number is only plan A\'s cost: the value of plan A\'s later cash flows is not in it. (The differences of the two plans add up to zero at this rate, so they give nothing here.)',
       fix: fxN });
     if (N >= 3) add({ id: 'npv-b-year1', step: 'F3', wrong: `=B2+NPV(F2,C3${N >= 4 ? ',B4:B' + N : ''})`,
       why: 'For year 1 you took plan B\'s cash flow while the rest is plan A. All the cash flows must come from the same plan.',
@@ -900,22 +900,22 @@ const base = {
       // ---- D1: PV of future cash flows
       { id: 'perpetuity', step: 'D1', wrong: `=${first}/${k}`,
         why: 'You divided the year 1 cash flow by the rate. That is the formula for a perpetuity: the same cash flow every year forever. This project pays different amounts and stops after a few years.',
-        fix: 'Discount each future cash flow on its own: NPV(required return, year 1 to the last year).' },
+        fix: 'Discount each cash flow on its own, for its own number of years, and add them up.' },
       { id: 'annuity-year1', step: 'D1', wrong: `=PV(${k},${T},-${first})`,
         why: 'You used PV() as if the year 1 cash flow came every year. That is an annuity, but the cash flows here are different each year, so the later ones are valued wrong.',
-        fix: 'Use NPV(required return, year 1 to the last year), which discounts each different cash flow.' },
+        fix: 'Discount each cash flow on its own, for its own number of years, and add them up.' },
       { id: 'pv-rate-nper-swapped', step: 'D1', wrong: `=PV(${T},${k},-${first})`,
         why: 'In PV() the rate comes first and the number of years second. You swapped them, so the number of years was used as the rate. Also PV() only fits equal cash flows, and these differ every year.',
-        fix: 'Use NPV(required return, year 1 to the last year).' },
+        fix: 'Discount each cash flow with the required return for its own number of years, and add them up.' },
       { id: 'simple-disc', step: 'D1', wrong: '=' + Array.from({ length: T }, (_, i) => i + 1).map((j) => `${cf(j)}/(1+${j}*${k})`).join('+'),
         why: 'You discounted with simple interest (1 + years × rate). Discounting must be compound: the return is earned on top of earlier returns, so you divide by (1 + rate) to the power of the years.',
-        fix: 'Divide each cash flow by (1 + rate)^year, or use NPV(required return, year 1 to the last year).' },
+        fix: 'Divide each cash flow by (1 + rate) to the power of its year, and add them up.' },
       { id: 'rate-whole', step: 'D1', wrong: `=NPV(${kn},${rng})`,
         why: 'You typed the required return as a whole number instead of a percent, so the cash flows were discounted at a rate a hundred times too high.',
         fix: 'Point to the required return cell (it already holds the percent) instead of typing the number.' },
       { id: 'no-discount', step: 'D1', wrong: `=SUM(${rng})`,
         why: 'You added the future cash flows without discounting them. Money that comes later is worth less today, so each cash flow must be discounted back to today.',
-        fix: 'Use NPV(required return, year 1 to the last year) instead of SUM.' },
+        fix: 'Discount every cash flow from year 1 to the last year with the required return before you add them.' },
       { id: 'drop-year1', step: 'D1', wrong: `=NPV(${k},${cf(2)}:${last})`,
         why: 'Your NPV range starts at year 2, so the year 1 cash flow is left out. NPV() also then treats year 2 as if it came in year 1.',
         fix: 'Start the range at the year 1 cash flow and end it at the last year.' },
@@ -924,22 +924,22 @@ const base = {
         fix: 'Make the range run from year 1 down to the last year.' },
       { id: 'cost-in-year1', step: 'D1', wrong: `=NPV(${k},${first}+${y0}${T > 1 ? ',' + Array.from({ length: T - 1 }, (_, i) => cf(i + 2)).join(',') : ''})`,
         why: 'You took the cost off the year 1 cash flow before discounting. The cost is paid today (year 0), so it is not discounted, and it is not part of the present value of the future cash flows at all.',
-        fix: 'Discount only the future cash flows: NPV(required return, year 1 to the last year), without the cost.' },
+        fix: 'Discount and add only the future cash flows, from year 1 to the last year, without the cost.' },
       { id: 'cost-inside-npv', step: 'D1', wrong: `=NPV(${k},${y0}:${last})`,
         why: 'You put the year 0 cost inside NPV(). NPV() treats its first value as coming in one year, so the cost is discounted by one year and every later cash flow by one year too many. The PV of the future cash flows should not hold the cost anyway.',
-        fix: 'Use NPV(required return, year 1 to the last year) only.' },
+        fix: 'Discount and add only the future cash flows, from year 1 to the last year.' },
       { id: 'cost-in-pv', step: 'D1', wrong: `=NPV(${k},${rng})+${y0}`,
         why: 'You took the cost off inside the present value. This step is only the present value of the future cash flows; the cost is used later, to divide by (index) and to subtract (NPV).',
-        fix: 'Leave the cost out here: NPV(required return, year 1 to the last year).' },
+        fix: 'Leave the cost out here: discount and add only the cash flows from year 1 to the last year.' },
       { id: 'year1-undiscounted', step: 'D1', wrong: longPV((j) => (j === 1 ? 0 : j)),
         why: 'In your long formula the year 1 cash flow is not discounted. It comes one year from now, so it must be divided by (1 + rate) once.',
         fix: 'Divide each cash flow by (1 + rate) to the power of its year.' },
       { id: 'pv-one-more-year', step: 'D1', wrong: `=NPV(${k},${rng})/(1+${k})`,
         why: 'You discounted the present value one more year. NPV() already brings the year 1 cash flow back to today, so dividing by (1 + rate) again goes one year too far.',
-        fix: 'Use NPV(required return, year 1 to the last year) as it is.' },
+        fix: 'Discount the cash flow of year 1 for one year, the one of year 2 for two years, and so on, and nothing more.' },
       { id: 'pv-grown', step: 'D1', wrong: `=NPV(${k},${rng})*(1+${k})`,
         why: 'You multiplied the present value by (1 + rate). That moves the value one year into the future, but the present value must be today\'s value.',
-        fix: 'Use NPV(required return, year 1 to the last year) without multiplying.' },
+        fix: 'Discount the cash flow of year 1 for one year, the one of year 2 for two years, and so on, and do not multiply the total.' },
       // ---- D3: profitability index
       { id: 'pi-npv-over-cost', step: 'D3', wrong: '=D4/D2',
         why: 'You divided the NPV by the cost. The profitability index is the present value of the future cash flows divided by the cost, not the NPV.',
@@ -1204,7 +1204,7 @@ const base = {
 // rows [id, formula, why, fix] -> library entries of one step
 const at = (step, rows, pre = '') => rows.map(([id, f, why, fix]) => ({ id: pre + id, step, wrong: '=' + f, why, fix }));
 // pairs that cancel each other: together they give the right number again
-const CANCEL = new Set(`resale-left-out+resale-spread resale-left-out+resale-spread~D2 resale-left-out+resale-spread~D3 resale-spread+resale-left-out~D3 aar-all-years+income-per-life aar-minus-dep+cash-flow-as-income aar-net-of-tax-again+book-after-tax aar-net-of-tax-again+no-tax aar-over-cost-minus-dep+dep-whole-cost aar-spread-again+income-all-years aar-spread-again+total-minus-cost cost-discounted-n+return-each-year cost-in-fv+return-each-year d1-cost-plus~H2 dep-after-tax+tax-before-dep~D4 dep-twice+dep-of-average~D4 dep-whole-cost+book-minus-dep~D4 high-minus+q-no-square high-plus-required+q-no-square higher-is-lower+q-no-square irr-root+cost-each-year irr-root+equipment-as-cost irr-root+reversed m1-inverse+q-no-square m1-inverse+q-square-only m1-plus-one+q-no-square m1-reversed+q-no-square m2-inverse+q-no-square m2-plus-one+q-no-square m2-reversed+q-no-square npv-cost-twice+cost-added npv-no-cost+cost-in-pv pi-discounted+pv-grown pi-minus-one+cost-added pi-npv-over-cost+cost-added pi-plus-one+cost-in-pv q-no-square+r1-b-sign~D1 q-no-square+r1-by-c~D1 q-no-square+r1-no-bracket-bottom~D1 q-no-square+r1-no-bracket-top~D1 q-no-square+r1-no-two~D1 q-no-square+r1-plus-cost~D1 q-no-square+r2-b-sign~D2 q-no-square+r2-by-c~D2 q-no-square+r2-no-bracket-bottom~D2 q-no-square+r2-no-bracket-top~D2 q-no-square+r2-no-two~D2 q-no-square+r2-plus-cost~D2 q-no-square~D1 q-no-square~D2 resale-off-cost+resale-twice reward-as-rate+rf-twice root-not-minus1-high+q-no-square root-not-minus1-low+q-no-square sqrt-sign-swapped+q-no-square tax-on-gross+dep-after-tax~D4 tax-twice+book-after-tax~D4`.split(' '));
+const CANCEL = new Set(`revenue-as-cash-flow+rate-whole-number~D3 revenue-as-cash-flow+rate-whole-number resale-left-out+resale-spread resale-left-out+resale-spread~D2 resale-left-out+resale-spread~D3 resale-spread+resale-left-out~D3 aar-all-years+income-per-life aar-minus-dep+cash-flow-as-income aar-net-of-tax-again+book-after-tax aar-net-of-tax-again+no-tax aar-over-cost-minus-dep+dep-whole-cost aar-spread-again+income-all-years aar-spread-again+total-minus-cost cost-discounted-n+return-each-year cost-in-fv+return-each-year d1-cost-plus~H2 dep-after-tax+tax-before-dep~D4 dep-twice+dep-of-average~D4 dep-whole-cost+book-minus-dep~D4 high-minus+q-no-square high-plus-required+q-no-square higher-is-lower+q-no-square irr-root+cost-each-year irr-root+equipment-as-cost irr-root+reversed m1-inverse+q-no-square m1-inverse+q-square-only m1-plus-one+q-no-square m1-reversed+q-no-square m2-inverse+q-no-square m2-plus-one+q-no-square m2-reversed+q-no-square npv-cost-twice+cost-added npv-no-cost+cost-in-pv pi-discounted+pv-grown pi-minus-one+cost-added pi-npv-over-cost+cost-added pi-plus-one+cost-in-pv q-no-square+r1-b-sign~D1 q-no-square+r1-by-c~D1 q-no-square+r1-no-bracket-bottom~D1 q-no-square+r1-no-bracket-top~D1 q-no-square+r1-no-two~D1 q-no-square+r1-plus-cost~D1 q-no-square+r2-b-sign~D2 q-no-square+r2-by-c~D2 q-no-square+r2-no-bracket-bottom~D2 q-no-square+r2-no-bracket-top~D2 q-no-square+r2-no-two~D2 q-no-square+r2-plus-cost~D2 q-no-square~D1 q-no-square~D2 resale-off-cost+resale-twice reward-as-rate+rf-twice root-not-minus1-high+q-no-square root-not-minus1-low+q-no-square sqrt-sign-swapped+q-no-square tax-on-gross+dep-after-tax~D4 tax-twice+book-after-tax~D4`.split(' '));
 // not shown in a later cell: there another mistake with the same number is more likely
 const NOLIFT = new Set(['next-r', 'd1-grown-at-r', 'flat-dividends']);
 // the first sentence of a reason: enough when a second mistake is explained next to it
@@ -1274,7 +1274,7 @@ const table = (r, c, ans, fc, vc, who = '', ownF = true) => { // lib: the same s
   all('tab-minus-rate', (t) => `(1-${r})^${t}`, 'You took the rate off as a percent for every year. Discounting is not the same as taking a percent off: it means dividing by (1 + rate).');
   all('tab-whole', (t) => `1/(1+${r}*100)^${t}`, 'You used the rate as a whole number and not as a percent, so almost nothing is left of the cash flows.', 'Use the rate as a percent, from its cell.');
   if (T > 2) all('tab-last-power', () => `1/(1+${r})^${T}`, 'You discounted all the cash flows over all the years, as if all the money came in the last year. Each cash flow has its own year.');
-  lib.push({ id: 'tab-no-brackets' + who.slice(-1), step: V(1), over: Object.fromEntries(ys.map((t) => [V(t), `=${c[t]}/1+${r}^${t}`])), why: 'The brackets around (1 + rate) are missing. Without them you divide by 1, so nothing is discounted.', fix: 'Write cash flow / (1 + rate)^year, with the brackets.' });
+  lib.push({ id: 'tab-no-brackets' + who.slice(-1), step: V(1), over: Object.fromEntries(ys.map((t) => [V(t), `=${c[t]}/1+${r}^${t}`])), why: 'The cash flows are not discounted: your numbers are the cash flows themselves. Money of a later year is worth less today, so each one must be divided by the whole (1 + rate), with brackets, once for every year.', fix: 'Write cash flow / (1 + rate)^year, with the brackets.' });
   ys.forEach((t) => {
     const one = (id, f, why, fix = fixT) => single.push({ id: `${id}-y${t}${who.slice(-1)}`, step: V(t), wrong: '=' + f, why, fix, nopair: true });
     if (t > 1) one('one-less', `${c[t]}/(1+${r})^${t - 1}`, `You discounted the cash flow of year ${t} one year too little. Its power is the number of its year.`);
@@ -1398,7 +1398,7 @@ const more = {
   'crossover': (ex, d, ref, base) => {
     const N = d.rows, T = N - 2, A = [], B = []; for (let i = 2; i <= N; i++) { A.push('B' + i); B.push('C' + i); }
     const ys = A.map((_, i) => i), D = (t) => 'D' + (t + 2), rA = `B3:B${N}`, rB = `C3:C${N}`;
-    const fD = 'In every row: plan A cash flow minus plan B cash flow of the same year.', f2 = 'Take the IRR of all the yearly differences, from year 0 to the last year.', f3 = 'Use NPV with the crossover rate on the years 1 to the last, then add the year 0 cash flow.';
+    const fD = 'In every row: plan A cash flow minus plan B cash flow of the same year.', f2 = 'Take the IRR of all the yearly differences, from year 0 to the last year.', f3 = 'Discount the cash flows of year 1 to the last year with the crossover rate, then add the year 0 cash flow as it is.';
     const row = (S, sg) => ys.flatMap((t) => at(S(t), [
       ['plus-y' + t, sg > 0 ? `${A[t]}+${B[t]}` : `${B[t]}+${A[t]}`, `In year ${t} you added the two plans. The crossover rate needs the difference between them.`, fD],
       ...(t ? [['b-row-up-y' + t, sg > 0 ? `${A[t]}-${B[t - 1]}` : `${B[t - 1]}-${A[t]}`, `In year ${t} you used plan B of the year before. Both cash flows must come from the same year.`, fD],
@@ -1594,7 +1594,7 @@ const more = {
     for (const [w, o, s, q] of [['A', 'B', 'D1', 'D3'], ['B', 'A', 'D2', 'D4']]) {
       const x = c[w], y = c[o], rg = `${x[1]}:${x[T]}`, ro = `${y[1]}:${y[T]}`;
       list.push(...at(s, [
-        ['flows-of-other', `NPV(${r},${ro})+${x[0]}`, `You used the yearly cash flows of machine ${o} with the cost of machine ${w}. Both must come from the column of machine ${w}.`, fn],
+        ['flows-of-other', `NPV(${r},${ro})+${x[0]}`, `You used the yearly cash flows of machine ${o} for machine ${w}. The cost and the yearly cash flows must both come from the column of machine ${w}.`, fn],
         ['first-out', `NPV(${r},${x[2] || x[1]}:${x[T]})+${x[0]}`, 'You left out the cash flow of year 1. That also moves the later cash flows one year too early.', fn],
         ['inside-and-added', `NPV(${r},${x[0]}:${x[T]})+${x[0]}`, 'You put the cost inside NPV and also added it afterwards, so it is counted twice.', fn],
         ...(T > 2 ? [['from-two', `${x[0]}+${x.slice(1).map((q, i) => `${q}/(1+${r})^${Math.max(1, i)}`).join('+')}`, 'From year 2 on you discounted one year too little. The power is the number of the year of the cash flow.', fn]] : []),
@@ -1652,7 +1652,7 @@ const more = {
         ['beta-less-one', `${rf}+(${b}-1)*${prem}`, 'You used beta minus 1. The full beta counts, because the premium is measured from the risk-free rate.', f1],
         ['capm-times', `(1+${rf})*(1+${b}*${prem})-1`, 'You multiplied the two parts like growth factors. In this formula the risk-free rate and the reward for risk are simply added.', f1],
         ...(mk ? [['premium-sum', `${rf}+${b}*(${m}+${rf})`, 'You ADDED the risk-free rate to the market return. The premium is what the market pays above the risk-free rate, so subtract.', f1],
-          ['brackets-premium', `${rf}+${b}*${m}-${rf}`, 'The brackets around market return minus risk-free rate are missing. The risk-free rate is then added and taken away again.', f1],
+          ['brackets-premium', `${rf}+${b}*${m}-${rf}`, 'Your number is only beta times the market return. The risk-free rate must be added at the front, and it must be taken off the market return inside brackets.', f1],
           ['beta-less-one-market', `${m}+${b}*${rf}`, 'You swapped the two rates. Beta belongs to the premium of the market.', f1]]
           : [['premium-minus-rf', `${rf}+${b}*(${m}-${rf})`, 'You subtracted the risk-free rate from the market risk premium. The premium is already the market return minus the risk-free rate, so it is taken off twice.', f1],
             ['premium-plus-rf', `${rf}+${b}*(${m}+${rf})`, 'You added the risk-free rate to the premium before multiplying by beta. The risk-free rate is added once, at the end.', f1],
@@ -1731,7 +1731,7 @@ const more = {
   },
   'npv-operating': (ex, d, ref, base) => {
     const C = d.at(/Equipment cost/), rv = d.at(/Revenue per year/), cc = d.at(/Cash costs/), n = d.at(/Years/), S = d.at(/Resale value/), r = d.at(/Return on similar/), N = +d.raw[n];
-    const f1 = 'Use revenue minus cash costs. The equipment cost comes in later, once, in year 0.', f2 = 'Use -PV(rate, years, yearly cash flow, resale value).', f3 = 'Subtract the equipment cost once from the present value.', f4 = 'Use RATE(years, yearly cash flow, -equipment cost, resale value).';
+    const f1 = 'Use revenue minus cash costs. The equipment cost comes in later, once, in year 0.', f2 = 'Bring every yearly cash flow and the resale value back to today with the return on similar businesses, and add them up.', f3 = 'Subtract the equipment cost once from the present value.', f4 = 'Use RATE(years, yearly cash flow, -equipment cost, resale value).';
     const list = [
       ...at('D1', [
         ['dep-net', `${rv}-${cc}-(${C}-${S})/${n}`, 'You took depreciation off the yearly cash flow: the loss in value of the equipment spread over the years. Depreciation is not a payment. The cost is paid once, in year 0, and the NPV already subtracts it there.', f1],
@@ -1770,7 +1770,7 @@ const more = {
         ['cost-over-years', `D2-${C}/${n}`, 'You subtracted only one yearly part of the cost. The whole cost is paid today.', f3],
       ]),
       ...at('D4', [
-        ['irr-no-rate', `RATE(${n},D1,${C},${S})`, 'Your RATE shows about minus 100%. That means it found no real rate, because the numbers in it do not fit together. RATE needs the cost as a negative number and the money you get as positive numbers.', f4],
+        ['irr-no-rate', `RATE(${n},D1,${C},${S})`, 'Your RATE could not find a real rate: it shows about minus 100%. RATE compares the money you pay at the start with the money you get later. So its third place needs the equipment cost with a minus sign, and your formula does not have that there.', 'Give RATE the years, the yearly cash flow, minus the equipment cost, and the resale value at the end.'],
         ['irr-over-net-price', `D1/(${C}-${S})`, 'You divided the yearly cash flow by the cost minus the resale value. That ignores the years. The IRR is the rate where the NPV becomes zero.', f4],
         ['irr-over-cost', `D1/${C}`, 'You divided the yearly cash flow by the cost. That ignores that the business ends after some years. The IRR is the rate where the NPV becomes zero.', f4],
         ['irr-revenue', `RATE(${n},${rv},-${C},${S})`, 'You used the revenue in RATE. The cash costs must come off first.', f4],
@@ -1839,7 +1839,7 @@ const more = {
   },
   'pi': (ex, d, ref, base) => {
     const r = d.at(/Required return/), c = yearCells(d), T = c.length - 1, rg = `${c[1]}:${c[T]}`, w = `${c[0]}:${c[T]}`, avg = (T + 1) / 2;
-    const f1 = 'Use NPV with the required return on years 1 to the last, without the cost.', f3 = 'Divide the present value of the later cash flows by the cost.', f4 = 'Subtract the cost from the present value of the later cash flows.';
+    const f1 = 'Discount all the cash flows from year 1 to the last year with the required return, without the cost.', f3 = 'Divide the present value of the later cash flows by the cost.', f4 = 'Subtract the cost from the present value of the later cash flows.';
     const list = [
       ...at('D1', [
         ...(T > 2 ? [['from-two', c.slice(1).map((q, i) => `${q}/(1+${r})^${Math.max(1, i)}`).join('+'), 'From year 2 on you discounted one year too little. The power is the number of the year of the cash flow.', f1]] : []),
@@ -1970,7 +1970,7 @@ const more2 = {
     ]), ...pvMore('D2', 'D1', c, '+' + c[0], f), ...npvMore('D2', 'D1', c, `NPV(D1,${c[1]}:${c[c.length - 1]})+${c[0]}`, f)];
   },
   'pi': (ex, d) => {
-    const r = d.at(/Required return/), c = yearCells(d), T = c.length - 1, rg = `${c[1]}:${c[T]}`, f1 = 'Use NPV with the required return on years 1 to the last, without the cost.', f3 = 'Divide the present value of the later cash flows by the cost.', f4 = 'Subtract the cost from the present value of the later cash flows.';
+    const r = d.at(/Required return/), c = yearCells(d), T = c.length - 1, rg = `${c[1]}:${c[T]}`, f1 = 'Discount all the cash flows from year 1 to the last year with the required return, without the cost.', f3 = 'Divide the present value of the later cash flows by the cost.', f4 = 'Subtract the cost from the present value of the later cash flows.';
     return [...pvMore('D1', r, c, '', f1).filter((e) => !/middle-year|half-disc/.test(e.id)), ...at('D3', [
       ['pi-root', `(D1/D2)^(1/${T})-1`, 'You turned the index into a yearly growth rate with a root. The index is one simple division, without the years.', f3],
       ['pi-raw-share', `(SUM(${rg})-D2)/SUM(${rg})`, 'You divided the total profit by the total cash. The index uses the PRESENT value of the later cash flows, divided by the cost.', f3],
@@ -1983,7 +1983,7 @@ const more2 = {
   },
   'npv-operating': (ex, d) => {
     const C = d.at(/Equipment cost/), rv = d.at(/Revenue per year/), cc = d.at(/Cash costs/), n = d.at(/Years/), S = d.at(/Resale value/), r = d.at(/Return on similar/), w = 'You spread the resale value over the years and added a part to every yearly cash flow. All of it comes at the end of the last year, so your value is too high.';
-    const f2 = 'Use -PV(rate, years, yearly cash flow, resale value).', f3 = 'Use -PV(rate, years, yearly cash flow, resale value) and subtract the equipment cost once.', f4 = 'Use RATE(years, yearly cash flow, -equipment cost, resale value).';
+    const f2 = 'Bring every yearly cash flow and the resale value back to today with the return on similar businesses, and add them up.', f3 = 'Use -PV(rate, years, yearly cash flow, resale value) and subtract the equipment cost once.', f4 = 'Use RATE(years, yearly cash flow, -equipment cost, resale value).';
     const both = [
       ['cont', `-PV(EXP(${r})-1,${n},D1,${S})`, 'You discounted with EXP, so with interest that is added at every moment. The return here is a normal rate per year.'],
       ['monthly-rate', `-PV((1+${r}/12)^12-1,${n},D1,${S})`, 'You split the return over 12 months and discounted month by month. The return is per year and the cash flows come once a year.'],
@@ -2041,6 +2041,8 @@ const more2 = {
     ys.forEach((t) => { wc[W(t)] = `=H1-${t}`; wn[W(t)] = `Years from year ${t} until the last year: number of years minus ${t}`; wc['E' + (t + 1)] = `=${a[t]}*(1+${re})^${W(t)}`; if (sg[t] > 0) wc['G' + (t + 1)] = `=${a[t]}*(1+${re})^${W(t)}`; });
     const fw = 'Years left = number of years minus the year of the cash flow. The last cash flow has 0 years left.';
     return [...at('H3', []), ...at('H4', [
+      ['sum-not-moved', `((${ys.map((t) => a[t]).join('+')})/${C})^(1/${T})-1`, 'You added the cash flows of the different years as they are. In this approach the money that comes early is invested again until the last year, so it must first grow with the reinvestment rate.', f4],
+      ['sum-not-moved-numbers', `((${ys.map((t) => `(${d.raw[a[t]]})`).join('+')})/(-(${d.raw[a[0]]})))^(1/${T})-1`, 'You added the cash flows of the different years as they are. In this approach the money that comes early is invested again until the last year, so it must first grow with the reinvestment rate.', f4],
       ['sum-year-before-too', `((${stop})/${C})^(1/${T})-1`, wy, f4],
       ['year-before-and-root', `((${stop})/${C})^(1/${T - 1})-1`, `Two things are wrong. First: ${wy} Second: you took the root with one year too few. The money grows from today to the last year, so all the years count.`, f4],
       ['h4-log', `LN(H3/${C})/${T}`, 'You used the logarithm to get the growth per year. That gives a rate for interest that is added at every moment. The MIRR is a normal yearly rate: use the root.', f4],
@@ -2076,7 +2078,7 @@ const more2 = {
   },
   'crossover': (ex, d) => {
     const N = d.rows, T = N - 2, A = [], B = []; for (let i = 2; i <= N; i++) { A.push('B' + i); B.push('C' + i); }
-    const f2 = 'Take the IRR of all the yearly differences, from year 0 to the last year.', f3 = 'Use NPV with the crossover rate on the years 1 to the last, then add the year 0 cash flow.', iA = `IRR(B2:B${N})`, iB = `IRR(C2:C${N})`;
+    const f2 = 'Take the IRR of all the yearly differences, from year 0 to the last year.', f3 = 'Discount the cash flows of year 1 to the last year with the crossover rate, then add the year 0 cash flow as it is.', iA = `IRR(B2:B${N})`, iB = `IRR(C2:C${N})`;
     return [...at('F2', [
       ['cross-ratio', `(1+${iA})/(1+${iB})-1`, 'You compared the IRRs of the two plans with a division. The crossover rate is the IRR of the yearly DIFFERENCES between the plans.', f2],
       ['cross-product', `SQRT(${iA}*${iB})`, 'You multiplied the two IRRs and took the root. That is an average of the IRRs. At the crossover rate both plans have the same NPV, so you need the yearly differences.', f2],
@@ -2100,6 +2102,14 @@ const more2 = {
     ])];
   },
 };
+// ==== a slip in a helper cell of the student: named in that cell, not in the later cell that uses it
+const helper = {
+  'mirr': (d, ref) => { const m = (c) => (/\b([A-Z]\d+)\*\(/.exec(ref.cells[c] || '') || [])[1], out = [];
+    for (let i = 2; i < 9; i++) ['E', 'G'].forEach((k) => { const c = m(k + i); if (c && ref.cells[k + (i + 1)]) out.push([k + i, c, 'This cash flow did not grow: you used it as it is. The money is invested again until the last year, so it must be moved forward.', 'Multiply the cash flow by (1 + reinvestment rate), once for every year until the last year.']); });
+    Object.keys(ref.cells).filter((c) => /^F\d$/.test(c)).forEach((c) => { const x = /^=([A-Z]\d+)\/\(1/.exec(ref.cells[c]); if (x) out.push([c, x[1], 'This later payment is not discounted: you used it as it is. Money that is paid later is worth less today.', 'Divide it by (1 + discount rate), once for every year.']); });
+    return out; },
+};
+Object.entries(helper).forEach(([id, h]) => { const f = more2[id]; more2[id] = (ex, d, ref, ...x) => [...(f ? f(ex, d, ref, ...x) : []), ...h(d, ref, ex).filter((e) => ref.cells[e[0]] !== undefined).map(([step, w, why, fix], i) => ({ id: `h9-${step}-${i}`, step, wrong: `=${w}`, why, fix, solo: true, nopair: true }))]; });
 
 // the same mistakes in a sheet with typed numbers: 1.06 instead of 1 + the rate cell, 600000 instead of minus the cost cell
 const typed = (list, d, ref, L) => {

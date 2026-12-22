@@ -148,6 +148,9 @@ const criteria = {
       },
       slips: [
         // more (round 8)
+        { id: 'e-plain', at: 'e1', over: { e1: 'AVERAGE({x1})', e2: 'AVERAGE({x2})', e3: 'AVERAGE({x3})' }, why: 'You took the plain average in every row, as if good and bad weather were equally likely. But the question gives a chance for each kind of weather.', fix: 'In all three rows, multiply each payoff by its own chance and add the two parts. Then take the largest of the three EMVs.' },
+        { id: 'e-noprob', at: 'e1', over: { e1: 'SUM({x1})', e2: 'SUM({x2})', e3: 'SUM({x3})' }, why: 'In every row you added good and bad weather without their chances. But only one kind of weather will come.', fix: 'In all three rows, multiply each payoff by its own chance and add the two parts. Then take the largest of the three EMVs.' },
+        { id: 'e-good', at: 'e1', over: { e1: '{pr.2}*{x1.2}', e2: '{pr.2}*{x2.2}', e3: '{pr.2}*{x3.2}' }, why: 'In every row you counted only the good weather. Bad weather can come too, and it changes the average.', fix: 'In all three rows, add the chance of bad weather times its payoff. Then take the largest of the three EMVs.' },
         { id: 'maximin-n1', at: 'maximin', wrong: 'MIN(MAX({x1}),MAX({x2}),MAX({x3}))', why: 'You took the smallest of the best cases. Maximin starts from the worst cases.', fix: 'Take the smallest payoff of each choice. Then take the largest of these three numbers.' },
         { id: 'maximin-n2', at: 'maximin', wrong: 'MAX({x1.1}:{x3.1})*{pr.1}', why: 'You multiplied the best of the worst cases by a chance. The careful friend does not use chances at all.', fix: 'Leave the chance out.' },
         { id: 'maximin-n3', at: 'maximin', wrong: 'MAX({m1}:{m3},0)+MIN({m1}:{m3})', why: 'You added the best and the smallest of the worst cases. Maximin is only one of them.', fix: 'Take only the largest of the three worst cases.' },
@@ -161,7 +164,7 @@ const criteria = {
         { id: 'e1-n1', at: 'e1', wrong: 'SUM({x1})', why: 'You added good and bad weather without their chances. Only one of them will happen.', fix: 'Multiply each payoff by its chance first, then add.' },
         { at: 'maximin', wrong: 'MIN({x1.1}:{x3.2})', why: 'You took the worst number in the whole table.', fix: 'Take the worst number of each row first. Then take the <b>best</b> of those three.' },
         { at: 'maximax', wrong: 'MIN(MAX({x1}),MAX({x2}),MAX({x3}))', why: 'You took the smallest of the best cases.', fix: 'Maximax takes the largest of the best cases.' },
-        { at: 'best', wrong: 'MAX(AVERAGE({x1}),AVERAGE({x2}),AVERAGE({x3}))', why: 'You gave good and bad weather the same weight.', fix: 'Use the probabilities as weights.' },
+        { at: 'best', wrong: 'MAX(AVERAGE({x1}),AVERAGE({x2}),AVERAGE({x3}))', why: 'You took the plain average, as if good and bad weather were equally likely. But the question gives a chance for each kind of weather.', fix: 'In each of the three rows, multiply each payoff by its own chance and add the two parts. Then take the largest EMV.' },
         { at: 'best', wrong: 'MAX({pr.2}*{x1.2},{pr.2}*{x2.2},{pr.2}*{x3.2})', why: 'You only counted the good weather.', fix: 'Add bad weather too: its probability times its payoff.' },
         // more (round 7)
         { id: 'maximin-m1', at: 'maximin', wrong: 'MAX({x1.1}:{x3.2})', why: 'You took the largest number in the whole table. That is maximax.', fix: 'Take the worst case of each row first, then the best of these.' },
@@ -177,7 +180,7 @@ const criteria = {
         { id: 'maximax-m6', at: 'maximax', wrong: 'MAX({x2})', why: 'You took the best case of the garden café.', fix: 'Compare the best cases of all three rows and take the largest one.' },
         { id: 'maximax-m7', at: 'maximax', wrong: 'MAX({x3})', why: 'You took the best case of the food truck.', fix: 'Compare the best cases of all three rows and take the largest one.' },
         { id: 'e1-m1', at: 'e1', wrong: '{pr.1}*ABS({x1.1})+{pr.2}*{x1.2}', why: 'You counted the loss of the festival as a gain.', fix: 'The payoff in bad weather is negative. Keep the minus sign.' },
-        { id: 'e1-m2', at: 'e1', wrong: '{pr.2}*{x1.1}+{pr.1}*{x1.2}', why: 'You swapped the two probabilities.', fix: 'Bad weather belongs to the first payoff, good weather to the second.' },
+        { id: 'e1-m2', at: 'e1', wrong: '{pr.2}*{x1.1}+{pr.1}*{x1.2}', why: 'You swapped the two chances: bad weather got the chance of good weather, and the other way round.', fix: 'Multiply each payoff by the chance of its own weather, in all three rows.' },
         { id: 'e2-m1', at: 'e2', wrong: '{pr.1}*ABS({x2.1})+{pr.2}*{x2.2}', why: 'You counted the loss of the garden café as a gain.', fix: 'The payoff in bad weather is negative. Keep the minus sign.' },
         { id: 'best-m1', at: 'best', wrong: 'AVERAGE({e1}:{e3})', why: 'You took the average of the three EMVs. But you choose only one plan.', fix: 'Take the largest of the three EMVs.' },
         { id: 'best-m2', at: 'best', wrong: 'SUM({e1}:{e3})', why: 'You added the three EMVs. But you choose only one plan.', fix: 'Take the largest of the three EMVs.' },
@@ -185,7 +188,7 @@ const criteria = {
         { id: 'best-m4', at: 'best', wrong: '{e2}', why: 'This is the EMV of the garden café.', fix: 'Work out all three EMVs and take the largest one.' },
         { id: 'best-m5', at: 'best', wrong: '{e3}', why: 'This is the EMV of the food truck.', fix: 'Work out all three EMVs and take the largest one.' },
         { id: 'best-m6', at: 'best', wrong: 'MAX({e1}:{e3})/2', why: 'You divided by 2. The probabilities already make the average.', fix: 'Leave the division out.' },
-        { id: 'best-m7', at: 'best', wrong: 'MAX({pr.2}*{x1.1}+{pr.1}*{x1.2},{pr.2}*{x2.1}+{pr.1}*{x2.2},{pr.2}*{x3.1}+{pr.1}*{x3.2})', why: 'You swapped the two probabilities.', fix: 'Bad weather belongs to the first payoff, good weather to the second.' },
+        { id: 'best-m7', at: 'best', wrong: 'MAX({pr.2}*{x1.1}+{pr.1}*{x1.2},{pr.2}*{x2.1}+{pr.1}*{x2.2},{pr.2}*{x3.1}+{pr.1}*{x3.2})', why: 'You swapped the two chances: bad weather got the chance of good weather, and the other way round.', fix: 'Multiply each payoff by the chance of its own weather, in all three rows.' },
         { id: 'best-m8', at: 'best', wrong: '{pr.2}*{maximax}', why: 'You multiplied only the best payoff by its chance.', fix: 'The EMV of a row needs both cases: good and bad weather.' },
       ],
       meaning: (v) => `Maximin takes the food truck: its worst result is ${s(v('maximin'))}. Maximax takes the festival: its best result is ${s(v('maximax'))}. EMV takes the ${['festival', 'garden café', 'food truck'][[v('e1'), v('e2'), v('e3')].indexOf(v('best'))]}: its average is ${s(v('best'), 2)}. EMV is the usual rule for a firm that makes many decisions. A person who cannot afford a loss may be more careful. You learn how to measure that in Topic 4.`,

@@ -9,7 +9,7 @@
 //     a missing step, a part too many, the wrong number, the wrong operation, or a different method.
 import { SheetModel, parseLiteral } from './sheet.js';
 import { esc } from './core.js';
-import { moved, wide } from './rootcause.js';
+import { moved, wide, wideAll } from './rootcause.js';
 import { ast, ser, nodes, put, refsOf, chainOf, nf, dataOf } from './diagnose.js';
 
 const isNum = (v) => typeof v === 'number' && isFinite(v);
@@ -553,8 +553,11 @@ export function stepPath(raw, data, ref, ai, ansRef = null, bad = []) {
     const worlds = fair ? [moved(data, 7), moved(data, 29), wide(data, 101 * 7919), wide(data, 307 * 7919)].map((d) => [new Sheet({ ...base, ...d }), new Sheet({ ...raw, ...d })]) : [];
     const still = (c) => worlds.every(([, X]) => same(X.num(c), S.num(c), 1e-12)); // numbers typed into the formulas: they do not move at all
     const follows = (c, q) => still(c) || worlds.every(([A, X], i) => { const w = A.num(q), u = X.num(c); return !isNum(w) || same(u, w, 1e-7) || (i > 1 && (Math.sign(w) !== Math.sign(M.num(q)) || Math.sign(u) !== Math.sign(S.num(c)))); });
+    // a cell built from other numbers of the question than the step: it must follow the step in many more tests
+    let many = null; const sameData = (c, q) => dataOf(raw, c, data) === dataOf(base, q, data);
+    const deep = (c, q) => { if (!fair || still(c) || sameData(c, q)) return true; many = many || [3, 5, 7, 11, 13, 17].map((n) => wideAll(data, n * 7919)).map((d) => [new Sheet({ ...base, ...d }), new Sheet({ ...raw, ...d })]); return many.every(([A, X]) => { const w = A.num(q), u = X.num(c); return !isNum(w) || !isNum(u) || same(u, w, 1e-7); }); };
     return deps.map((q) => {
-      const v = M.num(q), eq = (c) => data[c] === undefined && !used.has(c) && String(raw[c])[0] === '=' && same(S.num(c), v, 1e-9), ok = (c) => eq(c) && !bad.includes(c) && follows(c, q);
+      const v = M.num(q), eq = (c) => data[c] === undefined && !used.has(c) && String(raw[c])[0] === '=' && same(S.num(c), v, 1e-9), ok = (c) => eq(c) && !bad.includes(c) && follows(c, q) && deep(c, q);
       // a cell on the way to the student's own answer first: another cell may show the same number by chance
       const mine = (mineChain.find(ok) || (mineChain.length ? null : Object.keys(raw).find(ok)));
       if (mine) used.add(mine);

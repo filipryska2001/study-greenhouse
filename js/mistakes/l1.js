@@ -303,37 +303,37 @@ const LIB = {
       // D1: final amount with compound interest
       { id: 'comp-times-years', step: 'D1', wrong: `=${P}*(1+${r})*${n}`,
         why: 'You multiplied (1 + rate) by the number of years instead of raising it to that power. Compounding means multiplying by (1 + rate) once for every year, which is a power.',
-        fix: 'Use the power sign: amount lent × (1 + rate)^years.' },
+        fix: 'The growth of the years must be multiplied, year after year: that is a power, not a multiplication by the years.' },
       { id: 'comp-continuous', step: 'D1', wrong: `=${P}*EXP(${r}*${n})`,
         why: 'You used continuous growth (EXP). That is for interest added every instant; in contract A the interest is added once a year, so you need (1 + rate)^years.',
-        fix: 'Compound final amount = amount lent × (1 + rate)^years.' },
+        fix: 'Add the interest once a year: the amount grows by the yearly rate every year.' },
       { id: 'comp-monthly', step: 'D1', wrong: `=${P}*(1+${r}/12)^(${n}*12)`,
         why: 'You split the yearly rate into months and compounded every month. The contract adds interest once a year, so compound once per year with the yearly rate.',
-        fix: 'Use the yearly rate and the number of years: amount lent × (1 + rate)^years.' },
+        fix: 'Use the yearly rate and the number of years: the interest is added once a year.' },
       { id: 'comp-pv', step: 'D1', wrong: `=PV(${r},${n},0,-${P})`,
         why: 'You used PV, which moves money back in time and gives a smaller amount. The loan grows forward to the end of the period, so you need the future value.',
-        fix: 'Use =FV(rate, years, 0, −amount lent), or amount lent × (1 + rate)^years.' },
+        fix: 'Move the amount lent forward to the last year (multiply by the growth), do not bring it back to today.' },
       { id: 'comp-fv-sign', step: 'D1', wrong: `=FV(${r},${n},0,${P})`,
         why: 'FV gives a negative answer when the amount lent is typed as positive, because the spreadsheet sees money going out and money coming back as opposite signs. The final amount is a positive number.',
-        fix: 'Put a minus sign before the amount inside FV: =FV(rate, years, 0, −amount lent).' },
+        fix: 'The final amount must be positive. If you use FV, put a minus sign before the amount lent.' },
       { id: 'comp-power-on-rate', step: 'D1', wrong: `=${P}*(1+${r}^${n})`,
         why: 'Your final amount is almost exactly the amount lent, so the loan hardly grew. The power ended up on the rate alone (for example (1 + rate^years), or brackets missing so it reads amount × 1 + rate^years). A small rate raised to a big power is almost zero.',
-        fix: 'Put the power on the whole bracket: amount lent × (1 + rate)^years.' },
+        fix: 'The whole growth of a year, 1 plus the rate, must be repeated for every year, not only the rate.' },
       { id: 'comp-year-short', step: 'D1', wrong: `=${P}*(1+${r})^(${n}-1)`,
         why: 'You let the loan grow one year too few. Interest is added at the end of every year, including the first, so the power is the full number of years.',
-        fix: 'Use the number of years as the power: amount lent × (1 + rate)^years.' },
+        fix: 'Let the amount grow for the full number of years.' },
       { id: 'comp-year-extra', step: 'D1', wrong: `=${P}*(1+${r})^(${n}+1)`,
         why: 'You let the loan grow one year too many (for example an extra × (1 + rate) after the power). Interest is added once for each year of the loan, no more.',
-        fix: 'Use the number of years as the power, nothing extra: amount lent × (1 + rate)^years.' },
+        fix: 'Let the amount grow for the number of years of the question, not one more.' },
       { id: 'comp-interest-only', step: 'D1', wrong: `=${P}*(1+${r})^${n}-${P}`,
         why: 'You subtracted the amount lent, so your answer is only the interest. The question asks for the final amount, which includes the amount lent.',
-        fix: 'Do not subtract the amount lent: amount lent × (1 + rate)^years.' },
+        fix: 'The final amount is the amount lent plus all the interest, so do not take the amount lent off.' },
       { id: 'comp-from-simple', step: 'D1', wrong: `=D2*(1+${r})^${n}`,
         why: 'You started contract A from the simple-interest final amount instead of the amount lent. Both contracts start from the same amount lent.',
-        fix: 'Grow the amount lent: amount lent × (1 + rate)^years.' },
+        fix: 'Start from the amount lent, and let it grow by the rate every year with interest on the interest.' },
       { id: 'comp-as-simple', step: 'D1', wrong: `=${P}*(1+${r}*${n})`,
         why: 'For contract A you used the simple-interest formula (rate × years). In contract A the interest is added to the loan every year and earns interest itself, so the amount grows by (1 + rate) once for every year: a power, not a multiplication.',
-        fix: 'Compound final amount = amount lent × (1 + rate)^years, or =FV(rate, years, 0, −amount lent).' },
+        fix: 'Let the amount lent grow by the rate every year, with interest on the interest, for all the years.' },
       // D2: final amount with simple interest
       { id: 'simp-interest-only', step: 'D2', wrong: `=${P}*${r}*${n}`,
         why: 'This is only the interest of all the years. The final amount also includes the amount lent, which is paid back at the end.',
@@ -1027,12 +1027,12 @@ const SAME = {
    "Use LN(amount wanted / amount today) / LN(1 + return)."
   ],
   "one-year-of-growth-removed": [
-   "Your answer is exactly one year too few. The formula already gives the exact time from today, so no year must be taken off.",
-   "Use LN(amount wanted / amount today) / LN(1 + return), with nothing taken off."
+   "Your answer is exactly one year too few, because one year of growth is already taken out of it. The amount today must go into the log as it is, not grown by (1 + return), and no year may be taken off afterwards.",
+   "Take the log of amount wanted / amount today, and divide it by the log of (1 + return). Add nothing more to it."
   ],
   "minus-one-year": [
-   "Your answer is exactly one year too few. The formula already gives the exact time from today, so no year must be taken off.",
-   "Use LN(amount wanted / amount today) / LN(1 + return), with nothing taken off."
+   "Your answer is exactly one year too few, because one year of growth is already taken out of it. The amount today must go into the log as it is, not grown by (1 + return), and no year may be taken off afterwards.",
+   "Take the log of amount wanted / amount today, and divide it by the log of (1 + return). Add nothing more to it."
   ],
   "monthly-then-years": [
    "You let the money grow with interest every month. The return in the question is earned once a year, so work with the yearly return as it is.",
@@ -1436,10 +1436,10 @@ const MORE = {
   },
   'simple-compound': (ex, d) => {
     const P = d.at(/Amount lent/), r = d.at(/Interest per year/), n = d.at(/Years/);
-    const FA = 'Contract A = amount lent × (1 + rate)^years.', FB = 'Contract B = amount lent × (1 + rate × years).', FC = 'Interest on interest = compound final amount − simple final amount.';
+    const FA = 'Contract A: the amount lent grows by the full rate every year, with interest on the interest, for all the years.', FB = 'Contract B = amount lent × (1 + rate × years).', FC = 'Interest on interest = compound final amount − simple final amount.';
     return [
-      q('comp-every-year', 'D1', `=FV(${r},${n},-${P})`, 'In FV the amount lent stands in the place for a payment that comes EVERY year. It is lent only once, today, so it belongs in the place for the amount today.', 'Use FV(rate, years, 0, −amount lent).'),
-      q('comp-every-year-too', 'D1', `=FV(${r},${n},-${P},-${P})`, 'Your FV counts the amount lent once today and again every year. It is lent only once, so the yearly payment must be 0.', 'Use FV(rate, years, 0, −amount lent).'),
+      q('comp-every-year', 'D1', `=FV(${r},${n},-${P})`, 'In FV the amount lent stands in the place for a payment that comes EVERY year. It is lent only once, today, so it belongs in the place for the amount today.', 'Let only the amount lent grow with compound interest. No money is added in the later years.'),
+      q('comp-every-year-too', 'D1', `=FV(${r},${n},-${P},-${P})`, 'Your FV counts the amount lent once today and again every year. It is lent only once, so the yearly payment must be 0.', 'Let only the amount lent grow with compound interest. No money is added in the later years.'),
       q('comp-one-year', 'D1', `=${P}*(1+${r})`, 'You added interest for one year only. The loan runs for many years, so the years must be the power.', FA),
       q('comp-no-one', 'D1', `=${P}*${r}^${n}`, 'You raised the rate alone to the power. Each year you keep the money and get interest on top, so one year is 1 + rate.', FA),
       q('comp-minus', 'D1', `=${P}*(1-${r})^${n}`, 'You used 1 minus the rate, so the loan gets smaller each year. Interest makes it grow.', FA),
@@ -1450,7 +1450,7 @@ const MORE = {
       q('comp-factor-only', 'D1', `=(1+${r})^${n}`, 'You stopped at the growth factor. It must still be multiplied by the amount lent.', FA),
       q('comp-rate-whole', 'D1', `=FV(${r}*100,${n},0,-${P})`, 'You used the rate as a whole number, without the percent. Then the money grows by thousands of percent.', 'Use the rate cell itself, which holds the percent.'),
       q('comp-rate-100', 'D1', `=${P}*(1+${r}/100)^${n}`, 'You divided the rate by 100, but the cell is already a percent.', FA),
-      q('comp-swapped', 'D1', `=FV(${n},${r},0,-${P})`, 'The rate and the years have changed places in FV. The rate comes first.', 'Use FV(rate, years, 0, −amount lent).'),
+      q('comp-swapped', 'D1', `=FV(${n},${r},0,-${P})`, 'The rate and the years have changed places in FV. The rate comes first.', 'Let only the amount lent grow with compound interest. No money is added in the later years.'),
       q('comp-plus-amount', 'D1', `=${P}+${P}*(1+${r})^${n}`, 'You added the amount lent once more. It is already inside the grown amount.', FA),
       q('simp-times-years', 'D2', `=${P}*(1+${r})*${n}`, 'You multiplied the whole (1 + rate) by the years. Then the amount lent is counted once for every year. Only the interest comes back every year.', FB),
       q('simp-months', 'D2', `=${P}*(1+${r}*${n}*12)`, 'You multiplied the yearly rate by the number of months. The rate is per year, so multiply by the years.', FB),
@@ -1914,11 +1914,9 @@ const NEW = {
   },
   'simple-compound': (ex, d) => {
     const P = d.at(/Amount lent/), r = d.at(/Interest per year/), n = d.at(/Years/);
-    const FA = 'Contract A = amount lent × (1 + rate)^years.', FB = 'Contract B = amount lent × (1 + rate × years).', FC = 'Interest on interest = compound final amount − simple final amount.';
+    const FA = 'Contract A: the amount lent grows by the full rate every year, with interest on the interest, for all the years.', FB = 'Contract B = amount lent × (1 + rate × years).', FC = 'Interest on interest = compound final amount − simple final amount.';
     const once = 'You took the rate only ONCE of all the simple interest. The interest of the first year earns interest again in every later year, and that new interest earns interest too. So a single percentage is far too little.';
     return [
-      q('comp-interest-once', 'D1', `=${P}*(1+${r}*${n})+${P}*${r}*${n}*${r}`, once, FA),
-      q('comp-interest-half', 'D1', `=${P}*(1+${r}*${n})+${P}*${r}*${n}*${r}*${n}/2`, 'You let the simple interest earn simple interest for half of the time. The interest on interest earns interest too, year after year, so this shortcut gives too little.', FA),
       q('comp-interest-all-years', 'D1', `=${P}*(1+${r}*${n})+${P}*${r}*${n}*${r}*${n}`, 'You let ALL the simple interest earn interest for all the years. But the interest of each year only starts to earn after that year, and then it grows with a power.', FA),
       q('comp-simple-first-then', 'D1', `=${P}*(1+${r})+${P}*(1+${r})*${r}*(${n}-1)`, 'You added interest to the loan once, after the first year. After that you used the same interest every year. In contract A the interest is added to the loan after EVERY year.', FA),
       q('comp-rule-72', 'D1', `=${P}*2^(${n}*${r}*100/72)`, 'You used the rule of 72 to count how often the money doubles. That rule is only a rough guess, so the result is close but not exact.', FA),
@@ -1930,12 +1928,14 @@ const NEW = {
       q('ioi-first-year', 'D3', `=${P}*${r}*${r}`, 'This is only the interest on the interest of the first year, and only for one year. All the later years are missing.', FC),
       q('ioi-half', 'D3', '=(D1-D2)/2', 'You took half of the difference, as an average. The question asks for the whole difference between the two contracts.', FC),
       // the interest on interest as its own cell
-      { alt: { E9: `=FV(${r},${n},0,-${P})-D2`, D1: '=D2+E9', D3: '=E9' },
-        names: { E9: 'Interest on interest: what compound interest gives on top of simple interest', D1: 'Final amount with compound interest: the simple final amount plus the interest on interest', D3: 'Interest on interest: what compound interest gives on top of simple interest' },
+      { alt: { E9: `=FV(${r},${n},0,-${P})-D2`, D3: '=E9' },
+        names: { E9: 'Interest on interest: what compound interest gives on top of simple interest', D3: 'Interest on interest: what compound interest gives on top of simple interest' },
         lib: [
-          q('extra-once', 'E9', `=${P}*${r}*${n}*${r}`, once, 'Work out contract A with a power, amount lent × (1 + rate)^years. The interest on interest is then the difference to contract B.'),
-          q('extra-half', 'E9', `=${P}*${r}*${n}*${r}*${n}/2`, 'You let the simple interest earn simple interest for half of the time. The interest on interest earns interest too, year after year, so this shortcut gives too little.', 'Work out contract A with a power, amount lent × (1 + rate)^years. The interest on interest is then the difference to contract B.'),
-          q('extra-last-year', 'E9', `=${P}*${r}*(${n}-1)*${r}`, 'You took the rate once of the interest that was earned before the last year. That is the interest on interest of ONE year only. It is earned in every year.', 'Work out contract A with a power, amount lent × (1 + rate)^years. The interest on interest is then the difference to contract B.'),
+          q('extra-once', 'E9', { E9: `=${P}*${r}*${n}*${r}`, D1: '=D2+E9' }, once, 'Work out contract A with compound interest over all the years. The interest on interest is then the difference to contract B.'),
+          q('extra-half', 'E9', { E9: `=${P}*${r}*${n}*${r}*${n}/2`, D1: '=D2+E9' }, 'You let the simple interest earn simple interest for half of the time. The interest on interest earns interest too, year after year, so this shortcut gives too little.', 'Work out contract A with compound interest over all the years. The interest on interest is then the difference to contract B.'),
+          q('extra-last-year', 'E9', { E9: `=${P}*${r}*(${n}-1)*${r}`, D1: '=D2+E9' }, 'You took the rate once of the interest that was earned before the last year. That is the interest on interest of ONE year only. It is earned in every year.', 'Work out contract A with compound interest over all the years. The interest on interest is then the difference to contract B.'),
+          q('comp-interest-half', 'D1', `=${P}*(1+${r}*${n})+${P}*${r}*${n}*${r}*${n}/2`, 'You let the simple interest earn simple interest for half of the time. The interest on interest earns interest too, year after year, so this shortcut gives too little.', FA),
+          q('comp-interest-once', 'D1', `=${P}*(1+${r}*${n})+${P}*${r}*${n}*${r}`, once, FA),
         ] },
       // the yearly interest of contract B as its own cell
       { alt: { E8: `=${P}*${r}`, D2: `=${P}+E8*${n}` },
@@ -2060,6 +2060,20 @@ const NEW = {
     ];
   },
 };
+// ==== a slip in a helper cell of the student: named in that cell, not in the later cell that uses it
+const helper = {
+  'cf-identity': (d) => [
+    ['D3', 'D1', 'You used the whole cash flow from assets. A part of it goes to the shareholders, so that part must be taken off first.', 'Cash flow to creditors = cash flow from assets − cash flow to shareholders.'],
+    ['D3', 'D2', 'You used the cash of the shareholders. The creditors get the part of the cash from assets that does NOT go to the shareholders.', 'Cash flow to creditors = cash flow from assets − cash flow to shareholders.'],
+  ],
+  'tobin': (d, ref) => { const m = /^=D1\+([A-Z]\d+)$/.exec(ref.cells.D2 || ''); return m ? [
+    ['D2', m[1], 'Your number is only the debt. The market value of the shares is missing in it.', 'Add the market value of the shares and the debt.'],
+  ] : []; },
+  'solve-t': (d, ref) => { const r = d.at(/Return per year/); return ref.cells.D2 && /^=LN\(/.test(ref.cells.D2) ? [
+    ['D2', r, 'You used the return itself. The years stand in the power of (1 + return), so the log of (1 + return) is needed.', 'Take the log of 1 plus the return.'],
+  ] : []; },
+};
+Object.entries(helper).forEach(([id, h]) => { const f = NEW[id]; NEW[id] = (ex, d, ref, ...x) => [...(f ? f(ex, d, ref, ...x) : []), ...h(d, ref, ex).filter((e) => ref.cells[e[0]] !== undefined).map(([step, w, why, fix], i) => ({ id: `h9-${step}-${i}`, step, wrong: `=${w}`, why, fix, solo: true, nopair: true }))]; });
 // ---- end of round 2 ----
 // the cells that a cell builds on, directly and through other cells
 const under = (cells, c, seen = new Set()) => { (String(cells[c] || '').match(/[A-Z]\d+/g) || []).forEach((x) => { if (cells[x] !== undefined && !seen.has(x)) { seen.add(x); under(cells, x, seen); } }); return seen; };

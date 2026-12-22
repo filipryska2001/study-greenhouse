@@ -1038,4 +1038,12 @@ const more2 = {
     ];
   },
 };
+// ==== a slip in a helper cell of the student: named in that cell, not in the later cell that uses it
+const helper = {
+  'option-profit': (d, ref, ex) => { const s = d.at(/[Ss]hare price/), k = d.at(/[Ss]trike|[Ee]xercise/); return [
+    ['D1', s, 'You used the share price itself as the payoff. The payoff is only the gap between the share price and the strike price, and it is zero when the option is not used.', 'Compare the share price with the strike price, and never go below zero.'],
+    ['D1', k, 'You used the strike price itself as the payoff. The payoff is only the gap between the share price and the strike price, and it is zero when the option is not used.', 'Compare the share price with the strike price, and never go below zero.'],
+  ]; },
+};
+Object.entries(helper).forEach(([id, h]) => { const f = more2[id]; more2[id] = (ex, d, ref, ...x) => [...(f ? f(ex, d, ref, ...x) : []), ...h(d, ref, ex).filter((e) => ref.cells[e[0]] !== undefined).map(([step, w, why, fix], i) => ({ id: `h9-${step}-${i}`, step, wrong: `=${w}`, why, fix, solo: true, nopair: true }))]; });
 export default extend(lib, more, more2);

@@ -213,7 +213,7 @@ const ce = {
         { id: 'rp-n3', at: 'rp', wrong: '{emv}+{l}', why: 'You took the possible loss as the price of the risk. The risk premium compares two values of the whole deal.', fix: 'Take the EMV minus the certainty equivalent.' },
         { id: 'emv-n2', at: 'emv', wrong: '{p}*({w}-{l})+{l}+(1-{p})*{l}', why: 'You counted the loss twice.', fix: 'Take chance times profit, plus (1 minus the chance) times the negative result.' },
         { at: 'emv', wrong: '{p}*{w}-(1-{p})*{l}', why: 'You turned the loss into a gain: minus times minus gives plus.', fix: 'The loss is already typed as a negative number, so add it.' },
-        { at: 'u2', wrong: '1-EXP({l}/{R})', why: 'The sign inside EXP is wrong for the loss.', fix: 'Use −x/R with x = the negative number. That gives a plus inside EXP, and a negative utility.' },
+        { at: 'u2', wrong: '1-EXP({l}/{R})', why: 'You used the loss as if it were a gain. The formula has its own minus: 1 − e^(−x/R). Here x is already a negative number, so there are two minus signs. In your formula one of them is lost.', fix: 'Put the loss with its own minus sign in the place of x. Minus times minus gives plus, so inside EXP you need a plus. The utility then comes out negative.' },
         { at: 'eu', wrong: '1-EXP(-{emv}/{R})', why: 'You put the EMV into the utility formula. Then the risk is lost.', fix: 'Find the utility of each payoff first, and take the average after that.' },
         { at: 'ce', wrong: '{R}*LN(1-{eu})', why: 'You forgot the minus sign.', fix: 'CE = −R × ln(1 − EU).' },
         { at: 'ce', wrong: '-{R}*LOG(1-{eu})', why: 'You used LOG, which is the logarithm with base 10.', fix: 'Use LN, the natural logarithm. It is the opposite of EXP.' },

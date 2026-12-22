@@ -438,7 +438,7 @@ const flaw = {
         return [
           { alt: { ...put('M', (i) => fill(`MIN({d.${i}},{$k})`)), ...g((i) => fill(`({$p}-{$c})*M${i + 5}-{$f}`)) }, names: put('M', day('Boxes sold: the smaller of demand and limit')),
             lib: [
-              { id: 'sold-max', step: 'M6', over: put('M', (i) => fill(`MAX({d.${i}},{$k})`)), why: 'You used the larger number.', fix: 'The kitchen sells the smaller one: use MIN.' },
+              { id: 'sold-max', step: 'M6', over: put('M', (i) => fill(`MAX({d.${i}},{$k})`)), why: 'You took the larger of demand and kitchen limit as the boxes sold. But the kitchen cannot sell more than it makes, and not more than people ask for.', fix: 'Take the smaller of the two on every day: MIN(demand, limit).' },
               { id: 'sold-lim', step: 'M6', over: put('M', () => fill('{$k}+0')), why: 'You sold the full limit on every day.', fix: 'On a quiet day you only sell what people ask for: use MIN.' },
               { id: 'sold-dem', step: 'M6', over: put('M', (i) => fill(`{d.${i}}+0`)), why: 'You sold all the demand, also above the kitchen limit.', fix: 'Use MIN(demand, limit).' } ] },
           { alt: { ...put('M', (i) => fill(`MIN({d.${i}},{$k})`)), O1: '=AVERAGE(M6:M13)', [at.av]: fill('({p}-{c})*O1-{f}') }, names: { ...put('M', day('Boxes sold: the smaller of demand and limit')), O1: 'Average number of boxes sold' },
@@ -453,6 +453,7 @@ const flaw = {
       },
       slips: [
         // more (round 8)
+        { id: 'own-nolimit', at: 'own', wrong: '({p}-{c})*{ad}-{f}', why: 'You sold the full average demand. But this is more than the kitchen can make in a day. You forgot the kitchen limit.', fix: 'Sell only what the kitchen can make: use MIN(average demand, kitchen limit) for the boxes sold.' },
         { id: 'own-allcost', at: 'own', wrong: '{p}*MIN({ad},{k})-{c}*{k}-{f}', why: 'You paid for as many boxes as the kitchen can make. But the boxes are made to order, so only the sold boxes cost money.', fix: 'Multiply price minus cost by the boxes sold.' },
         { id: 'own-days', at: 'own', wrong: '({p}-{c})*MIN({ad},{k})-{f}/8', why: 'You shared the kitchen cost over the days. But it is already the cost of one day.', fix: 'Subtract the full kitchen cost.' },
         { id: 'own-demcost', at: 'own', wrong: '{p}*{k}-{c}*{ad}-{f}', why: 'You sold the full limit but paid for the average demand. Sold boxes and paid boxes must be the same number.', fix: 'Use the smaller number, demand or limit, for both.' },
@@ -471,9 +472,9 @@ const flaw = {
         { id: 'gap-pct', at: 'gap', wrong: '{own}/{av}', why: 'You divided the two profits. The question asks for the difference in DKK.', fix: 'Subtract the true average profit from what the owner expects.' },
         { id: 'gap-abs', at: 'gap', wrong: 'MAX({g})-{av}', why: 'You compared the best day with the average. The owner does not plan with the best day, but with the average demand.', fix: 'Take the profit with the average demand minus the true average profit.' },
         { id: 'ad-first', at: 'ad', wrong: 'AVERAGE({d.2},{d.3},{d.4},{d.5},{d.6},{d.7},{d.8})', why: 'You left out the first day.', fix: 'Use all eight days.' },
-        { at: 'g', wrong: (i) => `({$p}-{$c})*{d.${i}}-{$f}`, why: 'You sold more boxes than the kitchen can make.', fix: 'Use MIN(demand, limit) for the boxes sold.' },
+        { at: 'g', wrong: (i) => `({$p}-{$c})*{d.${i}}-{$f}`, why: 'You forgot the kitchen limit. On busy days your formula sells more boxes than the kitchen can make.', fix: 'Use MIN(demand, limit) for the boxes sold on each day.' },
         { at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$k})-{$f}`, why: 'You forgot what the boxes cost to make.', fix: 'Use price minus cost for each box.' },
-        { at: 'own', wrong: '({p}-{c})*{k}-{f}', why: 'You used the kitchen limit as the demand.', fix: 'Use the average demand, but never more than the limit.' },
+        { at: 'own', wrong: '({p}-{c})*{k}-{f}', why: 'You sold as many boxes as the kitchen can make. But on average people ask for fewer boxes than that.', fix: 'Use MIN(average demand, kitchen limit) for the boxes sold.' },
         { at: 'gap', wrong: '{av}-{own}', why: 'You subtracted the wrong way round.', fix: 'Take the owner’s number minus the true average.' },
         // more (round 7)
         { id: 'ad-m1', at: 'ad', wrong: 'SUM({d})', why: 'You added all the days, but you did not divide by the number of days.', fix: 'Use AVERAGE.' },
@@ -484,14 +485,14 @@ const flaw = {
         { id: 'ad-m6', at: 'ad', wrong: 'MAX({d})', why: 'This is the busiest day.', fix: 'Use the average of all days.' },
         { id: 'own-m1', at: 'own', wrong: '{p}*MIN({ad},{k})-{f}', why: 'You forgot what the boxes cost to make.', fix: 'Use price minus cost for each box.' },
         { id: 'own-m2', at: 'own', wrong: '({p}-{c})*MIN({ad},{k})', why: 'You forgot the cost of the kitchen.', fix: 'Subtract the kitchen cost of one day.' },
-        { id: 'own-m3', at: 'own', wrong: '({p}-{c})*MAX({ad},{k})-{f}', why: 'You used the larger number.', fix: 'The kitchen sells the smaller one: use MIN.' },
+        { id: 'own-m3', at: 'own', wrong: '({p}-{c})*MAX({ad},{k})-{f}', why: 'You took the larger of average demand and kitchen limit as the boxes sold. But the kitchen cannot sell more than it makes, and not more than people ask for.', fix: 'Take the smaller of the two: MIN(average demand, kitchen limit).' },
         { id: 'own-m4', at: 'own', wrong: '({p}+{c})*MIN({ad},{k})-{f}', why: 'You added the cost to the price.', fix: 'Each box earns the price minus its cost.' },
         { id: 'own-m5', at: 'own', wrong: '({p}-{c})*MIN({ad},{k})+{f}', why: 'You added the kitchen cost.', fix: 'It is money the owner pays, so subtract it.' },
         { id: 'own-m6', at: 'own', wrong: 'MIN({ad},{k})-{f}', why: 'You forgot to multiply the boxes by what each box earns.', fix: 'Multiply by price minus cost.' },
         { id: 'own-m7', at: 'own', wrong: '{av}', why: 'This is the true average profit. The owner does something simpler.', fix: 'Put the average demand into the model once.' },
         { id: 'g-m1', at: 'g', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$k})`, why: 'You forgot the cost of the kitchen.', fix: 'Subtract it on every day.' },
         { id: 'g-m2', at: 'g', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$k})+{$f}`, why: 'You added the kitchen cost.', fix: 'Subtract it on every day.' },
-        { id: 'g-m3', at: 'g', wrong: (i) => `({$p}-{$c})*MAX({d.${i}},{$k})-{$f}`, why: 'You used the larger number.', fix: 'The kitchen sells the smaller one: use MIN.' },
+        { id: 'g-m3', at: 'g', wrong: (i) => `({$p}-{$c})*MAX({d.${i}},{$k})-{$f}`, why: 'You took the larger of demand and kitchen limit as the boxes sold. But the kitchen cannot sell more than it makes, and not more than people ask for.', fix: 'Take the smaller of the two: MIN(demand, limit).' },
         { id: 'g-m4', at: 'g', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$k})-({$p}-{$c})*MAX({d.${i}}-{$k},0)-{$f}`, why: 'You also subtracted the boxes above the limit. These sales are already gone, because you count only up to the limit.', fix: 'Leave that part out. A lost sale must be taken off only once.' },
         { id: 'g-m5', at: 'g', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$k})-{$f}/8`, why: 'You shared the kitchen cost over the days. But it is already the cost of one day.', fix: 'Subtract the full kitchen cost on every day.' },
         { id: 'g-m6', at: 'g', wrong: (i) => `({$p}-{$c})*{$k}-{$f}`, why: 'You sold the full limit on every day.', fix: 'On a quiet day you only sell what people ask for: MIN(demand, limit).' },

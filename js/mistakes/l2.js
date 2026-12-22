@@ -27,7 +27,7 @@ const LIB = {
           why: 'Your value has one year of growth too many. This happens if you grew the rent twice (the first future payment comes in one year, so it grows only once), or if you divided by a "real" rate ((1+r)/(1+g) − 1) instead of (r − g): that gives the same extra year of growth.',
           fix: 'Grow the rent just paid once, then divide by (discount rate − yearly increase).' },
         { id: 'growth-subtracted-after', step: 'D2', wrong: `=D1/${r}-${g}`,
-          why: 'Without brackets Excel divides first and then takes away the growth rate from the money amount. The growth must be taken off the discount rate, inside the brackets.',
+          why: 'You divided by the whole discount rate, so the growth does not make your value bigger. The growth must be taken off the discount rate first, in brackets, and then you divide.',
           fix: 'Write next year\'s rent/(discount rate − increase) with brackets.' },
         { id: 'extra-discount', step: 'D2', wrong: `=D1/(${r}-${g})/(1+${r})`,
           why: 'You discounted one year too many. Next year\'s payment divided by (rate − growth) is already the value TODAY.',
@@ -45,7 +45,7 @@ const LIB = {
           why: 'You moved the rent the wrong way in time: either you discounted the rent just paid one year instead of growing it, or you used the rent just paid and then discounted the whole value one extra year. Payment / (rate − growth) is already today\'s value, and it needs NEXT year\'s rent.',
           fix: 'Grow the rent just paid once (times 1 + increase), divide by (discount rate − increase), and do not discount again.' },
         { id: 'grow-no-brackets', step: 'D2', wrong: `=${C0}*1+${g}/(${r}-${g})`,
-          why: 'The brackets around (1 + increase) are missing, so Excel multiplies the rent by 1 and then adds a tiny number. The rent must be multiplied by the whole (1 + increase).',
+          why: 'Your number is still the old rent: the increase is not in it. The rent must be multiplied by the whole (1 + increase), with brackets.',
           fix: 'Write rent*(1+increase)/(discount rate − increase), with both brackets.' },
       ];
     }
@@ -98,7 +98,7 @@ const LIB = {
         why: 'You left out the "1 −". The ratio part is the value of the payments AFTER the contract ends; it must be taken away from 1.',
         fix: 'Multiply by (1 − the ratio), not by the ratio.' },
       { id: 'bracket-missing', step: 'D4', wrong: '=D2-D3',
-        why: 'The brackets around (1 − ratio) are missing, so Excel multiplies by 1 and then subtracts the ratio. The perpetuity value must be multiplied by the whole bracket.',
+        why: 'Your number is still the value of payments that go on for ever: the years after the end are not taken off. The perpetuity value must be multiplied by the whole bracket.',
         fix: 'Write perpetuity value * (1 − ratio).' },
       { id: 'divided-not-times', step: 'D4', wrong: '=D2/(1-D3)',
         why: 'You divided by (1 − ratio) where the formula multiplies. The bracket is the share of the perpetuity that falls inside the contract years.',
@@ -140,7 +140,7 @@ const LIB = {
         fix: 'Use payout / return, then divide by (1 + return) once for each year of waiting.' },
       { id: 'year-too-many', step: 'D2', wrong: `=D1/(1+${r})^${t}`,
         why: 'You discounted one year too many. Payout / return gives the value ONE YEAR BEFORE the first payout, so it only needs to come back (first payout year − 1) years, not the full number. (Discounting the single payout back the full years first and then dividing by the return gives the same too-small number.)',
-        fix: 'Use (first payout year − 1) as the power: D1/(1+return)^(year − 1).' },
+        fix: 'Move payout / return back to today by dividing it by (1 + return) once for each year of (first payout year − 1).' },
       { id: 'year-too-few', step: 'D2', wrong: `=D1/(1+${r})^(${t}-2)`,
         why: 'Your value is one year of interest too high. Either you discounted one year too few, or you counted one payout twice (adding a payout, or growing it a year, before or after discounting). Payout / return sits one year before the first payout and already holds every payout.',
         fix: 'Divide payout / return by (1 + return)^(first payout year − 1), and add nothing on top.' },
@@ -157,14 +157,14 @@ const LIB = {
         why: 'You multiplied by (1 + return)^years, which moves money into the future. To get the value TODAY of money that comes later you must divide.',
         fix: 'Divide by (1 + return)^(first payout year − 1) instead of multiplying.' },
       { id: 'minus-one-outside', step: 'D2', wrong: `=D1/(1+${r})^${t}-1`,
-        why: 'The brackets around (year − 1) are missing, so Excel uses the full years as the power and then takes 1 away from the money amount. The "− 1" belongs inside the power.',
+        why: 'You went back the full number of years, so one year too many. Payout / return is the value ONE YEAR BEFORE the first payout. So the power must be the first payout year minus 1, with brackets around it.',
         fix: 'Write ^(first payout year − 1), with brackets.' },
       { id: 'power-on-rate-only', step: 'D2', wrong: `=D1/(1+${r}^(${t}-1))`,
         why: 'The brackets around (1 + return) are missing, so only the return is raised to the power, which gives almost nothing. The whole (1 + return) must be raised to the power.',
         fix: 'Write (1+return)^(year − 1).' },
       { id: 'power-on-whole', step: 'D2', wrong: `=(D1/(1+${r}))^(${t}-1)`,
         why: 'Your brackets put the power on the whole value, so the money amount itself is raised to a power. Only (1 + return) should get the power.',
-        fix: 'Write D1/(1+return)^(year − 1).' },
+        fix: 'Raise only (1 + return) to the power of (year − 1), and then divide payout / return by it.' },
       { id: 'monthly-rate', step: 'D2', wrong: `=D1/(1+${r}/12)^(12*(${t}-1))`,
         why: 'You treated the return as if it were paid monthly (return / 12 each month, or the effective rate from that). The return here is already a yearly rate earned once a year, so you discount with it year by year.',
         fix: 'Divide by (1 + return)^(first payout year − 1), with no 12.' },
@@ -458,61 +458,61 @@ const LIB = {
       const M = num(m);
       add('quoted-as-ear', `=${q}`,
         `You used ${B}'s quoted rate as if it were the real yearly rate. The bank adds interest several times a year, and later interest is also paid on earlier interest, so you really earn a bit more than the quoted rate.`,
-        'Use EFFECT(quoted rate, times per year), or (1 + quoted rate / times per year)^(times per year) - 1.');
+        'Divide the quoted rate by the times per year, add 1, let it grow for all the periods of one year, and take 1 off.');
       add('continuous-used', `=EXP(${q})-1`,
         `You used the continuous formula (EXP) for ${B}. EXP is only for interest added all the time; ${B} adds interest a fixed number of times a year, so its own number of times must be used.`,
-        'Use EFFECT(quoted rate, times per year), or (1 + quoted rate / times per year)^(times per year) - 1.');
+        'Divide the quoted rate by the times per year, add 1, let it grow for all the periods of one year, and take 1 off.');
       add('exp-of-period-rate', `=EXP(${q}/${m})-1`,
         'You used EXP on the rate for one period. That mixes two methods and gives only about one period of growth. EXP is only for continuous compounding, and the periods must be compounded over the whole year.',
-        'Use (1 + quoted rate / times per year)^(times per year) - 1, or EFFECT(quoted rate, times per year).');
+        'Divide the quoted rate by the times per year, add 1, let it grow for all the periods of one year, and take 1 off.');
       add('root-not-power', `=(1+${q}/${m})^(1/${m})-1`,
         'You took a root (power 1 divided by the number of periods) instead of a power. To go from one period to a full year the growth of one period is multiplied by itself for every period, so the power is the number of periods.',
-        'Raise to the power of the number of periods: (1 + quoted rate / times per year)^(times per year) - 1.');
+        'Let the growth of one period repeat for all the periods of the year (a power, not a root), then take 1 off.');
       add('rate-from-ear', `=(1+${q})^(1/${m})-1`,
         'You turned a yearly rate into a rate per period (the root). That goes the wrong way: here the quoted yearly rate must become the effective yearly rate, by compounding the rate per period over all periods of the year.',
-        'Use (1 + quoted rate / times per year)^(times per year) - 1, or EFFECT(quoted rate, times per year).');
+        'Divide the quoted rate by the times per year, add 1, let it grow for all the periods of one year, and take 1 off.');
       if (M === 2) add('rule-of-thumb', `=${q}+${q}/${m}`,
         'You added one period\'s interest once more to the quoted rate. The extra from compounding is only the interest earned on interest, which is much smaller. Work it out with the compound formula, not with a shortcut.',
-        'Use (1 + quoted rate / times per year)^(times per year) - 1, or EFFECT(quoted rate, times per year).');
+        'Divide the quoted rate by the times per year, add 1, let it grow for all the periods of one year, and take 1 off.');
       add('no-minus-one', `=(1+${q}/${m})^${m}`,
         'This is the growth factor: how many times bigger the money is after one year (it includes the 1 for the money you put in). The rate is only the part above 1.',
-        'Subtract 1 at the end: (1 + quoted rate / times per year)^(times per year) - 1.');
+        'Take 1 off at the end, so only the interest is left.');
       add('minus-rate', `=(1+${q}/${m})^${m}-${q}`,
         'At the end you subtracted the quoted rate instead of 1. The growth factor includes 1 for the money you put in, and the rate is what is left when you take that 1 away.',
-        'Subtract 1, not the rate: (1 + quoted rate / times per year)^(times per year) - 1.');
+        'Take 1 off at the end (the money you started with), not the rate.');
       add('minus-in-base', `=(1-${q}/${m})^${m}-1`,
         'You wrote 1 minus the rate per period inside the bracket. That takes interest away each period instead of adding it, so you get a loss.',
-        'Use a plus inside the bracket: (1 + quoted rate / times per year)^(times per year) - 1.');
+        'The money grows, so the rate per period is added to 1.');
       add('other-rate', `=(1+${oq}/${m})^${m}-1`,
         `You used ${O}'s quoted rate in the formula for ${B}. Each bank's effective rate must be worked out from its own quoted rate.`,
         `Use ${B}'s quoted rate: (1 + quoted rate of ${B} / times per year)^(times per year) - 1.`);
       {
         add('rate-as-exponent', `=(1+${q}/${m})^${oq}-1`,
           'In the power you used a rate instead of the number of compoundings per year. The power must count how many times interest is added in a year.',
-          'Use the number of times per year as the power: (1 + quoted rate / times per year)^(times per year) - 1.');
+          'The number of periods in a year says how often the growth of one period is repeated.');
       }
       add('not-divided', `=(1+${q})^${m}-1`,
         'You did not divide the yearly rate by the number of periods. Each period the bank pays only its part of the yearly rate (the quoted rate divided by the number of times per year), so the full rate is added far too often.',
-        'Divide the quoted rate by the times per year inside the bracket: (1 + quoted rate / times per year)^(times per year) - 1.');
+        'Divide the quoted rate by the times per year first: each period earns only its part of the rate.');
       if (M <= 12) add('power-one-short', `=(1+${q}/${m})^(${m}-1)-1`,
         M === 2 ? 'You compounded only one half-year: the power is one period short (or missing), so the second half-year\'s growth, with interest on the first half-year\'s interest, is left out. A year has two half-years, so the half-year growth is squared.'
           : 'Your power is one period short, so the growth of the last period of the year is missing. There are exactly as many periods in the year as the number of times interest is added.',
-        'Use the number of times per year itself as the power.');
+        'Count all the periods of the year, not one less.');
       if (M <= 12) add('precedence', `=(1+${q}/${m}^${m})^${m}-1`,
         'The brackets are missing around the rate per period: Excel does the power before the division, so you divided the rate by (times per year) to the power (times per year) instead of by the times per year.',
-        'Write (1+quoted rate/times per year)^(times per year)-1 with the power outside the bracket, or use EFFECT.');
+        'First work out the growth of one whole period (1 plus the rate per period), and only then repeat it for all the periods of the year.');
       if (M <= 12) add('multiplied-not-divided', `=(1+${q}*${m})^${m}-1`,
         'You multiplied the quoted rate by the number of periods. The rate per period is the yearly rate DIVIDED by the number of times per year, because each period is only a part of the year.',
-        'Divide: (1 + quoted rate / times per year)^(times per year) - 1.');
+        'Divide the quoted rate by the times per year: each period earns only its part of the rate.');
       if (M !== 2) add('one-period-only', `=(1+${q}/${m})-1`,
         'This is only the interest for one period. The year has several periods, and the growth of each period must be multiplied in (the power).',
-        'Raise to the power of the number of periods: (1 + quoted rate / times per year)^(times per year) - 1.');
+        'Let the growth of one period repeat for all the periods of the year (a power, not a root), then take 1 off.');
       add('plus-quoted', `=(1+${q}/${m})^${m}-1+${q}`,
         'You added the quoted rate on top of the effective rate. The effective rate already contains all the interest of the year, so the interest is now counted twice.',
-        'Stop after (1 + quoted rate / times per year)^(times per year) - 1.');
+        'The growth over all the periods of the year, minus 1, is already the answer. Add nothing to it.');
       add('times-periods', `=((1+${q}/${m})^${m}-1)*${m}`,
         'You multiplied the effective yearly rate by the number of periods. The power already covers the whole year, so this counts the year several times.',
-        'Leave out the last multiplication: (1 + quoted rate / times per year)^(times per year) - 1.');
+        'The growth over all the periods of the year, minus 1, is already the rate per year. Do not multiply it again.');
       if (num(om) && num(om) !== M) add('other-count', `=(1+${q}/${om})^${om}-1`,
         `You used ${O}'s number of compoundings per year for ${B}. Each bank adds interest as often as it says, so use ${B}'s own number of times per year.`,
         `Use ${B}'s times per year: (1 + quoted rate / times per year)^(times per year) - 1.`);
@@ -523,7 +523,7 @@ const LIB = {
       }
       if (M === 2) add('quarterly-count', `=(1+${q}/${m})^(2*${m})-1`,
         'You raised the half-year growth to the power 4, as if there were four half-years in a year. There are only two.',
-        'Use the number of times per year as the power.');
+        'Repeat the growth of one period for all the periods of the year.');
       add('percent-as-whole', `=(1+${q}*100/${m})^${m}-1`,
         'You typed the rate as a whole number (for example 5 instead of 5%). The rate per period then becomes hundreds of percent, so the result is absurdly large.',
         'Use the rate cell itself (it holds the percent), not the number without the % sign.');
@@ -761,8 +761,8 @@ const LIB = {
       'You multiplied by (1 + return)^years, which moves money further into the future. To get today\'s value you divide.',
       'Divide by (1 + return)^years.');
     add('missing-brackets', pvc, `=${fvc}/1+${r}^${n}`,
-      'The brackets are missing: Excel does the power and the division before the plus, so it divides only by 1. The whole (1 + return) must be raised to the power and then divided by.',
-      `Write ${fvc}/(1+return)^years, with brackets around 1+return.`);
+      'Your number is still the amount at the END of the saving years: it did not get smaller on the way back to today. It must be divided by the growth of all the years, with 1 + return in brackets.',
+      `Divide the amount at the end by (1 + return) to the power of the years, with brackets around 1 + return.`);
     return L;
   },
   // </lib savings>
@@ -1272,14 +1272,14 @@ const MORE = {
   },
   'ear': (ex, d) => {
     const L = [], bank = (cell, N, qr, m, oq, om, O) => {
-      const M = +d.raw[m], OM = +d.raw[om], F = 'Use EFFECT(quoted rate, times per year), or (1 + quoted rate / times per year)^(times per year) − 1.', a = (id, w, why, fix = F) => L.push(q(`${N.toLowerCase()}-${id}`, cell, w, why, fix));
+      const M = +d.raw[m], OM = +d.raw[om], F = 'Divide the quoted rate by the times per year, add 1, let it grow for all the periods of one year, and take 1 off.', a = (id, w, why, fix = F) => L.push(q(`${N.toLowerCase()}-${id}`, cell, w, why, fix));
       if (!M) {
         for (const [k, w] of [[365, 'day'], [12, 'month'], [4, 'quarter'], [2, 'half-year']]) if (k !== OM) a(`every-${w}`, `=EFFECT(${qr},${k})`, `You added interest once every ${w}. Bank ${N} adds it continuously, that is all the time, so EXP is needed.`, 'Use EXP(quoted rate) − 1.');
         a('exp-twice', `=EXP(EXP(${qr})-1)-1`, 'You turned the rate into an effective rate twice. After the first time it already is the effective yearly rate.', 'Use EXP(quoted rate) − 1 once.');
         a('gain-over-quoted', `=EXP(${qr})-1-${qr}`, 'You subtracted the quoted rate as well. That shows only how much more you earn than the quoted rate.', 'Use EXP(quoted rate) − 1.');
         return;
       }
-      a('effect-twice', `=EFFECT(EFFECT(${qr},${m}),${m})`, 'You compounded twice. After the first time the rate already is the effective yearly rate, so it must not go through the formula again.', 'Use EFFECT once, on the quoted rate.');
+      a('effect-twice', `=EFFECT(EFFECT(${qr},${m}),${m})`, 'You compounded twice. After the first time the rate already is the effective yearly rate, so it must not go through the formula again.', 'Turn the quoted rate into an effective rate only once.');
       a('effect-then-exp', `=EXP(EFFECT(${qr},${m}))-1`, 'You put the effective rate through EXP as well. It already holds all the interest of the year.');
       a('nominal', `=NOMINAL(${qr},${m})`, 'You used NOMINAL, which goes the other way: from an effective rate to a quoted rate. Here the quoted rate is given.');
       a('effect-divided', `=EFFECT(${qr},${m})/${m}`, 'You divided the effective rate by the number of periods. The answer is the rate for a whole year, so nothing is divided at the end.');
@@ -1322,7 +1322,7 @@ const MORE = {
       lib.push(q(`${N}-period-root`, e, `=(1+${x})^(1/${m})-1`, 'You took a root of (1 + quoted rate). A quoted rate is simply divided by the number of times per year.', F(N)));
       lib.push(q(`${N}-period-whole`, e, `=${x}*100/${m}`, 'You used the rate as a whole number, without the percent.', F(N)));
       lib.push(q(`${N}-no-minus`, c, `=(1+${e})^${m}`, 'This is the growth factor. It still holds the 1 for the money you put in. The rate is only the part above 1.', 'Subtract 1 at the end.'));
-      lib.push(q(`${N}-times`, c, `=(1+${e})*${m}-1`, 'You multiplied by the number of periods. Interest on interest needs a power.', 'Use (1 + rate for one period)^(times per year) − 1.'));
+      lib.push(q(`${N}-times`, c, `=(1+${e})*${m}-1`, 'You multiplied by the number of periods. Interest on interest needs a power.', 'Take 1 plus the rate for one period, repeat this growth for all the periods of the year, and take 1 off.'));
     });
     if (lib.length) L.push({ alt, names, lib });
     return L;
@@ -1726,7 +1726,7 @@ const NEW = {
   },
   'ear': (ex, d, ref) => {
     const L = [], cont = 'the bank adds interest all the time', bank = (cell, N, qr, m) => {
-      const M = +d.raw[m], F = M ? 'Use EFFECT(quoted rate, times per year), or (1 + quoted rate / times per year)^(times per year) − 1.' : 'Use EXP(quoted rate) − 1.';
+      const M = +d.raw[m], F = M ? 'Divide the quoted rate by the times per year, add 1, let it grow for all the periods of one year, and take 1 off.' : 'Use EXP(quoted rate) − 1.';
       const a = (id, w, why, fix = F) => L.push(q(`${N.toLowerCase()}-${id}`, cell, w, why, fix));
       const g = M ? `(1+${qr}/${m})^${m}` : `EXP(${qr})`;
       a('rate-on-rate', `=${qr}+${qr}*${qr}`, 'You added a full year of interest on the whole year\'s interest (rate × rate). But the interest is earned little by little during the year, so most of it earns for only a part of the year. That makes your rate too high.');
@@ -1754,6 +1754,8 @@ const NEW = {
     const F4 = 'Use PMT(yearly rate / 12, years × 12, −(cash + fee)).', F6 = 'First RATE(months, −payment, cash received) for the true monthly rate, then (1 + that rate)^12 − 1.';
     const F = 'Rate for one month × 12 is only the quoted way.';
     return [
+      q('h9-debt-grown', 'D1', `=${cash}*(1+${r})`, 'You added one year of interest to the loan. The debt on day one is only the cash you received plus the fee. The interest comes later, in the instalments.', 'Add the set-up fee to the cash received.'),
+      q('h9-root-monthly', 'D3', `=(1+${r})^(1/12)-1`, 'You took the twelfth root of (1 + quoted rate). "Compounded monthly" means that the monthly rate is simply the quoted yearly rate divided by 12.', 'Divide the quoted yearly rate by 12.'),
       q('fee-as-rate', 'D4', `=PMT((${r}+${fee}/${cash})/12,D2,-${cash})`, 'You turned the fee into extra interest for every year. The fee is charged only once. It is added to the debt on day one.', F4),
       q('fee-as-rate-spread', 'D4', `=PMT((${r}+${fee}/${cash}/${y})/12,D2,-${cash})`, 'You turned the fee into a little extra interest every year. But the fee is added to the debt on day one, so the debt grows and the rate stays the same.', F4),
       q('fee-at-end', 'D4', `=PMT(D3,D2,-${cash},-${fee})`, 'You put the fee in the last place of PMT, as an amount at the END of the loan. The fee is added to the debt on day one, so it belongs together with the cash.', F4),
@@ -1945,6 +1947,21 @@ const NEW = {
     return L;
   },
 };
+// ==== a slip in a helper cell of the student: named in that cell, not in the later cell that uses it
+const helper = {
+  'missing-cf': (d) => [
+    ['D2', d.at(/[Vv]alue today|[Cc]ontract/) , 'You used the whole value today. A part of it is already covered by the payments that you know, so their value today must be taken off.', 'Value today minus the value today of the known payments.'],
+    ['D2', 'D1', 'You used the value today of the KNOWN payments. The missing payment is what is left of the value today after them.', 'Value today minus the value today of the known payments.'],
+  ],
+  'changing-rate': () => [
+    ['D7', 'D6', 'This is the value of the second period at the START of the second period. That is some years from now, so it must still be brought back to today.', 'Bring it back to today over all the months of the first period, with the monthly rate of the first period.'],
+  ],
+  'balloon': (d) => [
+    ['D3', 'D2', 'You used the number of payments that are already made. The balloon replaces the payments that are still to come.', 'Payments left = months in the schedule minus the payments made.'],
+    ['D3', d.at(/Months in the payment schedule/), 'You used all the months of the schedule. A part of the payments is already made when the agreement ends.', 'Payments left = months in the schedule minus the payments made.'],
+  ],
+};
+Object.entries(helper).forEach(([id, h]) => { const f = NEW[id]; NEW[id] = (ex, d, ref, ...x) => [...(f ? f(ex, d, ref, ...x) : []), ...h(d, ref, ex).filter((e) => ref.cells[e[0]] !== undefined).map(([step, w, why, fix], i) => ({ id: `h9-${step}-${i}`, step, wrong: `=${w}`, why, fix, solo: true, nopair: true }))]; });
 // ---- end of round 2 ----
 // the cells that a cell builds on, directly and through other cells
 const under = (cells, c, seen = new Set()) => { (String(cells[c] || '').match(/[A-Z]\d+/g) || []).forEach((x) => { if (cells[x] !== undefined && !seen.has(x)) { seen.add(x); under(cells, x, seen); } }); return seen; };

@@ -1422,6 +1422,9 @@ const more2 = {
     const FU = 'Divide the equity beta by 1 + (1 minus the tax rate) times the old ratio.', FL = 'Multiply the asset beta by 1 + (1 minus the tax rate) times the new ratio.', FC = 'Risk-free rate + new equity beta times market risk premium.', FW = 'Equity weight times cost of equity + debt weight times borrowing rate times (1 minus the tax rate).';
     const w = [`1/(1+${n})`, `${n}/(1+${n})`];
     return [
+      f1('h9-part-weights-swapped', 'D4', `=${dN}/(1+${dN})`, 'You worked out the weight of the DEBT here. The equity is the 1 in the ratio, so it is 1 part of (1 plus the ratio).', 'Equity weight = 1 divided by (1 plus the new debt-equity ratio).'),
+      e1('h9-part-old-ratio-eq', 'D4', `=1/(1+${dO})`, 'You used the old debt-equity ratio. The WACC is for the firm with the NEW amount of debt.', 'Equity weight = 1 divided by (1 plus the new debt-equity ratio).'),
+      e1('h9-part-old-ratio-debt', 'D5', `=${dO}/(1+${dO})`, 'You used the old debt-equity ratio. The WACC is for the firm with the NEW amount of debt.', 'Debt weight = the new debt-equity ratio divided by (1 plus the new ratio).'),
       // the weights worked out by hand (typed ratio), and a wrong cost in the WACC
       f1('hand-kd-rf', 'D6', `=${w[0]}*D3+${w[1]}*${rf}*(1-${t})`, 'You used the risk-free rate as the cost of debt. A debt beta of zero is only used to work out the betas. The firm really pays its borrowing rate, which is higher.', 'Use the borrowing rate, times (1 minus the tax rate).'),
       f1('hand-kd-no-tax', 'D6', `=${w[0]}*D3+${w[1]}*${rd}`, 'You used the borrowing rate before tax. The firm saves tax on its interest, so the debt costs only the rate times (1 minus the tax rate).', 'Multiply the borrowing rate by (1 minus the tax rate).'),
@@ -1479,8 +1482,10 @@ const more2 = {
     return [
       f1('ret-own-and-borrowed', 'D3', '=D2/D5', loan, F3), { patch: 'net-income-over-debt-plus-equity', why: loan },
       { patch: 'interest-on-equity', why: own }, { patch: 'hx-interest-equity', why: own, fix: 'First take interest rate times the debt of the firm off the EBIT. Then take the investor\'s part of what is left.' },
+      ...[1, 2, 3, 4].flatMap((k) => { const w = 'You typed the investor\'s part of the shares by hand, as a rounded number. The part is not exactly that number, so every result that uses it is a little off.', x = 'Let the sheet work out the part: the holding divided by the equity of the levered firm. Do not round it.'; return [e1(`cash-rounded-share-${k}`, 'D2', `=D1*ROUND(${X}/${E},${k})`, w, x)]; }),
       { alt: { E1: `=${X}/${E}`, F1: `=${eb}*E1`, F2: `=${r}*${D}*E1`, D2: '=F1-F2' }, names: { E1: 'Part of the shares the investor owns: the holding divided by the equity of the levered firm', F1: 'The investor\'s part of the EBIT', F2: 'The investor\'s part of the interest that the firm pays on its debt' },
-        lib: [e1('part-own-interest', 'F2', `=${r}*${X}`, 'You charged interest on the investor\'s own holding. The investor has not borrowed anything in part (a), so there is no such interest. What is missing is the interest that the firm pays on its debt: the investor carries a part of it.', 'Take off the investor\'s part of the firm\'s interest: interest rate times debt times the part of the shares.'),
+        lib: [...[1, 2, 3, 4].map((k) => e1(`part-rounded-${k}`, 'E1', `=ROUND(${X}/${E},${k})`, 'You typed the investor\'s part of the shares as a rounded number. It is not exactly that number, so every result that uses it is a little off.', 'Let the sheet work out the part: the holding divided by the equity of the levered firm. Do not round it.')),
+          e1('part-own-interest', 'F2', `=${r}*${X}`, 'You charged interest on the investor\'s own holding. The investor has not borrowed anything in part (a), so there is no such interest. What is missing is the interest that the firm pays on its debt: the investor carries a part of it.', 'Take off the investor\'s part of the firm\'s interest: interest rate times debt times the part of the shares.'),
           e1('part-whole-interest', 'F2', `=${r}*${D}`, 'You took off the interest of the whole firm from the investor\'s part of the EBIT. The investor carries only the same part of the interest.', 'Multiply the interest of the firm by the part of the shares too.'),
           e1('part-loan-interest', 'F2', `=${r}*${D}*${X}/${V}`, 'You took the investor\'s part of the interest with the value of the firm without debt. The investor owns shares of the levered firm.', 'Use the holding divided by the equity of the levered firm.')] },
       { drop: 'coe-homemade-position' },
@@ -1505,6 +1510,10 @@ const more2 = {
     const w = d.at(/WACC/), rd = d.at(/Borrowing/), a = d.at(/Debt share now/), b = d.at(/Debt share later/);
     const FR = 'WACC + (WACC minus borrowing rate) times debt share divided by equity share.', FW = 'Equity share times the new cost of equity + debt share times borrowing rate.';
     return [
+      e1('h9-ratio-change', 'D2', `=${b}-${a}`, 'You used only the change in the debt share. The formula needs all the debt of the firm after the change, divided by the equity.', 'Divide the later debt share by (1 minus the later debt share).'),
+      e1('h9-ratio-mixed-eq', 'D2', `=${b}/(1-${a})`, 'You divided the later debt share by the equity share of now. After the change the equity share is smaller too.', 'Divide the later debt share by (1 minus the later debt share).'),
+      e1('h9-ratio-mixed-debt', 'D2', `=${a}/(1-${b})`, 'You divided the debt share of now by the later equity share. Both shares must be from after the change.', 'Divide the later debt share by (1 minus the later debt share).'),
+      e1('h9-ratio-now-plus', 'D1', `=${a}/(1+${a})`, 'You divided by 1 PLUS the debt share. The debt share is a part of the whole firm, so the equity share is 1 MINUS the debt share.', 'Divide the debt share by (1 minus the debt share).'),
       e1('now-plain-gap', 'D3', `=${w}+${a}*${rd}`, 'You added the debt share times the borrowing rate to the WACC. That part belongs to the lenders. The shareholders get the gap between WACC and borrowing rate, for each unit of debt per unit of equity.', FR),
       e1('now-over-equity', 'D3', `=${w}/(1-${a})`, 'You divided the WACC by the equity share, as if the debt cost nothing. The lenders must be paid first.', FR),
       e1('now-twice-average', 'D3', `=2*${w}-${rd}`, 'You treated the WACC as the plain middle of the two costs. It is an average with weights: the equity share and the debt share.', FR),
@@ -1512,7 +1521,7 @@ const more2 = {
       e1('now-minus', 'D3', `=${w}-(${w}-${rd})*D1`, 'You took the extra return off. Debt makes the shares riskier, so the shareholders want more, not less.', FR),
       e1('later-over-equity', 'D4', `=${w}/(1-${b})`, 'You divided the WACC by the equity share, as if the debt cost nothing. The lenders must be paid first.', FR),
       e1('later-ke-plus-share', 'D4', `=D3+(${b}-${a})`, 'You added the rise in the debt share to the cost of equity. These are two different kinds of percent: a share of the money and a yearly return.', FR),
-      e1('later-same', 'D4', '=D3', 'Your number is the cost of equity with the debt of today. With more debt the shares become riskier, so the shareholders want a higher return.', 'Use the later debt share: WACC + (WACC minus borrowing rate) times later debt share divided by later equity share.'),
+      e1('later-same', 'D4', '=D3', 'Your number still uses debt divided by equity from the debt share NOW. This part is about the firm after it has taken more debt. Then the shares are riskier, so the shareholders want a higher return.', 'First work out debt divided by equity again, with the later debt share. Then use it in the cost of equity.'),
       e1('later-same-gap', 'D4', `=D3*(1-${a})/(1-${b})`, 'You divided the old equity part by the new equity share. That leaves out that the bigger debt also takes a bigger part of the return.', FR),
       e1('later-minus', 'D4', `=${w}-(${w}-${rd})*D2`, 'You took the extra return off. Debt makes the shares riskier, so the shareholders want more, not less.', FR),
       e1('later-de-diff', 'D4', `=${w}+(${w}-${rd})*(D2-D1)`, 'You used only the change in debt divided by equity, but started from the WACC. The WACC has no debt effect in it, so the full new ratio counts.', FR),
@@ -1529,6 +1538,10 @@ const more2 = {
     const de = d.at(/^Debt-equity ratio$/), W = d.at(/^WACC$/), rd = d.at(/^Pre-tax cost of debt$/), t = d.at(/^Tax rate$/), d2 = d.at(/^New debt-equity ratio$/);
     const FE = '(WACC minus debt share times after-tax cost of debt) divided by the equity share.', FU = '(Cost of equity + cost of debt times ratio after tax) / (1 + ratio after tax).', FN = 'Cost of equity with no debt plus (it minus cost of debt) times the new ratio times (1 minus the tax rate).';
     return [
+      e1('h9-part-kd-no-tax', 'D3', `=${rd}`, 'You used the cost of debt before tax. Interest lowers the tax bill, so in the WACC the cost of debt must be after tax.', 'Multiply the cost of debt by (1 minus the tax rate).'),
+      e1('h9-part-de-no-tax', 'D5', `=${de}`, 'You used the debt-equity ratio without the tax. With corporate tax a part of the debt effect is carried by the tax office, so the ratio is multiplied by what is left after tax.', 'Multiply the debt-equity ratio by (1 minus the tax rate).'),
+      e1('h9-part-ev-is-de', 'D1', `=${de}`, 'You used the debt-equity ratio as the equity share. The ratio compares debt with equity. The share says how big equity is in the WHOLE firm.', 'Equity share = 1 divided by (1 plus the debt-equity ratio).'),
+      e1('h9-part-ev-one-minus', 'D1', `=1-${de}`, 'You took the debt-equity ratio off 1, as if the ratio was the share of debt. The ratio compares debt with equity, not with the whole firm.', 'Equity share = 1 divided by (1 plus the debt-equity ratio).'),
       e1('re-mm-wacc', 'D4', `=${W}+(${W}-${rd})*${de}*(1-${t})`, 'You put the WACC into the formula for the cost of equity, in the place of the cost of equity with no debt. With taxes these two are not the same: the WACC is lower, because it has the tax saving in it.', FE),
       e1('re-mm-wacc-no-tax', 'D4', `=${W}+(${W}-${rd})*${de}`, 'You used the formula of a world without taxes, where the WACC does not change with debt. Here the WACC is worked out with the cost of debt after tax.', FE),
       e1('re-double', 'D4', `=2*${W}-${rd}*(1-${t})`, 'You treated the WACC as the plain middle of the two costs. That is only true when debt and equity are equally big.', FE),
@@ -1552,6 +1565,10 @@ const more2 = {
     const eb = d.at(/EBIT/), t = d.at(/Tax rate/), ru = d.at(/Required return/), B = d.at(/New debt/), rd = d.at(/Interest rate on debt/);
     const FU = 'EBIT times (1 minus the tax rate), divided by the required return.', FV = 'Value with debt = value with no debt + tax rate times debt.', FQ = 'Equity = value with debt minus the new debt.', FK = 'Old return + (old return minus interest rate) times debt / equity times (1 minus the tax rate).', FW = 'Equity weight times cost of equity + debt weight times interest rate after tax.';
     return [
+      e1('h9-profit-not-taxed', 'D1', `=${eb}`, 'You did not take the tax off the EBIT. The owners only get the profit that is left after the corporate tax.', 'Multiply the EBIT by (1 minus the tax rate).'),
+      e1('h9-part-debt-over-equity', 'D7', `=${B}/D4`, 'You divided the debt by the equity. The weight is the part of the WHOLE firm, so divide by the value of the firm with debt.', 'Debt weight = debt divided by the value with debt.'),
+      e1('h9-part-equity-old-value', 'D6', `=D4/D2`, 'You divided by the value of the firm without debt. The weights belong to the firm as it is now, so divide by the value with debt.', 'Equity weight = equity divided by the value with debt.'),
+      e1('h9-part-debt-old-value', 'D7', `=${B}/D2`, 'You divided by the value of the firm without debt. The weights belong to the firm as it is now, so divide by the value with debt.', 'Debt weight = debt divided by the value with debt.'),
       e1('vu-rd', 'D2', `=D1/${rd}`, 'You divided the profit by the interest rate on the debt. The profit of the firm is risky, so it is valued with the return the shareholders want.', FU),
       e1('vu-average-rate', 'D2', `=D1/((${ru}+${rd})/2)`, 'You divided by the average of the two rates. Before the change there is no debt, so only the required return of the shareholders counts.', FU),
       e1('vu-taxed-rate', 'D2', `=D1/(${ru}*(1-${t}))`, 'You took tax off the required return too. The return is asked for on money after tax, so the tax is taken off the profit only.', FU),
@@ -1576,6 +1593,11 @@ const more2 = {
     const eb = d.at(/EBIT/), t = d.at(/Tax rate/), D = d.at(/Debt/), rd = d.at(/Interest rate/);
     const FS = 'Interest (debt times interest rate) times the tax rate.', FP = 'Divide the yearly tax saving by the interest rate.', FC = 'Cash = (EBIT minus interest) times (1 minus the tax rate), plus the interest.';
     return [
+      e1('h9-part-no-int-deduct', 'D4', `=${eb}*(1-${t})`, 'You taxed the whole EBIT. The interest is paid before the tax is worked out, so it must come off the EBIT first. Only what is left is taxed.', 'Take the interest off the EBIT first. Then keep (1 minus the tax rate) of the rest.'),
+      e1('h9-part-no-tax', 'D4', `=${eb}-D1`, 'You did not take the tax off. The shareholders only get what is left of the profit after tax.', 'Multiply the profit after interest by (1 minus the tax rate).'),
+      e1('h9-part-tax-itself', 'D4', `=(${eb}-D1)*${t}`, 'You multiplied by the tax rate. That is the tax itself, not what is left for the shareholders.', 'Multiply the profit after interest by (1 minus the tax rate).'),
+      e1('h9-part-int-taxed', 'D4', `=${eb}-D1*(1-${t})`, 'You took only the interest after tax off the EBIT, and the EBIT itself is not taxed. First take the whole interest off, then tax everything that is left.', 'Multiply the profit after interest by (1 minus the tax rate).'),
+      e1('h9-part-debt-off', 'D4', `=(${eb}-${D}*(${rd}*${t}))*(1-${t})`, 'You took only the tax saving off the EBIT. The firm pays the whole interest, so the whole interest comes off before tax.', 'Take the interest off the EBIT first. Then keep (1 minus the tax rate) of the rest.'),
       { patch: 'saving-on-ebit', why: 'You gave the tax on the whole EBIT. That is the tax a firm without debt pays. The saving comes only from the interest: with debt, the interest is taken off the profit before the tax is worked out.', fix: 'Yearly tax saving = interest × tax rate. (This is the same as the tax without debt minus the tax with debt.)' },
       f1('cash-plus-pv', 'D5', `=${eb}*(1-${t})+D3`, 'You added the value today of ALL future tax savings. The question asks for the cash of one year, so only the tax saving of one year belongs here.', 'Profit after tax without debt plus the yearly tax saving, or: (EBIT minus interest) times (1 minus the tax rate), plus the interest.'),
       f1('cash-plus-pv-net', 'D5', '=D4+D3', 'You added the value today of all future tax savings to the net income of one year. The question asks for the cash of one year: the shareholders get the net income, and the lenders get the interest.', FC),
@@ -1656,4 +1678,11 @@ const more2 = {
     ];
   },
 };
+// ==== a slip in a helper cell of the student: named in that cell, not in the later cell that uses it
+const helper = {
+  'tax-shield': (d) => [
+    ['D4', d.at(/EBIT/), 'You used the whole EBIT. Before the shareholders get their money, the firm pays the interest and then the tax.', 'Take the interest off the EBIT, then multiply by (1 minus the tax rate).'],
+  ],
+};
+Object.entries(helper).forEach(([id, h]) => { const f = more2[id]; more2[id] = (ex, d, ref, ...x) => [...(f ? f(ex, d, ref, ...x) : []), ...h(d, ref, ex).filter((e) => ref.cells[e[0]] !== undefined).map(([step, w, why, fix], i) => ({ id: `h9-${step}-${i}`, step, wrong: `=${w}`, why, fix, solo: true, nopair: true }))]; });
 export default extend(lib, more, more2);

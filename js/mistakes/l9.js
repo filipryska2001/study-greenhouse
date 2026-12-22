@@ -234,7 +234,7 @@ const lib = {
         fix: 'Delta = (high payoff − low payoff) / (high price − low price).' },
       { id: 'delta-brackets', step: 'D3', wrong: `=(D1-D2)/${Su}-${Sd}`,
         why: 'Brackets are missing around the price gap, so the spreadsheet divided by the high price only and then subtracted the low price. That is why delta came out as a large negative number.',
-        fix: 'Write the bottom part in brackets: (D1−D2)/(high price − low price).' },
+        fix: 'Write the bottom part in brackets: (high payoff − low payoff) / (high price − low price).' },
       { id: 'delta-sign', step: 'D3', wrong: `=(D2-D1)/(${Su}-${Sd})`,
         why: 'You subtracted the payoffs the wrong way round (low minus high) while the prices go high minus low. A call gains when the share rises, so delta must be positive.',
         fix: 'Use the same order on top and bottom: (high payoff − low payoff) / (high price − low price).' },
@@ -758,9 +758,6 @@ const lib = {
       { id: 'no-discount', step: 'D7', wrong: `=${S}*D4-${E}*D5`,
         why: 'You did not discount the exercise price. It is paid only when the option is used, years from now, so it must be moved back to today with e^(−rate × years).',
         fix: 'Multiply the exercise price by EXP(−rate × years).' },
-      { id: 'sd-variance-and-no-discount', step: 'D7', over: { D1: `=${v}`, D7: `=${S}*D4-${E}*D5` }, wrong: `=${S}*NORMSDIST(${vd1})-${E}*NORMSDIST(${vd1}-${v}*SQRT(${T}))`,
-        why: 'Two slips: you used the variance as the standard deviation (take its square root first), and you did not discount the exercise price to today with e^(−rate × years).',
-        fix: 'Use SQRT(variance) as sigma, and multiply the exercise price by EXP(−rate × years).' },
       { id: 'simple-discount', step: 'D7', wrong: `=${S}*D4-${E}/(1+${r}*${T})*D5`,
         why: 'You discounted with simple interest, dividing by (1 + rate × years). The rate is continuously compounded, so the discount factor is e^(−rate × years).',
         fix: 'Multiply the exercise price by EXP(−rate × years).' },
@@ -1083,7 +1080,7 @@ const lib = {
         why: 'You discounted the exercise price twice. Once over the option\'s months is enough.',
         fix: 'Divide by (1 + monthly rate)^months only once.' },
       { id: 'no-brackets', step: 'D1', wrong: `=${E}/1+${r}^${m}`,
-        why: 'Without brackets only the rate is raised to the power and then added on; the exercise price is not discounted at all.',
+        why: 'Your number is still the exercise price itself: it is not discounted. It is paid later, so divide it by the whole (1 + rate), with brackets, once for every month.',
         fix: 'Write exercise price / (1 + rate)^months, with the bracket around 1 + rate.' },
       { id: 'rate-whole-number', step: 'D1', wrong: `=${E}/(1+${r}*100)^${m}`,
         why: 'You typed the monthly rate as a whole number instead of a percentage, so the discount is far too big.',
@@ -1593,8 +1590,8 @@ const more2 = {
     const pi = numOf(ex, /Put exercise/) > numOf(ex, /Share price/), dist = 'You measured the distance between the share price and the break-even price. The option price does not belong in the intrinsic value. It only compares the share price with the exercise price, and it is never below zero.';
     return [
       ...typos(d, ref, [[S, 'the share price'], [Ec, 'the call exercise price'], [C, 'the call price'], [Ep, 'the put exercise price'], [P, 'the put price']]),
-      pi && { patch: 'put-call-rule', why: 'Your put intrinsic value is zero, but the put exercise price is above the share price, so the put is worth using now. Check two things: the exercise price must come first inside MAX, and every cell must point to the right number (a copied formula can move to other cells).', fix: F3 },
-      pi && { patch: 'p-zero', why: 'Your put intrinsic value is zero, but the put exercise price is above the share price, so the put is worth using now. Check two things: the exercise price must come first inside MAX, and every cell must point to the right number (a copied formula can move to other cells).', fix: F3 },
+      pi && { patch: 'put-call-rule', why: 'Your put is worth zero here, but it should not be. A put is the right to SELL at the put exercise price. That price is above the share price, so selling now brings money. Your formula does not take the put exercise price first and the share price off it.', fix: F3 },
+      pi && { patch: 'p-zero', why: 'Your put is worth zero here, but it should not be. A put is the right to SELL at the put exercise price. That price is above the share price, so selling now brings money. Your formula does not take the put exercise price first and the share price off it.', fix: F3 },
       f1('c-to-break-even', 'D1', `=${Ec}+${C}-${S}`, dist, F1), f1('p-to-break-even', 'D3', `=${S}-(${Ep}-${P})`, dist, F3),
       e1('c-break-even', 'D1', `=${Ec}+${C}`, 'You gave the break-even price of the call. The intrinsic value is what the option is worth if it is used now.', F1),
       e1('p-break-even', 'D3', `=${Ep}-${P}`, 'You gave the break-even price of the put. The intrinsic value is what the option is worth if it is used now.', F3),
@@ -1698,6 +1695,9 @@ const more2 = {
     const F = 'Value today times N(d1), minus the discounted purchase price times N(d2).', FP = 'MAX(value at expiry minus purchase price, 0), minus the option price.', FM = 'MAX(value at expiry minus purchase price, 0).';
     const inn = numOf(ex, /expiry/) > numOf(ex, /Purchase price/), zero = 'Your result is zero, so the price paid for the option is not counted. The option is not used here, but the money paid for it is lost. Only the payoff stops at zero. The result itself can be negative.', zeroFix = 'Take the option price off after the MAX: MAX(value at expiry minus purchase price, 0) minus option price.';
     return [
+      e1('h9-nd1-not-looked-up', 'D3', `=D1`, 'You used d1 itself. The formula needs the normal probability that belongs to d1.', 'Use NORMSDIST(d1).'),
+      e1('h9-nd2-not-looked-up', 'D4', `=D2`, 'You used d2 itself. The formula needs the normal probability that belongs to d2.', 'Use NORMSDIST(d2).'),
+      e1('h9-payoff-whole-value', 'D7', `=${ST}`, 'You counted the whole value of the property as the gain. To get the property, the firm must still pay the purchase price.', 'MAX(value at expiry minus purchase price, 0).'),
       ...(inn ? [] : ['profit-no-price', 'profit-zero', 'profit-floor', 'pay-all-floor'].map((id) => ({ patch: id, why: zero, fix: zeroFix }))),
       ...typos(d, ref, [[S, 'the value today'], [E, 'the purchase price'], [ST, 'the value at expiry']]), ...badRates(ref, r, T).filter((e) => e.id !== 'rate-month'),
       ...swapAll(ref, r, 'rate-over-years', `${r}/${T}`, 'You divided the rate by the number of years, as if it was for all the years together. The rate is for ONE year.', 'Use the yearly rate as it is given. The formula multiplies it by the years.'),
@@ -1721,6 +1721,21 @@ const more2 = {
     ];
   },
 };
+// ==== a slip in a helper cell of the student: named in that cell, not in the later cell that uses it
+const helper = {
+  'arbitrage': (d) => [
+    ['D2', d.at(/Exercise price/), 'You did not discount the exercise price. It is paid at expiry, and money that is paid later is worth less today.', 'Exercise price times EXP(minus rate times years).'],
+  ],
+  'executive-options': () => [
+    ['D4', 'D2', 'You used d1 itself. The formula needs the normal probability that belongs to d1.', 'Use NORMSDIST(d1).'],
+    ['D5', 'D3', 'You used d2 itself. The formula needs the normal probability that belongs to d2.', 'Use NORMSDIST(d2).'],
+  ],
+  'black-scholes': () => [
+    ['D4', 'D2', 'You used d1 itself. The formula needs the normal probability that belongs to d1.', 'Use NORMSDIST(d1).'],
+    ['D5', 'D3', 'You used d2 itself. The formula needs the normal probability that belongs to d2.', 'Use NORMSDIST(d2).'],
+  ],
+};
+Object.entries(helper).forEach(([id, h]) => { const f = more2[id]; more2[id] = (ex, d, ref, ...x) => [...(f ? f(ex, d, ref, ...x) : []), ...h(d, ref, ex).filter((e) => ref.cells[e[0]] !== undefined).map(([step, w, why, fix], i) => ({ id: `h9-${step}-${i}`, step, wrong: `=${w}`, why, fix, solo: true, nopair: true }))]; });
 // (the two Black-Scholes models have very long lists: fewer of the made ones with two mistakes)
 const tight = { pairs: 90, chain: 50, mixed: 30, layChain: 12, typedPairs: 30, typedLay: 0 };
 export default extend(lib, more, more2, { 'black-scholes': tight, 'real-option': tight, 'executive-options': { ...tight, pairs: 130, chain: 90 } });

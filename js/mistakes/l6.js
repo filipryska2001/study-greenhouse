@@ -909,8 +909,8 @@ const LIB = {
         why: 'You added the risk adjustment to the cost of equity before weighting. The question adds it to the WACC itself, and only once, for the project\'s rate.',
         fix: 'Work out the plain WACC first, then add the risk adjustment to it in the next step.' },
       { id: 'no-adj', step: 'D4', wrong: '=D3',
-        why: 'You did not add the risk adjustment. The project is riskier than the firm\'s normal business, so its discount rate must be higher than the WACC.',
-        fix: 'Discount rate for the project = WACC + the risk adjustment.' },
+        why: 'Your project rate is only the WACC: the risk adjustment is not in it. The project is riskier than the firm\'s normal business, so its discount rate must be higher than the WACC.',
+        fix: 'Keep the WACC as it is, and add the risk adjustment to it to get the project rate.' },
       { id: 'adj-as-whole', step: 'D4', wrong: '=D3+1',
         why: 'You typed the risk adjustment as a whole number, so Excel added 100% instead of one percent. A percent must be typed with the % sign or as a decimal.',
         fix: 'Click the risk adjustment cell instead of typing the number.' },
@@ -1040,13 +1040,13 @@ const LIB = {
         fix: 'CAPM: treasury bill yield + beta × premium.' },
       { id: 'capm-g-as-beta', step: 'D4', wrong: `=${rf}+${g}*D3`,
         why: 'You used the dividend growth rate where beta belongs. Beta is the share\'s risk compared with the market and is given as its own number.',
-        fix: 'Use the beta cell in the CAPM formula.' },
+        fix: 'Multiply the market premium by the beta of the share.' },
       { id: 'capm-rf-as-beta', step: 'D4', wrong: `=${rf}+${rf}*D3`,
         why: 'You used the treasury bill yield where beta belongs. Beta is the share\'s risk compared with the market and is given as its own number.',
-        fix: 'Use the beta cell in the CAPM formula.' },
+        fix: 'Multiply the market premium by the beta of the share.' },
       { id: 'capm-div-as-beta', step: 'D4', wrong: `=${rf}+${div}*D3`,
         why: 'You used the dividend where beta belongs. Beta is the share\'s risk compared with the market and is given as its own number.',
-        fix: 'Use the beta cell in the CAPM formula.' },
+        fix: 'Multiply the market premium by the beta of the share.' },
       { id: 'avg-sum', step: 'D5', wrong: '=D2+D4',
         why: 'You added the two costs but did not divide. An average of two numbers is their sum divided by 2.',
         fix: 'Average = (dividend model cost + CAPM cost) / 2.' },
@@ -1055,7 +1055,7 @@ const LIB = {
         fix: 'Average = (dividend model cost + CAPM cost) / 2.' },
       { id: 'avg-no-brackets', step: 'D5', wrong: '=D2+D4/2',
         why: 'The brackets are missing, so Excel halves only the CAPM cost and then adds the full dividend-model cost.',
-        fix: 'Put brackets around the sum: (D2 + D4)/2.' },
+        fix: 'Add the two costs of equity first (in brackets), and then divide the total by 2.' },
       { id: 'avg-copy-capm', step: 'D5', wrong: '=D4',
         why: 'You did not take the average: the cell just repeats the CAPM answer. The question asks for the average of both estimates.',
         fix: 'Average = (dividend model cost + CAPM cost) / 2.' },
@@ -1461,6 +1461,8 @@ const MORE2 = {
     const Y = 'Pre-tax cost of debt = 2 × RATE(2 × years, half-year coupon, −bond price, face value).', A = 'After-tax cost of debt = pre-tax cost of debt × (1 − tax rate).', P = 'Cost of preference shares = yearly dividend / share price.', C = 'Half-year coupon = coupon rate × face value / 2.', K = `${c}*${F}`;
     const X = 'You used a home-made formula for the yield: the coupon and the gap between face value and price, divided by a price. ';
     return [
+      m2('h9-part-full-coupon', 'D1', `=${c}*${F}`, 'This is the coupon of a whole year. The bond pays two times a year, so each payment is only half of it.', 'Coupon rate times face value, divided by 2.'),
+      m2('h9-part-price-percent', 'D2', `=${q}`, 'This is the price in percent of the face value. It is not yet an amount of money.', 'Multiply the face value by the price in percent, divided by 100.'),
       m2('y2-gap-not-spread', 'D4', `=(${K}+${F}-D2)/((${F}+D2)/2)`, X + 'But the whole gap was counted in ONE year. You only get it at the end, after all the years that are left. RATE works this out exactly.', Y),
       m2('y2-gap-not-spread-price', 'D4', `=(${K}+${F}-D2)/D2`, X + 'But the whole gap was counted in ONE year. You only get it at the end, after all the years that are left. RATE works this out exactly.', Y),
       m2('y2-approx-reversed', 'D4', `=(${K}-(${F}-D2)/${T})/((${F}+D2)/2)`, 'You used the rule of thumb for a yield, but with the gap the wrong way round. When the price is above face value you LOSE the gap, when it is below you gain it. RATE handles this by itself.', Y),
@@ -1508,6 +1510,8 @@ const MORE2 = {
     const F = 'Weighted flotation cost = equity weight × share fee + debt weight × bond fee.', R = 'Amount to raise = amount needed / (1 − weighted flotation cost).', W = 'WACC = equity weight × cost of equity + debt weight × coupon × (1 − tax rate).', N = 'NPV = yearly cash flow / WACC − amount to raise.';
     const FE = 'The issue fees are paid ONCE, at the start, and they are already inside the amount to raise. The WACC is the cost per YEAR, so the fees do not belong in it. ';
     return [
+      m2('h9-part-de-as-weight', 'D2', `=${de}`, 'You used the debt-equity ratio as the debt weight. The ratio compares debt with equity. The weight is the part of the WHOLE firm.', 'Debt weight = ratio divided by (1 plus the ratio), which is 1 minus the equity weight.'),
+      m2('h9-part-eq-one-minus', 'D1', { D1: `=1-${de}`, D2: `=${de}` }, 'You used the debt-equity ratio as the debt share, and took it off 1 for the equity. The ratio compares debt with equity, not with the whole firm.', 'Equity weight = 1 divided by (1 plus the ratio). Debt weight = ratio divided by (1 plus the ratio).'),
       { ...m2('w2-fees-both', 'D5', `=D1*${re}/(1-${fe})+D2*${rd}/(1-${fd})*(1-${t})`, 'You raised the cost of equity and the cost of the bonds for the issue fees. ' + FE.trim(), W), pair: 1 },
       m2('w2-fee-equity', 'D5', `=D1*${re}/(1-${fe})+D2*${rd}*(1-${t})`, 'You raised the cost of equity for the share fee. ' + FE.trim(), W),
       m2('w2-fee-debt', 'D5', `=D1*${re}+D2*${rd}/(1-${fd})*(1-${t})`, 'You raised the cost of the bonds for the bond fee. ' + FE.trim(), W),
@@ -1530,6 +1534,9 @@ const MORE2 = {
     const o = (f) => Object.fromEntries(R.map((q) => [`E${q.r}`, f(q)])), of = (f) => Object.fromEntries(R.map((q) => [`F${q.r}`, f(q)]));
     return [
       ...both('c2-expected-plus', (q) => `=${q.e}+${q.b}*${p}`, 'You added the pay for risk to the expected return. The required return does not use the expected return at all: it starts from the risk-free rate.'),
+      ...[['E', 'their own CAPM rates'], ['F', 'the WACC of the firm']].flatMap(([k, t]) => { const sum = `SUM(${k}${W.r}:${k}${Z.r})`, fx = 'Add up the 1s: one for every project that is accepted.'; return [
+        m2(`cnt-rejected-${k}`, `${k}10`, `=4-${sum}`, `You counted the REJECTED projects. The question asks how many are accepted with ${t}, so count the projects that pass the test.`, fx),
+      ]; }),
       ...both('c2-half', (q) => `=(${rf}+${q.b}*${p})/2`, 'You divided by 2, as for an average. The safe rate and the pay for risk are both needed in full.'),
       // the test done with return for each unit of beta
       { alt: Object.fromEntries(R.flatMap((q) => [[`H${q.r}`, `=(${q.e}-${rf})/${q.b}`], [`E${q.r}`, `=IF(H${q.r}>${p},1,0)`]])), names: Object.fromEntries(R.map((q) => [`H${q.r}`, `Project ${q.n}: extra return above the risk-free rate for each unit of beta`])),
@@ -1629,6 +1636,22 @@ const MORE2 = {
     ];
   },
 };
+// ==== a slip in a helper cell of the student: named in that cell, not in the later cell that uses it
+const helper = {
+  'cost-of-equity': (d) => [
+    ['D1', d.at(/[Dd]ividend(?!.*growth)/), 'You used the latest dividend. The model needs the dividend of NEXT year, and that one has grown.', 'Next dividend = latest dividend times (1 plus the growth).'],
+  ],
+  'cost-of-debt': (d) => [
+    ['D2', d.at(/^Face value$/), 'You used the face value as the price. The bond trades at another price, which is given in percent of the face value.', 'Multiply the face value by the price in percent, divided by 100.'],
+  ],
+  'flotation': (d) => [
+    ['D1', d.at(/Debt-equity/), 'You used the debt-equity ratio as the equity weight. The ratio compares debt with equity. The weight is the part of the WHOLE firm.', 'Equity weight = 1 divided by (1 plus the ratio).'],
+  ],
+  'wacc-solve': (d) => [
+    ['D1', d.at(/Debt-equity/), 'You used the debt-equity ratio as the equity weight. The ratio compares debt with equity. The weight is the part of the WHOLE firm.', 'Equity weight = 1 divided by (1 plus the ratio).'],
+  ],
+};
+Object.entries(helper).forEach(([id, h]) => { const f = MORE2[id]; MORE2[id] = (ex, d, ref, ...x) => [...(f ? f(ex, d, ref, ...x) : []), ...h(d, ref, ex).filter((e) => ref.cells[e[0]] !== undefined).map(([step, w, why, fix], i) => ({ id: `h9-${step}-${i}`, step, wrong: `=${w}`, why, fix, solo: true, nopair: true }))]; });
 // ---- added to every list above ----
 // 0. MORE: more mistakes and layouts.
 // 1. Two mistakes on one path: a mistake in a later step, worked out on top of a mistake in an earlier step (the later cell

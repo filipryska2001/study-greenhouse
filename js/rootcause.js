@@ -33,6 +33,12 @@ export function wide(data, seed) {
   });
   return pd;
 }
+// also the small whole numbers from 20 up (demands, prices), so two rows cannot stay equal by chance
+export function wideAll(data, seed) {
+  const pd = wide(data, seed); let k = seed + 11; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647); rnd(); rnd();
+  Object.keys(data).forEach((c) => { const v = Number(data[c]); if (Number.isInteger(v) && Math.abs(v) >= 20 && Math.abs(v) < 100) pd[c] = String(Math.round(v * (0.55 + 0.9 * rnd()))); });
+  return pd;
+}
 // a formula with its cells written as distances, so =B3*(1+B$1) in E3 and =B4*(1+B$1) in E4 look the same
 const shape = (raw, cell) => String(raw).replace(/\s/g, '').replace(/(\$?)([A-Z])(\$?)(\d{1,3})(?![\d(])/g, (m, a, c, b, r) => `<${a ? c : c.charCodeAt(0) - cell.charCodeAt(0)},${b ? r : +r - +cell.slice(1)}>`);
 export const shift = (raw, dc, dr) => String(raw).replace(/(\$?)([A-Z])(\$?)(\d{1,3})(?![\d(])/g, (m, a, c, b, r) => `${a}${a ? c : String.fromCharCode(c.charCodeAt(0) + dc)}${b}${b ? r : +r + dr}`);
