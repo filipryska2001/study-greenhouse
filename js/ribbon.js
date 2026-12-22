@@ -134,6 +134,9 @@ export function buildRibbon(view, FUNC_HELP) {
     <div class="rbmenu hidden" role="menu"></div>
   </div>`);
 
+  // a button with only a picture, "▾" or a letter gets its name from its title ("Borders"), for screen readers
+  rb.querySelectorAll('button[title]:not([aria-label])').forEach((b) => { if (!/[a-z]{3}/i.test(b.textContent)) b.setAttribute('aria-label', b.title.split(':')[0]); });
+  rb.querySelector('[data-act="keys"]').setAttribute('aria-label', 'Keyboard shortcuts');
   try { if (localStorage.getItem('rfl-ribbon-v1') === 'folded') rb.classList.add('folded'); } catch (_) {}
   const menu = rb.querySelector('.rbmenu');
   const keep = (e) => { if (!e.target.closest('select')) e.preventDefault(); }; // keep the focus in the cell, like Excel
