@@ -176,6 +176,7 @@ export function solveSheet(raw, problem) {
     if (R && R.length !== 1 && R.length !== L.length) return no(`${nr}: the two sides do not match`, `${k.l} has ${L.length} cells and ${k.r} has ${R.length}. Both sides need the same number of cells.`);
     L.forEach((cell, i) => cons.push({ l: cell, op: k.op, ...(R ? { r: R.length === 1 ? R[0] : R[i] } : { num: lit }) }));
   }
+  if (cons.length > 300) return no('Too many constraints', `This Solver can handle up to 300 constraints. Now there are ${cons.length}. Is one block of cells too big, for example A1:Z200?`);
   const nonneg = problem.nonneg !== false, start = vars.map((v) => { const x = S.num(v); return isFinite(x) ? x : 0; });
   const wish = parseLiteral(String(problem.target ?? '').trim() || 'x');
   if (problem.sense === 'value' && typeof wish !== 'number') return no('No target value', 'You chose “Value of”. Write the number the objective must reach in the box next to it, for example 1500.');
@@ -261,6 +262,7 @@ export function solveSheet(raw, problem) {
     pop.map((x, i) => [fv[i], x]).sort((a, b) => a[0] - b[0]).slice(0, 4).forEach(([, x]) => starts.unshift(x));
     starts.slice(0, 5).forEach(consider);
   }
+  starts.forEach(consider); // a start that already keeps all the rules is a first answer, also when the time runs out
   const extra = 14; for (let i = 0; i < extra; i++) starts.push(vars.map((_, j) => (lo[j] > -Infinity ? lo[j] : -top[j]) + rnd() * (top[j] - (lo[j] > -Infinity ? lo[j] : -top[j]))));
   let same = 0; // curved models: stop when 6 different starting points have ended at the same best plan
   for (const s0 of starts) {
@@ -279,7 +281,7 @@ export function solveSheet(raw, problem) {
   // a round number next to the answer is often the exact one (a price of 40 instead of 39.99999)
   for (const d of [2, 1, 0]) best.x.forEach((_, j) => { const y = best.x.slice(); y[j] = +y[j].toFixed(d); const e = evalAt(fit(y)); if (isFinite(e.f) && viol(e) <= 1e-6 && cost(e.f) <= best.c + 1e-13 * Math.max(1, Math.abs(best.c))) best = { x: fit(y), c: Math.min(best.c, cost(e.f)) }; });
   if (problem.sense === 'value' && best.c > 1e-8) return no('That value cannot be reached', `The closest Solver could get to ${goal} was ${+evalAt(best.x).f.toPrecision(6)}.`);
-  return done(best.x, { title: 'Solver found a solution', text: jumpy ? 'This is the best plan found after trying many. For models with IF, MAX or steps nobody can promise it is the very best one, so it is smart to run Solver again from other starting numbers.' : 'All constraints are met. The model is curved, so Solver searched from many starting points and kept the best top it found.', linear: false, report: null });
+  return done(best.x, { title: 'Solver found a solution', text: !left() && !jumpy ? 'All constraints are met, but the time was up before the search was finished. There may be a better plan. Try the method Evolutionary, better starting numbers or a smaller model.' : jumpy ? 'This is the best plan found after trying many. For models with IF, MAX or steps nobody can promise it is the very best one, so it is smart to run Solver again from other starting numbers.' : 'All constraints are met. The model is curved, so Solver searched from many starting points and kept the best top it found.', linear: false, report: null });
 }
 
 // a smooth climb with constraints: penalties that adapt (augmented Lagrangian) around a quasi-Newton search (BFGS)
