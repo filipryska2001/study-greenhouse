@@ -63,6 +63,8 @@ export function libMatch({ raw, data, ref, ai, ansRef }) {
     // the wrong number is also the RIGHT number of another step: the student's cell for that step shows it too, so
     // only a cell that builds on another such cell (a copy one step too far) or the answer cell itself is the mistake
     if (cs.every((q) => KEEP.has(q))) return null; const free = cs.filter((q) => !KEEP.has(q)); let c = free[0];
+    // D5 only copies D3, and D3 also feeds another answer that is right: the copy is the mistake, not the cell it copies
+    { const cp = free.find((q) => q !== c && String(raw[q]).replace(/[=$\s]/g, '') === c); if (cp) { const way = new Set(chainOf(raw, ansRef)); if (Object.keys(raw).some((x) => data[x] === undefined && !way.has(x) && x !== ansRef && order.some((R) => { const v = val(raw, x); return v !== 0 && same(M.value(R), v); }) && new RegExp(`(?:^|[^A-Z])${c}(?!\\d)`).test(String(raw[x]).replace(/\$/g, '')))) c = cp; } }
     // MAX or MIN over a row of tries: a cell in that row shows the right number, so the picking cell itself is wrong
     if (c !== ansRef && cs.includes(ansRef) && e.step === rAns) { const t = ast(String(raw[ansRef])); if (t && t.k === 'fn' && /^(MAX|MIN)$/.test(t.name) && t.args.some((q) => q.k === 'range' && inside(q, c) && mine.some((x) => inside(q, x) && same(sv[x], cv)))) c = ansRef; }
     if (rightVal(wv, pds.map((pd) => val({ ...base, ...pd, ...over }, e.step)))) {
@@ -134,7 +136,8 @@ export function alsoWrong({ raw, data, ref, ai, ansRef, hit }) {
     const cs = Object.keys(raw).filter((c) => data[c] === undefined && c !== hit.cell && !KEEP.has(c) && String(raw[c])[0] === '=' && /[A-Z]\$?\d/.test(String(raw[c])) && !chainOf(raw, c).includes(hit.cell) && isNum(at(S, c))).slice(0, 25), under = new Set(chainOf(raw, hit.cell)), isRight = (R) => cs.some((c) => same(at(S, c), at(M, R)));
     // the wrong cell works this step out inside its own formula, and right: the other cell is not on the way to this answer
     const inside1 = []; (function go(n) { if (!n) return; if (n.k === 'bin' || n.k === 'fn') { const f = '=' + ser(n); inside1.push([S, ...SP].map((X, i) => val({ ...raw, ...(i ? pds[i - 1] : {}), Z199: f }, 'Z199'))); } [n.l, n.r, n.e, ...(n.args || [])].forEach(go); })(ast(String(raw[hit.cell]))); const inline = (R) => inside1.some((v) => same(v[0], at(M, R)) && MP.every((m, i) => same(v[i + 1], at(m, R), 1e-7)));
-    const wrong = cs.filter((c) => { const v = at(S, c); return !under.has(c) && ![0, 1].includes(v) && !givenV.some((g) => same(g, v)) && !order.some((R) => same(at(M, R), v)); }); if (!wrong.length) return null;
+    const later = (c) => c[0] === hit.cell[0] && +c.slice(1) > +hit.cell.slice(1); // a cell below the found one is the work for another answer
+    const wrong = cs.filter((c) => { const v = at(S, c); return !under.has(c) && !later(c) && ![0, 1].includes(v) && !givenV.some((g) => same(g, v)) && !order.some((R) => same(at(M, R), v)); }); if (!wrong.length) return null;
     if (!wrongV.has(ref.lib)) wrongV.set(ref.lib, new Map()); const memo = wrongV.get(ref.lib);
     for (const R of order) {
       if (R === hit.step || !need.has(R) || isRight(R) || inline(R)) continue; const list = [];
@@ -175,6 +178,7 @@ export function typedSlip({ raw, data, refs, ai, ansRef }) {
         if (!wrongV.has(ref.lib)) wrongV.set(ref.lib, new Map()); const memo = wrongV.get(ref.lib); if (!memo.has(e)) memo.set(e, val({ ...base, ...over }, e.step));
         const w = memo.get(e), r = at(M, e.step); if (!(hit(w) || (v === 0 && w === 0 && (/\bM(?:AX|IN)\(/.test(String(over[e.step])) || /\b(?:0|nothing|never)\b/.test(String(e.why || ''))))) || same(w, r, 1e-7)) continue;
         if (!same(val({ ...raw, [c]: String(r) }, ansRef), ansM, 1e-7)) continue; // with the right number of this step the answer is not right: another mistake too, or another step
+        if (plain && v === 1 && Number.isInteger(r) && r > 1 && r < 20 && /\b(?:SUM|COUNT)|IF\(/i.test(String(ref.cells[e.step]))) continue; // 1 as a count says nothing about why
         const f = mapFormula({ ...ref, cells: { ...ref.cells, ...over } }, data, raw, e.step, c); if (!f || !/[A-Z]\$?\d/.test(f)) continue;
         const raw2 = { ...raw, [c]: f }; if (!same(val(raw2, c), w, 1e-7)) continue;
         const m = libMatch({ raw: raw2, data, ref, ai, ansRef }); if (!m || !m.full || m.hits.length !== 1 || m.hits[0].cell !== c) continue;
@@ -207,7 +211,10 @@ const plainer = (t, data) => {
 };
 export function mapFormula(ref, data, raw, step, avoid, plain = false) {
   if (plain) return mapTry(ref, data, raw, step, avoid, new Set(Object.keys(raw)));
-  const f = mapTry(ref, data, raw, step, avoid, new Set()); if (!f || !selfie(f)) return f;
+  let f = mapTry(ref, data, raw, step, avoid, new Set());
+  // a new formula never uses a cell further down that belongs to later work, and never runs in a circle
+  if (f && avoid && raw[avoid] !== undefined) { const own = new Set([...(String(raw[avoid]).replace(/\$/g, '').match(/[A-Z]\d{1,3}(?![\d(])/g) || []), ...chainOf(raw, avoid)]), us = [...new Set((f.replace(/\$/g, '').match(/[A-Z]\d{1,3}(?![\d(])/g) || []))].filter((c) => data[c] === undefined && !own.has(c)), bad = us.filter((c) => c === avoid || chainOf(raw, c).includes(avoid)), low = rowMates(raw, data, avoid).length ? [] : us.filter((c) => c[0] === avoid[0] && +c.slice(1) > +avoid.slice(1)); if (bad.length || low.length) { const g = mapTry(ref, data, raw, step, avoid, new Set([...bad, ...low])); if (g && (bad.length || (g.length <= 45 && !selfie(g)))) f = g; else if (bad.length) f = null; } }
+  if (!f || !selfie(f)) return f;
   const shy = new Set((f.replace(/\$/g, '').match(/[A-Z]\d{1,3}(?![\d(])/g) || []).filter((c) => data[c] === undefined)), g = mapTry(ref, data, raw, step, avoid, shy);
   return g && !selfie(g) ? g : f;
 }
@@ -241,7 +248,7 @@ function mapTry(ref, data, raw, step, avoid, shy) {
     // the student's cell also uses a number that is 0 (nobody has it yet in year 0): that is the same step
     const extra0 = (q, R) => { const has = new Set(chainOf(base, R)), more = chainOf(raw, q).filter((x) => data[x] !== undefined && isNum(at(M, x)) && !has.has(x)); return at(M, R) !== 0 && more.some((x) => at(M, x) === 0) && MP.every((m, i) => { const v = at(m, R); return i === 4 || !isNum(v) || same(at(SP[i], q), v, 1e-7); }); };
     const inUse = new Set(String((avoid && raw[avoid]) || '').replace(/\$/g, '').match(/[A-Z]\d{1,3}(?![\d(])/g) || []); // two cells show the step: the one the student uses here already
-    const own = {}, find = (R) => { if (own[R] !== undefined) return own[R]; const u = uses(base, R), eq = cand.filter((q) => same(svals[q], at(M, R)) && !shy.has(q)); if (eq.length > 1) eq.sort((x, y) => steps2(String(raw[x]), String(ref.cells[R])).d - steps2(String(raw[y]), String(ref.cells[R])).d + 1.5 * ((inUse.has(y) ? 1 : 0) - (inUse.has(x) ? 1 : 0))); const deps = eq.filter((q) => uses(raw, q) === u); return (own[R] = deps.find((q) => follows(q, R, 7)) || deps.find((q) => follows(q, R, 5)) || eq.find((q) => follows(q, R, 7)) || eq.find((q) => extra0(q, R)) || deps.find((q) => follows(q, R, 3)) || eq.find((q) => typedIn(q, R)) || eq.find((q) => !Object.values(data).some((z) => String(z).trim() === '0') && follows(q, R, 4) && at(M, R) !== 0) || null); };
+    const own = {}, find = (R) => { if (own[R] !== undefined) return own[R]; const u = uses(base, R), eq = cand.filter((q) => same(svals[q], at(M, R)) && !shy.has(q)); if (eq.length > 1) eq.sort((x, y) => steps2(String(raw[x]), String(ref.cells[R])).d - steps2(String(raw[y]), String(ref.cells[R])).d + 1.5 * ((inUse.has(y) ? 1 : 0) - (inUse.has(x) ? 1 : 0))); const deps = eq.filter((q) => uses(raw, q) === u); const yes = [0, 1].includes(at(M, R)) && /^=IF\(/i.test(String(ref.cells[R])); if (yes) return (own[R] = deps.find((q) => follows(q, R, 7)) || deps.find((q) => follows(q, R, 5)) || null); /* a 1 or 0 of another row is not this row */ return (own[R] = deps.find((q) => follows(q, R, 7)) || deps.find((q) => follows(q, R, 5)) || eq.find((q) => follows(q, R, 7)) || eq.find((q) => extra0(q, R)) || deps.find((q) => follows(q, R, 3)) || eq.find((q) => typedIn(q, R)) || eq.find((q) => !Object.values(data).some((z) => String(z).trim() === '0') && follows(q, R, 4) && at(M, R) !== 0) || null); };
     const nxt = (c, dc, dr) => String.fromCharCode(c.charCodeAt(0) + dc) + (+c.slice(1) + dr);
     // a range of model cells: the student's own row or column that shows the same steps, else (in a SUM) every part
     // written out. Model cells that are just 0 are left out of a sum.

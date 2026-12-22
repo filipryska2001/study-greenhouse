@@ -185,11 +185,11 @@ const ce = {
     const who = person(r), pw = r.step(0.4, 0.7, 0.05), w = r.step(80, 300, 10), l = r.step(10, 60, 5), R = r.step(80, 250, 10);
     return {
       text: `<p>${who} can put money into a food truck. With a chance of ${ps(pw)} it gives a profit of ${w}. Otherwise it gives a loss of ${l}. (All money in 1,000 DKK.) ${who} is risk-averse, with exponential utility and a risk tolerance of R = ${R}.</p><p>Find the EMV, the certainty equivalent and the risk premium of the food truck.</p>`,
-      how: 'The EMV is the plain average: each payoff times its probability, added up. For the next boxes there are three steps. First turn each payoff into utility with U(x) = 1 − e^(−x/R). Then take the average utility, EU. Last, turn EU back into money: CE = −R × ln(1 − EU). Do not round the utilities too early. They are small numbers, so keep at least 4 decimals, or use the full numbers in your sheet.',
+      how: 'The EMV is the average payoff, weighted with the chances: each payoff times its probability, added up. For the next boxes there are three steps. First turn each payoff into utility with U(x) = 1 − e^(−x/R). Then take the average utility, EU. Last, turn EU back into money: CE = −R × ln(1 − EU). Do not round the utilities too early. They are small numbers, so keep at least 4 decimals, or use the full numbers in your sheet.',
       vars: `P(profit) = ${ps(pw)} · x = ${w} or x = −${l} · R = ${R}`,
       data: [['Chance of a profit', K('p', pw)], ['Profit', K('w', w)], ['Result if it fails', K('l', -l)], ['Risk tolerance R', K('R', R)]],
       steps: [
-        S('emv', 'EMV', '{p}*{w}+(1-{p})*{l}', 'the plain average', 'n2'),
+        S('emv', 'EMV', '{p}*{w}+(1-{p})*{l}', 'each payoff times its chance, added up', 'n2'),
         S('u1', 'Utility of the profit', '1-EXP(-{w}/{R})', 'the utility formula with x = the profit', 'p4'),
         S('u2', 'Utility of the loss', '1-EXP(-{l}/{R})', 'the same formula. x is negative here, so the utility is negative too.', 'p4'),
         S('eu', 'Expected utility EU', '{p}*{u1}+(1-{p})*{u2}', 'the average of the two utilities', 'p4'),
@@ -286,6 +286,7 @@ const ce = {
         { id: 'ce-m5', at: 'ce', wrong: '-{R}*LN({eu})', why: 'You took LN of EU itself.', fix: 'Take LN of 1 minus EU.' },
         { id: 'ce-m6', at: 'ce', wrong: '-{R}*LN(1+{eu})', why: 'You wrote 1 plus EU.', fix: 'It must be 1 minus EU.' },
         { id: 'ce-m7', at: 'ce', wrong: '1-EXP(-{eu}/{R})', why: 'You used the utility formula a second time.', fix: 'To go back to money you need the opposite: minus R times LN of 1 minus EU.' },
+        { id: 'ce-uemv', at: 'ce', wrong: '1-EXP(-{emv}/{R})', why: 'This is the utility of the EMV. It is a utility and not an amount of money, and the risk is lost, because you put the average into the formula.', fix: 'Start from the expected utility EU and go back to money: minus R times LN of (1 minus EU).' },
         { id: 'ce-m8', at: 'ce', wrong: '{eu}*{emv}', why: 'You multiplied EU by the EMV.', fix: 'Go back to money with minus R times LN of 1 minus EU.' },
         { id: 'rp-m1', at: 'rp', wrong: '{emv}+{ce}', why: 'You added the two amounts.', fix: 'The risk premium is the gap between them, so subtract.' },
         { id: 'rp-m2', at: 'rp', wrong: '{w}-{ce}', why: 'You started from the best result.', fix: 'Start from the EMV.' },
@@ -385,6 +386,10 @@ const choice = {
         { id: 'ca-m4', at: 'ca', wrong: '-LN(1-{ua})', why: 'You forgot to multiply by R.', fix: 'Put minus R in front of LN.' },
         { id: 'ca-m5', at: 'ca', wrong: '-{Q}*LN(1-{ua})', why: 'You used the R of the wrong person in front of LN.', fix: 'Use the same R as inside EXP.' },
         { id: 'ca-m6', at: 'ca', wrong: '-{R}*(1-{ua})', why: 'The LN is missing.', fix: 'Take LN of 1 minus EU, then multiply by minus R.' },
+        { id: 'uc-loss', at: 'uc', wrong: '{p.1}*(1-EXP({c.1}/{R}))+{p.2}*(1-EXP(-{c.2}/{R}))+{p.3}*(1-EXP(-{c.3}/{R}))', why: 'In weak demand the bonus contract makes a loss, but your formula counts this loss as a gain. There must be two minus signs: one belongs to the formula, 1 − EXP(−x/R), and one belongs to the loss itself. You wrote only one of them.', fix: 'Minus times minus gives plus. So inside EXP the loss stands with a plus, and its utility comes out below 0.' },
+        { id: 'uq-loss', at: 'uq', wrong: '{p.1}*(1-EXP({c.1}/{Q}))+{p.2}*(1-EXP(-{c.2}/{Q}))+{p.3}*(1-EXP(-{c.3}/{Q}))', why: 'In weak demand the bonus contract makes a loss, but your formula counts this loss as a gain. There must be two minus signs: one belongs to the formula, 1 − EXP(−x/R), and one belongs to the loss itself. You wrote only one of them.', fix: 'Minus times minus gives plus. So inside EXP the loss stands with a plus, and its utility comes out below 0.' },
+        { id: 'cc-isfixed', at: 'cc', wrong: '-{R}*LN(1-{ua})', why: 'This is the certainty equivalent of the fixed-price contract once more. Somewhere on the way to this cell the profits of the fixed-price row are used, and not those of the bonus row.', fix: 'Check the range in the step with EXP: for this answer it must be the row of the contract with a bonus.' },
+        { id: 'cq-isfixed', at: 'cq', wrong: '-{Q}*LN(1-SUMPRODUCT({p},1-EXP(-{a}/{Q})))', why: 'You worked with the profits of the fixed-price row. But this answer is about the contract with a bonus.', fix: 'Use the row of the contract with a bonus, with the R of the investor.' },
         { id: 'uc-m1', at: 'uc', wrong: 'SUMPRODUCT({p},1-EXP(-{c}/{Q}))', why: 'You used the R of the wrong person inside EXP.', fix: 'The question asks for the owner. Use the R of the owner in both steps.' },
         { id: 'uc-m2', at: 'uc', wrong: 'SUMPRODUCT({p},EXP(-{c}/{R}))', why: 'The 1 minus is missing, so this is not the utility yet.', fix: 'Utility is 1 minus EXP( ).' },
         { id: 'uc-m3', at: 'uc', wrong: '1-EXP(-{mc}/{R})', why: 'You put the average money into the utility formula. Then the risk is lost.', fix: 'Take the utility of each payoff first, and average after that.' },
@@ -543,11 +548,11 @@ const test = {
     const who = person(r), X = r.step(100, 400, 20), pw = r.step(0.5, 0.7, 0.05), w = Math.round(X * r.step(0.8, 1.6, 0.1) / 5) * 5, l = Math.round(X * r.step(0.2, 0.6, 0.1) / 5) * 5, sell = Math.round(w * r.step(0.05, 0.45, 0.05) / 5) * 5;
     return {
       text: `<p>${who} does not know their own R. A quick test helps: imagine a coin flip where you <b>win X or lose half of X</b>. Raise X until you only just say yes. This X is a good estimate of R (the lesson shows why). For ${who} the largest X is ${X}. (All money in 1,000 DKK.)</p><p>Now a real deal: with a chance of ${ps(pw)} it gives ${w}, otherwise it loses ${l}. Somebody offers ${sell} for the deal today.</p><p>Find the EMV of the deal and its certainty equivalent for ${who}. (Keep at least 4 decimals of every utility.) Should ${who} keep the deal or sell it?</p>`,
-      how: `The EMV is the plain average: chance of a gain times the gain, minus chance of a loss times the loss. You do not need R for it. In the next box you use R = ${X}.`,
+      how: `The EMV is the average payoff, weighted with the chances: chance of a gain times the gain, minus chance of a loss times the loss. You do not need R for it. In the next box you use R = ${X}.`,
       vars: `R = ${X} · P(gain) = ${ps(pw)} · gain = ${w} · loss = ${l} · offer = ${sell}`,
       data: [['Largest X in the test', K('R', X)], ['Chance of a gain', K('p', pw)], ['Gain', K('w', w)], ['Loss', K('l', l)], ['Offer today', K('o', sell)]],
       steps: [
-        S('emv', 'EMV of the deal', '{p}*{w}-(1-{p})*{l}', 'the plain average', 'n2'),
+        S('emv', 'EMV of the deal', '{p}*{w}-(1-{p})*{l}', 'each payoff times its chance, added up', 'n2'),
         S('eu', 'Expected utility', '{p}*(1-EXP(-{w}/{R}))+(1-{p})*(1-EXP({l}/{R}))', 'the utility of each result times its chance, added up. For the loss, x is negative, so the sign inside EXP becomes plus.', 'p4'),
         S('ce', 'Certainty equivalent', '-{R}*LN(1-{eu})', 'back to money', 'n2'),
       ],

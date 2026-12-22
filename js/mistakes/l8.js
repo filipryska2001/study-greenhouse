@@ -25,7 +25,7 @@ const lib = {
         why: 'You used the share price itself as what the buyer gains. The buyer only gains the payoff of the option (the difference to the strike price, or zero), not the whole share price.',
         fix: 'Start from the payoff for one share, subtract the premium, then multiply by shares per contract and contracts.' },
       { id: 'return-not-money', step: 'D2', wrong: `=(D1-${prem})/${prem}`,
-        why: 'You worked out the profit as a percentage of the premium (a return). The question asks for the total profit or loss in money.',
+        why: 'You worked out the profit as a percentage of the premium (a return). The question asks for the total result in money.',
         fix: 'Multiply (payoff − premium) by the shares per contract and by the number of contracts.' },
       { id: 'premium-added', step: 'D2', wrong: `=(D1+${prem})*${sh}*${c}`,
         why: 'You added the premium. The premium is what the buyer pays for the option, so it is a cost and must be subtracted from the payoff.',
@@ -312,7 +312,7 @@ const lib = {
         fix: 'Multiply the amount by the forward rate.' },
       // D2: cost without a hedge
       { id: 'unhedged-forward-rate', step: 'D2', wrong: `=${X}*${F}`,
-        why: 'Without the forward the firm has no fixed rate: it buys the currency in three months at the market rate of that day. Using the forward rate here (or copying the cost with the forward) makes both costs the same.',
+        why: 'Without the forward the firm has no fixed rate: it buys the currency in three months at the market rate of that day. With the forward rate here, both costs become the same.',
         fix: 'Multiply the amount by the exchange rate in three months.' },
       { id: 'unhedged-divided', step: 'D2', wrong: `=${X}/${S}`,
         why: 'You divided the foreign amount by the exchange rate. The rate tells how many DKK one unit of the foreign currency costs, so to get DKK you multiply.',
@@ -321,29 +321,29 @@ const lib = {
         why: 'You left the amount in the foreign currency. The question asks for the cost in DKK, so the amount must be changed into DKK with the rate.',
         fix: 'Multiply the amount by the exchange rate in three months.' },
       { id: 'unhedged-plus-forward', step: 'D2', wrong: `=${X}*${S}+(${S}-${F})*${X}`,
-        why: 'You added the gain or loss of the forward to the cost without the forward. Without a hedge the firm has no forward at all, so its cost is simply the amount at the market rate.',
+        why: 'You added the result of the forward to the cost without the forward. Without a hedge the firm has no forward at all, so its cost is simply the amount at the market rate.',
         fix: 'Multiply the amount by the exchange rate in three months, nothing more.' },
       // D3: gain or loss on the forward
       { id: 'gain-sign-reversed', step: 'D3', wrong: `=(${F}-${S})*${X}`,
         why: 'The sign of the gain is the wrong way round. The firm BUYS the currency at the forward rate: if the market rate ends higher, the forward saves money (a gain); if it ends lower, the firm pays more than it had to (a loss). So it is the market rate minus the forward rate, which is the same as the cost without the forward minus the cost with it.',
         fix: 'Use (market rate − forward rate) × amount, or the cost without the forward minus the cost with it.' },
       { id: 'gain-per-unit', step: 'D3', wrong: `=${S}-${F}`,
-        why: 'This is the gain or loss for one unit of the foreign currency only. The forward covers the whole amount.',
+        why: 'This is the result for one unit of the foreign currency only. The forward covers the whole amount.',
         fix: 'Multiply the rate difference by the amount: (market rate − forward rate) × amount.' },
       { id: 'gain-percent-of-forward', step: 'D3', wrong: `=(${S}-${F})/${F}`,
-        why: 'You gave the gain as a percentage of the forward rate. The question asks how much the firm gained or lost in DKK, which is a money amount.',
+        why: 'You gave the gain as a percentage of the forward rate. The question asks for the result of the forward in DKK, which is a money amount.',
         fix: 'Multiply the rate difference by the amount: (market rate − forward rate) × amount.' },
       { id: 'gain-ratio-of-costs', step: 'D3', wrong: '=D1/D2-1',
-        why: 'You divided the two costs, which gives a percentage. The gain or loss in DKK is the DIFFERENCE between the two costs, not their ratio.',
+        why: 'You divided the two costs, which gives a percentage. The result in DKK is the DIFFERENCE between the two costs, not their ratio.',
         fix: 'Take the cost without the forward minus the cost with the forward.' },
       { id: 'gain-ratio-of-costs-2', step: 'D3', wrong: '=D2/D1-1',
-        why: 'You divided the two costs, which gives a percentage. The gain or loss in DKK is the DIFFERENCE between the two costs, not their ratio.',
+        why: 'You divided the two costs, which gives a percentage. The result in DKK is the DIFFERENCE between the two costs, not their ratio.',
         fix: 'Take the cost without the forward minus the cost with the forward.' },
       loss && { id: 'gain-like-option', step: 'D3', wrong: '=0',
         why: 'You gave no loss on the forward (zero), as if the firm could walk away from it like from an option. A forward MUST be used, so when the market rate ends below the forward rate the firm pays more than the market price and makes a loss.',
         fix: 'Use (market rate − forward rate) × amount; here it comes out negative, a loss.' },
       !loss && { id: 'gain-zero', step: 'D3', wrong: '=0',
-        why: 'You gave no gain or loss on the forward (zero). The forward fixes the rate, so whenever the market rate ends up different from the forward rate the contract gains or loses: here the market rate is higher, so the firm saves money.',
+        why: 'You gave a result of zero for the forward. The forward fixes the rate, so whenever the market rate ends up different from the forward rate the contract has a result: here the market rate is higher, so the firm saves money.',
         fix: 'Use (market rate − forward rate) × amount.' },
       { id: 'gain-times-forward-rate', step: 'D3', wrong: `=(${S}-${F})*${F}`,
         why: 'You multiplied the rate difference by the forward rate. The rate difference is in DKK per unit of the foreign currency, so it must be multiplied by the number of units, the amount.',
@@ -352,10 +352,10 @@ const lib = {
         why: 'You multiplied the rate difference by the cost in DKK. The rate difference is per unit of the foreign currency, so it must be multiplied by the amount in that currency, not by an amount that is already in DKK.',
         fix: 'Multiply the rate difference by the amount in the foreign currency.' },
       { id: 'gain-divided-by-forward', step: 'D3', wrong: `=(${S}-${F})*${X}/${F}`,
-        why: 'You divided the gain by the forward rate, which turns DKK back into the foreign currency. The question asks for the gain or loss in DKK.',
+        why: 'You divided the gain by the forward rate, which turns DKK back into the foreign currency. The question asks for the result of the forward in DKK.',
         fix: 'Stop at (market rate − forward rate) × amount; that is already in DKK.' },
       { id: 'gain-divided-by-market', step: 'D3', wrong: `=(${S}-${F})*${X}/${S}`,
-        why: 'You divided the gain by the exchange rate, which turns DKK back into the foreign currency. The question asks for the gain or loss in DKK.',
+        why: 'You divided the gain by the exchange rate, which turns DKK back into the foreign currency. The question asks for the result of the forward in DKK.',
         fix: 'Stop at (market rate − forward rate) × amount; that is already in DKK.' },
       { id: 'gain-brackets-rate', step: 'D3', wrong: `=${S}-${F}*${X}`,
         why: 'The bracket is missing: only the forward rate is multiplied by the amount, and that big number is then taken off the plain market rate. Both rates must be subtracted first, and the difference then multiplied.',
@@ -404,7 +404,7 @@ const lib = {
         why: `You did not take the cost of the option into account. The firm paid the premium for every unit when it bought the ${opt}s, so the net price must include it.`,
         fix: `Net price = ${netRule}.` },
       { id: 'premium-percent-a', step: 'D2', wrong: `=D1*(1${sg}${prem}/100)`,
-        why: 'You treated the premium as a percentage of the price. The premium is given as an amount of money per unit, so it is simply subtracted or added as it is.',
+        why: 'You treated the premium as a percentage of the price. The premium is given as an amount of money per unit, so it is used as it is.',
         fix: `Use the premium per unit as an amount: ${netRule}.` },
       { id: 'premium-typed-percent-a', step: 'D2', wrong: `=D1${sg}${prem}/100`,
         why: 'You divided the premium by 100, as if it were a percentage. The premium is already an amount of money per unit, so use it as it is.',
@@ -425,7 +425,7 @@ const lib = {
         why: 'You divided the premium by the quantity, as if it were the cost of all the options together. The premium is already given per unit, so it needs no dividing.',
         fix: `Use the premium per unit as it is: ${netRule}.` },
       { id: 'option-payoff-not-price-a', step: 'D2', wrong: `=${payA}-${prem}`,
-        why: `You worked out the profit on the ${opt} option itself (its payoff minus the premium). The question asks for the price the firm ${get} per unit in the end, which includes the market sale or purchase too.`,
+        why: `You worked out the profit on the ${opt} option itself (its payoff minus the premium). The question asks for the price the firm ${get} per unit in the end, which includes the trade on the market too.`,
         fix: `Take ${pick}, then ${put ? 'subtract' : 'add'} the premium.` },
       { id: 'other-case-in-a', step: 'D2', wrong: `=D3${sg}${prem}`,
         why: `You used the market price of the other case. In the ${caseA} you must use the market price of that case.`,
@@ -457,7 +457,7 @@ const lib = {
         why: `You left out the cost of the option in the ${caseB}. The premium was paid at the start, so it counts even when the ${opt} is not used.`,
         fix: `Net price = ${netRule}.` },
       { id: 'premium-percent-b', step: 'D4', wrong: `=D3*(1${sg}${prem}/100)`,
-        why: 'You treated the premium as a percentage of the price. The premium is given as an amount of money per unit, so it is simply subtracted or added as it is.',
+        why: 'You treated the premium as a percentage of the price. The premium is given as an amount of money per unit, so it is used as it is.',
         fix: `Use the premium per unit as an amount: ${netRule}.` },
       { id: 'premium-typed-percent-b', step: 'D4', wrong: `=D3${sg}${prem}/100`,
         why: 'You divided the premium by 100, as if it were a percentage. The premium is already an amount of money per unit, so use it as it is.',
@@ -475,7 +475,7 @@ const lib = {
         why: 'You divided the premium by the quantity, as if it were the cost of all the options together. The premium is already given per unit, so it needs no dividing.',
         fix: `Use the premium per unit as it is: ${netRule}.` },
       { id: 'option-payoff-not-price-b', step: 'D4', wrong: `=${payB}-${prem}`,
-        why: `You worked out the profit on the ${opt} option itself (its payoff minus the premium). The question asks for the price the firm ${get} per unit in the end, which includes the market sale or purchase too.`,
+        why: `You worked out the profit on the ${opt} option itself (its payoff minus the premium). The question asks for the price the firm ${get} per unit in the end, which includes the trade on the market too.`,
         fix: `Take ${pick}, then ${put ? 'subtract' : 'add'} the premium.` },
       put && { id: 'revenue-compared-b', step: 'D4', wrong: put ? `=IF(${b}*${q}<${k},${k},${b}*${q})-${prem}` : `=IF(${b}*${q}<${k},${b}*${q},${k})+${prem}`,
         why: 'You compared the strike price with the market price times the quantity. The strike price is per unit, so it must be compared with the market price per unit.',
@@ -625,10 +625,10 @@ const lib = {
         why: 'You divided by 100. The result is already an amount of money, not a percentage, so nothing must be divided.',
         fix: 'Use price change × contract size × contracts, without dividing.' },
       { id: 'total-percent', step: 'D2', wrong: `=${dir(start, p3)}/${start}*${scale}`,
-        why: 'You divided the price change by the starting price, which gives a percentage return. The gain or loss on futures is the price change itself times the number of units.',
+        why: 'You divided the price change by the starting price, which gives a percentage return. The result of the futures is the price change itself times the number of units.',
         fix: 'Use price change × contract size × contracts, without dividing by a price.' },
       { id: 'total-average-price', step: 'D2', wrong: `=${dir(start, `AVERAGE(${p1}:${p3})`)}*${scale}`,
-        why: 'You used the average of the three settlement prices. The total gain or loss after day 3 depends only on the price at the end of day 3, compared with the starting price.',
+        why: 'You used the average of the three settlement prices. The total result after day 3 depends only on the price at the end of day 3, compared with the starting price.',
         fix: 'Use the day-3 price, not an average.' },
       v3 !== Math.min(v1, v2, v3) && v2 !== Math.min(v1, v2, v3) && { id: 'total-lowest-price', step: 'D2', wrong: `=${dir(start, `MIN(${p1}:${p3})`)}*${scale}`,
         why: 'You used the lowest of the settlement prices. The total after day 3 depends on the price at the end of day 3, whatever happened before.',
@@ -655,13 +655,13 @@ const more = {
       e1(id + '-thousand', step, `=${base}/1000`, 'You divided by a thousand. The answer must be in whole kroner.', fix),
       e1(id + '-million', step, `=${base}/1000000`, 'You gave the answer in millions. It must be in whole kroner.', fix)];
     return [
-      e1('hedged-difference', 'D1', `=${X}*(${S}-${F})`, 'You multiplied the amount by the gap between the two rates. That is the gain or loss on the contract, not the cost of the payment.', F1),
+      e1('hedged-difference', 'D1', `=${X}*(${S}-${F})`, 'You multiplied the amount by the gap between the two rates. That is the result of the contract, not the cost of the payment.', F1),
       e1('hedged-sum', 'D1', `=${X}*(${F}+${S})`, 'You added the two rates. With the forward the firm pays only the forward rate.', F1),
       e1('hedged-plus', 'D1', `=${X}+${F}`, 'You added the rate to the amount. The rate is the price of one unit, so you multiply.', F1),
       e1('hedged-minus-gain', 'D1', `=${X}*${F}-(${S}-${F})*${X}`, 'You took the gain on the contract off the forward cost. The forward rate already is the full price the firm pays.', F1),
       e1('hedged-both', 'D1', `=${X}*${F}*${S}`, 'You multiplied by both rates. Only one rate turns the foreign money into kroner.', F1),
       e1('unhedged-average', 'D2', `=${X}*(${F}+${S})/2`, 'You used the average of the forward rate and the market rate. Without the forward the firm pays the market rate alone.', F2),
-      e1('unhedged-difference', 'D2', `=${X}*(${S}-${F})`, 'You multiplied the amount by the gap between the two rates. That is the gain or loss on the contract, not the cost of the payment.', F2),
+      e1('unhedged-difference', 'D2', `=${X}*(${S}-${F})`, 'You multiplied the amount by the gap between the two rates. That is the result of the contract, not the cost of the payment.', F2),
       e1('unhedged-sum', 'D2', `=${X}*(${F}+${S})`, 'You added the two rates. Without the forward the firm pays only the market rate.', F2),
       e1('unhedged-rates-only', 'D2', `=${F}*${S}`, 'You multiplied the two rates with each other. The market rate must be multiplied by the amount of foreign money.', F2),
       e1('unhedged-from-hedged', 'D2', `=D1*${S}`, 'You multiplied the cost with the forward by the market rate. That cost is already in kroner.', F2),
@@ -693,7 +693,7 @@ const more = {
     const short = /sells/.test(ex.text), dir = (x, y) => (short ? `(${x}-${y})` : `(${y}-${x})`), sc = `${size}*${n}`;
     const side = short ? 'A seller gains when the price falls: earlier price minus later price.' : 'A buyer gains when the price rises: later price minus earlier price.';
     const Q2 = `${side} For day 2 use the prices of day 1 and day 2.`, Q3 = `${side} For the total use the start price and the price of day 3.`;
-    const units = () => ({ n: [`*${n}`, ['no-n', '', 'You left out the number of contracts, so this is the money for one contract only.', 'Multiply by the number of contracts too.'], ['div-n', `/${n}`, 'You divided by the number of contracts. Every contract gains or loses the same, so you multiply.', 'Multiply by the number of contracts.'], ['n-one', `*(${n}+1)`, 'You counted one contract too many.', 'Multiply by the number of contracts.']],
+    const units = () => ({ n: [`*${n}`, ['no-n', '', 'You left out the number of contracts, so this is the money for one contract only.', 'Multiply by the number of contracts too.'], ['div-n', `/${n}`, 'You divided by the number of contracts. Every contract has the same result, so you multiply.', 'Multiply by the number of contracts.'], ['n-one', `*(${n}+1)`, 'You counted one contract too many.', 'Multiply by the number of contracts.']],
       s: [`*${size}`, ['no-size', '', 'You left out the contract size. The price is for one unit, and a contract is for many units.', 'Multiply by the contract size too.'], ['div-size', `/${size}`, 'You divided by the contract size. The price is for one unit, so you multiply by the units in a contract.', 'Multiply by the contract size.']] });
     const V = (p) => `${p}*${sc}`;
     return [
@@ -704,7 +704,7 @@ const more = {
         ['day3', dir(p2, p3), 'You worked out the change of day 3. The question asks about day 2.', Q2],
         ['to-day3', dir(p1, p3), 'You used the price of day 3 instead of day 2.', Q2],
         ['total', dir(P0, p3), 'You worked out the change over all three days. The question asks about day 2 only.', Q2],
-        ['price', p2, 'You used the whole price of day 2. Only the change since the day before is paid in or out.', Q2]] }),
+        ['price', p2, 'You used the whole price of day 2. Only the change since the day before is paid.', Q2]] }),
       ...slots('tx', 'D2', (v) => `=${v.c}${v.s}${v.n}`, { ...units(), c: [dir(P0, p3),
         ['turned', dir(p3, P0), short ? 'You counted a price rise as a gain. This person sold, so a price rise is a loss.' : 'You counted a price fall as a gain. This person bought, so a price fall is a loss.', side],
         ['from-day1', dir(p1, p3), 'You left out the change of day 1. The total goes from the starting price to the price of day 3.', Q3],
@@ -712,7 +712,7 @@ const more = {
         ['only-day1', dir(P0, p1), 'You counted only the change of day 1.', Q3],
         ['only-day3', dir(p2, p3), 'You counted only the change of day 3. The total goes from the starting price to the price of day 3.', Q3],
         ['cumulated', `(${dir(P0, p1)}+${dir(P0, p2)}+${dir(P0, p3)})`, 'You added three changes that are all measured from the starting price. So the early changes are counted again and again.', 'Take only the change from the starting price to day 3, or add the changes from day to day.'],
-        ['price', p3, 'You used the whole price of day 3. Only the change since the start is a gain or loss.', Q3]] }),
+        ['price', p3, 'You used the whole price of day 3. Only the change since the start counts.', Q3]] }),
       e1('day2-third', 'D1', `=${dir(P0, p3)}*${sc}/3`, 'You divided the total of the three days by 3, as if every day gave the same. The account is settled with the real price change of each day.', Q2),
       e1('day2-half', 'D1', `=${dir(P0, p2)}*${sc}/2`, 'You shared the change of the first two days equally. The account is settled with the real price change of each day.', Q2),
       e1('day2-pct-start', 'D1', `=${dir(p1, p2)}/${p1}*${P0}*${sc}`, 'You turned the price change into a percentage and multiplied it by the value at the starting price. The account is settled in money: the price change itself times the units.', 'Use the price change in money, without dividing by a price.'),
@@ -730,7 +730,7 @@ const more = {
           e1('c3-start', 'E3', `=${dir(P0, p3)}`, 'You measured the change of day 3 from the starting price. When you add the days, the early changes are then counted again.', 'Use the price of day 2 as the earlier price.'),
           e1('c3-day1', 'E3', `=${dir(p1, p3)}`, 'You measured the change of day 3 from day 1. So the change of day 2 is counted twice.', 'Use the price of day 2 as the earlier price.'),
           { id: 'c-all-start', step: 'D2', over: { E2: `=${dir(P0, p2)}`, E3: `=${dir(P0, p3)}`, D2: '=F1+F2+F3' }, why: 'You added three changes that are all measured from the starting price. So the early changes are counted again and again.', fix: 'Measure each day from the day before.' },
-          f1('u-size', 'E4', `=${size}`, 'You counted the units of ONE contract only. The number of contracts is missing, and each contract gains or loses the same.', 'Contract size times number of contracts.'), f1('u-n', 'E4', `=${n}`, 'You counted only the contracts. The price is for one unit, and each contract is for many units.', 'Contract size times number of contracts.'),
+          f1('u-size', 'E4', `=${size}`, 'You counted the units of ONE contract only. The number of contracts is missing, and each contract has the same result.', 'Contract size times number of contracts.'), f1('u-n', 'E4', `=${n}`, 'You counted only the contracts. The price is for one unit, and each contract is for many units.', 'Contract size times number of contracts.'),
           e1('u-sum', 'E4', `=${size}+${n}`, 'You added the contract size and the number of contracts. Every contract has that many units, so you multiply.', 'Contract size times number of contracts.'), e1('u-div', 'E4', `=${size}/${n}`, 'You divided the contract size by the number of contracts. Every contract has that many units, so you multiply.', 'Contract size times number of contracts.'),
           e1('s-no-1', 'D2', '=F2+F3', 'You left the cash flow of day 1 out of the total.', 'Add the cash flows of all three days.'), e1('s-no-3', 'D2', '=F1+F2', 'You left the cash flow of day 3 out of the total.', 'Add the cash flows of all three days.'), e1('s-no-2', 'D2', '=F1+F3', 'You left the cash flow of day 2 out of the total.', 'Add the cash flows of all three days.'), e1('s-avg', 'D2', '=(F1+F2+F3)/3', 'You took the average of the three days. The question asks for the total.', 'Add the cash flows.')] },
       ...(short ? [{ alt: { E1: `=${p1}-${P0}`, E2: `=${p2}-${p1}`, E3: `=${p3}-${p2}`, E4: `=${size}*${n}`, E5: '=E1+E2+E3', D1: '=-E2*E4', D2: '=-E5*E4' },
@@ -760,7 +760,7 @@ const more = {
       ['worse', put ? `MIN(${k},${o})` : `MAX(${k},${o})`, 'You took the worse of the strike price and the market price. The option gives the firm the right to choose the better one.', F],
       ['average', `(${k}+${o})/2`, 'You took the average of the strike price and the market price. The firm trades at only one of them, the better one.', F],
       ['other', on, 'You used the market price of the other case.', F],
-      ['payoff', put ? `MAX(${k}-${o},0)` : `MAX(${o}-${k},0)`, 'You used only the gain on the option. The firm also gets or pays the market price itself.', F]];
+      ['payoff', put ? `MAX(${k}-${o},0)` : `MAX(${o}-${k},0)`, 'You used only the gain on the option. The market price itself counts too, because the firm trades the goods at that price.', F]];
     return [
       ...slots('ax', 'D2', (v) => `=${v.p}${sg}${v.c}`, { p: P(a, 'D1', 'D3'), c: prem() }),
       ...slots('bx', 'D4', (v) => `=${v.p}${sg}${v.c}`, { p: P(b, 'D3', 'D1'), c: prem() }),
@@ -801,7 +801,7 @@ const more = {
       e1('writer-plus-payoff', 'D3', `=(${pr}+D1)*${sh}*${c}`, 'You added the payoff for the writer. The writer must pay it to the buyer.', FW),
       e1('writer-floor', 'D3', `=MAX(-D2,0)`, 'You did not let the writer lose money. The writer must pay the payoff, also when it is more than the premium.', FW),
       e1('writer-all-premium', 'D3', `=${pr}*${sh}*${c}`, 'You gave the writer the whole premium but forgot the payoff the writer must pay.', FW),
-      worth < nv(/Premium/) && e1('writer-zero', 'D3', '=0', 'You gave the writer no profit or loss. What one side loses, the other side wins.', FW),
+      worth < nv(/Premium/) && e1('writer-zero', 'D3', '=0', 'You gave the writer a result of zero. What one side loses, the other side wins.', FW),
       e1('be-times-all', 'D4', `=(${K}${pm}${pr})*${sh}*${c}`, 'You multiplied by all the shares. A break-even price is the price of one share.', FB),
       e1('be-prem-contracts', 'D4', `=${K}${pm}${pr}*${c}`, 'You multiplied the premium by the number of contracts. The break-even price is for one share, so the premium of one share counts.', FB),
       e1('be-prem-minus', 'D4', `=${pr}-${K}`, 'You took the strike price off the premium.', FB),
@@ -928,7 +928,7 @@ const more2 = {
       e1('day2-average-change', 'D1', `=(${dir(P0, p1)}+${dir(p1, p2)})/2*${sc}`, 'You took the average of the changes on day 1 and day 2. The account is settled every day with the change of that day only.', F2),
       e1('day2-two-days', 'D1', `=${dir(p1, p2)}*2*${sc}`, 'You multiplied by 2 because it is day 2. The 2 is only the name of the day. The money of one day is one price change.', F2),
       e1('day2-from-average', 'D1', `=${dir(`(${P0}+${p1})/2`, p2)}*${sc}`, 'You compared the price of day 2 with the average of the earlier prices. The account is settled against the price of the day before.', F2),
-      e1('day2-margin', 'D1', `=${dir(p1, p2)}*${sc}*0.1`, 'You took only a part of the amount, like a margin. The margin is a deposit. The daily gain or loss is paid in full.', F2),
+      e1('day2-margin', 'D1', `=${dir(p1, p2)}*${sc}*0.1`, 'You took only a part of the amount, like a margin. The margin is a deposit. The result of each day is paid in full.', F2),
       e1('day2-value-gap', 'D1', `=${dir(P0, p1)}*${sc}+${dir(p1, p2)}*${sc}*2`, 'You counted the change of day 2 twice and added day 1. The question asks for the money of day 2 only.', F2),
       e1('day2-one-hundred', 'D1', `=${dir(p1, p2)}*100*${n}`, 'You used 100 units for a contract, as for share options. The question gives another contract size.', F2),
       e1('total-one-hundred', 'D2', `=${dir(P0, p3)}*100*${n}`, 'You used 100 units for a contract, as for share options. The question gives another contract size.', FT),
@@ -1198,7 +1198,7 @@ const more6 = {
     return [f1('d6-over-market', 'D3', `=(${m}-${f})*${a}/${m}`, 'You divided by the exchange rate at the end. The difference between the two rates × the amount already gives DKK, so nothing more is divided.', 'Gain = cost without the forward − cost with the forward.')];
   },
   'synthetic-forward': (ex, d) => {
-    const lo = d.at(/Low price/), hi = d.at(/High price/), w = 'You used only the market price. The firm buys the copper at the market price, but it also gets or pays money on the two options. Both together give the real cost.', F = 'Real cost per tonne = market price − option payoff per tonne.';
+    const lo = d.at(/Low price/), hi = d.at(/High price/), w = 'You used only the market price. The firm buys the copper at the market price, but the two options bring in money too, and at a low price they cost money. Both together give the real cost.', F = 'Real cost per tonne = market price − option payoff per tonne.';
     return [f1('c6-market', 'D7', `=${lo}`, w.replace('the copper', 'the goods'), F), f1('c6-market-hi', 'D7', `=${hi}`, w.replace('the copper', 'the goods'), F)];
   },
   'swap': (ex, d, ref) => {
@@ -1212,4 +1212,9 @@ more6['forward-hedge'] = ((f6) => (ex, d) => {
   return [...f6(ex, d), { alt: { K1: `=${m}`, D2: `=${a}*K1` }, names: { K1: 'Rate without a hedge: the exchange rate in three months' }, lib: [o('average', `(${f}+${m})/2`, `You took the average of the forward rate and the exchange rate in three months. ${t} The forward rate only counts when the firm has a forward contract.`), o('forward', f, `You used the forward rate. ${t}`), o('gap', `${m}-${f}`, `You used the difference between the two rates. ${t}`), o('gap-turned', `${f}-${m}`, `You used the difference between the two rates. ${t}`), o('sum', `${f}+${m}`, `You added the two rates. ${t}`)] }];
 })(more6['forward-hedge']);
 Object.entries(more6).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...g(ex, d, ref).filter(Boolean), ...(f ? f(ex, d, ref) : [])]; });
+// ---- round 8 ----
+// the cost for one unit worked out from the total payoff at the high price: then a wrong total is the mistake, and not the cost
+{ const f = more2['synthetic-forward']; more2['synthetic-forward'] = (ex, d, ref) => { const q = d.at(/^Quantity/), K = d.at(/^Strike/), hi = d.at(/^High price/), F = 'Total payoff = (MAX(high price − strike price, 0) − MAX(strike price − high price, 0)) × quantity.';
+  return [...(f ? f(ex, d, ref) : []), { alt: { ...ref.cells, D7: `=${hi}-D6/${q}` }, names: { D7: 'Effective cost for one unit: the high price minus the option payoff for one unit' }, lib: [e1('h8-turned', 'D6', `=(${K}-${hi})*${q}`, 'At the high price your options show a loss, but they should show a gain. The firm BOUGHT the call. When the price ends above the strike price, the call pays the firm the difference.', F)] }]; }; }
+{ const f = more2['hedge-with-options']; more2['hedge-with-options'] = (ex, d, ref) => [f1('h8-plus-b', 'D4', `=${d.at(/^High price/)}+${d.at(/^Premium/)}`, 'You added the premium. The firm PAID it when it bought the put, also when it does not use the put later. So it makes the price that the firm gets smaller.', 'Net price = market price − premium.'), ...(f ? f(ex, d, ref) : [])]; }
 export default extend(lib, more, more2);
