@@ -130,7 +130,7 @@ export function wireLayout(grid, kind = 'practice', { work = true } = {}) {
   // the work view scrolls the whole middle part, so the column letters are carried along under the (sticky) formula bar
   const fbar = grid.querySelector('.fbar');
   if (sticky && gw && fbar) sticky.addEventListener('scroll', () => {
-    gw.style.setProperty('--hy', root.classList.contains('workview') ? `${Math.max(0, fbar.getBoundingClientRect().bottom - gw.getBoundingClientRect().top)}px` : '0px');
+    gw.style.setProperty('--hy', root.classList.contains('workview') ? `${Math.max(0, fbar.getBoundingClientRect().bottom - gw.getBoundingClientRect().top - 1)}px` : '0px');
   }, { passive: true });
   const main = grid.closest('main');
   const root = document.documentElement;
