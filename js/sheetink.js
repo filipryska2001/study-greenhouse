@@ -119,7 +119,7 @@ export function wireInk(view) {
   view.clearInk = () => { if (!view.ink.length) return; view.ink = []; draw(); view.onFmt(); view.toast('All drawings removed. Ctrl+Z brings them back.'); };
   // Esc puts the pen down and goes back to selecting cells
   const onKey = (e) => { if (!view.el.isConnected) { removeEventListener('keydown', onKey, true); return; } if (e.key === 'Escape' && view.tool) { e.preventDefault(); e.stopPropagation(); view.setTool(null); } };
-  addEventListener('keydown', onKey, true);
+  addEventListener('keydown', onKey, { capture: true, signal: view.gone?.signal });
   new ResizeObserver(draw).observe(view.table);
   draw();
 }

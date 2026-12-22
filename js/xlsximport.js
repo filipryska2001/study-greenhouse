@@ -143,7 +143,7 @@ export async function readXlsx(buf, pick) {
       const st = styles[+c.getAttribute('s') || 0];
       const has = value != null && value !== '', styled = st && Object.keys(st).length;
       if (!has && !styled) return;
-      if (ci >= MAXC || r >= MAXR) { if (has) skipped++; return; }
+      if (!(ci >= 0 && ci < MAXC && r >= 0 && r < MAXR)) { if (has) skipped++; return; }
       const ref = refName(ci, r);
       if (has) { raw[ref] = String(value); maxC = Math.max(maxC, ci); maxR = Math.max(maxR, r); }
       if (styled) fmt[ref] = { ...st };
@@ -157,7 +157,7 @@ export async function readXlsx(buf, pick) {
   });
   els(doc, 'col').forEach((col) => {
     const w = +col.getAttribute('width'); if (!(w > 0) || col.getAttribute('customWidth') !== '1') return;
-    for (let i = +col.getAttribute('min') - 1; i <= Math.min(MAXC - 1, +col.getAttribute('max') - 1); i++) sizes.cols[i] = Math.max(30, Math.min(800, Math.round(w * 7)));
+    for (let i = Math.max(0, +col.getAttribute('min') - 1); i <= Math.min(MAXC - 1, +col.getAttribute('max') - 1); i++) sizes.cols[i] = Math.max(30, Math.min(800, Math.round(w * 7)));
   });
   return { raw, fmt, merges, sizes, sheet: sheet.name, sheets: sheets.length, skipped, maxC, maxR };
 }

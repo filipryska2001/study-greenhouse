@@ -131,7 +131,7 @@ export function wirePics(view) {
     el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   };
 
-  document.addEventListener('pointerdown', (e) => { if (selId && !e.target.closest('.pic')) select(null); }, true);
+  document.addEventListener('pointerdown', (e) => { if (selId && !e.target.closest('.pic')) select(null); }, { capture: true, signal: view.gone?.signal });
 
   view.renderPics = render;
   view.placePics = place;

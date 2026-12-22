@@ -250,7 +250,7 @@ const bayes = {
 const evsi = {
   id: 'evsi', title: 'EVSI: is the market study worth its price?', ch: 'Imperfect information',
   gen(r) {
-    const f = firm(r), pg = r.step(0.35, 0.6, 0.05), tp = r.step(0.75, 0.95, 0.05), fp = r.step(0.1, 0.3, 0.05), win = r.step(200, 600, 20), lose = r.step(150, 500, 10), fee = r.step(5, 60, 5);
+    const f = firm(r), pg = r.step(0.35, 0.6, 0.05), tp = r.step(0.75, 0.95, 0.05), fp = r.step(0.1, 0.3, 0.05), win = r.step(200, 600, 20), lose = r.step(150, 500, 10), fee = r.step(10, 100, 5);
     return {
       text: `<p>${f} can launch a new cooler bag or not. In a good market it earns ${n(win, 0)}. In a bad market it loses ${n(lose, 0)}. Not launching gives 0. The chance of a good market is ${ps(pg)}.</p><p>A market study costs ${fee}. In a good market it says “go” in ${ps(tp)} of the cases. In a bad market it says “go” in ${ps(fp)} of the cases. If it says “stop”, the firm will not launch. All money is in 1,000 DKK.</p><p>What is the best EMV without the study? What is the EV with the study, before you pay for it? What is the EVSI?</p>`,
       how: 'Without the study: launch if the EMV is above 0. With the study: you launch only when it says “go”. So you win when the market is good and it says “go”, and you lose when the market is bad and it still says “go”.',

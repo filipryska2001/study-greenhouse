@@ -69,7 +69,7 @@ const IMA = [
   ['AVE', 'average variance extracted: how much of its questions a construct explains on average', 8],
   ['HTMT', 'heterotrait-monotrait ratio: shows if two constructs are really different. Low is good', 8],
   ['bootstrapping', 'the computer draws thousands of new samples from your own data, to see how much a result moves by luck', 9],
-  ['f²', 'how much R² falls if you take one predictor out', 10],
+  ['f²', 'the size of one effect: how much R² falls without this predictor, divided by the part that the model does not explain (1 − R²)', 10],
   ['RMSE', 'root mean squared error: the typical size of the prediction errors. Low is good', 10],
   ['MAE', 'mean absolute error: the average size of the prediction errors. Low is good', 10],
   ['BIC', 'Bayesian information criterion: a number to compare models. The lowest one wins', 10],

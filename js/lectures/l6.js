@@ -162,13 +162,15 @@ const waccFull = {
   id: 'wacc-market', title: 'Full WACC from market data', ch: 'Ch 13 · List 6 style',
   gen(r) {
     const nb = r.step(2000, 20000, 1000), c = r.step(0.04, 0.08, 0.005), T = r.pick([10, 15, 20, 25]), q = r.step(90, 108, 1);
-    const ns = r.step(100, 900, 50) * 1000, ps0 = r.step(20, 90, 1), beta = r.step(0.8, 1.5, 0.05);
+    const ns = r.step(100, 900, 50) * 1000, ps0 = r.step(20, 90, 1), beta0 = r.step(0.8, 1.5, 0.05);
     const np = r.step(5, 40, 5) * 1000, pp = r.step(70, 110, 1), dp = r.step(4, 7, 0.5);
     const rf = r.step(0.02, 0.05, 0.005), mrp = r.step(0.05, 0.08, 0.005), t = r.pick(TAX), f = firm(r);
     const D = nb * 1000 * q / 100, E = ns * ps0, P = np * pp, V = D + E + P;
-    const re = rf + beta * mrp, rd = 2 * F.rate(2 * T, c * 500, -q * 10, 1000), rp = dp / pp;
+    const rd = 2 * F.rate(2 * T, c * 500, -q * 10, 1000), rp = dp / pp;
+    // shareholders carry the most risk: their return must be above what lenders and preference shareholders get
+    const beta = Math.max(beta0, +(Math.ceil((Math.max(rd, rp) + 0.005 - rf) / mrp / 0.05) * 0.05).toFixed(2)), re = rf + beta * mrp;
     const wacc = E / V * re + P / V * rp + D / V * rd * (1 - t);
-    const bookD = nb * 1000;
+    const bookD = nb * 1000, rdY = F.rate(T, c * 1000, -q * 10, 1000);
     return {
       text: `<p>${f} gets its money from three sources:</p>
 ${table(['Source', 'Details'], [['Bonds', `${n(nb, 0)} bonds, face value 1,000, ${ps(c)} coupon paid twice a year, ${T} years to maturity, trading at ${q}% of face value`], ['Ordinary shares', `${n(ns, 0)} shares at ${n(ps0)}; beta ${beta}`], ['Preference shares', `${n(np, 0)} shares at ${n(pp)}, paying a dividend of ${n(dp)} per year`]])}
@@ -180,12 +182,13 @@ ${table(['Source', 'Details'], [['Bonds', `${n(nb, 0)} bonds, face value 1,000, 
       answers: [
         { label: 'Total market value V', value: V, kind: 'money', mistakes: [{ value: bookD + E + P, msg: 'You used the face value of the bonds. Use what they are worth today: number × 1,000 × price in % of face value.' }] },
         { label: 'Cost of equity', value: re, kind: 'pct', mistakes: [{ value: rf + beta * (mrp - rf), msg: 'You subtracted the risk-free rate from the premium. The market risk premium already is R<sub>m</sub> − R<sub>f</sub>, so use it as it is.' }] },
-        { label: 'Pre-tax cost of debt', value: rd, kind: 'pct', mistakes: [{ value: rd / 2, msg: 'This is the yield for one half-year. Multiply by 2 to get the yearly rate.' }, { value: c, msg: 'This is the coupon rate. The cost of debt is the yield to maturity at today\'s price. Use RATE.' }] },
+        { label: 'Pre-tax cost of debt', value: rd, kind: 'pct', mistakes: [{ value: rd / 2, msg: 'This is the yield for one half-year. Multiply by 2 to get the yearly rate.' }, { value: c, msg: 'This is the coupon rate. The cost of debt is the yield to maturity at today\'s price. Use RATE.' }, { value: rdY, msg: 'You treated the coupons as yearly. They are paid twice a year. Use half the coupon and 2 × the years, then multiply the rate by 2.' }, { value: c * 100 / q, msg: 'This is the current yield (coupon / price). It leaves out the gain or loss up to the face value. Use RATE to get the yield to maturity.' }] },
         { label: 'Cost of preference shares', value: rp, kind: 'pct', mistakes: [] },
         { label: 'Average cost of capital (WACC)', value: wacc, kind: 'pct', mistakes: [
           { value: E / V * re + P / V * rp + D / V * rd, msg: 'You forgot the tax saving on debt. Multiply the cost of debt by (1 − t).' },
           { value: (E / V * re + P / V * rp + D / V * rd) * (1 - t), msg: 'You multiplied everything by (1 − t). Only the debt part gets (1 − t).' },
-          { value: E / V * re + P / V * rp + D / V * c * (1 - t), msg: 'You used the coupon rate as the cost of debt. Use the bond\'s yield to maturity instead.' }] },
+          { value: E / V * re + P / V * rp + D / V * c * (1 - t), msg: 'You used the coupon rate as the cost of debt. Use the bond\'s yield to maturity instead.' },
+          { value: (E * re + P * rp + bookD * rd * (1 - t)) / (E + P + bookD), msg: 'You used the face value of the bonds in the weights. Use what they are worth today: number × 1,000 × price in % of face value.' }] },
       ],
       steps: [
         { t: `First find what each source is worth today (number × price): D = ${n(D, 0)}; E = ${n(E, 0)}; P = ${n(P, 0)}. Add them to get the total: V = ${n(V, 0)}` },

@@ -13,6 +13,7 @@ const loadCourse = (c = course) => (loading[c.id] ||= (c.page ? again(() => c.pa
     .then(([sheet, ...ls]) => { ({ SheetModel, SheetView } = sheet); return ls.map((m) => Object.assign(m.default, { course: c })); }))
   .then((x) => { loaded[c.id] = x; if (c === course) useCourse(c); return x; })
   .catch((e) => { delete loading[c.id]; throw e; }));
+let chosen = false; // has the student been in a course yet? Until then the tabs do not guess one
 function useCourse(c) { course = c; LECTURES = c.page ? [] : loaded[c.id] || []; }
 const ready = (hash) => { const p = placeOf(hash); return !p || !!loaded[p.course.id]; };
 const lecHref = (l, sub = '') => `${l.course.base}/${l.n}${sub ? '/' + sub : ''}`;
@@ -22,7 +23,7 @@ const courseName = (c = course) => c.short || c.name;
 const recapName = (l) => (l.lesson ? 'Lesson' : 'Formulas'), recapHead = (l) => (l.lesson ? `Lesson: ${l.title}` : `${unit(l)} ${l.n} formulas`);
 // Big parts that most visits never need (mock exam, "Explain my mistake", Excel download) load only when used,
 // so the first page has less to download. lazy() keeps one copy of each, and warmUp() fetches them in the background later.
-const LAZY = { exam: () => import('./exam.js'), explain: () => import('./explain.js'), export: () => import('./export.js'), xlsximport: () => import('./xlsximport.js') };
+const LAZY = { exam: () => import('./exam.js'), explain: () => import('./explain.js'), export: () => import('./export.js'), xlsximport: () => import('./xlsximport.js'), solverui: () => import('./solverui.js') };
 const lazyDone = {};
 const lazy = (k) => (lazyDone[k] ||= again(LAZY[k], 1).catch((e) => { delete lazyDone[k]; throw e; }));
 import { loadObj, saveObj, savedText, stopSaving, onSaveProblem } from './save.js';
@@ -98,7 +99,8 @@ const DAY_MS = 86400000;
 const countOn = (d) => activity.days[dayKey(d)] || 0;
 const windowCount = (end) => { let n = 0; for (let i = 0; i < STREAK_DAYS; i++) n += countOn(addDays(end, -i)); return n; };
 function streakInfo(now = new Date()) {
-  const keys = Object.keys(activity.days).filter((k) => activity.days[k] > 0).sort();
+  // days before the site existed (a clock that stands on 1970, an odd backup) are left out: counting from there takes seconds
+  const keys = Object.keys(activity.days).filter((k) => activity.days[k] > 0 && k > '2025').sort();
   if (!keys.length) return { days: 0, start: null };
   const [y, m, dd] = keys[0].split('-').map(Number);
   let d = new Date(y, m - 1, dd), start = null;
@@ -173,7 +175,7 @@ function updateTopbar() {
   const s = streak(), t = todayCount(), g = GOAL();
   el.innerHTML = `
     <span class="chip ${s ? 'on' : ''}" title="${esc(streakNote())} (the streak lasts while you solve ${STREAK_MIN} exercises within any ${STREAK_DAYS} days)">${LEAF}<b>${s}</b><span class="chiplbl"> day${s === 1 ? '' : 's'}</span></span>
-    <span class="chip goalchip ${t >= g ? 'done' : ''}" title="Today's goal: solve ${g} exercises. Click to change it." role="button" tabindex="0">${ring(t / g, { size: 22, w: 3 })}<b>${Math.min(t, g)}/${g}</b><span class="chiplbl"> today</span></span>`;
+    <button type="button" class="chip goalchip ${t >= g ? 'done' : ''}" title="Today's goal: solve ${g} exercises. Click to change it.">${ring(t / g, { size: 22, w: 3 })}<b>${Math.min(t, g)}/${g}</b><span class="chiplbl"> today</span></button>`;
 }
 const LEAF = '<svg class="leaf" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 4C11 4 5 8.5 5 15c0 1.7.5 3.2 1.3 4.4L4 21.7l1.3 1.3 2.4-2.4C8.9 21.5 10.3 22 12 22c6.5 0 10-6 8-18Zm-8 15.5c-1 0-2-.3-2.8-.8 2.2-3.4 5-6.1 8.3-8.2-3.9 1.4-7.1 4-9.4 7.1-.4-.8-.6-1.7-.6-2.6C7.5 10.4 11.6 7 18.4 6.6c1 7.6-1.6 12.9-6.4 12.9Z" fill="currentColor"/></svg>';
 
@@ -206,6 +208,16 @@ function feedbackBar(innerButtons) {
     <div class="fbmsg"><span class="fbicon" id="fbicon"></span><div><b id="fbtitle">Work it out, then check your answer</b><div class="fbtext" id="fbtext"><span class="kbd">Enter ↵</span> checks from any answer box</div></div></div>
     <div class="fbbtns">${innerButtons}</div></div></div>`;
 }
+// Double click on Check: the second click lands on "Next", which has just come up in the same place, and the student never sees
+// the answer. So the second click of a double click (or double tap) does nothing on a button that was not there for the first one.
+let barHit = { id: '', at: 0 };
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest?.('#fbbar button, #fbbar a');
+  if (!b || !ev.detail) return; // detail 0: pressed with the keyboard
+  const now = performance.now(), twice = ev.detail > 1 || (ev.pointerType === 'touch' && now - barHit.at < 350);
+  if (twice && barHit.id && barHit.id !== b.id) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+  barHit = { id: b.id, at: now };
+}, true);
 function setFeedback(kind, title, text) {
   const bar = document.getElementById('fbbar');
   if (!bar) return;
@@ -239,15 +251,30 @@ function gradeOne(a, parsed) {
   // with yearly coupons is often only 0.03% off). So an answer that hits a known mistake to the shown decimals, and does
   // not hit the right value, is a mistake.
   const exact = (u, v) => Math.abs(u - v) <= (a.dp ? 0.6 * 10 ** -a.dp : a.kind === 'pct' ? 0.000051 : a.kind === 'money' ? 0.0051 : 0.00051);
-  const right = (u) => exact(u, a.value) || (a.kind !== 'pct' && Math.abs(u - +(+a.value).toFixed(2)) < 1e-9);
+  // The right value typed with fewer decimals (18.3% for 18.27%) is right too, unless the known mistake gives exactly this number.
+  const per = a.kind === 'pct' ? 100 : 1, twin = (u, v) => Math.abs(u - v) < 1e-9 * Math.max(1, Math.abs(v));
+  const short = (u) => [0, 1, 2, 3].some((d) => twin(u * per, +(a.value * per).toFixed(d))) && !(a.mistakes || []).some((m) => twin(u, m.value) && !twin(m.value, a.value));
+  const right = (u) => exact(u, a.value) || short(u) || (a.kind !== 'pct' && Math.abs(u - +(+a.value).toFixed(2)) < 1e-9);
   const known = !cands.some(right) && (a.mistakes || []).find((m) => isFinite(m.value) && cands.some((c) => exact(c, m.value) && Math.abs(c - m.value) < Math.abs(c - a.value)));
   if (known) return { ok: false, msg: known.msg };
   if (cands.some((c) => close(c, a.value, a.kind))) return { ok: true, msg: `Correct: ${fmtAnswer(a.value, a.kind)}` };
+  // The right answer, only rounded too much (10% for 9.62%, 0.1 for 0.0859): say that, and not that the formula is wrong.
+  const unit = a.kind === 'pct' ? 100 : 1, same = (u, v) => Math.abs(u - v) < 1e-9 * Math.max(1, Math.abs(v));
+  const cut = cands.some((c) => c !== 0 && [0, 1, 2, 3].some((d) => same(c * unit, +(a.value * unit).toFixed(d)))) && !(a.mistakes || []).some((m) => cands.some((c) => same(c, m.value)));
+  if (cut) {
+    const need = [1, 2, 3, 4, 5, 6].find((d) => close(+(a.value * unit).toFixed(d) / unit, a.value, a.kind)) || 6;
+    return { ok: false, near: true, msg: `Right, but rounded too much. Type at least ${need} decimal${need > 1 ? 's' : ''}, or take the full number from your sheet with “← cell”.` };
+  }
   const mistake = (a.mistakes || []).find((m) => isFinite(m.value) && !close(m.value, a.value, a.kind) && cands.some((c) => close(c, m.value, a.kind)));
   if (mistake) return { ok: false, msg: mistake.msg };
-  if (cands.some((c) => close(-c, a.value, a.kind))) return { ok: false, msg: a.kind === 'money'
+  if (cands.some((c) => close(-c, a.value, a.kind))) return { ok: false, msg: a.sign || (a.kind === 'money'
     ? 'Right size, wrong sign. Excel returns PV, FV and PMT as negative numbers when the other amount is positive (money in vs money out). Flip the sign.'
-    : 'Right size, wrong sign. Check which amounts are money in and which are money out, and the order of any subtraction.' };
+    : 'Right size, wrong sign. Check which amounts are money in and which are money out, and the order of any subtraction.') };
+  // The right digits in another unit: 66.7 for 0.667, or 529,711 DKK where the answer is in thousands
+  const near = (u) => Math.abs(u - a.value) <= 0.002 * Math.abs(a.value);
+  const off = a.value ? [10, 100, 1000, 1e6].find((f) => cands.some((c) => near(c / f) || near(c * f))) : 0;
+  if (off) return { ok: false, near: true, msg: `The digits are right, but the number is ${off.toLocaleString('en-US')} times too ${cands.some((c) => near(c / off)) ? 'large' : 'small'}. Look at the unit in the question (thousands?) and at percentages: 25% is 0.25.` };
+  if (a.dp === 0 && cands.some((c) => Math.abs(c - a.value) < 1.01)) return { ok: false, near: true, msg: 'Very close, but the answer is an exact whole number here. Read again how the question tells you to round.' };
   if (cands.some((c) => Math.abs(c - a.value) <= 0.02 * Math.abs(a.value))) return { ok: false, near: true, msg: 'Very close, but not within rounding. Did you round an intermediate result (for example a rate)? Use the full value through cell references.' };
   return { ok: false, msg: 'Not correct. Check which formula applies, then compare your steps with the solution.' };
 }
@@ -291,7 +318,7 @@ function questionHTML(ex, inputs, extra = '') {
               <textarea id="ans${i}" rows="4" maxlength="4000" placeholder="In your own words">${esc(inputs?.[i] ?? '')}</textarea>` : `<label for="ans${i}">${esc(a.label)}</label>
               <div class="ainput">
                 <input id="ans${i}" autocomplete="off" placeholder="${a.kind === 'pct' ? 'e.g. 7.12%' : 'number or cell, e.g. C5'}" value="${esc(inputs?.[i] ?? '')}">
-                <button class="btn small ghost cellbtn" data-i="${i}" title="Use the selected spreadsheet cell">← cell</button>
+                <button class="btn small ghost cellbtn" data-i="${i}" title="Use the selected spreadsheet cell" aria-label="Use the selected cell for ${esc(a.label)}">← cell</button>
               </div>`}
               <div class="fb" id="fb${i}"></div>
             </div>`).join('')}
@@ -301,7 +328,7 @@ function questionHTML(ex, inputs, extra = '') {
           <h3>Step-by-step solution</h3>
           <ol>${withNotes(ex.steps).map((s) => `<li><div>${s.t}</div>${s.x ? `<code class="xl">${esc(s.x)}</code>${noteHTML(s.w)}` : ''}${s.v ? `<div class="sv">= <b>${s.v}</b></div>` : ''}</li>`).join('')}</ol>
           ${namesHTML(namesIn(course.id, ex.steps.map((s) => s.t).join(' ; '), askText(ex)))}
-          <div class="final">${ex.answers.map((a) => `<div>${esc(a.label)}${a.kind === 'talk' ? '' : ':'} <b>${a.kind === 'choice' ? esc(a.options[a.value - 1]) : a.kind === 'talk' ? '' : fmtAnswer(a.value, a.kind)}</b>${a.kind === 'talk' ? `<p>${esc(a.model)}</p>` : ''}${a.kind === 'choice' && !ex.quiz && a.why?.[a.value - 1] ? `<p class="muted">${esc(a.why[a.value - 1])}</p>` : ''}</div>`).join('')}</div>
+          ${ex.quiz ? '' : `<div class="final">${ex.answers.map((a) => `<div>${esc(a.label)}${a.kind === 'talk' ? '' : ':'} <b>${a.kind === 'choice' ? esc(a.options[a.value - 1]) : a.kind === 'talk' ? '' : fmtAnswer(a.value, a.kind)}</b>${a.kind === 'talk' ? `<p>${esc(a.model)}</p>` : ''}${a.kind === 'choice' && !ex.quiz && a.why?.[a.value - 1] ? `<p class="muted">${esc(a.why[a.value - 1])}</p>` : ''}</div>`).join('')}</div>`}
         </div>
       </div>
       <div class="rightcol">
@@ -338,14 +365,14 @@ function wireQuestion(ex, st, persist, where = null) {
   let refreshFields = () => {};
   const view = new SheetView(document.getElementById('sheet'), model, (raw) => { st.sheet = { ...raw }; persist(); refreshFields(); }, { sizes: st.sizes, onSizes: (sz) => { st.sizes = JSON.parse(JSON.stringify(sz)); persist(); }, fmt: st.fmt, onFmt: (f) => { st.fmt = JSON.parse(JSON.stringify(f)); persist(); } });
   if (!ex.quiz) wireLayout(app.querySelector('.exgrid'));
-  const solverBtn = document.getElementById('solverBtn'); if (solverBtn) solverBtn.onclick = () => view.showSolver();
+  const solverBtn = document.getElementById('solverBtn'); if (solverBtn) solverBtn.onclick = () => view.showSolver()?.catch(() => toast('The Solver could not load. Check your internet and try again.'));
   document.getElementById('loadBtn').onclick = () => { const m = { ...model.raw, ...dataRaw() }; view.setAll(m); st.sheet = m; persist(); };
   document.getElementById('clearBtn').onclick = () => { view.setAll({}); view.resetFmt(); st.sheet = {}; persist(); };
 
   const inputs = ex.answers.map((_, i) => document.getElementById('ans' + i));
   inputs.forEach((inp, i) => inp.addEventListener('input', () => { st.inputs = st.inputs || {}; st.inputs[i] = inp.value; persist(); }));
   // a picked option goes into the hidden answer box, so it is saved, checked and downloaded like any other answer
-  app.querySelectorAll('.pickopt input').forEach((r) => r.addEventListener('change', () => { const box = inputs[+r.closest('.arow').dataset.i]; box.value = r.value; box.dispatchEvent(new Event('input', { bubbles: true })); }));
+  app.querySelectorAll('.pickopt input').forEach((r) => r.addEventListener('change', () => { const row = r.closest('.arow'), i = +row.dataset.i, box = inputs[i]; box.value = r.value; row.classList.remove('ok', 'bad'); document.getElementById('fb' + i).innerHTML = ''; box.dispatchEvent(new Event('input', { bubbles: true })); })); // a new pick is not judged before Check
   app.querySelectorAll('.pickopt input').forEach((r) => r.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.repeat) { ev.preventDefault(); inputs[+r.closest('.arow').dataset.i].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); } }));
   st.links = st.links || {};
   const fields = inputs.map((inp, i) => (ex.answers[i].kind === 'talk' ? { refresh() {} } : wireAnswer(inp, i, { view, links: st.links, save: persist })));
@@ -379,6 +406,8 @@ function wireQuestion(ex, st, persist, where = null) {
     if (r.ok || !calm || !r.blank) row.classList.add(r.ok ? 'ok' : 'bad');
     if (r.near) row.classList.add('near');
     fb.innerHTML = r.msg;
+    const box = row.querySelector('.picks') || inputs[i]; // screen readers say with the box whether it is right, and the message
+    box.setAttribute('aria-invalid', String(!r.ok)); box.setAttribute('aria-describedby', fb.id);
     if (r.talk) {
       const had = Array.isArray(st.ticks?.[i]) ? st.ticks[i] : [];
       fb.innerHTML += `<div class="talkcheck">${a.points.map((t, j) => `<label><input type="checkbox" data-j="${j}" ${had[j] === true ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div><p class="talkmodel"><b>One good answer:</b> ${esc(a.model)}</p>`;
@@ -390,16 +419,21 @@ function wireQuestion(ex, st, persist, where = null) {
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'btn small ghost xpbtn'; btn.textContent = 'Explain my mistake';
       btn.onclick = async () => {
+        if (btn.hasAttribute('aria-busy')) return; // still working on the first click
         const old = row.querySelector('.xpbox');
         if (old) { old.remove(); btn.textContent = 'Explain my mistake'; if (!old.dataset.retry) return; }
         const box = document.createElement('div');
         box.className = 'xpbox';
+        // on a slow phone this takes seconds: say so at once, and give the browser a moment to draw it
+        btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Reading your sheet…';
+        await new Promise((ok) => setTimeout(ok, 30));
         try { const { explain, loadRef, linkCells } = await loadHelp(() => lazy('explain')); const refSheet = where ? await loadRef(where.lec, where.id, ex, where.dir) : null;
           // Solver exercises first test the whole plan: which rule does it break, or how much better is the best one?
           const plan = ex.why ? ex.why(ex.answers.map((q, j) => (q.kind === 'choice' || q.kind === 'talk' ? NaN : candidates(given(j)?.error ? null : given(j), q.kind)[0])), i, (c) => view.valueOf(c)) : null;
           box.innerHTML = plan || explain(ex, i, model, (st.links[i] && st.links[i].ref && inputs[i].value.trim() === st.links[i].txt) ? st.links[i].ref : inputs[i].value, dataRaw(), refSheet); try { linkCells(box, view); } catch (_) {} } catch (e) { box.innerHTML = helpError(e); if (e && e.notLoaded) box.dataset.retry = '1'; }
         const x = document.createElement('button'); x.type = 'button'; x.className = 'hintx'; x.textContent = '×'; x.title = 'Close the explanation'; x.setAttribute('aria-label', 'Close the explanation'); x.onclick = () => { delete box.dataset.retry; btn.click(); }; box.prepend(x);
-        row.appendChild(box); btn.textContent = box.dataset.retry ? 'Explain my mistake' : 'Hide explanation';
+        if (!btn.isConnected) return; // checked again in the meantime
+        row.appendChild(box); btn.removeAttribute('aria-busy'); btn.textContent = box.dataset.retry ? 'Explain my mistake' : 'Hide explanation';
       };
       row.appendChild(btn);
     }
@@ -408,19 +442,23 @@ function wireQuestion(ex, st, persist, where = null) {
   // ---- hints: three per answer, opened one at a time, aimed at the first answer that is not yet correct ----
   const hintsEl = document.getElementById('hints');
   st.hintsOpen = st.hintsOpen || {};
-  const firstOpen = () => {
-    const i = ex.answers.findIndex((a, j) => !gradeOne(a, given(j)).ok);
-    return i;
-  };
+  // The hints aim at the first answer that is not right yet. They must not give an answer away: a picked option or a text
+  // counts as right only after Check, and in a test (one try) they follow what is filled in, not what is right.
+  st.checked = st.checked || {};
+  const blind = () => !!where?.test && !st.result && !Object.keys(st.checked).length;
+  const passed = (a, j) => (st.checked[j] === inputs[j].value || !(a.kind === 'choice' || a.kind === 'talk')) && gradeOne(a, given(j)).ok;
+  const firstOpen = () => ex.answers.findIndex((a, j) => (blind() ? !inputs[j].value.trim() : !passed(a, j)));
   const renderHints = () => {
     const ai = firstOpen();
-    if (ai < 0) { hintsEl.innerHTML = '<h3>Hints</h3><p class="muted small">All your answers are correct, so there is nothing left to hint at.</p>'; return; }
-    const list = hintsFor(ex, ai);
+    if (ai < 0) { hintsEl.innerHTML = `<h3>Hints</h3><p class="muted small">${blind() ? 'You have an answer everywhere. Look at them once more, then submit.' : 'All your answers are correct, so there is nothing left to hint at.'}</p>`; return; }
+    let list = hintsFor(ex, ai);
+    // before a test question is handed in: the last hints of "pick one" and "your own words" hold the right numbers of the other answers
+    if (blind() && !ex.quiz && Array.isArray(ex.answers[ai].hints)) list = list.slice(0, { talk: 1, choice: 2 }[ex.answers[ai].kind] || list.length);
     // exercise-wide hints keep one shared counter; per-answer hints count per answer
     const hk = Array.isArray(ex.answers[ai].hints) || !Array.isArray(ex.hints) ? ai : 'ex';
     const open = Math.min(st.hintsOpen[hk] || 0, list.length);
     st.hintsHid = st.hintsHid || {}; const hid = st.hintsHid[hk] || [];
-    const doneBefore = ai > 0 ? `You have ${ai === 1 ? 'the first part' : `the first ${ai} parts`} right. ` : '';
+    const doneBefore = ai > 0 && !blind() ? `You have ${ai === 1 ? 'the first part' : `the first ${ai} parts`} right. ` : '';
     hintsEl.innerHTML = `<h3>Hints</h3>
       <p class="muted small">${doneBefore}${ex.answers.length > 1 ? (hk === 'ex' ? `Next to solve: <b>${esc(ex.answers[ai].label)}</b>.` : `These hints are for <b>${esc(ex.answers[ai].label.replace(/[.?!:]+$/, ''))}</b>.`) : 'Open a hint only when you are stuck.'}</p>
       ${list.map((t, i) => i < open
@@ -429,9 +467,11 @@ function wireQuestion(ex, st, persist, where = null) {
           : `<div class="hint open"><span class="hn">${i + 1}</span><div>${hintNotes(t)}${namesHTML(namesIn(course.id, t, askText(ex)))}</div><button type="button" class="hintx" data-i="${i}" aria-label="Close hint ${i + 1}" title="Close this hint">×</button></div>`)
         : `<button class="hint closed" data-i="${i}" ${i === open ? '' : 'disabled'}><span class="hn">${i + 1}</span><span>${i === open ? `Show hint ${i + 1}` : `Hint ${i + 1}`}</span><span class="hk">${['Where to start', 'How to set it up', 'The last step'][i] || ''}</span></button>`).join('')}`;
     const b = hintsEl.querySelector('.hint.closed:not([disabled])');
-    if (b) b.onclick = () => { st.hintsOpen[hk] = open + 1; persist(); renderHints(); };
+    // the list is drawn again: put the focus on the hint that was opened (it is read out), or on the row that was closed
+    const at = (i) => { const el = hintsEl.querySelectorAll('.hint')[i]; if (el) { if (el.tagName !== 'BUTTON') el.tabIndex = -1; el.focus({ preventScroll: true }); } };
+    if (b) b.onclick = () => { st.hintsOpen[hk] = open + 1; persist(); renderHints(); at(open); };
     // a hint once opened can be closed (×) and opened again; it still counts as used
-    hintsEl.querySelectorAll('.hintx, .hint.reopen').forEach((x) => { x.onclick = () => { const i = +x.dataset.i, h = new Set(st.hintsHid[hk] || []); if (x.classList.contains('hintx')) h.add(i); else h.delete(i); st.hintsHid[hk] = [...h]; persist(); renderHints(); }; });
+    hintsEl.querySelectorAll('.hintx, .hint.reopen').forEach((x) => { x.onclick = () => { const i = +x.dataset.i, h = new Set(st.hintsHid[hk] || []); if (x.classList.contains('hintx')) h.add(i); else h.delete(i); st.hintsHid[hk] = [...h]; persist(); renderHints(); at(i); }; });
   };
   renderHints();
   let hintTimer;
@@ -439,7 +479,7 @@ function wireQuestion(ex, st, persist, where = null) {
   inputs.forEach((inp) => inp.addEventListener('input', hintsSoon));
   const hintsUsed = () => Object.values(st.hintsOpen).reduce((a, b) => a + b, 0);
   const grade0 = grade;
-  const gradeAndHints = (calm) => { const r = grade0(calm); renderHints(); return r; };
+  const gradeAndHints = (calm) => { const r = grade0(calm); inputs.forEach((x, i) => { st.checked[i] = x.value; }); persist(); renderHints(); return r; };
   return { grade: gradeAndHints, inputs, view, hintsUsed };
 }
 
@@ -547,6 +587,7 @@ function renderHome() {
   app.appendChild(h(`
     <section class="homehero">
       <div class="hero">
+        <nav class="crumbs"><a href="#/">All courses</a> <span>/</span> ${esc(courseName())}</nav>
         <p class="eyebrow">${esc(fin ? 'Finance' : 'Study Greenhouse')} · ${esc(course.module)}</p>
         <h1>${fin ? 'A student project' : esc(courseName())}</h1>
         <p class="lead">${course.lead ? esc(course.lead) : 'Practise every calculation from the course, lecture by lecture.'} Each exercise gets new numbers every time. Work it out in the built-in spreadsheet, check your answer, and see exactly where it went wrong.</p>
@@ -670,6 +711,7 @@ function renderCourses() {
       <h1>Choose your course</h1>
       <p class="lead">Pick a course to start practising. Every exercise gets new numbers each time, and your progress is saved in this browser.</p>
     </section>
+    ${lastCourse ? `<a class="contcard coursecont" href="${esc(safeHash(last.hash))}"><span class="muted small">Pick up where you left off in ${esc(courseName(lastCourse))}</span><b>${esc(last.title)}</b><span class="muted small">${esc(last.sub || '')}</span><span class="arrow">→</span></a>` : ''}
     <section class="coursegrid" aria-label="Courses">
       ${COURSES.map((c) => {
         const st = stats[c.id];
@@ -685,7 +727,6 @@ function renderCourses() {
           : `<a class="card course s-${esc(c.sprout)}" href="${c.home}">${inner}</a>`;
       }).join('')}
     </section>
-    ${lastCourse ? `<a class="contcard coursecont" href="${esc(safeHash(last.hash))}"><span class="muted small">Pick up where you left off in ${esc(courseName(lastCourse))}</span><b>${esc(last.title)}</b><span class="muted small">${esc(last.sub || '')}</span><span class="arrow">→</span></a>` : ''}
   `));
 }
 
@@ -764,7 +805,7 @@ function wireDownload(l) {
 // ---------- tests ----------
 function startTest(l, size) {
   const was = tests[l.id]?.current;
-  if (was && !was.finished && was.items?.some((it) => it.result || hasWork(it)) && !window.confirm(`You have an unfinished test (question ${(+was.i || 0) + 1} of ${was.items.length}). Start a new one? The unfinished test is then deleted.`)) return;
+  if (was && !was.finished && Array.isArray(was.items) && was.items.some((it) => it?.result || hasWork(it)) && !window.confirm(`You have an unfinished test (question ${(+was.i || 0) + 1} of ${was.items.length}). Start a new one? The unfinished test is then deleted.`)) return;
   const ids = l.exercises.filter((e) => !e.oral).map((e) => e.id);
   const types = [];
   while (types.length < size) types.push(...rng(newSeed()).shuffle(ids));
@@ -780,9 +821,16 @@ const dotsHTML = (t) => `<div class="steps">${t.items.map((it, j) => `<span clas
 function renderTest(l) {
   const t = tests[l.id]?.current;
   if (!t) { location.hash = `${lecHref(l)}`; return; }
+  // a saved test with an exercise that the site no longer has (after an update), or a damaged one, can never open again: let go of it
+  if (!Array.isArray(t.items) || !t.items.length || !t.items.every((it) => l.exercises.some((e) => e.id === it?.id))) {
+    delete tests[l.id].current; save(TKEY, tests); location.replace(lecHref(l)); toast('This saved test does not fit the site any more. Please start a new one.'); return;
+  }
   if (t.finished) return renderTestResult(l, t);
+  t.i = Math.min(t.items.length - 1, Math.max(0, Math.trunc(+t.i) || 0));
   const item = t.items[t.i];
   openTest = l.id;
+  const ck = `${l.id}/${item.id}`;
+  if (CHANGED[ck] && item.v !== CHANGED[ck] && !item.result) Object.assign(item, { v: CHANGED[ck], inputs: {}, sheet: null, links: {} }); // started before an update: the question has other numbers now
   const e = l.exercises.find((x) => x.id === item.id);
   const ex = e.gen(rng(item.seed));
   const persist = () => save(TKEY, tests);
@@ -806,7 +854,7 @@ function renderTest(l) {
   document.body.classList.add('hasbar');
   setFeedback('', 'One try per question', '<span class="kbd">Enter ↵</span> submits. Hints are allowed, and counted.');
 
-  const q = wireQuestion(ex, item, persist, { lec: l.n, id: e.id, dir: l.course.dir });
+  const q = wireQuestion(ex, item, persist, { lec: l.n, id: e.id, dir: l.course.dir, test: true });
   document.getElementById('reportBtn').onclick = () => openReport(`${reportCourse(l)}${unit(l)} ${l.n} test · ${e.title} (${e.id})`, item.seed);
   const checkBtn = document.getElementById('checkBtn');
   const nextBtn = document.getElementById('nextBtn');
@@ -830,24 +878,27 @@ function renderTest(l) {
     item.result = { right, total: res.length, score: right / res.length, hints: q.hintsUsed() };
     if (item.result.score === 1 && recordSolve()) setTimeout(() => celebrate(), 300);
     persist(); lock(true);
+    // the answer boxes are locked now: the keyboard goes on from the button that leads to the next question (a held Enter does not press it)
+    setTimeout(() => nextBtn.focus({ preventScroll: true }), 0);
   };
+  nextBtn.addEventListener('keydown', (ev) => { if (ev.repeat) ev.preventDefault(); });
   checkBtn.onclick = submit;
   q.inputs.forEach((inp) => inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (inp.tagName !== 'TEXTAREA' || ev.ctrlKey || ev.metaKey)) submit(); }));
   if (item.result) { q.grade(); lock(false); }
   // Enter goes on to the next question once this one is submitted (the inputs are locked by then)
   document.onkeydown = (ev) => {
     if (ev.key !== 'Enter' || ev.repeat || nextBtn.classList.contains('hidden')) return;
-    if (ev.target !== document.body) return; // not the keypress that submitted, and not while typing elsewhere
+    if (ev.target !== document.body && ev.target.tagName !== 'H1') return; // (a new page has the focus on its title) not the keypress that submitted, and not while typing elsewhere
     ev.preventDefault(); nextBtn.click();
   };
   nextBtn.onclick = () => {
     if (t.i + 1 < t.items.length) t.i++;
     else finishTest(l, t);
-    persist(); route(); window.scrollTo(0, 0);
+    persist(); route(); window.scrollTo(0, 0); focusTitle();
   };
   document.getElementById('quitBtn').onclick = () => {
     if (!window.confirm('End the test now? Unanswered questions count as 0.')) return;
-    finishTest(l, t); persist(); route(); window.scrollTo(0, 0);
+    finishTest(l, t); persist(); route(); window.scrollTo(0, 0); focusTitle();
   };
   const toggleF = wireFormulas(l);
   pageKeys = { f: toggleF, h: () => document.querySelector('#hints .hint.closed:not([disabled])')?.click() };
@@ -885,7 +936,7 @@ function renderTestResult(l, t) {
         ${ring(t.pct / 100, { size: 120, w: 10, label: `${t.pct}%`, cls: t.pct >= 70 ? 'done' : '' })}
         <div>
           <p class="eyebrow">${unit(l)} ${pad(l.n)} · ${t.size}-question test</p>
-          <h2>${t.pct >= 90 ? 'Excellent!' : t.pct >= 70 ? 'Good work!' : t.pct >= 40 ? 'Getting there.' : 'Keep practising.'}</h2>
+          <h1>${t.pct >= 90 ? 'Excellent!' : t.pct >= 70 ? 'Good work!' : t.pct >= 40 ? 'Getting there.' : 'Keep practising.'}</h1>
           <p class="muted" style="margin:0">${+t.points.toFixed(2)} of ${t.items.length} points · ${full} fully correct${tests[l.id]?.best?.[t.size] === t.pct && t.pct > 0 ? ' · your best on this test size' : ''}</p>
         </div>
       </div>
@@ -941,17 +992,25 @@ function wireNotes(k) {
   };
   ta.addEventListener('input', () => { stEl.textContent = 'Saving…'; clearTimeout(timer); timer = setTimeout(store, 400); });
   ta.addEventListener('blur', store);
+  wireNotes.off?.(); // the notes of the page before: stop listening, or that whole page stays in memory
   window.addEventListener('pagehide', store, { once: true });
+  wireNotes.off = () => window.removeEventListener('pagehide', store);
 }
+
+// Exercise types whose numbers changed in an update (raise the number when it happens again). The saved seed then makes another
+// question than the one the student worked on, so old open work would be marked wrong: it gets new numbers, and a word about it.
+const CHANGED = { 'bada2/tree-two-stage': 1, 'bada3/evsi': 1, 'bada5/read-results': 1, 'bada6/newsvendor-simulation': 1, 'bada9/price-fit-line': 1, 'bada9/price-two-products': 1, 'bada9/price-two-part': 1, 'bada10/bundle-pure': 1, 'bada12/case-launch': 1 };
+const freshWork = (k) => ({ seed: newSeed(), ...(CHANGED[k] ? { v: CHANGED[k] } : {}) });
 
 // ---------- single exercise practice ----------
 function renderExercise(l, e) {
   setTitle(e.title);
   const k = key(l, e);
   let st = state[k];
+  if (st && CHANGED[k] && st.v !== CHANGED[k]) { if (hasWork(st)) toast('We improved this exercise since your last visit, so you get new numbers.', 6000); st = undefined; }
   const solvedBefore = reviewHash === location.hash && st?.counted ? st : null;
   reviewHash = ''; openKey = k;
-  if (!st || solvedBefore) { st = state[k] = { seed: newSeed() }; save(SKEY, state); }
+  if (!st || solvedBefore) { st = state[k] = freshWork(k); save(SKEY, state); }
   const ex = e.gen(rng(st.seed));
   if (solvedBefore) toastUndo(ex.quiz ? 'New questions for your review.' : 'New numbers for your review.', k, solvedBefore, lecHref(l, e.id));
   const idx = l.exercises.indexOf(e);
@@ -973,13 +1032,16 @@ function renderExercise(l, e) {
         <button class="btn ghost" id="dlBtn" title="Download this exercise as an Excel file: your spreadsheet with its formulas, the question, your answers, your notes and the solution">↓ Download</button>
       </div>
     </div>
-    <nav class="lecpath" aria-label="Exercises in this ${unit(l).toLowerCase()}">${l.exercises.map((x, i) => `<a href="${lecHref(l, x.id)}" class="lv${lvs[i]} ${x === e ? 'cur' : ''}" title="${esc(x.title)}"></a>`).join('')}</nav>
+    <nav class="lecpath" aria-label="Exercises in this ${unit(l).toLowerCase()}">${l.exercises.map((x, i) => `<a href="${lecHref(l, x.id)}" class="lv${lvs[i]} ${x === e ? 'cur' : ''}" title="${esc(x.title)}" aria-label="${esc(x.title)}, ${['new', 'tried', 'practised', 'mastered'][lvs[i]] || 'new'}" ${x === e ? 'aria-current="page"' : ''}></a>`).join('')}</nav>
     ${questionHTML(ex, st.inputs, notesHTML(k))}
     <p class="reportrow">${reportButton()}</p>
     ${feedbackBar(`<button class="btn ghost big" id="solBtn" title="Show solution (S)">Show solution</button><button class="btn primary big" id="checkBtn">Check</button>${nextEx ? `<a class="btn primary big hidden" id="goNext" href="${lecHref(l, nextEx.id)}">Next exercise →</a>` : `<a class="btn primary big hidden" id="goNext" href="${lecHref(l)}">Back to ${unit(l).toLowerCase()} →</a>`}`)}
     <dialog id="recapDlg"><div class="dlghead"><b>${esc(recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}${lessonNames(l.course.id, l.recap)}</div></dialog>
   `));
   document.body.classList.add('hasbar');
+  const own = ex.answers.every((a) => a.kind === 'talk'); // answers in own words: nobody judges them, the student compares them
+  const askBar = () => (own ? setFeedback('', 'Say it first, then write the key words', '<span class="kbd">Ctrl</span> + <span class="kbd">Enter ↵</span> checks from a text box') : setFeedback('', 'Work it out, then check your answer', '<span class="kbd">Enter ↵</span> checks from any answer box'));
+  askBar();
 
   const q = wireQuestion(ex, st, persist, { lec: l.n, id: e.id, dir: l.course.dir });
   const goNext = document.getElementById('goNext'), checkBtn = document.getElementById('checkBtn'), solBtn = document.getElementById('solBtn');
@@ -1003,9 +1065,9 @@ function renderExercise(l, e) {
       const m = mastery(p);
       if (m.lv === 3 && wasLv < 3) setTimeout(() => toast(`${LEAF} <b>Mastered:</b> ${esc(e.title)}`), 400);
       if (goal) setTimeout(() => toast(`<b>Daily goal reached!</b> ${streak()} day streak.`), 900);
-      setFeedback('ok', goal ? 'Daily goal reached!' : pick(PRAISE), `${m.lv === 3 ? `Mastered. You solved it ${+p.correct || 0} times. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> for more practice` : `Solved ${+p.correct || 0}× so far. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> to lock it in`}${nextEx ? ', or press Enter to move on' : ''}.`);
+      setFeedback('ok', own ? 'Now compare your answers' : goal ? 'Daily goal reached!' : pick(PRAISE), `${own ? 'Tick the points you had. Did you miss some? Say the answer again with them. ' : ''}${m.lv === 3 ? `Mastered. You solved it ${+p.correct || 0} times. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> for more practice` : `Solved ${+p.correct || 0}× so far. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> to lock it in`}${nextEx ? '<span class="keytip">, or press Enter to move on</span>' : ''}.`);
       const ag = document.getElementById('again'); if (ag) ag.onclick = (ev) => { ev.preventDefault(); newNumbers(); };
-      document.getElementById('solution').classList.remove('hidden');
+      if (!own) document.getElementById('solution').classList.remove('hidden'); // the good answers already stand under each box
       checkBtn.classList.add('hidden'); goNext.classList.remove('hidden');
       celebrate();
     } else {
@@ -1030,14 +1092,14 @@ function renderExercise(l, e) {
     ev.preventDefault();
     if (checkBtn.classList.contains('hidden')) goNext.click(); else check();
   }));
-  q.inputs.forEach((inp) => inp.addEventListener('input', () => { if (!checkBtn.classList.contains('hidden')) return; checkBtn.classList.remove('hidden'); goNext.classList.add('hidden'); setFeedback('', 'Work it out, then check your answer', '<span class="kbd">Enter ↵</span> checks from any answer box'); }));
+  q.inputs.forEach((inp) => inp.addEventListener('input', () => { if (!checkBtn.classList.contains('hidden')) return; checkBtn.classList.remove('hidden'); goNext.classList.add('hidden'); askBar(); }));
   solBtn.onclick = () => {
     const sol = document.getElementById('solution');
     sol.classList.remove('hidden'); sol.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const newNumbers = () => {
     const old = state[k];
-    state[k] = { seed: newSeed() }; persist(); renderExercise(l, e); window.scrollTo(0, 0);
+    state[k] = freshWork(k); persist(); renderExercise(l, e); window.scrollTo(0, 0); focusTitle();
     if (hasWork(old)) toastUndo(ex.quiz ? 'New questions.' : 'New numbers.', k, old, lecHref(l, e.id));
   };
   document.getElementById('newBtn').onclick = newNumbers;
@@ -1120,19 +1182,22 @@ function toastUndo(text, k, old, href) {
 // ----- search palette (Ctrl+K or /) -----
 function openSearch() {
   if (document.getElementById('palette')) return;
+  const was = document.activeElement; // the focus goes back there when the window closes
   const live = COURSES.filter((c) => c.status === 'live');
-  if (live.some((c) => !loaded[c.id])) { Promise.all(live.map((c) => loadCourse(c))).then(openSearch, () => toast('The course could not load. Check your internet.')); return; }
-  if (!LECTURES.length && !course.page) useCourse(course);
-  const items = [
+  // opens at once with the courses that are here; the others are added when they arrive
+  let waiting = live.filter((c) => !loaded[c.id]).length;
+  const build = () => [
+    // the mock exam of the course you are in stands first, not always the one of Finance
+    ...(course.page && course.exam && loaded[course.id] ? [{ t: 'Mock exam', s: `${courseName(course)} · multiple choice with a clock`, href: course.exam, g: 'Go to' }] : []),
     { t: 'Mock exam', s: 'Finance · a full random exam with a score', href: '#/exam', g: 'Go to' },
     { t: 'Study exam', s: 'Finance · a full exam with hints, formulas, Check and solutions', href: '#/exam/study', g: 'Go to' },
-    ...(course.page ? [] : [{ t: 'Surprise me', s: 'A random exercise, weak spots first', href: null, act: () => openForReview(surprise()), g: 'Go to' }]),
+    ...(course.page || !chosen ? [] : [{ t: 'Surprise me', s: 'A random exercise, weak spots first', href: null, act: () => { loadCourse().then(() => openForReview(surprise()), () => toast('The course could not load. Check your internet.')); }, g: 'Go to' }]),
     { t: 'All courses', s: 'The start page: choose a course', href: '#/', g: 'Go to' },
     ...live.map((c) => ({ t: `${courseName(c)} home`, s: 'Your path and today’s goal', href: c.home, g: 'Go to' })),
     // the course you are in comes first
     ...[course, ...live.filter((c) => c !== course)].filter((c) => loaded[c.id]).flatMap((c) => {
       const tag = live.length > 1 ? `${courseName(c)} · ` : '';
-      if (c.page) { try { return (loaded[c.id].search?.() || []).filter((x) => safeHash(x.href)).map((x) => ({ t: String(x.title), s: tag + (x.sub || ''), href: x.href, g: courseName(c) })); } catch (_) { return []; } }
+      if (c.page) { try { return (loaded[c.id].search?.() || []).filter((x) => safeHash(x.href) && x.href !== (c === course && course.exam)).map((x) => ({ t: String(x.title), s: tag + String(x.sub || '').replace(tag, ''), href: x.href, g: courseName(c) })); } catch (_) { return []; } }
       const ls = loaded[c.id];
       return [
         ...ls.map((l) => ({ t: `${unit(l)} ${l.n}: ${l.title}`, s: tag + l.chapters, href: lecHref(l), g: `${courseName(c)}: ${c.unit.toLowerCase()}s` })),
@@ -1140,12 +1205,13 @@ function openSearch() {
       ];
     }),
   ];
+  let items = build();
   const wrap = document.createElement('div');
   wrap.id = 'palette'; wrap.className = 'palette';
-  wrap.innerHTML = `<div class="palbox" role="dialog" aria-label="Search">
+  wrap.innerHTML = `<div class="palbox" role="dialog" aria-modal="true" aria-label="Search">
     <div class="palin"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <input id="palq" placeholder="Search exercises and lectures, e.g. NPV, bond, WACC" autocomplete="off"><span class="kbd">Esc</span></div>
-    <div class="pallist" id="pallist"></div>
+    <input id="palq" role="combobox" aria-label="Search all courses" aria-expanded="true" aria-autocomplete="list" aria-controls="pallist" placeholder="Search all courses, e.g. ${esc(course.find || 'NPV, bond, WACC')}" autocomplete="off"><span class="kbd">Esc</span></div>
+    <div class="pallist" id="pallist" role="listbox" aria-label="Results" tabindex="-1"></div>
     <div class="palfoot"><span><span class="kbd">↑</span><span class="kbd">↓</span> move</span><span><span class="kbd">Enter ↵</span> open</span><span><span class="kbd">?</span> all shortcuts</span></div></div>`;
   document.body.appendChild(wrap);
   const q = wrap.querySelector('#palq'), list = wrap.querySelector('#pallist');
@@ -1153,24 +1219,31 @@ function openSearch() {
   const norm = (x) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const draw = () => {
     const words = norm(q.value).split(/\s+/).filter(Boolean);
-    shown = items.filter((it) => { const hay = norm(it.t + ' ' + it.s); return words.every((w) => hay.includes(w)); }).slice(0, 40);
+    shown = items.filter((it) => { const hay = norm(it.t + ' ' + it.s); return words.every((w) => hay.includes(w)); });
+    // inside each group, hits at the start of a word come first: "ave" is AVE before "have"
+    const groups = [...new Set(shown.map((it) => it.g))], late = (it) => (words.every((w) => ` ${norm(it.t + ' ' + it.s).replace(/[^a-z0-9]+/g, ' ')}`.includes(` ${w}`)) ? 0 : 1);
+    if (words.length) shown = shown.map((it) => [groups.indexOf(it.g), late(it), it]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+    shown = shown.slice(0, 40);
     idx = Math.min(idx, Math.max(0, shown.length - 1));
     let g = '';
-    list.innerHTML = shown.length ? shown.map((it, i) => `${it.g !== g ? `<div class="palg">${(g = it.g)}</div>` : ''}<a class="palitem ${i === idx ? 'on' : ''}" data-i="${i}" ${it.href ? `href="${it.href}"` : 'href="#"'}><b>${esc(it.t)}</b><span>${esc(it.s)}</span></a>`).join('') : '<p class="muted small" style="padding:12px 16px">Nothing found. Try another word.</p>';
+    list.innerHTML = shown.length ? shown.map((it, i) => `${it.g !== g ? `<div class="palg" role="presentation">${(g = it.g)}</div>` : ''}<a class="palitem ${i === idx ? 'on' : ''}" id="pal${i}" role="option" aria-selected="${i === idx}" tabindex="-1" data-i="${i}" ${it.href ? `href="${it.href}"` : 'href="#"'}><b>${esc(it.t)}</b><span>${esc(it.s)}</span></a>`).join('') : `<p class="muted small" style="padding:12px 16px">${waiting ? 'Still loading the courses…' : 'Nothing found. Try another word.'}</p>`;
+    if (shown.length) q.setAttribute('aria-activedescendant', `pal${idx}`); else q.removeAttribute('aria-activedescendant');
     list.querySelector('.palitem.on')?.scrollIntoView({ block: 'nearest' });
   };
-  const close = () => wrap.remove();
+  const close = (back) => { wrap.remove(); if (back) was?.focus?.({ preventScroll: true }); };
   const go = (i) => { const it = shown[i]; if (!it) return; close(); if (it.act) it.act(); else location.hash = it.href; };
   q.addEventListener('input', () => { idx = 0; draw(); });
   q.addEventListener('keydown', (ev) => {
     if (ev.key === 'ArrowDown') { idx = Math.min(idx + 1, shown.length - 1); draw(); ev.preventDefault(); }
     else if (ev.key === 'ArrowUp') { idx = Math.max(idx - 1, 0); draw(); ev.preventDefault(); }
     else if (ev.key === 'Enter') { go(idx); ev.preventDefault(); }
-    else if (ev.key === 'Escape') close();
   });
+  // the arrow keys walk through the results; Tab stays in the window, Esc closes it from everywhere
+  wrap.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); close(true); } else if (ev.key === 'Tab') { ev.preventDefault(); q.focus(); } });
   list.addEventListener('click', (ev) => { const a = ev.target.closest('.palitem'); if (a) { ev.preventDefault(); go(+a.dataset.i); } });
   wrap.addEventListener('mousedown', (ev) => { if (ev.target === wrap) close(); });
   draw(); q.focus();
+  live.filter((c) => !loaded[c.id]).forEach((c) => loadCourse(c).catch(() => {}).then(() => { waiting--; if (!wrap.isConnected) return; const on = shown[idx]?.t + shown[idx]?.s; items = build(); draw(); const at = shown.findIndex((x) => x.t + x.s === on); if (idx && at >= 0) { idx = at; draw(); } }));
 }
 
 // ----- shortcuts -----
@@ -1189,7 +1262,7 @@ const SHORTCUTS = [
 function showShortcuts() {
   const d = document.getElementById('kbdDlg') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'kbdDlg', className: 'smalldlg' }));
   d.innerHTML = `<div class="dlghead"><b>Keyboard shortcuts</b><button class="btn small ghost" data-x="close">Close</button></div>
-    <div class="kbdlist">${SHORTCUTS.map(([k, t]) => `<div><span>${k.split('  ').map((x) => /^(or|and)$/.test(x.trim()) ? `<i>${x.trim()}</i>` : `<span class="kbd">${x.trim()}</span>`).join(' ')}</span><span>${t}</span></div>`).join('')}</div>
+    <div class="kbdlist">${(course.page && placeOf(location.hash) ? [...SHORTCUTS.filter(([k]) => !/^[FR[]/.test(k)), ['1  to  5', 'Pick an answer']] : SHORTCUTS).map(([k, t]) => `<div><span>${k.split('  ').map((x) => /^(or|and|to)$/.test(x.trim()) ? `<i>${x.trim()}</i>` : `<span class="kbd">${x.trim()}</span>`).join(' ')}</span><span>${t}</span></div>`).join('')}</div>
     <p class="muted small">Letter shortcuts work when you are not typing in a box.</p>`;
   d.querySelector('[data-x="close"]').onclick = () => d.close();
   if (!d.open) d.showModal();
@@ -1204,7 +1277,7 @@ document.addEventListener('keydown', (ev) => {
   const k = ev.key;
   if (k === '/') { ev.preventDefault(); openSearch(); }
   else if (k === '?') showShortcuts();
-  else if ((k === 'r' || k === 'R') && !course.page && !app.querySelector('#quitBtn, #quitExam')) // not in the middle of a test or an exam
+  else if ((k === 'r' || k === 'R') && placeOf(location.hash) && !course.page && !app.querySelector('#quitBtn, #quitExam')) // not in the middle of a test or an exam
     loadCourse().then(() => openForReview(surprise()), () => {});
   else if (k === 'd' || k === 'D') document.getElementById('themeBtn')?.click();
   else if (pageKeys[k.toLowerCase()] || pageKeys[k]) { ev.preventDefault(); (pageKeys[k] || pageKeys[k.toLowerCase()])(); }
@@ -1273,7 +1346,14 @@ function openSettings() {
       const entries = Object.entries(j.data).filter(([k]) => STORE_KEYS.includes(k));
       entries.forEach(([k, v]) => { if (v != null && !okValue(k, v)) throw new Error('bad value'); });
       stopSaving(); // the open page must not write its old work over the backup
-      entries.forEach(([k, v]) => { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); });
+      // a file saved before the site had several courses knows nothing about the new ones: their work in this browser stays
+      if (!('rfl-ima-v1' in j.data)) entries.forEach((en) => {
+        if (!['rfl-progress-v1', 'rfl-state-v1', 'rfl-tests-v1', 'rfl-notes-v1', 'rfl-done-v1'].includes(en[0])) return;
+        const mine = Object.entries(load(en[0])).filter(([k]) => COURSES.some((c) => c.id !== 'finance' && c.store?.test(`${k}/`)));
+        if (mine.length) en[1] = JSON.stringify({ ...JSON.parse(en[1] || '{}'), ...Object.fromEntries(mine) });
+      });
+      // an empty leaderboard entry in the file never deletes yours: without its code you could not leave the board or use your name again
+      entries.forEach(([k, v]) => { if (v != null) localStorage.setItem(k, v); else if (k !== 'rfl-lb-v1') localStorage.removeItem(k); });
       location.reload();
     } catch (_) { stopSaving(false); window.alert('That file is not a backup from this site.'); }
   };
@@ -1314,16 +1394,19 @@ function drawPage() {
   updateTopbar();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const at = placeOf(location.hash);
-  if (at) useCourse(at.course);
+  if (at) { useCourse(at.course); chosen = true; }
   document.documentElement.dataset.course = at ? at.course.id : '';
+  // the footer links to the plain list of all exercises (folder with the name of the course): of this course, or of all on the start page
+  const footAll = document.getElementById('footAll');
+  if (footAll) footAll.innerHTML = COURSES.filter((c) => c.status === 'live' && (!at || c === at.course)).map((c) => `<a href="${c.id}/">${esc(courseName(c))}</a>`).join(' · ');
   // the greenhouse is bright while browsing and calms down while you work on an exercise, a test or the exam
   document.documentElement.classList.toggle('gh-calm', !!at && ((at.page === 'lecture' && !!at.rest[1]) || at.page === 'exam' || (at.page === 'own' && !!loaded[at.course.id]?.calm?.(at.rest))));
   syncCritters();
   // the Learn and Mock exam tabs belong to the course you are in (or were in last)
   const tabs = document.querySelectorAll('.nav a'), tab = tabOf(location.hash);
   tabs.forEach((a) => {
-    if (a.dataset.nav === 'learn') a.setAttribute('href', course.home);
-    if (a.dataset.nav === 'exam') { a.hidden = !course.exam; if (course.exam) a.setAttribute('href', course.exam); }
+    if (a.dataset.nav === 'learn') a.setAttribute('href', chosen ? course.home : '#/');
+    if (a.dataset.nav === 'exam') { a.hidden = !course.exam || !chosen; if (course.exam) a.setAttribute('href', course.exam); }
     a.classList.toggle('on', a.dataset.nav === tab);
   });
   if (at && !loaded[at.course.id]) {
@@ -1460,7 +1543,16 @@ window.addEventListener('popstate', () => { // comes before hashchange (the old 
 });
 window.addEventListener('pagehide', () => { keepSpot(); try { sessionStorage.setItem('rfl-spots', JSON.stringify(spots)); } catch (_) {} });
 // after a page is drawn: go to the remembered place. The mock exam and a course that is still loading are drawn a moment later.
-function toSpot() { const y = wantY; wantY = 0; window.scrollTo(0, y); }
+let toTitle = false; // a click opened a new page: its title gets the focus once the page is drawn
+function toSpot() { const y = wantY; wantY = 0; window.scrollTo(0, y); if (toTitle) focusTitle(); }
+// Keyboard and screen reader go on from the title of the page, not from the top of the window again
+function focusTitle() {
+  toTitle = false;
+  const now = document.activeElement, h1 = app.querySelector('h1');
+  if (!h1 || modalOpen() || (now !== app && app.contains(now))) return; // the page has put the focus somewhere itself
+  h1.tabIndex = -1; h1.focus({ preventScroll: true });
+}
+document.querySelector('.skip')?.addEventListener('click', (ev) => { ev.preventDefault(); focusTitle(); app.querySelector('h1')?.scrollIntoView({ block: 'center' }); });
 function navigate() {
   // a click into the course before its files have arrived: wait for them, then slide to the page as usual
   if (!ready(location.hash)) { const want = location.hash; loadCourse(placeOf(want).course).then(() => { if (location.hash === want) navigate(); }, () => { if (location.hash === want) route(); }); return; }
@@ -1468,7 +1560,7 @@ function navigate() {
   lastHash = location.hash;
   const dir = b.tab !== a.tab ? (TAB_ORDER[b.tab] > TAB_ORDER[a.tab] ? 'fwd' : 'back') : b.depth > a.depth ? 'fwd' : b.depth < a.depth ? 'back' : 'same';
   document.documentElement.dataset.dir = dir;
-  const run = () => { wantY = goingBack ? spots[spot] || 0 : 0; goingBack = false; if (route() === LATER) window.scrollTo(0, 0); else toSpot(); moveNavPill(true); };
+  const run = () => { toTitle = true; wantY = goingBack ? spots[spot] || 0 : 0; goingBack = false; if (route() === LATER) window.scrollTo(0, 0); else toSpot(); moveNavPill(true); };
   if (reduceMotion()) return run();
   // Only the page content animates. The background, top bar and bottom bar stay still.
   // (document.startViewTransition snapshots the whole window, which made the background and top bar blink on every click.)
@@ -1503,7 +1595,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // a different greenhouse behind the page on every load (?scene=N shows layout N)
 const sceneQ = new URLSearchParams(location.search).get('scene');
 // tabs and links start in the course used last
-if (activity.last) { const c = placeOf(activity.last.hash)?.course; if (c) useCourse(c); }
+if (activity.last) { const c = placeOf(activity.last.hash)?.course; if (c) { useCourse(c); chosen = true; } }
 // The page itself is drawn first; the greenhouse follows one frame later, so the text shows a bit sooner.
 if (route() !== LATER) toSpot();
 moveNavPill(false);
@@ -1512,11 +1604,17 @@ requestAnimationFrame(() => { try { mountGreenhouse(document.getElementById('gre
 // The lectures come first (one click away), then the mock exam and the other extras.
 // The little plants on cards and buttons are fetched too, so they are already there when the next page slides in.
 const SPROUTS = ['cactus', 'calathea', 'fern', 'ivy', 'monstera', 'moss', 'snake', 'sprout', 'succulent', 'trail', 'vine-corner'];
+// Only for courses this student uses: a Finance student need not download the other two courses (a third of a megabyte), nor have
+// them checked again on every visit. On the start page all courses are one click away, so there they are all fetched.
+const warmOthers = () => { const home = !placeOf(location.hash), used = lastBy(); COURSES.filter((c) => c.status === 'live' && (home || used[c.id])).forEach((c) => loadCourse(c).catch(() => {})); };
 const warmUp = () => {
   SPROUTS.forEach((n) => { const im = new Image(); im.decoding = 'async'; im.src = `img/sprouts/${n}.svg`; });
-  // the course you are in first, then the extras, then the other courses
-  loadCourse().catch(() => {}).then(() => Promise.all(Object.keys(LAZY).map((k) => lazy(k).catch(() => {}))))
-    .then(() => COURSES.filter((c) => c.status === 'live').forEach((c) => loadCourse(c).catch(() => {})));
+  // the course you are in first, then the extras it uses, then the other courses
+  const extras = () => Promise.all((course.page ? [] : Object.keys(LAZY).filter((k) => k !== 'exam' || course.id === 'finance')).map((k) => lazy(k).catch(() => {})));
+  loadCourse().catch(() => {}).then(extras).then(() => {
+    warmOthers();
+    window.addEventListener('hashchange', () => { if (placeOf(location.hash)) loadCourse().then(extras, () => {}); else warmOthers(); });
+  });
 };
 // Pointing at a link (mouse over it, finger down on it, or Tab onto it) starts loading that page's files right away,
 // so they are usually there before the click is over, even if the background loading above has not finished yet.

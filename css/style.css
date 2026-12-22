@@ -7,7 +7,7 @@
 :root {
   --bg: #ebe7de; --paper: #f6f3ec; --field: #f9f7f1; --ink: #1f2a2a; --ink2: #3a4544; --muted: #5b625e; --line: #dbd4c6; --line2: #e6e0d4; --grid: #cdc5b5; --btnline: #a49b88;
   --sage: #2f5d50; --sage-ink: #2f5d50; --sage2: #e3ebe4; --sage3: #9db3a2; --clay: #c47b5c; --clay-ink: #9a5334; --clay2: #f6e8df; --clay3: #ecd3c4;
-  --ok: #2b7350; --okbg: #e6f1ea; --bad: #a84a34; --badbg: #f8e9e4; --near: #a87a1f; --nearbg: #f7efdc;
+  --ok: #2b7350; --okbg: #e6f1ea; --bad: #a84a34; --badbg: #f8e9e4; --near: #8a5a00; --nearbg: #f7efdc;
   --lv0: #d6cfbf; --lv1: #e2b866; --lv2: #9db3a2; --lv3: #2f5d50;
   --head: #efebe2; --formula: #ebf0e9; --hintbg: #f3eee3;
   --radius: 18px; --shadow: 0 1px 2px rgba(31,42,42,.04), 0 8px 24px rgba(31,42,42,.05);
@@ -41,7 +41,12 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; font: 15.5px/1.6 "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: var(--bg); min-height: 100vh; transition: background .25s, color .25s; }
 a { color: var(--sage-ink); text-underline-offset: 3px; }
-:focus-visible { outline: 3px solid color-mix(in srgb, var(--sage) 45%, transparent); outline-offset: 2px; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--sage) 72%, transparent); outline-offset: 2px; }
+dialog.solverdlg .fdhead { z-index: 4; } /* the plants on the buttons slide under the title when the window scrolls */
+/* Tab must not stop on something under the top bar or the answer bar */
+html:not(.workview):has(> body.hasbar) { scroll-padding-bottom: 92px; } @media (max-width: 700px) { html:not(.workview):has(> body.hasbar) { scroll-padding-bottom: 136px; } }
+html:not(.workview) main :where(a, button, input, textarea, select, summary) { scroll-margin-top: 88px; }
+@media (max-height: 520px) { html:not(.workview):has(> body.hasbar) { scroll-padding-bottom: 72px; } }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .86em; background: var(--line2); padding: 1px 6px; border-radius: 5px; }
 h1 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); font-weight: 600; letter-spacing: -.025em; line-height: 1.15; margin: .15em 0 .4em; }
 h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.015em; margin: 1.8em 0 .7em; }
@@ -327,7 +332,10 @@ table.data th { font-weight: 600; color: var(--muted); font-size: .82rem; }
 .arow label.pickopt { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 14px; font-weight: 400; line-height: 1.45; border: 2px solid var(--line); border-radius: 12px; background: var(--field); cursor: pointer; transition: border-color .15s, background .15s; }
 .pickopt:hover { border-color: var(--sage); }
 .pickopt:has(input:checked) { border-color: var(--sage); background: var(--sage2); }
-.pickopt:has(input:focus-visible) { box-shadow: 0 0 0 4px var(--sage2); }
+.pickopt:has(input:focus-visible) { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 72%, transparent); } .pickopt input:focus-visible { outline: none; }
+/* the picked answer after Check: a sign, not only a colour */
+.arow.ok .pickopt:has(input:checked) span::after { content: " ✓"; color: var(--ok); font-weight: 700; }
+.arow.bad .pickopt:has(input:checked) span::after { content: " ✕"; color: var(--bad); font-weight: 700; }
 .pickopt input { margin: 4px 0 0; flex: none; accent-color: var(--sage); }
 .arow.ok .pickopt:has(input:checked) { border-color: var(--ok); background: var(--okbg); }
 .arow.bad .pickopt:has(input:checked) { border-color: var(--bad); background: var(--badbg); }
@@ -393,7 +401,7 @@ table.data th { font-weight: 600; color: var(--muted); font-size: .82rem; }
 /* test result */
 .resulthead { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
 .resulthead .ring b { font-size: 1.6rem; letter-spacing: -.03em; }
-.resulthead h2 { margin: 4px 0 2px; font-size: 1.6rem; }
+.resulthead h2, .resulthead h1 { margin: 4px 0 2px; font-size: 1.6rem; }
 
 /* test */
 .steps { display: flex; gap: 6px; margin: 8px 0 4px; flex-wrap: wrap; }
@@ -1529,9 +1537,14 @@ dialog.finddlg { position: fixed; inset: 90px 24px auto auto; margin: 0; width: 
 @media (max-width: 520px) { .rbtabs button[data-tab] { padding: 4px 8px 5px; } .rbtabs .rbkeys { display: none; } }
 
 /* Solver window (js/solverui.js) */
-dialog.solverdlg { width: min(500px, 96vw); max-height: calc(100vh - 110px); overflow: auto; }
-.solverdlg .fdhead { position: sticky; top: 0; z-index: 1; background: inherit; }
-.svbody { display: grid; gap: 10px; font-size: .88rem; }
+dialog.solverdlg { width: min(440px, 96vw); right: 12px; max-height: calc(100vh - 110px); overflow: auto; } /* as narrow as the lesson drawer, so columns E to H stay free */
+dialog.solverdlg.wide { width: min(560px, 96vw); }
+.svbody > *, .svrep { min-width: 0; }
+.svwarn { background: var(--sage2); color: var(--sage-ink); border-radius: 10px; padding: 8px 12px; }
+@media (max-width: 980px) and (min-height: 501px) { dialog.solverdlg, dialog.solverdlg.wide { inset: auto 12px 12px auto; max-height: 56vh; } }
+@media (max-width: 600px) { dialog.solverdlg, dialog.solverdlg.wide { inset: auto 8px 8px; width: auto; max-height: 62vh; } }
+.solverdlg .fdhead { position: sticky; top: 0; z-index: 3; background: inherit; }
+.svbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-size: .88rem; }
 .svrow { display: grid; grid-template-columns: 100px 1fr; gap: 8px; align-items: center; }
 .svf { display: flex; min-width: 0; }
 .svf input, .svtarget, .svbody select { font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; width: 100%; }
@@ -1552,6 +1565,11 @@ dialog.solverdlg { width: min(500px, 96vw); max-height: calc(100vh - 110px); ove
 .svrep th, .svrep td { border-bottom: 1px solid var(--line2); padding: 5px 7px; text-align: right; }
 .svrep th { color: var(--muted); font-weight: 600; vertical-align: bottom; }
 .svrep th:nth-child(-n+2), .svrep td:nth-child(-n+2) { text-align: left; }
+.svrep td:nth-child(2) { min-width: 104px; }
+@media (hover: none) and (pointer: coarse) { /* fingers: bigger targets, and 16px so that an iPhone does not zoom in */
+  .svf input, .svtarget, .svbody select { font-size: 16px; } .svcon { grid-template-columns: 1fr 1fr 36px; } .svcon select { grid-column: 2 / 4; } .svcon .svf:nth-of-type(2) { grid-column: 1 / 3; }
+  .svpick { min-width: 40px; } .svto label { padding: 5px 0; } .solverdlg input[type=radio], .solverdlg input[type=checkbox] { width: 20px; height: 20px; vertical-align: -4px; } .solverdlg .fdx { width: 36px; height: 36px; }
+}
 
 /* lessons with small drawings (js/bada/kit.js: chart, tree) and written answers */
 .lesson .recapbody { max-width: 760px; }
@@ -1619,3 +1637,72 @@ html.workview .sheetfoot:has(.sheetmsg:not(:empty), .selstat:not(:empty)) { bott
 .sheetfoot:has(.sheetmsg:not(:empty), .selstat:not(:empty)) .growbtn { display: none; }
 @media (max-width: 980px) { body.hasbar .sheetfoot:has(.sheetmsg:not(:empty), .selstat:not(:empty)) { bottom: 110px; } }
 @media (max-width: 600px) { .selstat { font-size: .76rem; gap: 10px; white-space: nowrap; } }
+
+/* ---------- phones and small windows, second round ---------- */
+/* a table with sentences instead of numbers: read it from the left; on a phone every row becomes a small block */
+.wordtable table.data td, .wordtable table.data th { text-align: left; vertical-align: top; }
+@media (max-width: 600px) {
+  .wordtable table.data, .wordtable table.data tbody, .wordtable table.data tr, .wordtable table.data td { display: block; }
+  .wordtable table.data tr:first-child { display: none; }
+  .wordtable table.data tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .wordtable table.data td { border: 0; padding: 1px 0; }
+  .wordtable table.data td:nth-child(2) { font-weight: 600; }
+}
+/* a power such as e^−(profit ÷ R) stays on one line */
+.panel.problem sup, .recapbody sup, .solution sup, .hints sup { white-space: nowrap; }
+@media (max-width: 600px) {
+  .problem table.data td, .problem table.data th { padding-inline: 7px; } .problem table.data td:first-child, .problem table.data th:first-child { padding-left: 0; }
+  /* drawings keep letters you can read: swipe sideways instead */
+  .ldrawbox { overflow-x: auto; } .ldrawbox .ldraw { min-width: 400px; } .ldrawbox .ldraw.tree { min-width: 480px; }
+  /* test result: the score of each question stands under its title */
+  .resrow { flex-wrap: wrap; } .resrow .exstat { display: block; flex-basis: 100%; padding-left: 42px; }
+}
+/* the way back to all courses (on phones the logo is hidden): big enough for a finger */
+.hero .crumbs { margin: 0 0 8px; } .hero .crumbs a { display: inline-block; padding: 6px 0; }
+/* start page: the three courses side by side */
+@media (min-width: 1061px) { .coursegrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.coursecont + .coursegrid { margin-top: 28px; }
+/* while a page is still loading, keep the footer below the screen, so it does not jump down later */
+main#app:has(> .prerender), main#app:has(> p:only-child) { min-height: calc(100vh - 80px); }
+/* the thin bars and dots look the same, but a finger can hit them */
+.lecpath a, .gdots button { position: relative; }
+.lecpath a::after, .gdots button::after { content: ""; position: absolute; inset: -8px 0; }
+.gdots button::after { inset: -8px -4px; }
+
+/* low windows (a phone held sideways, or a laptop at 200% zoom and more): the two bars leave the room to the page */
+@media (max-height: 520px) {
+  .fbbar .fbtext { display: none; } .fbbar .fbin { padding-top: 6px; padding-bottom: 6px; } .fbbar .btn.big { padding: 7px 16px; }
+  .fbbar .fbicon { width: 28px; height: 28px; font-size: .9rem; }
+}
+@media (max-height: 520px) and (max-width: 980px) {
+  .top { position: static; } dialog.drawer { inset: 0 0 0 auto; height: 100vh; } .drwsplit { top: 0; }
+  body.hasbar main { padding-bottom: 80px; }
+}
+@media (max-height: 520px) and (min-width: 480px) and (max-width: 700px) {
+  .fbin { flex-direction: row; align-items: center; } .fbbtns .btn { flex: none; }
+}
+@media (max-height: 330px) and (max-width: 980px) { .fbbar { position: static; } body.hasbar main { padding-bottom: 20px; } }
+
+/* exam on a laptop: the row of problems always fits, also beside the open formulas */
+html.workview .exstrip { container-type: inline-size; }
+html.workview .exstrip .exdot { flex: 1 1 0; min-width: 0; }
+@container (max-width: 590px) { .exstrip .exdt b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .exstrip .exdot { position: relative; gap: 6px; padding-inline: 8px; } }
+
+/* ---------- keyboard ---------- */
+/* first Tab on every page: jump over the menu */
+.skip { position: fixed; left: 12px; top: -80px; z-index: 100; padding: 10px 18px; border-radius: 99px; background: var(--sage); color: var(--bg); font-weight: 600; text-decoration: none; }
+.skip:focus { top: 12px; }
+main h1:focus { outline: none; } /* a new page puts the reader at its title; that is no button */
+button.chip { font-family: inherit; line-height: inherit; }
+/* phones: undo, redo and fold stay inside the ribbon (a phone has no Ctrl Z) */
+@media (max-width: 430px) { .rbtabs { gap: 0; padding: 4px 4px 0; flex-wrap: wrap; } .rbtabs button[data-tab] { font-size: .76rem; padding: 6px 3px 7px; } .rbtabs .rbundo, .rbtabs .rbfold { padding: 5px 4px; min-width: 22px; text-align: center; } }
+@media (min-width: 385px) and (max-width: 430px) { .rbtabs button[data-tab] { padding: 6px 5px 7px; } .rbtabs .rbundo, .rbtabs .rbfold { min-width: 26px; } }
+/* phones: the plant on the first card must not stand on the words "Mastered (solved 3x)" */
+@media (max-width: 620px) { .sechead:has(.legend) + .lecgrid { margin-top: 40px; } }
+/* fingers: own tap colour instead of the browser's bright blue; 16px in written answers, or an iPhone zooms in */
+html { -webkit-tap-highlight-color: color-mix(in srgb, var(--sage) 16%, transparent); }
+@media (hover: none) and (pointer: coarse) { textarea { font-size: 16px !important; } }
+/* phones: the green bar after "own words" answers is tall: no keyboard tip there, and room under the page so that it covers nothing */
+@media (max-width: 700px) { .fbbtns .btn { text-align: center; } .keytip { display: none; } body.hasbar:has(.fbbar.ok) main { padding-bottom: 245px; } }
+/* phones: smaller plants on the buttons of the bar, so that they do not stand on the text above */
+@media (max-width: 700px) { .fbbar .btn.primary::after { width: 20px; height: 20px; top: -13px; } .fbbar .btn.primary::before { width: 24px; height: 24px; left: -8px; top: -9px; } }

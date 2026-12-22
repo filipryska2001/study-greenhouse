@@ -128,7 +128,7 @@ export default {
         why: `Usable answers: ${back} − ${bad} = ${use}. Response rate: ${use} ÷ ${sent.toLocaleString('en-US')} = ${pc}%.`, hint: 'First take away the empty ones. Then divide by the number of people you asked.' }; }),
     read('2-types', 'Random or not?', (r) => {
       const all = r.shuffle([
-        ['Every 20th name on the customer list', 0, 'Systematic sampling. It counts as a probability sample.', 'You do not choose the names yourself. The rule "every 20th" does it, so your own opinion about a person plays no role.'],
+        ['A random start, then every 20th name on the list', 0, 'Systematic sampling. It counts as a probability sample.', 'You do not choose the names yourself. The rule "every 20th" does it, so your own opinion about a person plays no role.'],
         ['You ask people in your own study group', 1, 'Convenience sampling. You take the people who are easy to reach.', 'In a probability sample, chance picks the people. Here only people you know can be in the sample, and all others have no chance.'],
         ['A computer draws 200 names from the full list', 0, 'Simple random sampling. Chance decides.', '"Not probability" would mean that a person picks who is in the sample. Here the computer draws the names, and every name on the list has the same chance.'],
         ['You stop when you have 50 men and 50 women', 1, 'Quota sampling. You take the first ones who fit.', 'Fixed numbers like 50 and 50 do not make a sample random. You take the men and women you can get, and chance does not pick them.'],

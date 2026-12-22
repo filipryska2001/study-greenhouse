@@ -416,6 +416,7 @@ export class SheetModel {
     for (const [k, v] of Object.entries(raw || {})) if (/^[A-Z]([1-9]\d?|1\d\d|200)$/.test(k) && ((typeof v === 'string' && v.length <= 2000) || (typeof v === 'number' && Number.isFinite(v)))) this.raw[k] = v;
     this.cache = {};
   }
+  static cleanMerges(list) { return cleanMerges(list); } // also for the Excel download
   set(ref, value) { if (value === '' || value == null) delete this.raw[ref]; else this.raw[ref] = value; this.cache = {}; }
   get(ref) { return this.raw[ref] ?? ''; }
   clear() { this.raw = {}; this.cache = {}; }
@@ -462,7 +463,7 @@ export class SheetModel {
       case 'pct': return num(this.evalAst(n.e, stack)) / 100;
       case 'bin': {
         const L = this.evalAst(n.l, stack), Rr = this.evalAst(n.r, stack);
-        if (n.op === '&') return String([L].flat()[0] ?? '') + String([Rr].flat()[0] ?? '');
+        if (n.op === '&') { const t = String([L].flat()[0] ?? '') + String([Rr].flat()[0] ?? ''); if (t.length > 32767) err('#VALUE!'); return t; } // Excel's limit for one cell; without it =A1&A1 filled down freezes the page
         // two blocks (or a block and a number) work cell by cell, as in =SUMPRODUCT((B2:B5-C2:C5)*D2:D5)
         if (Array.isArray(L) || Array.isArray(Rr)) return blockOp(n.op, L, Rr);
         // text can only be compared: =IF(B2="yes",1,0). Like Excel, capital letters do not matter
@@ -598,6 +599,7 @@ function shiftFormula(raw, dc, dr) {
 // Takes the cells of one row or column and returns i -> what cell number i gets (0 = the first cell taken), or null when they are only copied.
 export function series(cells) {
   const even = (v) => { const st = v[1] - v[0]; return v.every((x, i) => i === 0 || Math.abs(x - v[i - 1] - st) <= 1e-9 * Math.max(1, Math.abs(st))) ? st : null; };
+  if (cells.some((x) => String(x).trim()[0] === '=')) return null; // formulas: their references move along instead (=$B$1 must stay =$B$1)
   const raws = cells.map((x) => String(x).trim()), lits = raws.map((x) => (x && x[0] !== '=' ? parseLiteral(x) : ''));
   if (lits.every((x) => typeof x === 'number')) {
     if (raws.length < 2) return null; // one number is copied, like in Excel
@@ -613,8 +615,21 @@ export function series(cells) {
   return st === null ? null : (i) => m[0][1] + String(Math.abs(v[0] + st * i)).padStart(w, '0');
 }
 
+// merged areas from a file or a backup: only real ones inside the sheet, and never two on top of each other
+function cleanMerges(list) {
+  const taken = new Set(), out = [];
+  for (const g of Array.isArray(list) ? list : []) {
+    if (!g || ![g.c1, g.r1, g.c2, g.r2].every((x) => Number.isInteger(x) && x >= 0) || g.c2 >= COLS.length || g.r2 >= ROWS || g.c1 > g.c2 || g.r1 > g.r2 || (g.c2 === g.c1 && g.r2 === g.r1)) continue;
+    const cells = []; for (let r = g.r1; r <= g.r2; r++) for (let c = g.c1; c <= g.c2; c++) cells.push(r * 26 + c);
+    if (cells.some((k) => taken.has(k))) continue;
+    cells.forEach((k) => taken.add(k)); out.push({ c1: g.c1, r1: g.r1, c2: g.c2, r2: g.r2 });
+  }
+  return out;
+}
+
 // ---------- UI ----------
 export class SheetView {
+  static live = []; // the sheets that still listen to the whole page
   // opts.sizes = { cols: {0: px}, rows: {0: px} } and opts.onSizes(sizes): column widths and row heights, remembered by the page
   constructor(container, model, onChange, opts = {}) {
     this.el = container; this.model = model;
@@ -623,12 +638,13 @@ export class SheetView {
     this.onChange = (raw) => { saveRaw(raw); this.record(); };
     this.sel = 'A1'; this.inputs = {};
     this.need = {}; this.fit = {}; this.fitMin = 0; // column widths for long numbers, see fitNumbers()
-    this.sizes = { cols: { ...(opts.sizes?.cols || {}) }, rows: { ...(opts.sizes?.rows || {}) } };
+    const px = (o, max) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([k, v]) => [k, Math.min(max, v)])); // saved data: only real sizes
+    this.sizes = { cols: px(opts.sizes?.cols, 900), rows: px(opts.sizes?.rows, 400) };
     this.onSizes = opts.onSizes || (() => {});
     // cell formats from the ribbon: { B2: { b, i, u, al, nf, dp, sym, fill, color, bt, bb, bl, br } }
     this.fmt = {};
     Object.entries(opts.fmt || {}).forEach(([k, v]) => { if (/^[A-Z]\d{1,3}$/.test(k) && v && typeof v === 'object') this.fmt[k] = cleanFmt(v); });
-    this.merges = Array.isArray(opts.fmt?._m) ? opts.fmt._m.filter((g) => g && [g.c1, g.r1, g.c2, g.r2].every((x) => Number.isInteger(x) && x >= 0) && g.c2 < COLS.length && g.r2 < ROWS && (g.c2 > g.c1 || g.r2 > g.r1)).map((g) => ({ c1: g.c1, r1: g.r1, c2: g.c2, r2: g.r2 })) : [];
+    this.merges = cleanMerges(opts.fmt?._m);
     const saveFmt = opts.onFmt || (() => {});
     this.images = cleanPics(opts.fmt?._img); // pictures floating on the sheet
     this.ink = cleanInk(opts.fmt?._ink); // drawings from the Draw tab
@@ -639,6 +655,10 @@ export class SheetView {
     this.hist = [this.snapshot()]; this.histAt = 0;
     this.showF = false;
     this.useRibbon = opts.ribbon !== false;
+    // listeners on the whole page end when this sheet leaves the page (checked when the next sheet is made)
+    this.gone = new AbortController();
+    SheetView.live = SheetView.live.filter((v) => v.el.isConnected || (v.gone.abort('gone'), v.pop?.remove(), false));
+    SheetView.live.push(this);
     this.build();
   }
 
@@ -665,12 +685,14 @@ export class SheetView {
     this.fbar.addEventListener('scroll', syncScroll(this.fbar, this.mirrorF));
     this.fbar.addEventListener('focus', () => { this.startEdit(); this.highlight(); });
     this.onUp = () => { this.dragging = false; this.selDragging = false; document.removeEventListener('mousemove', this.onEdge); clearInterval(this.edgeT); this.edgeT = 0; document.documentElement.classList.remove('sheetdrag'); };
-    document.addEventListener('mouseup', this.onUp);
-    this.onEdge = (e) => { this.edgeXY = [e.clientX, e.clientY]; if (!this.edgeT) this.edgeT = setInterval(() => this.edgeScroll(), 50); };
+    document.addEventListener('mouseup', this.onUp, { signal: this.gone.signal });
+    this.gone.signal.addEventListener('abort', this.onUp); // a drag that was still going on ends too
+    this.onEdge = (e) => { if (!(e.buttons & 1)) return this.onUp(); /* the release was not heard, e.g. in another window */ this.edgeXY = [e.clientX, e.clientY]; if (!this.edgeT) this.edgeT = setInterval(() => this.edgeScroll(), 50); };
     this.fref = bar.querySelector('.fref');
 
     const wrap = document.createElement('div');
     wrap.className = 'gridwrap';
+    wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', 'Spreadsheet. To leave it, press Esc and then Tab.');
     const table = document.createElement('table');
     table.className = 'grid';
     this.table = table; this.wrap = wrap;
@@ -738,8 +760,8 @@ export class SheetView {
       if (!this.el.isConnected) { this.pop.remove(); window.removeEventListener('scroll', follow, true); window.removeEventListener('resize', follow); return; }
       if (!this.pop.classList.contains('hidden') && this.sugInput && document.activeElement === this.sugInput) this.suggest(this.sugInput);
     };
-    window.addEventListener('scroll', follow, { capture: true, passive: true });
-    window.addEventListener('resize', follow);
+    window.addEventListener('scroll', follow, { capture: true, passive: true, signal: this.gone.signal });
+    window.addEventListener('resize', follow, { signal: this.gone.signal });
     this.sugIdx = 0; this.sugList = [];
 
     this.fbar.addEventListener('input', () => { this.point = null; this.inEdit = true; this.inputs[this.sel].value = this.fbar.value; this.suggest(this.fbar); this.highlight(); });
@@ -784,6 +806,7 @@ export class SheetView {
   cellDown(e, ref) {
     if (e.button !== 0) return;
     if (this.maybeInsertRef(e, ref)) return;
+    this.escaped = false;
     if (e.shiftKey) {
       e.preventDefault(); // keep the first cell as the active one
       this.setRange(this.anchor || this.sel, ref);
@@ -1019,7 +1042,7 @@ export class SheetView {
     document.documentElement.classList.add(kind === 'col' ? 'colresize' : 'rowresize');
     if (kind === 'col') this.freezeWidths();
     const x0 = e.clientX, y0 = e.clientY;
-    const w0 = kind === 'col' ? (this.sizes.cols[i] ?? this.table.rows[0].cells[i + 1].offsetWidth) : (this.sizes.rows[i] ?? this.rowEls[i].offsetHeight);
+    const w0 = kind === 'col' ? this.table.rows[0].cells[i + 1].offsetWidth : (this.sizes.rows[i] ?? this.rowEls[i].offsetHeight);
     const move = (ev) => {
       if (kind === 'col') this.sizes.cols[i] = Math.round(Math.max(28, this.need[i] || 0, Math.min(900, w0 + ev.clientX - x0)));
       else this.sizes.rows[i] = Math.round(Math.max(18, Math.min(300, w0 + ev.clientY - y0)));
@@ -1397,7 +1420,18 @@ export class SheetView {
     return false;
   }
 
+  // Tab moves from cell to cell, so the keyboard needs another way out: Esc (with nothing left to cancel), then Tab or Shift+Tab
+  leave(back) {
+    const all = [...document.querySelectorAll('a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), textarea, select, summary, [tabindex="0"]')]
+      .filter((el) => !el.closest('.pgghost, [inert]') && !this.wrap.contains(el) && !(back && this.el.contains(el)) && el.getClientRects().length); // back: before the ribbon
+    const side = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+    const next = all.filter((el) => this.wrap.compareDocumentPosition(el) & side);
+    (back ? next.pop() : next[0])?.focus();
+  }
+
   key(e, c, r) {
+    const out = this.escaped; if (e.key !== 'Shift') this.escaped = false;
+    if (out && e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); this.leave(e.shiftKey); return; }
     if (this.suggestKey(e, this.inputs[this.sel])) return;
     if (this.shortcut(e)) return;
     if (e.key === 'F2') { this.startEdit(); this.dirty = true; return; } // like Excel: F2 lets the arrows move inside the text
@@ -1405,7 +1439,7 @@ export class SheetView {
     if (mod && !e.altKey && (k === 'b' || k === 'i' || k === 'u')) { e.preventDefault(); this.toggleFmt(k); this.onSelect?.(); return; }
     if (mod && (e.key === '`' || e.code === 'Backquote')) { e.preventDefault(); this.toggleShowFormulas(); this.onSelect?.(); return; }
     if (e.altKey && (e.key === '=' || e.code === 'Equal') && !mod) { e.preventDefault(); this.autoSum('SUM'); return; }
-    if (e.key === 'Escape') { this.clearRange(); this.clearAnts(); }
+    if (e.key === 'Escape') { this.escaped = !this.dirty && !this.inEdit && !this.range && this.ants.classList.contains('hidden'); this.clearRange(); this.clearAnts(); }
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     // while you are typing in a cell, left and right move the cursor in the text; otherwise they move between cells
     if (arrows[e.key] && e.shiftKey && (!this.dirty || e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); this.extend(...arrows[e.key]); return; }
@@ -1799,7 +1833,7 @@ export class SheetView {
     return refName(c, r);
   }
   showFind(tab) { showFind(this, tab); }
-  showSolver() { import('./solverui.js').then((m) => m.showSolver(this)); } // loaded when it is first used
+  showSolver() { return import('./solverui.js').then((m) => m.showSolver(this)); } // loaded when it is first used
   sort(desc) { sortBlock(this, desc); }
 
   goTo(ref) {
@@ -1883,7 +1917,7 @@ export class SheetView {
     this.model.raw = {}; this.model.cache = {};
     Object.entries(data.raw).forEach(([ref, v]) => this.model.set(ref, v));
     this.fmt = {}; Object.entries(data.fmt).forEach(([ref, f]) => { const c = cleanFmt(f); if (Object.keys(c).length) this.fmt[ref] = c; });
-    this.merges = data.merges;
+    this.merges = cleanMerges(data.merges);
     if (data.sheet !== 'CSV') { this.sizes.cols = { ...data.sizes.cols }; this.sizes.rows = { ...data.sizes.rows }; } // a CSV file has no sizes: keep the ones you have
     let c = data.maxC, r = data.maxR;
     Object.keys(this.fmt).forEach((ref) => { const [cc, rr] = splitRef(ref); c = Math.max(c, cc); r = Math.max(r, rr); });

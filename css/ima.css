@@ -1,21 +1,28 @@
 /* International Market Analytics: lessons, quiz cards, table reading, cards to learn by heart, practice test.
    Uses the site's colours (variables in style.css), so light and dark both work. */
 .imahero { padding-bottom: 6px; }
+.imasteps + .panel { margin-top: 18px; }
 .imatools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0 34px; }
 .imatool, .imastep { font: inherit; color: var(--ink); text-align: left; text-decoration: none; cursor: pointer; display: flex; transition: transform .3s, border-color .2s, box-shadow .3s; }
 .imatool { flex-direction: column; gap: 3px; padding: 16px 20px; }
 .imatool b, .imastep b { font-size: 1.04rem; font-weight: 600; }
 .imatool span, .imastep div > span { color: var(--muted); font-size: .9rem; line-height: 1.45; }
 .imatool:hover:not([disabled]), .imastep:hover { transform: translateY(-2px); border-color: var(--sage3); box-shadow: var(--shadow-hi); }
-.imatool[disabled] { cursor: default; opacity: .75; }
+.imatool[disabled] { cursor: default; box-shadow: none; } .imatool[disabled] b { color: var(--muted); }
 .imatest { background: var(--sage); border-color: var(--sage); }
 .imatest b { color: #fff; } .imatest span { color: #dfe9e1; }
 :root[data-theme="dark"] .imatest { background: #24433a; border-color: #24433a; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .imatest { background: #24433a; border-color: #24433a; } }
-.imapart { text-transform: none; letter-spacing: -.01em; font-size: 1.05rem; color: var(--ink); margin: 26px 0 12px; }
+.imapart { text-transform: none; letter-spacing: -.01em; font-size: 1.05rem; color: var(--ink); margin: 26px 0 30px; }
+/* the plants on the first row stay below the heading */
+html:not(.gh-calm) .imapart span { color: var(--loose); }
+.imapart + .lecgrid > .card:nth-child(-n+3)::after { scale: .75; }
+.legend > span { white-space: nowrap; }
 .imapart span { font-weight: 400; color: var(--muted); font-size: .92rem; margin-left: 6px; }
 .imanote { max-width: 760px; margin-top: 30px; }
 .imanext { margin-top: 26px; }
+h1.eyebrow { line-height: 1.6; }
+.imalesson > .eyebrow + #q { margin-top: 8px; }
 .imasteps { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 22px 0 8px; }
 .imastep { align-items: center; gap: 16px; padding: 18px 20px; }
 .imastep div { display: flex; flex-direction: column; gap: 2px; }
@@ -35,6 +42,7 @@
 .imabar { height: 8px; border-radius: 99px; background: var(--lv0); margin: 6px 0 18px; overflow: hidden; }
 .imabar i { display: block; height: 100%; background: var(--sage); border-radius: 99px; }
 .imaq1 { padding: 22px 26px; }
+.imalesson h1.eyebrow { line-height: 1.6; }
 .imaqt { font-size: 1.12rem; line-height: 1.6; margin: 0 0 14px; }
 .imaos { display: grid; gap: 9px; margin-top: 14px; }
 .imao { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--field); border: 1.5px solid var(--line); border-radius: 13px; padding: 11px 14px; cursor: pointer; transition: border-color .15s, background .15s; }
@@ -61,22 +69,35 @@
 .imasel { display: flex; flex-wrap: wrap; gap: 7px; }
 .imasel button { font: inherit; font-size: .94rem; color: var(--ink); background: var(--field); border: 1.5px solid var(--line); border-radius: 99px; padding: 7px 15px; cursor: pointer; }
 .imasel button:hover:not([disabled]) { border-color: var(--sage3); }
-.imasel button.sel { border-color: var(--sage); background: var(--sage2); }
+.imasel button.sel:not([disabled]) { border-color: var(--sage); background: var(--sage2); }
 .imawhy:not(:empty) { margin-top: 8px; color: var(--ink2); font-size: .94rem; }
 .imatw { overflow-x: auto; margin: 12px 0; }
 .imatw table.data { margin: 0; }
 .imat td, .imat th { text-align: left !important; vertical-align: top; }
 
+/* Windows high contrast takes our colours away: show the picked answer and the progress in its own way */
+@media (forced-colors: active) {
+  .imao.sel, .imasel button.sel { outline: 3px solid Highlight; outline-offset: -3px; }
+  .imadots > *, .imabar, .imabar i { forced-color-adjust: none; } .imadots .cur { outline: 2px solid CanvasText; outline-offset: 2px; }
+}
+
 /* cards, oral, result */
 .imatabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.imatabs .btn:not(.ghost) { background: var(--sage); border-color: var(--sage); }
 .imacard { width: 100%; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 28px; text-align: center; font: inherit; color: var(--ink); cursor: pointer; }
 .imacard[disabled] { cursor: default; }
 .imaf { font-size: 1.3rem; font-weight: 600; line-height: 1.35; margin: 0; }
 .imab { font-size: 1.2rem; line-height: 1.5; color: var(--ink2); } .imab b { color: var(--sage-ink); }
+@media (hover: none) { .imakeys { display: none; } }
 .imaall { margin-top: 30px; padding: 14px 20px; } .imaall summary, .imaoral summary, .imares summary { cursor: pointer; font-weight: 500; }
 .imaoral, .imares { padding: 14px 20px; margin-top: 10px; }
 .imaoral summary, .imares summary { display: flex; align-items: center; gap: 14px; list-style: none; }
-.imaoral summary::-webkit-details-marker, .imares summary::-webkit-details-marker { display: none; }
+.imaall summary { list-style: none; color: var(--sage-ink); font-weight: 600; }
+.imaoral summary::-webkit-details-marker, .imares summary::-webkit-details-marker, .imaall summary::-webkit-details-marker { display: none; }
+/* + and − show that a row opens, as in the Finance course */
+.imaoral summary::after, .imares summary::after { content: "+"; flex: none; margin-left: auto; color: var(--muted); font-size: 1.2rem; line-height: 1; }
+.imaoral[open] summary::after, .imares[open] summary::after { content: "−"; }
+.imaall summary::before { content: "+"; display: inline-block; width: 18px; font-weight: 400; } .imaall[open] summary::before { content: "−"; }
 .imaoral p { margin: 12px 0 2px 44px; line-height: 1.65; }
 .imares .exnum { flex: none; } .imares.ok .exnum { background: var(--okbg); color: var(--ok); } .imares.bad .exnum { background: var(--badbg); color: var(--bad); }
 .imatop { display: flex; justify-content: space-between; align-items: center; }
@@ -94,3 +115,15 @@
 
 @media (max-width: 900px) { .imatools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .imatw table.data { font-size: .85rem; } .imatw table.data td, .imatw table.data th { padding: 6px 7px; } .imatw table.data td:first-child, .imatw table.data th:first-child { padding-left: 0; } .imatools { grid-template-columns: 1fr; } .imatext, .imaq1 { padding: 18px; } .imaoral p { margin-left: 0; } .imapart span { display: block; margin: 0; } }
+/* phones: the drawings use the full width of the card and bigger letters */
+@media (max-width: 560px) { .imafig { margin: 14px -12px; } .imafig .tx { font-size: 18px; } .imafig .tx.s { font-size: 16px; fill: var(--ink); } :root[data-course="ima"] .fbbar .btn.big { padding-inline: 10px; white-space: nowrap; }
+  /* after a wrong calculation: two buttons fit, three do not (New numbers and Back come back after the solution) */
+  :root[data-course="ima"] .fbbtns:has(#check:not(.hidden)):has(#next:not(.hidden)) > :is(#fresh, a.ghost:not(#next)) { display: none; } }
+/* very low windows (phone on its side, 400% zoom): the bottom bar scrolls with the page, or it covers half of the question */
+@media (max-height: 420px) { :root[data-course="ima"] .fbbar { position: static; } }
+/* phones: three buttons in the bar (New numbers, Check again, Next) must not run out of the screen */
+@media (max-width: 700px) { .imalong { display: none; } :root[data-course="ima"] .fbbtns { flex-wrap: wrap; } :root[data-course="ima"] body.hasbar main { padding-bottom: 222px; } }
+@media (max-width: 380px) { :root[data-course="ima"] .fbbar .btn.big { padding-inline: 8px; } }
+/* phone on its side: a lower card, so that its two buttons fit under it */
+@media (max-height: 500px) { .imacard { min-height: 130px; padding: 16px; gap: 10px; } }
+.imalesson #card .checkrow { scroll-margin-bottom: 14px; }

@@ -63,6 +63,7 @@ const loanPmt = {
           { value: -F.pmt(q, nm, L), msg: 'You used the yearly rate together with months. Rate and periods must match. Divide the yearly rate by 12 to get the monthly rate.' },
           { value: -F.pmt(rm, yrs, L), msg: 'You used the monthly rate but counted the periods in years. Rate and periods must match. Use years × 12 months.' },
           { value: -F.pmt(rm, nm, L, 0, 1), msg: 'You treated the payments as if they come at the start of each month (type 1). The first payment is one month from now, so payments come at the end. Use type 0 or leave it out.' },
+          { value: -F.pmt(Math.pow(1 + q, 1 / 12) - 1, nm, L), msg: 'You found the monthly rate with (1 + yearly rate)^(1/12) − 1. That is for an effective yearly rate. This is a quoted rate, compounded monthly, so divide it by 12.' },
           { value: -c, msg: "The size is right but the sign is wrong. Excel's PMT gives a negative number when the loan is typed as positive. Write =PMT(r, n, -Loan) or put a minus in front." }] },
         { label: 'Total interest paid', value: total, kind: 'money', mistakes: [{ value: c * nm, msg: 'That is the sum of all the payments. Part of it only pays back the loan. Subtract the amount borrowed. What is left is the interest.' }] },
       ],

@@ -59,7 +59,7 @@ const listNV = {
         S('e', 'Expected profit', 'SUMPRODUCT({q},{g})', 'each profit times its probability, added up', 'n2'),
       ],
       check: (v) => { for (let i = 1; i <= 5; i++) if (Math.abs(v(`F.${i}`) - v('cr')) < 0.02) return false; return v('e') > 0; },
-      answers: [{ label: 'Critical ratio', of: 'cr', dp: 3 }, { label: 'Best number of trees', of: 'Q', how: 'Make a column with the added-up probabilities. Go down until the number is at or above the critical ratio. Order that demand.' }, { label: 'Expected profit', of: 'e', kind: 'money', how: 'For each demand: trees sold = the smaller of demand and order. Leftovers = order minus sold. Work out the profit in each row, and average with the probabilities.' }],
+      answers: [{ label: 'Critical ratio (3 decimals)', of: 'cr', dp: 3 }, { label: 'Best number of trees', of: 'Q', how: 'Make a column with the added-up probabilities. Go down until the number is at or above the critical ratio. Order that demand.' }, { label: 'Expected profit', of: 'e', kind: 'money', how: 'For each demand: trees sold = the smaller of demand and order. Leftovers = order minus sold. Work out the profit in each row, and average with the probabilities.' }],
       more: (at, fill) => { // other layouts (round 7)
         const R = [1, 2, 3, 4, 5], ro = +String(at['d.1']).replace(/\D/g, ''), put = (c, f) => Object.fromEntries(R.map((i) => [`${c}${ro + i - 1}`, f(i, ro + i - 1)])), dem = (w) => (i) => `${w}, demand ${i}`;
         const g = (f) => Object.fromEntries(R.map((i) => [at[`g.${i}`], f(i, ro + i - 1)]));
@@ -256,7 +256,7 @@ const simNV = {
         B('h', N, 'Profit of plan B', (i) => `{$p}*MIN({d.${i}},{$b})+{$v}*MAX({$b}-{d.${i}},0)-{$c}*{$b}`, 'the same formula, but with the number of cakes in plan B', 'n2'),
         S('ga', 'Average profit of plan A', 'AVERAGE({g})', 'over all days', 'n2'), S('ha', 'Average profit of plan B', 'AVERAGE({h})', 'over all days', 'n2'),
       ],
-      check: (v) => Math.abs(v('ga') - v('ha')) > 5 && v('ga') > 0,
+      check: (v) => Math.abs(v('ga') - v('ha')) > 5 && v('ga') > 0 && x[0] < q1, // day 1 has leftovers, so a wrong formula shows in the first answer
       answers: [{ label: 'Profit of plan A on day 1', of: 'g.1', kind: 'money' }, { label: `Average profit of plan A (${q1} cakes)`, of: 'ga', kind: 'money', how: 'Fill your formula down for all days, then take the average.' }, { label: `Average profit of plan B (${q2} cakes)`, of: 'ha', kind: 'money', how: 'Make a second column. Only the number of cakes baked changes.' },
         { kind: 'choice', make: (v) => { const A = v('ga') > v('ha'); return choose('Which plan do you choose, if only the average counts?', [[`Plan A: ${q1} cakes`, A ? 'It has the higher average on these days.' : 'It has the lower average on these days.'], [`Plan B: ${q2} cakes`, A ? 'It has the lower average on these days.' : 'It has the higher average on these days.']], A ? 0 : 1, { how: 'Compare the two average profits. The higher one is better.' }); } }],
       more: (at, fill) => { // other layouts (round 7)

@@ -188,8 +188,6 @@ const peak = {
             { id: 'h3three', step: 'H3', wrong: fill('3*{P}+{Q}'), why: 'You added the doubled p on top of the old p.', fix: 'The doubled p takes the place of the old one.' },
           ] },
       ],
-      answers: [{ label: 'Peak time (years)', of: 't' }, { label: 'Sales per year at the peak', of: 'h' }, { label: 'Peak time with strong ads (years)', of: 't2', how: 'Double p and use the peak-time formula again. p appears twice in it.' },
-        { kind: 'choice', make: (v) => { const y = cap >= v('h'); return choose('Is the factory large enough for the peak?', [['Yes', y ? 'It can make more than the peak sales.' : 'The peak is higher than what the factory can make.'], ['No', y ? 'The peak stays below what the factory can make.' : 'The peak is higher. The firm must build stock early or find a partner.']], y ? 0 : 1); } }],
       slips: [
         { at: 't', wrong: 'LN({Q}/{P})/{Q}', why: 'You divided by q only.', fix: 'Divide by p + q.' },
         { at: 't', wrong: 'LN({Q}/{P})/{P}', why: 'You divided by p only.', fix: 'Divide by p + q.' },
@@ -277,8 +275,8 @@ const fitB = {
         { fixed: { 2: +x.reduce((a, b) => a + b, 0).toFixed(6) }, why: 'You used everything sold so far as the market size m, and Solver changed only p and q. Then nobody is left to buy in the next year.', fix: 'Let Solver change all three cells: p, q and m.' },
         { over: { N: (i) => `SUM({$s.1}:{s.${i}})` }, why: 'The total before a year already includes the sales of the year itself.', fix: 'Take off the sales of the year itself. Before year 1 the total is 0.' },
       ], goal: 'z', max: false, vars: 'x', names: ['p', 'q', 'm'], rules: [], method: 'grg', at: fitBass(x) },
-      check: (v, q) => q.x.every(isFinite) && q.x[0] > 0.003 && q.x[1] > 0.15 && q.x[2] < 2.5 * m && q.x[2] > v('Nt'),
-      answers: [{ label: 'p', of: 'x.1', dp: 4 }, { label: 'q', of: 'x.2', dp: 3 }, { label: 'm (1,000 units)', of: 'x.3' }, { label: `Forecast for year ${T + 1} (1,000 units)`, of: 'fc', how: 'Use the Bass formula once more. Now N is the total of all years so far.' }],
+      check: (v, q) => q.x.every(isFinite) && q.x[0] > 0.003 && q.x[1] > 0.15 && q.x[2] < 2.5 * m && q.x[2] > v('Nt') && Math.abs(q.x[0] - 0.02) > 0.001 && Math.abs(q.x[1] - 0.35) > 0.01, // the start numbers are never the answer
+      answers: [{ label: 'p (3 decimals or more)', of: 'x.1', dp: 3 }, { label: 'q (2 decimals or more)', of: 'x.2', dp: 2 }, { label: 'm (1,000 units)', of: 'x.3' }, { label: `Forecast for year ${T + 1} (1,000 units)`, of: 'fc', how: 'Use the Bass formula once more. Now N is the total of all years so far.' }],
       slips: [
         { at: 'N', wrong: (i) => `SUM({$s.1}:{s.${i}})`, why: 'Your total already includes the sales of the year itself. The formula needs the people who had the product before this year.', fix: 'Take off the sales of the year itself. Before year 1 the total is 0.' },
         { at: 'N', wrong: (i) => (i === 1 ? `{s.1}-{s.1}` : `{s.${i - 1}}`), why: 'You used only the sales of the year before. Everybody who bought earlier has the product too.', fix: 'Add up all years before.' },
@@ -424,7 +422,7 @@ const value = {
       data: [['m (1,000 buyers)', K('m', m)], ['p', K('P', P)], ['q', K('Q', Q)], ['Margin per unit', K('k', k)], ['Interest rate', K('i', i)], ['Launch cost (1,000 DKK)', K('I', inv)], ['Year', 'Total before'], ...Array.from({ length: T }, (_, j) => [K(`y.${j + 1}`, j + 1), ...(j ? [''] : [K('z0', 0)])])],
       along: 'y',
       steps: [
-        ...Array.from({ length: T }, (_, j) => j + 1).flatMap((t) => [S(`n${t}`, `New buyers in year ${t}`, t === 1 ? '{P}*{m}' : `({P}+{Q}*{N${t - 1}}/{m})*({m}-{N${t - 1}})`, t === 1 ? 'nobody has it yet, so only the innovators buy: p times m' : `the Bass formula. N is the total after year ${t - 1}`, 'n2'), ...(t < T ? [S(`N${t}`, `Total after year ${t}`, t === 1 ? '{n1}' : `{N${t - 1}}+{n${t}}`, 'old total plus the new buyers', 'n2')] : [])]),
+        ...Array.from({ length: T }, (_, j) => j + 1).flatMap((t) => [S(`n${t}`, `New buyers in year ${t}`, t === 1 ? '{P}*{m}' : `({P}+{Q}*{N${t - 1}}/{m})*({m}-{N${t - 1}})`, t === 1 ? 'nobody has it yet, so only the innovators buy: p times m' : `the Bass formula. N is the total after year ${t - 1}`, 'num'), ...(t < T ? [S(`N${t}`, `Total after year ${t}`, t === 1 ? '{n1}' : `{N${t - 1}}+{n${t}}`, 'old total plus the new buyers', 'num')] : [])]),
         S('pv', 'Present value of the margins', `{k}*(${[1, 2, 3, 4, 5].map((t) => `{n${t}}/(1+{i})^${t}`).join('+')})`, 'for each year: buyers times margin, divided by (1 + rate) to the power of the year. Then add the five years. The buyers are in thousands, so the result is in 1,000 DKK', 'n2'), S('npv', 'NPV', '{pv}-{I}', 'present value of the margins minus the launch cost', 'n2'),
       ],
       more: (at, fill) => { // another layout: margin and present value of each year in their own columns
