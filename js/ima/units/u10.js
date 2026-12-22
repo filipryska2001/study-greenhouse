@@ -33,14 +33,14 @@ export default {
       <div class="imaex"><b>Total effect</b> = direct effect + indirect effects. Quality → satisfaction (0.45), satisfaction → loyalty (0.60) and quality → loyalty (0.10). Indirect: 0.45 × 0.60 = 0.27. Total: 0.10 + 0.27 = 0.37.<br>Why multiply? Quality goes up by 1, so satisfaction goes up by 0.45. Loyalty gets 0.60 of these 0.45, and 0.60 of 0.45 is 0.27.</div>` },
     { t: 'R²: how much is explained', c: '10-r2lv', h: `
       <p>R² tells how much of an endogenous construct (one that arrows point at) the model explains. Rough guide:</p>
-      <div class="imatw"><table class="data"><tr><th>R²</th><th>Name</th></tr><tr><td>0.75</td><td>substantial (strong)</td></tr><tr><td>0.50</td><td>moderate (medium)</td></tr><tr><td>0.25</td><td>weak</td></tr></table></div>
+      <div class="imatw"><table class="data imat"><tr><th>R²</th><th>Name</th></tr><tr><td>0.75</td><td>substantial (strong)</td></tr><tr><td>0.50</td><td>moderate (medium)</td></tr><tr><td>0.25</td><td>weak</td></tr></table></div>
       <p>These are rough marks, not hard limits. A value close to a mark gets its name: 0.54 is moderate. For a value in the middle, like 0.38, write "between weak and moderate".</p>
       <p>It also depends on the topic. For share prices, 0.10 can be good. For feelings of customers, 0.90 is suspicious: the model probably fits your sample <b>too</b> well. It has also learned the luck in this one sample. This is called <b>overfit</b>.</p>` },
     { t: 'f²: how much does one predictor add?', c: '10-f2lv', h: `
       <p>Take one predictor out of the model and look how much R² falls. This gives the effect size:</p>
       <p><b>f² = (R² with − R² without) ÷ (1 − R² with)</b></p>
       <p>Why divide? 1 − R² is the part that the full model still does <b>not</b> explain. So f² compares what the predictor adds with what is still open.</p>
-      <div class="imatw"><table class="data"><tr><th>f²</th><th>Effect</th></tr><tr><td>below 0.02</td><td>no effect</td></tr><tr><td>from 0.02, but below 0.15</td><td>small</td></tr><tr><td>from 0.15, but below 0.35</td><td>medium</td></tr><tr><td>0.35 or more</td><td>large</td></tr></table></div>
+      <div class="imatw"><table class="data imat"><tr><th>f²</th><th>Effect</th></tr><tr><td>below 0.02</td><td>no effect</td></tr><tr><td>from 0.02, but below 0.15</td><td>small</td></tr><tr><td>from 0.15, but below 0.35</td><td>medium</td></tr><tr><td>0.35 or more</td><td>large</td></tr></table></div>
       <div class="imaex">With trust: R² = 0.60. Without trust: R² = 0.52.<br>(0.60 − 0.52) ÷ (1 − 0.60) = 0.08 ÷ 0.40 = 0.20. A medium effect.</div>
       <p>Always look at p <b>and</b> f². In a very big sample, even a tiny effect can be significant. If p is below 0.05 but f² is below 0.02, the effect is real, but too small to matter much. With f² of 0.15 or more it is real and important. In between it is real but small: say so, and ask if it is worth the money.</p>` },
     { t: 'Does it work for new people? PLSpredict', c: '10-q2', h: `

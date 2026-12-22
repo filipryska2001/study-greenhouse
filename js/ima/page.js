@@ -30,6 +30,19 @@ window.addEventListener('storage', (ev) => {
   if ((ev.key === KEY || ev.key === null) && shown && ctx?.isCurrent() && location.hash === '#/ima/exam/run' && S.exam.cur !== shown) render(app, ['exam', 'run'], ctx);
 });
 const LV = ['New', 'Tried', 'Practised', 'Mastered'];
+// answers as a group of radio buttons: one Tab stop, the arrow keys go to the next answer and pick it (as screen readers announce it)
+const stops = (bs) => { const on = bs.findIndex((b) => b.getAttribute('aria-checked') === 'true'); bs.forEach((b, i) => { b.tabIndex = i === Math.max(0, on) ? 0 : -1; }); };
+function arrows(bs, sideways = true) {
+  stops(bs);
+  bs.forEach((b, i) => b.addEventListener('keydown', (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const d = ev.key === 'ArrowDown' || (sideways && ev.key === 'ArrowRight') ? 1 : ev.key === 'ArrowUp' || (sideways && ev.key === 'ArrowLeft') ? -1 : 0;
+    if (!d) return;
+    ev.preventDefault(); ev.stopPropagation(); const n = bs[(i + d + bs.length) % bs.length]; n.click(); n.focus();
+  }));
+}
+// a new question on the same page: keyboard and screen reader start at its title, not at the top of the window
+const toTitle = () => { const h = $('h1'); if (h && !app.contains(document.activeElement)) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };
 const segs = (lv) => `<div class="segs">${lv.map((v) => `<i class="lv${v}"></i>`).join('')}</div>`;
 const crumbs = (...x) => `<nav class="crumbs"><a href="#/ima">Market Analytics</a>${x.map((c) => ` <span>/</span> ${c}`).join('')}</nav>`;
 const uLink = (u) => `<a href="#/ima/u/${u.n}">Unit ${u.n}</a>`;
@@ -75,7 +88,7 @@ function home() {
   app.innerHTML = `
     <section class="hero imahero">
       <nav class="crumbs"><a href="#/">All courses</a> <span>/</span> Market Analytics</nav>
-      <p class="eyebrow">International Market Analytics · SDU, 10 ECTS</p>
+      <p class="eyebrow">International Market Analytics · SDU · 10 ECTS</p>
       <h1>From zero to PLS-SEM</h1>
       <p class="lead">Short lessons in easy words, with a question after every step. You need no maths or statistics before you start. Then train for the multiple-choice test until the rules sit.</p>
       <div class="herobtns">
@@ -92,7 +105,7 @@ function home() {
       <a class="panel imatool" href="#/ima/oral"><b>Oral questions</b><span>Train the 10 minutes alone with the examiner.</span></a>
       <a class="panel imatool imatest" href="#/ima/exam"><b>Mock exam</b><span>${S.exam.cur && !S.exam.cur.done ? (over(S.exam.cur) ? 'The time of your test is over. See your result.' : 'You have a test running. Go on.') : best ? `Best so far: ${best}%` : 'Multiple choice with a clock and no help.'}</span></a>
     </section>
-    <div class="sechead"><h2>Your path</h2><span class="legend"><i class="lv1"></i>Tried <i class="lv2"></i>Practised <i class="lv3"></i>Mastered (right 3× in a row)</span></div>
+    <div class="sechead"><h2>Your path</h2><span class="legend"><span><i class="lv1"></i> Tried</span> <span><i class="lv2"></i> Practised</span> <span><i class="lv3"></i> Mastered (right 3× in a row)</span></span></div>
     <p class="muted small">${done} of ${total} question types right at least once. For your daily goal, 5 right quiz answers count as one exercise. A calculation, a table or an ordering task counts as one.</p>
     ${PARTS.map((p) => `<h3 class="imapart">${p.t} <span>${p.p}</span></h3><section class="cards lecgrid">${p.u.map((n) => { const u = UNITS[n - 1], s = st[n - 1], full = s.done === s.total;
       return `<a class="card ${u === next && !full ? 'next' : ''} ${full ? 'complete' : ''}" href="#/ima/u/${n}">
@@ -136,7 +149,7 @@ function lesson(u, i) {
   ctx.setTitle(`${l.t} · ${u.title}`); ctx.setLast(u.title, `Market Analytics · unit ${u.n}, step ${i + 1} of ${u.lesson.length}`);
   app.innerHTML = `${crumbs(uLink(u), 'Lesson')}
     <div class="imalesson"><p class="eyebrow">Unit ${u.n} · step ${i + 1} of ${u.lesson.length}</p>
-    <div class="imadots" role="navigation" aria-label="Steps">${u.lesson.map((x, k) => `<a href="#/ima/u/${u.n}/learn/${k + 1}" class="${k === i ? 'cur' : S.seen[u.n].includes(k) ? 'on' : ''}" aria-label="Step ${k + 1}: ${x.t}" ${k === i ? 'aria-current="step"' : ''}></a>`).join('')}</div>
+    <div class="imadots" role="navigation" aria-label="Steps">${u.lesson.map((x, k) => `<a href="#/ima/u/${u.n}/learn/${k + 1}" class="${k === i ? 'cur' : S.seen[u.n].includes(k) ? 'on' : ''}" aria-label="Step ${k + 1}: ${x.t}${S.seen[u.n].includes(k) ? ', done' : ''}" ${k === i ? 'aria-current="step"' : ''}></a>`).join('')}</div>
     <h1>${l.t}</h1><div class="panel imatext prose">${l.h}${wordsHTML(imaWords(l.h, { before: u.n }))}</div>
     <h2 class="imaq">Quick question</h2><div id="q"></div></div>
     ${ctx.feedbackBar(`${i ? `<a class="btn ghost big" href="#/ima/u/${u.n}/learn/${i}">← Back</a>` : ''}<button class="btn primary big" id="check">Check</button><a class="btn primary big hidden" id="next" href="${last ? `#/ima/u/${u.n}` : `#/ima/u/${u.n}/learn/${i + 2}`}">${last ? 'Finish the lesson' : 'Next step'} →</a>`)}`;
@@ -154,14 +167,14 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false } = {}) {
   ctx.setFeedback('', lesson ? 'First read, then answer' : say, q.kind === 'mc' ? '<span class="kbd">1</span>–<span class="kbd">' + q.o.length + '</span> picks, <span class="kbd">Enter ↵</span> checks' : '<span class="kbd">Enter ↵</span> checks');
   const body = { mc: mcHTML, calc: calcHTML, read: readHTML, order: orderHTML }[q.kind](q);
   const seen = [q.q, q.label, q.table, ...(q.o || []).map((o) => o.t), ...(q.parts || []).flatMap((p) => [p.label, ...p.o]), ...(q.list || [])].join(' ; '); // what stands on the page before the answer
-  box.innerHTML = `<div class="panel imaq1 prose"><p class="imaqt">${q.q}</p>${q.fig || ''}${q.table || ''}${body}${wordsHTML(imaWords(seen, { before: it.u }))}<div class="imafb" id="fb" role="status"></div></div>
+  box.innerHTML = `<div class="panel imaq1 prose"><p class="imaqt" id="qt">${q.q}</p>${q.fig || ''}${q.table || ''}${body}${wordsHTML(imaWords(seen, { before: it.u }))}<div class="imafb" id="fb" role="status"></div></div>
     <div id="hints"></div><p class="reportrow">${ctx.reportButton()}</p>`;
   const rep = document.getElementById('reportBtn'); if (rep) rep.onclick = () => ctx.openReport(`Market Analytics unit ${it.u} · ${plain(it.title).slice(0, 80)} (${x.id})`, x.seed);
   const drawHints = () => {
     const el = $('#hints'); if (!hints.length || locked) { el.innerHTML = ''; return; }
     const name = hints.length === 3 ? ['Where to start', 'What is what', 'The steps'] : ['A small push'];
-    el.innerHTML = `<div class="panel hints"><h3>Hints</h3>${hints.map((t, i) => (i < open ? `<div class="hint open"><span class="hn">${i + 1}</span><div>${t}${wordsHTML(imaWords(t, { before: it.u, skip: seen }))}</div></div>` : `<button type="button" class="hint closed" ${i === open ? '' : 'disabled'}><span class="hn">${i + 1}</span><span>${i === open ? 'Show hint' : 'Hint'}${hints.length > 1 ? ` ${i + 1}` : ''}</span><span class="hk">${name[i]}</span></button>`)).join('')}</div>`;
-    const b = $('.hint.closed:not([disabled])', el); if (b) b.onclick = () => { open++; drawHints(); };
+    el.innerHTML = `<div class="panel hints"><h3 role="heading" aria-level="2">Hints</h3>${hints.map((t, i) => (i < open ? `<div class="hint open"><span class="hn">${i + 1}</span><div>${t}${wordsHTML(imaWords(t, { before: it.u, skip: seen }))}</div></div>` : `<button type="button" class="hint closed" ${i === open ? '' : 'disabled'}><span class="hn">${i + 1}</span><span>${i === open ? 'Show hint' : 'Hint'}${hints.length > 1 ? ` ${i + 1}` : ''}</span><span class="hk">${name[i]}</span></button>`)).join('')}</div>`;
+    const b = $('.hint.closed:not([disabled])', el); if (b) b.onclick = () => { open++; drawHints(); const h = $$('.hint.open', el).pop(); h.tabIndex = -1; h.focus({ preventScroll: true }); }; // the new hint is read out; Tab goes to the next one
   };
   drawHints();
   const fb = $('#fb'), told = imaWords(seen, { before: it.u });
@@ -170,15 +183,16 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false } = {}) {
     ctx.setFeedback(ok ? 'ok' : 'bad', title, text);
     next.classList.remove('hidden');
   };
-  const lock = () => { locked = true; btn.classList.add('hidden'); drawHints(); next.focus({ preventScroll: true }); reveal($('#fb:not(:empty)') || $('.imarow.bad') || $('.imarow')); };
+  const lock = () => { locked = true; btn.classList.add('hidden'); next.classList.replace('ghost', 'primary'); drawHints(); next.focus({ preventScroll: true }); reveal($('#fb:not(:empty)') || $('.imarow.bad') || $('.imarow')); };
+  next.addEventListener('keydown', (ev) => { if (ev.repeat) ev.preventDefault(); }); // Enter held a little too long must not jump over the reason
   const missing = (el, title, text) => { reveal(el); ctx.setFeedback('', title, text); };
   const show = (html, cls) => { fb.className = 'imafb ' + cls; fb.innerHTML = html + wordsHTML(imaWords(html).filter((w) => !told.includes(w))); };
 
   let check;
   if (q.kind === 'mc') {
     const ops = $$('.imao', box); let sel = -1;
-    const pick = (i) => { if (locked) return; sel = i; ops.forEach((o, k) => { o.classList.toggle('sel', k === i); o.setAttribute('aria-checked', k === i); }); };
-    ops.forEach((o, i) => { o.onclick = () => pick(i); });
+    const pick = (i) => { if (locked) return; sel = i; ops.forEach((o, k) => { o.classList.toggle('sel', k === i); o.setAttribute('aria-checked', k === i); }); stops(ops); };
+    ops.forEach((o, i) => { o.onclick = () => pick(i); }); arrows(ops);
     document.onkeydown = keys((k) => { if (+k >= 1 && +k <= ops.length) pick(+k - 1); });
     check = () => {
       if (sel < 0) return missing($('.imaos'), 'Pick one answer first', 'Not sure? Open the hint, or take your best guess. A wrong guess also teaches you something.');
@@ -196,17 +210,18 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false } = {}) {
       if (p) { c = q.pct ? (p.alt !== undefined ? [p.v, p.alt] : [p.v]) : candidates(p, 'num'); if (q.pct && !p.pct && Math.abs(p.v) < 1) c.push(p.v * 100); }
       const r = checkCalc(q, c);
       if (r.empty) { show(`<p>${inp.value.trim() ? 'I cannot read this as a number. Type only the number, for example 0.512.' : r.msg}</p>`, 'near'); return reveal($('.imanum')); }
-      inp.classList.toggle('okin', r.ok); inp.classList.toggle('badin', !r.ok);
+      inp.classList.toggle('okin', r.ok); inp.classList.toggle('badin', !r.ok); inp.setAttribute('aria-invalid', !r.ok);
       if (r.ok) { show(`<p><b>${r.msg}</b></p>${stepsHTML(q)}`, 'ok'); finish(true, 'Right!', first ? 'Compare your steps with the solution.' : 'You found the mistake yourself. Well done.'); inp.disabled = true; return lock(); }
       show(`<p><b>How to fix it:</b> ${r.msg}</p><button type="button" class="btn small ghost" id="sol">Show the solution</button>`, 'bad');
-      $('#sol').onclick = () => { show(stepsHTML(q), ''); inp.disabled = true; lock(); };
+      $('#sol').onclick = () => { show(stepsHTML(q), ''); inp.disabled = true; lock(); ctx.setFeedback('bad', 'Here are the steps', 'Compare them with yours. This question comes back later.'); };
       finish(false, 'Not yet', 'Read the tip and try again. You can also go on.');
-      btn.textContent = 'Check again'; reveal(fb);
+      btn.textContent = 'Check again'; next.classList.replace('primary', 'ghost'); reveal(fb); // one green button: try again
     };
   }
   if (q.kind === 'read') {
     const sel = q.parts.map(() => -1), rows = $$('.imarow', box);
-    rows.forEach((row, i) => $$('button', row).forEach((b, k) => { b.onclick = () => { if (locked) return; sel[i] = k; $$('button', row).forEach((o, m) => { o.classList.toggle('sel', m === k); o.setAttribute('aria-checked', m === k); }); row.classList.remove('todo'); }; }));
+    rows.forEach((row, i) => $$('button', row).forEach((b, k) => { b.onclick = () => { if (locked) return; sel[i] = k; $$('button', row).forEach((o, m) => { o.classList.toggle('sel', m === k); o.setAttribute('aria-checked', m === k); }); stops($$('button', row)); row.classList.remove('todo'); }; }));
+    rows.forEach((row) => arrows($$('button', row)));
     document.onkeydown = keys(() => {});
     check = () => {
       if (sel.some((s) => s < 0)) { rows.forEach((row, i) => row.classList.toggle('todo', sel[i] < 0)); return missing($('.imarow.todo'), 'Some lines have no answer yet', 'Pick one answer in every line.'); }
@@ -239,9 +254,9 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false } = {}) {
     if (!ev.target.closest?.('input,textarea')) more(ev.key);
   }; }
 }
-const mcHTML = (q) => `<div class="imaos" role="radiogroup" aria-label="Answers">${q.o.map((o, i) => `<button type="button" class="imao" role="radio" aria-checked="false"><span class="exnum">${i + 1}</span><span>${o.t}</span></button>`).join('')}</div>`;
-const calcHTML = (q) => `<div class="imanum"><label for="num">${q.label}</label><input id="num" inputmode="decimal" autocomplete="off" placeholder="${q.up || q.dp === 0 ? 'e.g. 120' : q.pct ? 'e.g. 35.5%' : q.dp === 1 ? 'e.g. 35.5' : q.dp === 2 ? 'e.g. 0.51' : 'e.g. 0.512'}"><span class="muted small">${q.up || q.dp === 0 ? 'A whole number' : `${q.dp} decimal${q.dp === 1 ? '' : 's'}`}</span></div>`;
-const readHTML = (q) => `<div class="imarows">${q.parts.map((p, i) => `<div class="imarow"><div class="imalab" id="lab${i}">${minus(p.label)}</div><div class="imasel" role="radiogroup" aria-labelledby="lab${i}">${p.o.map((t) => `<button type="button" role="radio" aria-checked="false">${t}</button>`).join('')}</div><div class="imawhy"></div></div>`).join('')}</div>`;
+const mcHTML = (q) => `<div class="imaos" role="radiogroup" aria-labelledby="qt">${q.o.map((o, i) => `<button type="button" class="imao" role="radio" aria-checked="false"><span class="exnum">${i + 1}</span><span>${o.t}</span></button>`).join('')}</div>`;
+const calcHTML = (q) => `<div class="imanum"><label for="num">${q.label}</label><input id="num" aria-describedby="qt fb" autocomplete="off" placeholder="${q.up || q.dp === 0 ? 'e.g. 120' : q.pct ? 'e.g. 35.5%' : q.dp === 1 ? 'e.g. 35.5' : q.dp === 2 ? 'e.g. 0.51' : 'e.g. 0.512'}"><span class="muted small">${q.up || q.dp === 0 ? 'A whole number' : `${q.dp} decimal${q.dp === 1 ? '' : 's'}`}</span></div>`;
+const readHTML = (q) => `<div class="imarows">${q.parts.map((p, i) => `<div class="imarow"><div class="imalab" id="lab${i}">${minus(p.label)}</div><div class="imasel" role="radiogroup" aria-labelledby="lab${i}" aria-describedby="why${i}">${p.o.map((t) => `<button type="button" role="radio" aria-checked="false">${t}</button>`).join('')}</div><div class="imawhy" id="why${i}"></div></div>`).join('')}</div>`;
 const orderHTML = (q) => `<div class="imaos">${q.mix.map((v) => `<button type="button" class="imao imaord"><span class="exnum"></span><span>${q.list[v]}</span></button>`).join('')}</div>`;
 const stepsHTML = (q) => `<div class="solution imasol"><h3>Step by step</h3><ol>${q.steps.map((s) => `<li><div>${s.t}</div><code class="xl">${s.shown} = ${minus(num(s.v))}</code></li>`).join('')}</ol><div class="final">${q.label.replace(/ in %$/, '')}: <b>${fmt(q)}</b></div></div>`;
 
@@ -249,9 +264,9 @@ const stepsHTML = (q) => `<div class="solution imasol"><h3>Step by step</h3><ol>
 function single(it) {
   const u = UNITS[it.u - 1], k = u.items.indexOf(it), nx = u.items[k + 1];
   ctx.setTitle(plain(it.title).slice(0, 60)); ctx.setLast(plain(it.title).slice(0, 80), `Market Analytics · unit ${u.n}`);
-  app.innerHTML = `${crumbs(uLink(u), KIND[it.kind])}<div class="imalesson"><p class="eyebrow">${KIND[it.kind]} · ${k + 1} of ${u.items.length}</p><div id="q"></div></div>
-    ${ctx.feedbackBar(`${it.fresh ? '<button class="btn ghost big" id="fresh">New numbers</button>' : ''}<button class="btn primary big" id="check">Check</button><a class="btn primary big hidden" id="next" href="${nx ? `#/ima/q/${nx.id}` : `#/ima/u/${u.n}`}">${nx ? 'Next question' : 'Back to the unit'} →</a>`)}`;
-  const f = $('#fresh'); if (f) f.onclick = () => single(it);
+  app.innerHTML = `${crumbs(uLink(u), KIND[it.kind])}<div class="imalesson"><h1 class="eyebrow">${KIND[it.kind]} · ${k + 1} of ${u.items.length}</h1><div id="q"></div></div>
+    ${ctx.feedbackBar(`${it.fresh ? `<button class="btn ghost big" id="fresh">${it.kind === 'calc' ? 'New numbers' : 'New question'}</button>` : ''}<button class="btn primary big" id="check">Check</button><a class="btn primary big hidden" id="next" href="${nx ? `#/ima/q/${nx.id}` : `#/ima/u/${u.n}`}">${nx ? 'Next <span class="imalong">question </span>' : 'Back to the unit '}→</a>`)}`;
+  const f = $('#fresh'); if (f) f.onclick = () => { single(it); toTitle(); };
   ask({ id: it.id, seed: newSeed() });
 }
 
@@ -268,10 +283,10 @@ function run() {
   ctx.setTitle(R.title); ctx.setLast(R.title, 'Market Analytics · practice');
   app.innerHTML = `${crumbs(`<a href="${R.back}">${ctx.esc(R.title)}</a>`)}
     <div class="imalesson"><div class="imabar" role="progressbar" aria-valuenow="${R.i}" aria-valuemin="0" aria-valuemax="${R.list.length}" aria-label="Progress"><i style="width:${(100 * R.i) / R.list.length}%"></i></div>
-    <p class="eyebrow">Question ${R.i + 1} of ${R.list.length} · ${UNITS[it.u - 1].title}${x.again ? ' · once more' : ''}</p><div id="q"></div></div>
+    <h1 class="eyebrow">Question ${R.i + 1} of ${R.list.length} · ${UNITS[it.u - 1].title}${x.again ? ' · once more' : ''}</h1><div id="q"></div></div>
     ${ctx.feedbackBar(`<button class="btn ghost big" id="quit">Stop</button><button class="btn primary big" id="check">Check</button><button class="btn primary big hidden" id="next">Next →</button>`)}`;
   $('#quit').onclick = () => { S.run = null; save(); roundOver(R.back); location.hash = R.back; };
-  $('#next').onclick = () => { R.i++; save(); run(); window.scrollTo(0, 0); };
+  $('#next').onclick = () => { R.i++; save(); run(); window.scrollTo(0, 0); toTitle(); };
   if (x.r !== null) { R.i++; save(); return run(); } // answered before the page was reloaded
   ask(x, { onDone: (ok) => {
     x.r = ok ? 1 : 0;
@@ -320,7 +335,7 @@ function cards(which) {
     if (el.dataset.used) $(open ? '#yes' : '.imacard', el).focus({ preventScroll: true }); // keyboard and screen reader stay on the card
     const turn = () => { open = true; el.dataset.used = 1; draw(); };
     const rate = (ok) => { const p = S.cards[c.k] ||= { box: 0, last: 0 }; p.box = ok ? Math.min(4, p.box + 1) : 0; p.last = Date.now(); save(); queue.shift(); if (!ok) { queue.push(c); missed.add(c.k); } open = false; draw(); };
-    if (open) { $('#yes').onclick = () => rate(true); $('#no').onclick = () => rate(false); } else $('.imacard', el).onclick = turn;
+    if (open) { $('.checkrow', el).scrollIntoView({ block: 'nearest' }); $('#yes').onclick = () => rate(true); $('#no').onclick = () => rate(false); } else $('.imacard', el).onclick = turn;
     document.onkeydown = (ev) => { if (ev.ctrlKey || ev.metaKey || busy() || ev.target.closest?.('input') || (!/^[12]$/.test(ev.key) && ev.target.closest?.('a,button,summary'))) return; if (!open && (ev.key === ' ' || ev.key === 'Enter')) { ev.preventDefault(); turn(); } else if (open && ev.key === '1') rate(false); else if (open && (ev.key === '2' || ev.key === 'Enter')) { ev.preventDefault(); rate(true); } };
   };
   draw();
@@ -359,15 +374,15 @@ function test() {
   const x = T.list[T.i], q = testQ(x);
   ctx.setTitle('Mock exam'); document.body.classList.add('hasbar');
   app.innerHTML = `${crumbs('<a href="#/ima/exam">Mock exam</a>')}
-    <div class="imalesson"><div class="imatop"><p class="eyebrow">Question ${T.i + 1} of ${n}</p><span class="examclock" id="clk" role="timer"></span></div>
-    <div class="imadots">${T.list.map((y, k) => `<button type="button" class="${k === T.i ? 'cur' : y.a !== null ? 'on' : ''}" aria-label="Question ${k + 1}${y.a !== null ? ', answered' : ''}"></button>`).join('')}</div>
-    <div class="panel imaq1 prose"><p class="imaqt">${q.q}</p>${q.fig || ''}${q.table || ''}${mcHTML(q)}</div></div>
+    <div class="imalesson"><div class="imatop"><h1 class="eyebrow">Question ${T.i + 1} of ${n}</h1><span class="examclock" id="clk" role="timer"></span></div>
+    <div class="imadots" role="group" aria-label="All questions">${T.list.map((y, k) => `<button type="button" ${k === T.i ? 'aria-current="step"' : 'tabindex="-1"'} class="${k === T.i ? 'cur' : y.a !== null ? 'on' : ''}" aria-label="Question ${k + 1}${y.a !== null ? ', answered' : ''}"></button>`).join('')}</div>
+    <div class="panel imaq1 prose"><p class="imaqt" id="qt">${q.q}</p>${q.fig || ''}${q.table || ''}${mcHTML(q)}</div></div>
     ${ctx.feedbackBar(`<button class="btn ghost big" id="back" ${T.i ? '' : 'disabled'}>← Back</button><button class="btn ${T.i + 1 < n ? 'primary' : 'ghost'} big" id="fwd" ${T.i + 1 < n ? '' : 'disabled'}>Next →</button><button class="btn ${T.i + 1 < n ? 'ghost' : 'primary'} big" id="hand">Hand in</button>`)}`;
   const status = () => { const a = T.list.filter((y) => y.a !== null).length; ctx.setFeedback('', `${a} of ${n} answered`, 'You can go back and change an answer until you hand in.'); };
-  const ops = $$('.imao'), pick = (i, first) => { if (!first) { x.a = i; save(); $$('.imadots button')[T.i].classList.add('on'); } ops.forEach((o, k) => { o.classList.toggle('sel', k === i); o.setAttribute('aria-checked', k === i); }); status(); };
+  const ops = $$('.imao'), pick = (i, first) => { if (!first) { x.a = i; save(); const d = $$('.imadots button')[T.i]; d.classList.add('on'); d.setAttribute('aria-label', `Question ${T.i + 1}, answered`); } ops.forEach((o, k) => { o.classList.toggle('sel', k === i); o.setAttribute('aria-checked', k === i); }); stops(ops); status(); };
   if (x.a !== null) pick(x.a, true); else status();
-  ops.forEach((o, i) => { o.onclick = () => pick(i); });
-  const to = (i) => { if (i < 0 || i >= n) return; T.i = i; save(); clearInterval(clock); test(); window.scrollTo(0, 0); };
+  ops.forEach((o, i) => { o.onclick = () => pick(i); }); arrows(ops, false); // left and right go to another question here
+  const to = (i) => { if (i < 0 || i >= n) return; T.i = i; save(); clearInterval(clock); test(); window.scrollTo(0, 0); toTitle(); };
   $$('.imadots button').forEach((b, k) => { b.onclick = () => to(k); });
   $('#back').onclick = () => to(T.i - 1); $('#fwd').onclick = () => to(T.i + 1);
   $('#hand').onclick = () => { const e = T.list.filter((y) => y.a === null).length; if (window.confirm(e ? `${e} question${e > 1 ? 's have' : ' has'} no answer. Hand in now?` : 'Hand in your test?')) handIn(); };

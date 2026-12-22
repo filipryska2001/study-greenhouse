@@ -30,7 +30,7 @@ export default {
       <p><b>Ceiling accuracy</b> = the share of dots on or below the line. For CE-FDH it is always 100%. For CR-FDH it should be close to 100%, for example above 95%.</p>` },
     { t: 'How big is the effect? d', c: '13-dread', h: `
       <p><b>d = empty area ÷ whole area</b> where dots could be. The whole area is called the <b>scope</b>: (highest X − lowest X) × (highest Y − lowest Y).</p>
-      <div class="imatw"><table class="data"><tr><th>d</th><th>Effect</th></tr><tr><td>below 0.1</td><td>small (too small to call X necessary)</td></tr><tr><td>from 0.1, but below 0.3</td><td>medium</td></tr><tr><td>from 0.3, but below 0.5</td><td>large</td></tr><tr><td>0.5 or more</td><td>very large</td></tr></table></div>
+      <div class="imatw"><table class="data imat"><tr><th>d</th><th>Effect</th></tr><tr><td>below 0.1</td><td>small (too small to call X necessary)</td></tr><tr><td>from 0.1, but below 0.3</td><td>medium</td></tr><tr><td>from 0.3, but below 0.5</td><td>large</td></tr><tr><td>0.5 or more</td><td>very large</td></tr></table></div>
       <p>To say "X is necessary for Y" you need <b>three</b> things:</p>
       <ol><li>a good reason from <b>theory</b></li><li><b>d of 0.1 or more</b></li><li><b>p below 0.05</b> in the <b>permutation test</b></li></ol>
       <p>In this test the computer mixes the X and Y values of the people at random, again and again. This breaks every real link. Then it counts how often an empty corner as big as yours still appears. If this is rare, p is small, and your corner is not just luck.</p>` },
