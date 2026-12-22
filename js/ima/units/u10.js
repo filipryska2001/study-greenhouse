@@ -9,12 +9,13 @@ export default {
     { t: 'The order of the checks', c: '10-order', h: `
       <p>Your questions measure well. Now you may look at the arrows. Go in this order:</p>
       <ol><li><b>Overlap</b> of the predictors (VIF)</li><li><b>Paths</b>: significant? how big?</li><li><b>R²</b>: how much is explained?</li><li><b>f²</b>: how much does each predictor add?</li><li><b>Prediction</b>: does it work for new people? (PLSpredict)</li><li>Compare with <b>other models</b>, if you have any</li></ol>
-      <p>For the VIF you know the limits: below 3 is fine, 5 or more is a real problem. Check it first: if two predictors say almost the same, the model cannot tell them apart. Then the paths can be wrong, even plus in place of minus.</p>` },
+      <p>For the VIF you know the limits: below 3 is fine, from 3 but below 5 you must be careful, and 5 or more is a real problem. Check it first: if two predictors say almost the same, the model cannot tell them apart. Then the paths can be wrong, even plus in place of minus.</p>` },
     { t: 'Path coefficients', c: '10-path', h: `
       <p>A <b>path coefficient</b> is like a beta in regression. It normally lies between −1 and +1. Close to 0 = weak.</p>
       <p>0.45 means: when quality goes up by <b>one standard deviation</b>, satisfaction goes up by 0.45 standard deviations, and the other predictors stay the same.</p>
       <p>With bootstrapping you check if it is significant (t above 1.96, p below 0.05, or zero not in the interval).</p>
-      <div class="imaex"><b>Total effect</b> = direct effect + indirect effects. Quality → satisfaction (0.45), satisfaction → loyalty (0.60) and quality → loyalty (0.10). Indirect: 0.45 × 0.60 = 0.27. Total: 0.10 + 0.27 = 0.37.</div>` },
+      <p>Quality can change loyalty in two ways. The <b>direct effect</b> is the arrow from quality straight to loyalty. The <b>indirect effect</b> is the way through satisfaction.</p>
+      <div class="imaex"><b>Total effect</b> = direct effect + indirect effects. Quality → satisfaction (0.45), satisfaction → loyalty (0.60) and quality → loyalty (0.10). Indirect: 0.45 × 0.60 = 0.27. Total: 0.10 + 0.27 = 0.37.<br>Why multiply? Quality goes up by 1, so satisfaction goes up by 0.45. Loyalty gets 0.60 of these 0.45, and 0.60 of 0.45 is 0.27.</div>` },
     { t: 'R²: how much is explained', c: '10-r2lv', h: `
       <p>R² tells how much of an endogenous construct (one that arrows point at) the model explains. Rough guide:</p>
       <div class="imatw"><table class="data"><tr><th>R²</th><th>Name</th></tr><tr><td>0.75</td><td>substantial (strong)</td></tr><tr><td>0.50</td><td>moderate (medium)</td></tr><tr><td>0.25</td><td>weak</td></tr></table></div>
@@ -24,7 +25,7 @@ export default {
       <p>Take one predictor out of the model and look how much R² falls. This gives the effect size:</p>
       <p><b>f² = (R² with − R² without) ÷ (1 − R² with)</b></p>
       <p>Why divide? 1 − R² is the part that the full model still does <b>not</b> explain. So f² compares what the predictor adds with what is still open.</p>
-      <div class="imatw"><table class="data"><tr><th>f² from</th><th>Effect</th></tr><tr><td>below 0.02</td><td>no effect</td></tr><tr><td>0.02</td><td>small</td></tr><tr><td>0.15</td><td>medium</td></tr><tr><td>0.35</td><td>large</td></tr></table></div>
+      <div class="imatw"><table class="data"><tr><th>f²</th><th>Effect</th></tr><tr><td>below 0.02</td><td>no effect</td></tr><tr><td>from 0.02, but below 0.15</td><td>small</td></tr><tr><td>from 0.15, but below 0.35</td><td>medium</td></tr><tr><td>0.35 or more</td><td>large</td></tr></table></div>
       <div class="imaex">With trust: R² = 0.60. Without trust: R² = 0.52.<br>(0.60 − 0.52) ÷ (1 − 0.60) = 0.08 ÷ 0.40 = 0.20. A medium effect.</div>
       <p>Always look at p <b>and</b> f². In a very big sample, even a tiny effect can be significant. If p is below 0.05 but f² is below 0.02, the effect is real, but too small to matter much. With f² of 0.15 or more it is real and important. In between it is real but small: say so, and ask if it is worth the money.</p>` },
     { t: 'Does it work for new people? PLSpredict', c: '10-q2', h: `
@@ -32,7 +33,7 @@ export default {
       <p>Read it in two steps, for the questions of your main outcome:</p>
       <ol><li><b>Q²predict above 0?</b> If not, the model is not better than just guessing the mean.</li>
       <li>Compare the error of PLS-SEM with the error of a simple linear model (<b>LM</b>, a normal regression without constructs). The error is given as <b>RMSE</b> (root mean squared error): about how far the predicted answers are from the real ones. Lower is better.</li></ol>
-      <div class="imatw"><table class="data imat"><tr><th>PLS-SEM has the lower error for</th><th>Power to predict</th></tr><tr><td>all questions</td><td>high</td></tr><tr><td>most (or half)</td><td>medium</td></tr><tr><td>only a few</td><td>low</td></tr><tr><td>none</td><td>none</td></tr></table></div>
+      <div class="imatw"><table class="data imat"><tr><th>PLS-SEM has the lower error for</th><th>Power to predict</th></tr><tr><td>all questions</td><td>high</td></tr><tr><td>half or more</td><td>medium</td></tr><tr><td>at least one, but fewer than half</td><td>low</td></tr><tr><td>none</td><td>none</td></tr></table></div>
       <p>RMSE squares the errors, so a few very big errors count a lot. Look at a bar chart of the errors. If most are small and a few are very big on one side (a long tail), use <b>MAE</b> (mean absolute error) in its place. It is the plain average size of the errors.</p>` },
     { t: 'Old checks and comparing models', c: '10-bic', h: `
       <ul><li><b>BIC</b> (Bayesian information criterion) is one number for a whole model. When you compare several models for the same outcome, take the one with the <b>lowest</b> BIC. It likes models that explain a lot with few arrows. With minus signs, −50 is lower than −30.</li>
@@ -51,7 +52,7 @@ export default {
       const a = r.step(0.25, 0.6, 0.05), b = r.step(0.3, 0.7, 0.05), c = r.step(0.05, 0.3, 0.05);
       return { q: `Quality → satisfaction: <b>${a}</b><br>Satisfaction → loyalty: <b>${b}</b><br>Quality → loyalty: <b>${c}</b><br>What is the <b>total effect</b> of quality on loyalty?`, label: 'Total effect', dp: 3, steps: [{ t: 'Find the indirect effect: multiply the two paths on the way', x: `${a} * ${b}` }, { t: 'Add the direct effect. The total tells how much loyalty changes (in standard deviations) when quality goes up by one standard deviation', x: `${c} + {1}` }],
         mist: [[a + b + c, 'You added all three. The two paths on the way must be <b>multiplied</b>.'], [a * b * c, 'You multiplied all three. The direct effect is <b>added</b>.'], [c, 'This is only the direct effect. Add the way through satisfaction.']],
-        hints: ['There are two ways from quality to loyalty: direct, and through satisfaction. Count both.', `Direct way: ${c}. Way through satisfaction: ${a} and then ${b}.`] }; }),
+        hints: ['There are two ways from quality to loyalty: direct, and through satisfaction. Count both.', `Direct way: ${c}. Way through satisfaction: ${a} and then ${b}. Multiply these two, because loyalty only gets a part (${b}) of the change in satisfaction (${a}).`] }; }),
     mcg('10-r2lv', 'Name the size of R²', (r) => {
       const [v, k] = r.pick([[0.77, 0], [0.79, 0], [0.51, 1], [0.54, 1], [0.27, 2], [0.26, 2]]), N = ['Substantial', 'Moderate', 'Weak'], L = ['0.75', '0.50', '0.25'];
       return { q: `Loyalty has <b>R² = ${v}</b>. What do you call this, with the general guide for PLS-SEM?`, right: N[k], wrong: [...N.map((x, i) => [x, `${x} starts around ${L[i]}.`]).filter((_, i) => i !== k), ['Not significant', 'The size of R² says nothing about significance.']], why: `${v} is close to ${L[k]}. The guide is 0.75 substantial, 0.50 moderate, 0.25 weak. It always depends on the topic.`, hint: 'The guide has three marks: 0.75, 0.50 and 0.25. Which one is closest?' }; }),
@@ -67,7 +68,7 @@ export default {
         hints: ['f² shows how much one predictor adds. So you compare R² with and without it.', `R² with trust = ${R}. R² without trust = ${W}. Formula: (with − without) ÷ (1 − with).`] }; }),
     read('10-f2lv', 'Name the size of f²', (r) => {
       const n = r.shuffle(['Quality', 'Trust', 'Price', 'Service']), v = r.shuffle([r.pick([0.004, 0.011, 0.016]), r.pick([0.034, 0.078, 0.121]), r.pick([0.168, 0.214, 0.297]), r.pick([0.371, 0.448, 0.52])]);
-      return { q: 'How strong is the effect of each predictor on loyalty?', table: table(['Predictor', 'f²'], n.map((x, i) => [x, f3(v[i])])), parts: n.map((x, i) => ({ label: `${x} (${f3(v[i])})`, o: ['No effect', 'Small', 'Medium', 'Large'], a: f2lv(v[i]), why: ['Below 0.02.', 'From 0.02 up to 0.15.', 'From 0.15 up to 0.35.', '0.35 or more.'][f2lv(v[i])] })), hint: 'The limits are 0.02, 0.15 and 0.35.' }; }),
+      return { q: 'How strong is the effect of each predictor on loyalty?', table: table(['Predictor', 'f²'], n.map((x, i) => [x, f3(v[i])])), parts: n.map((x, i) => ({ label: `${x} (${f3(v[i])})`, o: ['No effect', 'Small', 'Medium', 'Large'], a: f2lv(v[i]), why: ['Below 0.02.', 'From 0.02 up to 0.15.', 'From 0.15 up to 0.35.', '0.35 or more.'][f2lv(v[i])] })), hint: 'Below 0.02 is no effect. Small starts at 0.02, medium at 0.15 and large at 0.35.' }; }),
     mc('10-r2vsq2', 'What does R² <b>not</b> tell you?', 'How well the model works for new people', [
       ['How much of an outcome the model explains', 'This is exactly what R² tells you.'],
       ['How strong the model is for your own sample', 'R² tells you this.'],
@@ -82,7 +83,7 @@ export default {
       const n = r.pick([3, 4]), k = r.int(0, n), better = r.shuffle(Array.from({ length: n }, (_, i) => i < k));
       const rows = better.map((b, i) => { const lm = r.step(1.05, 1.6, 0.001), d = r.step(0.01, 0.06, 0.001); return [`Loyalty ${i + 1}`, f3(r.step(0.12, 0.38, 0.001)), f3(b ? lm - d : lm + d), f3(lm)]; });
       const lv = k === 0 ? 0 : k === n ? 3 : k * 2 >= n ? 2 : 1;
-      return { q: 'The outcome is loyalty. The errors are not strongly uneven, so you use RMSE.', table: table(['Question', 'Q²predict', 'RMSE PLS-SEM', 'RMSE LM'], rows), parts: [{ label: 'Is the first step passed (better than guessing the mean)?', o: ['Yes', 'No'], a: 0, why: 'All Q²predict values are above 0.' }, { label: 'For how many questions does PLS-SEM have the lower error?', o: Array.from({ length: n + 1 }, (_, i) => String(i)), a: k, why: `Compare the two RMSE columns row by row. PLS-SEM is lower in ${k} of ${n}.` }, { label: 'How strong is the power to predict?', o: ['None', 'Low', 'Medium', 'High'], a: lv, why: `Lower error in ${k} of ${n}: ${['none', 'only a few, so low', 'most or half, so medium', 'all, so high'][lv]}.` }], hint: 'Lower error is better. All = high, most or half = medium, a few = low, none = none.' }; }),
+      return { q: 'The outcome is loyalty. The errors are not strongly uneven, so you use RMSE.', table: table(['Question', 'Q²predict', 'RMSE PLS-SEM', 'RMSE LM'], rows), parts: [{ label: 'Is the first step passed (better than guessing the mean)?', o: ['Yes', 'No'], a: 0, why: 'All Q²predict values are above 0.' }, { label: 'For how many questions does PLS-SEM have the lower error?', o: Array.from({ length: n + 1 }, (_, i) => String(i)), a: k, why: `Compare the two RMSE columns row by row. PLS-SEM is lower in ${k} of ${n}.` }, { label: 'How strong is the power to predict?', o: ['None', 'Low', 'Medium', 'High'], a: lv, why: `Lower error in ${k} of ${n}: ${['none', 'only a few, so low', 'most or half, so medium', 'all, so high'][lv]}.` }], hint: 'Lower error is better. All = high, half or more = medium, fewer than half = low, none = none.' }; }),
     mc('10-folds', 'PLSpredict works with k = 10 folds. What happens?', 'Each tenth is predicted by a model from the other nine', [
       ['The model is run on ten new samples from other countries', 'No new data is collected.'],
       ['The ten best questions are picked and the rest is deleted', 'Questions are not deleted.'],
@@ -110,7 +111,7 @@ export default {
     ['f²: small, medium, large', '<b>0.02, 0.15, 0.35</b>', 1],
     ['f² formula', '(R² with − R² without) ÷ (1 − R² with)'],
     ['Q²predict: which value do you want?', '<b>Above 0</b>', 1],
-    ['PLSpredict: PLS-SEM has the lower error for all questions', 'High power to predict. Most or half = medium. A few = low.'],
+    ['PLSpredict: PLS-SEM has the lower error for all questions', 'High power to predict. Half or more = medium. Fewer than half = low.'],
     ['BIC: high or low?', 'The <b>lowest</b> BIC wins.', 1],
     ['Total effect', 'Direct effect + indirect effect (the two paths multiplied).'],
   ],

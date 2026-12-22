@@ -98,7 +98,7 @@ const staff = {
       along: 'd',
       steps: [
         S('N', 'People hired', 'SUM({x})', 'everybody starts on exactly one day, so the starts added up are all people. This is the objective', 'num'),
-        B('a', 7, 'At work on this day', (i) => `SUM({$x})-{x.${(i % 7) + 1}}-{x.${((i + 1) % 7) + 1}}`, 'everybody, minus those who start tomorrow or the day after. After Sunday comes Monday again, so the last two days go back to the top of the list', 'num', null, true),
+        B('a', 7, 'At work on this day', (i) => `SUM({$x})-{x.${(i % 7) + 1}}-{x.${((i + 1) % 7) + 1}}`, 'everybody, minus those who start tomorrow or the day after. After Sunday comes Monday again, so the last two days go back to the top of the list. The first part is the same in all 7 formulas. The $ signs only show that it stays the same. They do not change the result', 'num', null, true),
         S('z', 'Cost per week', '{N}*{w}', 'people times cost', 'num'),
       ],
       solver: { goal: 'N', max: false, vars: 'x', names: DAYS.map((q) => `Start on ${q}`), rules: [{ l: '{a}', op: '>=', r: '{d}', name: DAYS, unit: 'people' }, { l: '{x}', op: 'int' }] },
@@ -126,7 +126,7 @@ const budget = {
       check: (q) => q('k') >= 2 && q('k') <= 4,
       answers: [{ label: 'Highest total NPV', of: 'z' }, { label: 'Number of projects', of: 'k', how: 'Run Solver first. Then count the cells with a 1.' }, { label: 'Spent in year 1', of: 's1', how: 'Run Solver first. Then multiply the yes/no cells by the costs of year 1 and add up.' }],
       slips: [{ at: 'z', wrong: 'SUM({v})', why: 'You added the NPV of all projects.', fix: 'Only the chosen ones count: SUMPRODUCT(yes/no cells, NPV).' }],
-      meaning: (q) => { const on = nm.filter((_, i) => q(`x.${i + 1}`) > 0.5), top = Math.max(...v), best = nm.filter((_, i) => v[i] === top); return `The firm should do ${on.length} projects: ${on.map((t) => t.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1')}. Together they have an NPV of ${n(q('z'), 0)}. They use ${n(q('s1'), 0)} of ${b1} in year 1 and ${n(q('s2'), 0)} of ${b2} in year 2. ${best.some((t) => on.includes(t)) ? 'Here a project with the highest NPV is in the best plan. But this is not always so.' : `The project with the highest NPV (${best[0].toLowerCase()}) is not in the best plan, because the money and the rules allow a better set without it.`} Some smaller projects together can be worth more for the same money. So let Solver compare all sets.`; },
+      meaning: (q) => { const on = nm.filter((_, i) => q(`x.${i + 1}`) > 0.5), top = Math.max(...v), best = nm.filter((_, i) => v[i] === top); return `The firm should do ${on.length} projects: ${on.map((t) => t.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1')}. Together they have an NPV of ${n(q('z'), 0)}. They use ${n(q('s1'), 0)} of ${b1} in year 1 and ${n(q('s2'), 0)} of ${b2} in year 2. ${best.some((t) => on.includes(t)) ? `No project has a higher NPV than “${best.find((t) => on.includes(t))}”, and here it is in the best plan. But this is not always so.` : `The project with the highest NPV (${best[0].toLowerCase()}) is not in the best plan, because the money and the rules allow a better set without it.`} Some smaller projects together can be worth more for the same money. So let Solver compare all sets.`; },
     };
   },
 };
@@ -149,7 +149,9 @@ const setup = {
       check: (v, q) => v('z') > 200 && q.x.slice(3).reduce((a, b) => a + b, 0) === 2,
       answers: [...nm.map((q, i) => ({ label: `Boxes of ${q.toLowerCase()}`, of: `v.${i + 1}` })), { label: 'Profit after the set-up fees', of: 'z', kind: 'money', how: 'Margins of all boxes minus the fees of the products you start.' }],
       slips: [{ at: 'z', wrong: 'SUMPRODUCT({v.1}:{v.3},{m})', why: 'You forgot the set-up fees.', fix: 'Subtract the fee of every product you start.' }, { at: 'z', wrong: 'SUMPRODUCT({v.1}:{v.3},{m})-SUM({f})', why: 'You paid all three fees.', fix: 'Only pay the fee of a product you really start: SUMPRODUCT(yes/no cells, fees).' }],
-      meaning: (q) => { const on = nm.map((t, i) => [t.toLowerCase(), q(`v.${i + 1}`), q(`v.${i + 4}`)]); return `The firm should make ${on.filter((t) => t[2] > 0.5).map((t) => `${s(t[1], 2)} boxes of ${t[0]}`).join(' and ')}. After the fees it earns ${n(q('z'), 2)}. It should not start ${on.filter((t) => t[2] < 0.5).map((t) => t[0]).join(' and ')} at all. The reason: the fee takes too much of what its boxes would earn, or the hours bring more in the other products.`; },
+      meaning: (q) => { const on = nm.map((t, i) => [t.toLowerCase(), q(`v.${i + 1}`), q(`v.${i + 4}`)]), o = on.findIndex((t) => t[2] < 0.5), t = on[o][0], all = m[o] * M[o], free = Math.max(0, H - q('u')), box = Math.min(M[o], free / h[o]);
+        const why = all <= F[o] ? `Even if it sold the most it can (${M[o]} boxes), they would earn ${M[o]} × ${m[o]} = ${n(all, 0)}. That is not more than the fee of ${n(F[o], 0)}.` : box >= M[o] - 0.01 ? '' : `${free < 0.01 ? 'The other two products use all the hours.' : `The other two products leave only ${s(free, 2)} hours free. That is enough for about ${s(box, 1)} boxes of ${t}. They would earn about ${n(box * m[o], 0)}, less than the fee of ${n(F[o], 0)}.`} The firm could take hours away from the other products. But then it loses more there than ${t} brings after its fee.`;
+        return `The firm should make ${on.filter((t) => t[2] > 0.5).map((t) => `${s(t[1], 2)} boxes of ${t[0]}`).join(' and ')}. After the fees it earns ${n(q('z'), 2)}. It should not start ${t} at all. ${why}`; },
     };
   },
 };

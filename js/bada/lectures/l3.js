@@ -150,7 +150,7 @@ const efficiency = {
     return {
       text: `<p>${who} can buy an old house, repair it and sell it. If the house is sound, this gives ${win}. If it has hidden damage, it costs ${lose}. Not buying gives 0. ${ps(pg)} of such houses are sound. (All money in 1,000 DKK.)</p><p>Two experts can look at the house first. <b>Anna</b> says “buy” for ${ps(t1)} of the sound houses, and by mistake for ${ps(u1)} of the damaged ones. <b>Bo</b> says “buy” for ${ps(t2)} of the sound houses, and by mistake for ${ps(u2)} of the damaged ones. ${who} always does what the expert says.</p><p>Find the EVPI, the EVSI of each expert, and the efficiency of the better one.</p>`,
       how: 'A perfect expert would say “buy” for all sound houses and never for a damaged one. So the EV with perfect information is P(sound) × gain. Then subtract the best you can do without an expert: buy without help, or do nothing and get 0.',
-      vars: `P(sound) = ${ps(pg)} · gain = ${win} · loss = ${lose} · Anna: ${ps(t1)} right, ${ps(u1)} wrong · Bo: ${ps(t2)} right, ${ps(u2)} wrong`,
+      vars: `P(sound) = ${ps(pg)} · gain = ${win} · loss = ${lose} · Anna says “buy” for ${ps(t1)} of the sound houses and ${ps(u1)} of the damaged ones · Bo says “buy” for ${ps(t2)} of the sound houses and ${ps(u2)} of the damaged ones`,
       data: [['Chance the house is sound', K('g', pg)], ['Gain if sound', K('w', win)], ['Loss if damaged', K('l', lose)], ['', 'Anna', 'Bo'], ['Says buy, if sound', K('t1', t1), K('t2', t2)], ['Says buy, if damaged', K('u1', u1), K('u2', u2)]],
       steps: [
         S('base', 'Best EMV without an expert', 'MAX({g}*{w}-(1-{g})*{l},0)', 'buy without help, or do nothing and get 0. Take the better one.', 'n2'),

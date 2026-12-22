@@ -53,7 +53,7 @@ export default {
       <p>In the program (SmartPLS or R) you draw the model and press start. The PLS algorithm first makes a score for each construct from its own questions. Then it looks at the constructs next to it and makes the scores better. It repeats these two steps until the numbers almost stop changing. This is called <b>convergence</b>. It must happen before the limit of <b>300 rounds</b>.</p>
       <p>Then you check the results <b>in this order</b>:</p>
       <ol><li>The <b>measurement</b> model: do my questions measure well?</li><li>The <b>structural</b> model: what do the arrows say?</li></ol>
-      <p>If the ruler is broken, you do not use what you measured. So never look at the arrows first.</p>
+      <p>If the ruler is broken, you do not use what you measured. So never look at the arrows first. Extra questions come after these two steps. One example is <b>mediation</b>: an effect that goes through a construct in the middle (unit 11).</p>
       <p><b>The whole way:</b> draw the arrows from your theory, choose how to measure each construct, collect and check the data, run the algorithm, check the measurement, check the arrows, draw your conclusions.</p>` },
   ],
   items: [

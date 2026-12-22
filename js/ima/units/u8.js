@@ -18,7 +18,7 @@ export default {
       <div class="imaex">Loading 0.80: 0.80 × 0.80 = 0.64. The construct explains 64% of the question. The error is 1 − 0.64 = 0.36, so 36%.</div>
       <p>What if it is lower?</p>
       <ul><li><b>Below 0.40</b>: always delete the question.</li>
-      <li><b>0.40 to 0.708</b>: do not delete it at once. Delete it only if this lifts the reliability or the AVE <b>above its limit</b>. Think also about the meaning: do you lose something important?</li>
+      <li><b>From 0.40, but below 0.708</b>: do not delete it at once. Delete it only if this lifts the reliability or the AVE <b>above its limit</b>. Think also about the meaning: do you lose something important?</li>
       <li><b>0.708 or higher</b>: keep it.</li></ul>` },
     { t: 'Check 2: do the questions agree?', c: '8-rel95', h: `
       <p>If all questions measure trust, a person who gives a high number to one should give a high number to the others too. This is called <b>internal consistency reliability</b>. There are three numbers for it:</p>
@@ -26,7 +26,7 @@ export default {
       <li><b>Composite reliability ρc</b> is often a bit too high.</li>
       <li><b>ρA</b> (say "rho A") normally lies between the two. It is a good middle way.</li></ul>
       <p>The limits are the same for all three:</p>
-      <div class="imatw"><table class="data"><tr><th>Value</th><th>Meaning</th></tr><tr><td>below 0.60</td><td>Not reliable</td></tr><tr><td>0.60 to 0.70</td><td>OK for new, exploratory research</td></tr><tr><td><b>0.70 to 0.90</b></td><td><b>Good</b></td></tr><tr><td>above 0.90</td><td>Still OK, but be careful: check if some questions say the same thing</td></tr><tr><td>0.95 or more</td><td>Too high: the questions are nearly copies, or people clicked the same number everywhere (straight-lining)</td></tr></table></div>
+      <div class="imatw"><table class="data"><tr><th>Value</th><th>Meaning</th></tr><tr><td>below 0.60</td><td>Not reliable</td></tr><tr><td>from 0.60, but below 0.70</td><td>OK only for new, exploratory research</td></tr><tr><td><b>0.70 to 0.90</b></td><td><b>Good</b></td></tr><tr><td>above 0.90, but below 0.95</td><td>Still OK, but be careful: check if some questions say the same thing</td></tr><tr><td>0.95 or more</td><td>Too high: the questions are nearly copies, or people clicked the same number everywhere (straight-lining)</td></tr></table></div>
       <p>The computer gives you these numbers. But you should be able to calculate two of them.</p>
       <p><b>Cronbach's alpha = M ÷ (M − 1) × (1 − sum of the variances ÷ variance of the sum)</b></p>
       <p>M is the number of questions. "Variance of the sum" means: add up the answers of each person, then take the variance of these sums. When the answers go up and down together, the sums differ a lot from person to person. Then the fraction gets small and alpha gets high. The part M ÷ (M − 1) is a correction. Without it, alpha could never reach 1.</p>
@@ -61,7 +61,7 @@ export default {
       '0.708² = 0.50. The squared loading is the share of the question that the construct explains.', 'Square it. What do you get?'),
     mcg('8-low', 'What to do with a low loading', (r) => {
       const v = r.pick([0.28, 0.33, 0.37]), m = r.pick([0.55, 0.61, 0.64]), low = r.chance(0.4);
-      return low ? { q: `A question in a reflective construct has a loading of <b>${v}</b>. What do you do?`, right: 'Delete the question', wrong: [['Keep it, it is above zero', 'Being above zero is not enough. Below 0.40 it must go.'], ['Turn it into a formative one', 'You cannot change the type just to save a question.'], ['Keep it if the AVE is fine', 'This rule is for 0.40 to 0.708. Below 0.40 you always delete.']], why: `Below 0.40 you always delete. The construct explains only ${Math.round(v * v * 100)}% of this question.`, hint: 'There are three zones: below 0.40, 0.40 to 0.708, and above.' }
+      return low ? { q: `A question in a reflective construct has a loading of <b>${v}</b>. What do you do?`, right: 'Delete the question', wrong: [['Keep it, it is above zero', 'Being above zero is not enough. Below 0.40 it must go.'], ['Turn it into a formative one', 'You cannot change the type just to save a question.'], ['Keep it if the AVE is fine', 'This rule is for 0.40 to 0.708. Below 0.40 you always delete.']], why: `Below 0.40 you always delete. The construct explains only ${Math.round(v * v * 100)}% of this question.`, hint: 'There are three zones: below 0.40, from 0.40 to just below 0.708, and 0.708 or higher.' }
         : { q: `A question has a loading of <b>${m}</b>. The AVE is 0.58 and the reliability is 0.81. What do you do?`, right: 'Keep the question', wrong: [['Delete it, it is below 0.708', 'Not at once. You only delete it if this lifts AVE or reliability above the limit. They are already fine.'], ['Delete the whole construct', 'The construct is fine: AVE and reliability pass.'], ['Change the answers of people', 'Never change data.']], why: 'The loading is between 0.40 and 0.708. AVE (0.58) and reliability (0.81) already pass, so there is no need to delete.', hint: 'It is in the middle zone. Do AVE and reliability already pass?' }; }),
     cal('8-indrel', 'How much of a question is explained?', (r) => {
       const l = r.step(0.62, 0.93, 0.01);
@@ -83,7 +83,7 @@ export default {
         hints: ['Alpha compares the variance of the single questions with the variance of their sum. If the answers go up and down together, the sum varies much more, and alpha is high.', `M = 3 questions. Variances: ${v.join(', ')}. Variance of the sum: ${t}. Formula: M ÷ (M − 1) × (1 − sum of variances ÷ variance of the sum).`] }; }),
     read('8-rel', 'Is the reliability OK?', (r) => {
       const n = r.shuffle(NAMES).slice(0, 4), v = r.shuffle([r.pick([0.48, 0.53, 0.57]), r.pick([0.62, 0.66, 0.68]), r.pick([0.76, 0.82, 0.87]), r.pick([0.962, 0.971])]), W = ['Below 0.60 the questions do not agree enough.', '0.60 to 0.70 is only OK in exploratory research.', '0.70 to 0.90 is the good range.', '0.95 or more: the questions are nearly copies of each other.'];
-      return { q: 'Judge the composite reliability of each construct.', table: table(['Construct', 'Composite reliability'], n.map((x, i) => [x, f3(v[i])])), parts: n.map((x, i) => ({ label: `${x} (${f3(v[i])})`, o: ['Too low', 'Only if exploratory', 'Good', 'Too high'], a: relOK(v[i]), why: W[relOK(v[i])] })), hint: 'Below 0.60: too low. 0.60 to 0.70: only for exploratory research. 0.95 or more: too high.' }; }),
+      return { q: 'Judge the composite reliability of each construct.', table: table(['Construct', 'Composite reliability'], n.map((x, i) => [x, f3(v[i])])), parts: n.map((x, i) => ({ label: `${x} (${f3(v[i])})`, o: ['Too low', 'Only if exploratory', 'Good', 'Too high'], a: relOK(v[i]), why: W[relOK(v[i])] })), hint: 'Below 0.60: too low. From 0.60, but below 0.70: only for exploratory research. 0.70 to 0.90: good. 0.95 or more: too high.' }; }),
     mc('8-rel95', 'A construct has a composite reliability of 0.97. What does it tell you?', 'The questions are nearly copies of each other', [
       ['The construct is measured in the best possible way', 'Higher is not always better. Above 0.95 is a warning.'],
       ['The construct has nothing to do with the questions', 'Then the reliability would be low.'],
@@ -135,8 +135,8 @@ export default {
   cards: [
     ['Loading: the limit', '<b>0.708</b> (people say 0.70), because 0.708² = 0.50', 1],
     ['Loading below 0.40', '<b>Always delete</b> the question.', 1],
-    ['Loading from 0.40 to 0.708', 'Delete only if this lifts AVE or reliability above the limit.', 1],
-    ['Reliability: the good range', '<b>0.70 to 0.90</b>. 0.60 to 0.70 only in exploratory research.', 1],
+    ['Loading from 0.40, but below 0.708', 'Delete only if this lifts AVE or reliability above the limit.', 1],
+    ['Reliability: the good range', '<b>0.70 to 0.90</b>. From 0.60, but below 0.70 only in exploratory research.', 1],
     ['Reliability: when is it too high?', 'Above 0.90 be careful. <b>0.95</b> or more is a problem.', 1],
     ['AVE: formula and limit', 'Average of the squared loadings. <b>0.50</b> or more.', 1],
     ['HTMT: the two limits', '<b>0.85</b> for different ideas, <b>0.90</b> for ideas that are close. Low is good.', 1],

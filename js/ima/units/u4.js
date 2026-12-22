@@ -43,6 +43,7 @@ export default {
       <tr><td>The mean of 3 or more groups</td><td>ANOVA</td></tr>
       <tr><td>Two variables with names (country and brand)</td><td>Chi-square test</td></tr>
       <tr><td>Two variables with numbers</td><td>Correlation or regression</td></tr></table></div>
+      <p>A <b>correlation</b> (unit 3) says how strongly two things move together. A <b>regression</b> (unit 5) draws a line, so you can also predict one thing from the other.</p>
       <p>The H0 of <b>ANOVA</b> (analysis of variance) is: all groups have the same mean. If p is small, you reject this. Then you only know that <b>at least one</b> group is different. To find out which one, you do a <b>post hoc test</b> (post hoc = afterwards). It compares the groups two by two.</p>
       <p>Every test goes the same way:</p>
       <ol><li>Write H0 and H1.</li><li>Choose the level. This rule comes first, so that nothing you do later can change it.</li><li>Choose the test that fits.</li><li>Calculate the test and the p-value.</li><li>Compare p with the level.</li><li>Say what it means for the firm.</li></ol>` },

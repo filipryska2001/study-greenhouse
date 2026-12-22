@@ -12,6 +12,7 @@ const recap = `
   <div><b>WACC</b> (weighted average cost of capital) is the average return that lenders and owners together want. Each part counts by its share of the firm: E/V for equity and D/V for debt.</div>
   <div><b>From D/E to shares of the firm</b>: E/V = 1 / (1 + D/E) and D/V = (D/E) / (1 + D/E). Why: if D/E = 1.5, there is 1.5 of debt for each 1 of equity. That is 2.5 in total, so equity is 1/2.5 = 40% of the firm and debt is 1.5/2.5 = 60%.</div>
   <div><b>M&amp;M</b> stands for Modigliani and Miller, two economists who asked if debt changes the value of a firm. A <b>proposition</b> is one of their results.</div>
+  <div><b>Business risk</b> comes from the business itself, for example sales that go up and down. <b>Financial risk</b> is the extra risk for shareholders when the firm has debt, because the interest must be paid first.</div>
 </div>
 <h3>Leverage and shareholders</h3>
 <div class="formulas">
@@ -21,18 +22,26 @@ const recap = `
 </div>
 <h3>M&amp;M without taxes</h3>
 <div class="formulas">
+  <div>M&amp;M start with a <b>perfect capital market</b>: no taxes, no fees for trading, no costs when a firm gets into money trouble, and everybody has the same information and can borrow at the same rate. The things that are missing here are called <b>frictions</b>.</div>
   <div><b>Proposition I</b>: V<sub>L</sub> = V<sub>U</sub>. The firm is worth the same with debt (L = levered) and without debt (U = unlevered).</div>
   <div><b>Proposition II</b>: R<sub>E</sub> = R<sub>A</sub> + (R<sub>A</sub> − R<sub>D</sub>) × D/E. More debt makes the shares riskier, so shareholders ask for more. The WACC stays the same and equals R<sub>A</sub>.</div>
+  <div><b>Dividend policy</b> means how much of its profit the firm pays out, and when. In a perfect capital market it does not change how rich the shareholders are. If a firm pays a dividend of 5 per share, the share is worth 5 less. A shareholder who wants cash can also sell a few shares. Value comes from good investments.</div>
 </div>
 <h3>M&amp;M with corporate taxes</h3>
 <div class="formulas">
   <div><b>Value with no debt</b>: V<sub>U</sub> = EBIT × (1 − t) / R<sub>U</sub>. The same after-tax profit every year for ever is a perpetuity, so you divide by the rate.</div>
-  <div><b>Proposition I</b>: V<sub>L</sub> = V<sub>U</sub> + t × D. Interest is deducted before tax, so debt saves tax. The yearly saving is t × R<sub>D</sub> × D, and all future savings are worth t × D today. This is called the tax shield.</div>
+  <div><b>Proposition I</b>: V<sub>L</sub> = V<sub>U</sub> + t × D. Interest is <b>tax-deductible</b> (it is subtracted from the profit before the tax is calculated), so debt saves tax. Dividends are not. The yearly saving is t × R<sub>D</sub> × D, and all future savings are worth t × D today. This is called the tax shield.</div>
   <div>Equity after borrowing: E = V<sub>L</sub> − D</div>
   <div><b>Proposition II</b>: R<sub>E</sub> = R<sub>U</sub> + (R<sub>U</sub> − R<sub>D</sub>) × (D/E) × (1 − t). Solved for R<sub>U</sub>: R<sub>U</sub> = [R<sub>E</sub> + R<sub>D</sub> × (D/E) × (1 − t)] / [1 + (D/E) × (1 − t)].</div>
   <div><b>WACC</b> = (E/V) × R<sub>E</sub> + (D/V) × R<sub>D</sub> × (1 − t). It falls when debt rises. Check: V<sub>L</sub> = EBIT(1 − t)/WACC.</div>
-  <div><b>Beta</b> (β) shows how much a share moves with the market. A beta of 1.5 means: when the market goes up or down 1%, the share moves about 1.5% on average. β<sub>E</sub> is the beta of the shares today. β<sub>U</sub> is the beta they would have if the firm had no debt.</div>
+  <div><b>Beta</b> (β) shows how much a share moves with the market. A beta of 1.5 means: when the market goes up or down 1%, the share moves about 1.5% on average. β<sub>E</sub> is the beta of the shares today. β<sub>U</sub> is the beta they would have if the firm had no debt. It is also called the asset beta.</div>
   <div><b>Beta and debt</b>: β<sub>E</sub> = β<sub>U</sub> × [1 + (1 − t) × D/E], so β<sub>U</sub> = β<sub>E</sub> / [1 + (1 − t) × D/E]. This formula assumes that the debt itself has a beta of zero. To move to a new debt level, first take the old debt out with the old D/E (unlever). Then put the new debt in with the new D/E (relever).</div>
+</div>
+<h3>Why not only debt?</h3>
+<div class="formulas">
+  <div>In the M&amp;M model with taxes, more debt is always better. Real firms have limits. <b>Financial distress</b> means that a firm has trouble paying its debts. <b>Bankruptcy</b> means that it cannot pay them, and a court decides what happens to the firm.</div>
+  <div>This costs money (<b>distress costs</b>): lawyers must be paid, customers and suppliers leave, and good projects are dropped. The more debt, the higher the chance of these costs.</div>
+  <div><b>Trade-off theory</b>: a firm compares the tax saved by debt with the expected distress costs. It should borrow more only as long as the extra tax saving is bigger than the extra distress costs. So the best amount of debt is more than nothing, but not as much as possible.</div>
 </div>
 <p class="tip">R<sub>U</sub> is the cost of capital of the firm <i>with no debt</i>. If the text says "the firm has no debt and its cost of equity is 12%", that 12% is R<sub>U</sub>. After the firm borrows, the cost of equity is a new and higher number.</p>
 `;

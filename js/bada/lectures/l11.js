@@ -29,7 +29,7 @@ ${chart({ series: [{ pts: curve, c: 'sage' }], marks: [[...curve.reduce((a, b) =
   <div class="fx">Peak time = ln(q ÷ p) ÷ (p + q)</div>
   <div class="fx">New buyers per year at the peak = m × (p + q)² ÷ (4 × q)</div>
   <div>ln is <code>LN</code> in Excel. Example with the same numbers: ln(0.4 ÷ 0.03) ÷ (0.03 + 0.4) = 2.59 ÷ 0.43 = <b>6 years</b>. At the peak: 1,000 × 0.43² ÷ (4 × 0.4) = <b>116</b> new buyers per year.</div>
-  <div>These formulas see time as flowing without steps. The table by years gives nearly the same.</div>
+  <div>These formulas see time as flowing without steps. The table by years moves in steps: each year only counts the word of mouth of the years <b>before</b>. So in the table the peak comes later, often by one or two years. In this example the table has its peak in year 8, with 115 new buyers. So the height is nearly the same. Use the formula for a quick answer, and the table to plan single years.</div>
 </div>
 <h3>Where do p, q and m come from?</h3>
 <div class="formulas">
@@ -103,7 +103,7 @@ const peak = {
         { at: 't2', wrong: '{t}/2', why: 'You halved the time.', fix: 'Double p does not mean half the time. Use the formula again.' },
       ],
       check: (v) => v('t') > 2,
-      meaning: (v) => `The sales are highest after about ${s(v('t'), 1)} years, with ${n(v('h'), 0)} a year. The factory can make ${n(cap, 0)} a year, so it is ${cap >= v('h') ? 'large enough' : 'too small. The firm must build stock early or find a partner'}. Doubling p brings the peak forward by ${s(v('t') - v('t2'), 1)} years. The market size m stays the same: the ads make people buy earlier, but not more people buy in the end.`,
+      meaning: (v) => `The sales are highest after about ${s(v('t'), 1)} years, with ${n(v('h'), 0)} a year. The factory can make ${n(cap, 0)} a year, so it is ${cap >= v('h') ? 'large enough' : 'too small. The firm must build stock early or find a partner'}. Doubling p brings the peak forward by about ${s(v('t') - v('t2'), 1)} ${s(v('t') - v('t2'), 1) === '1' ? 'year' : 'years'}. The market size m stays the same: the ads make people buy earlier, but not more people buy in the end. (In a table by years, the peak comes a little later than in the formula, but it is nearly as high.)`,
     };
   },
 };

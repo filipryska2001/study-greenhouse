@@ -22,6 +22,7 @@ ${table(['', 'Film', 'Popcorn', 'Both'], [['Anna', 90, 30, 120], ['Bo', 50, 70, 
   <div class="fx">Share of buyers at price p = (V − p) ÷ V</div>
   <div>This is a straight demand line, as in topic 9. So the best single price is again the middle: (V + unit cost) ÷ 2.</div>
   <div>Example: 100 people, V = 100, unit cost 0. <b>One price</b> of 50: half of them buy, so you earn 50 × 50 = <b>2,500</b>. <b>Two prices</b>, first 67 and later 33: first the 33 people above 67 buy (33 × 67 = 2,211). Later the 34 people between 33 and 67 buy (34 × 33 = 1,122). Together <b>3,333</b>.</div>
+  <div>Where do 67 and 33 come from? Solver finds them: write the profit of both periods as a formula, and let Solver change the two prices (method GRG). You can check the answer: the two best prices cut the way from the unit cost up to V into three equal parts. Here the way goes from 0 to 100, so the prices are 33 and 67.</div>
 </div>
 <h3>Revenue management: keep places for late, rich customers</h3>
 <div class="formulas">
@@ -88,7 +89,7 @@ const pure = {
       ],
       check: (v) => Math.abs(v('d')) > 10 && new Set(A).size > 3,
       answers: [{ label: 'Highest revenue from Photo', of: 'A' }, { label: 'Highest revenue from Video', of: 'C' }, { label: 'Highest revenue from the package', of: 'T', how: 'First add the two numbers of each customer. Then do the same search with these totals.' },
-        { kind: 'choice', make: (v) => { const y = v('d') > 0; return choose('What should the firm do?', [['Sell only the package', y ? `It brings ${s(v('d'), 0)} more. The totals are more alike than the single values.` : 'Compare again: the package brings less than the two apps together.'], ['Sell the apps separately', y ? 'Compare again: the two apps together bring less than the package.' : `It brings ${s(-v('d'), 0)} more than the package.`]], y ? 0 : 1, { how: 'If the firm sells the apps separately, it gets the revenue from Photo plus the revenue from Video. Compare this sum with the revenue from the package.' }); } }],
+        { kind: 'choice', make: (v) => { const y = v('d') > 0; return choose('What should the firm do?', [['Sell only the package', y ? `It brings ${s(v('d'), 0)} more. One package price fits most of the customers.` : 'Compare again: the package brings less than the two apps together.'], ['Sell the apps separately', y ? 'Compare again: the two apps together bring less than the package.' : `It brings ${s(-v('d'), 0)} more than the package.`]], y ? 0 : 1, { how: 'If the firm sells the apps separately, it gets the revenue from Photo plus the revenue from Video. Compare this sum with the revenue from the package.' }); } }],
       slips: [
         { at: 'A', wrong: 'MAX({a})', why: 'This is the highest price somebody pays, with only one customer.', fix: 'Multiply each price by the number of customers who would pay it, and take the best.' },
         { at: 'A', wrong: 'SUM({a})', why: 'You let every customer pay their own highest price.', fix: 'There is one price for all. Try each price and count the buyers.' },
@@ -143,7 +144,7 @@ const protect = {
         { at: 'y', wrong: '{m}', why: 'You protected the average demand.', fix: 'That is only right when the high price is exactly double the low price.' },
         { at: 'T', wrong: '{P}', why: 'This is the number of protected rooms.', fix: 'Subtract it from all rooms.' },
       ],
-      meaning: (v) => `The hotel should keep ${v('P')} rooms for business guests and sell ${v('T')} rooms to tourists. A late guest pays ${s(hi / lo, 2)} times as much as an early one. This is ${v('k') < 0.5 ? 'more' : 'less'} than double, so the hotel protects ${v('P') === mu ? `about as many rooms as the average business demand (${mu})` : `${v('P') > mu ? 'more' : 'fewer'} rooms than the average business demand (${mu})`}.`,
+      meaning: (v) => `The hotel should keep ${v('P')} rooms for business guests and sell ${v('T')} rooms to tourists. A late guest pays ${s(hi / lo, 2)} times as much as an early one. Why look at double? If the high price were exactly double, low ÷ high would be 50%, and the hotel would keep the average number of rooms: demand is above the average on half of the nights. Here the high price is ${v('k') < 0.5 ? 'more' : 'less'} than double, ${v('P') === mu ? `but only by a little. So after rounding, the hotel protects as many rooms as the average business demand (${mu})` : `so the hotel protects ${v('P') > mu ? 'more' : 'fewer'} rooms than the average business demand (${mu})`}.`,
     };
   },
 };

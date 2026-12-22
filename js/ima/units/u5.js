@@ -28,7 +28,7 @@ export default {
     { t: 'When predictors are too much alike', c: '5-vifwhat', h: `
       <p><b>Multicollinearity</b> means that two or more predictors tell nearly the same story, like "years of driving" and "age". Then the model cannot tell which one does the work. Coefficients become shaky (they change a lot if you ask new people) and can even get the wrong sign.</p>
       <p>You check it with the <b>VIF</b> (variance inflation factor): VIF = 1 ÷ (1 − R²), where this R² shows how well the <i>other predictors</i> explain this predictor.</p>
-      <ul><li>VIF below <b>3</b>: fine.</li><li>Between 3 and 5: be careful.</li><li>VIF of <b>5</b> or more: a real problem.</li></ul>
+      <ul><li>VIF below <b>3</b>: fine.</li><li>From 3, but below 5: be careful.</li><li>VIF of <b>5</b> or more: a real problem.</li></ul>
       <p>In general books on regression you also meet the limit 10. This course uses the limits from the book on PLS-SEM, the main method from unit 7 on. So remember 3 and 5.</p>
       <p>Solutions: drop one of the two, or join them into one measure.</p>` },
     { t: 'What must be right before you trust it', c: '5-hetero', h: `

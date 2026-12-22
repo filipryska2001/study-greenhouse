@@ -22,6 +22,7 @@ ${table(['', 'Paint A', 'Paint B', 'Available', 'Used'], [['Litres', '<b>0</b>',
 <h3>Then use Solver</h3>
 <div class="formulas">
   <div>Press <b>Solver</b>. Set the objective cell, choose Max or Min, give the changing cells, and add the constraints (used ≤ available). Choose the method <b>Simplex LP</b> and press Solve. Simplex is the name of the method. It is made for linear models and always finds the best plan, if there is one.</div>
+  <div>You cannot make −5 litres. So leave the box <b>Changing cells cannot be negative</b> ticked in the Solver window. Then you do not need an extra constraint for this. (In Excel the box is called “Make Unconstrained Variables Non-Negative”.)</div>
   <div>In the example, Solver finds 40 litres of A and 20 litres of B. The profit is 30 × 40 + 40 × 20 = 2,000. Check: mixing uses 40 + 2 × 20 = 80 hours and filling uses 2 × 40 + 20 = 100 hours. Both are used up.</div>
 </div>
 ${picture}

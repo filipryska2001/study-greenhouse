@@ -22,7 +22,7 @@ export default {
     { t: 'Formative check 2: do the parts overlap?', c: '9-vif', h: `
       <p>In a reflective construct the questions say nearly the same, so you <i>want</i> high correlations. In a formative one every question is a different part, so you do <b>not</b>. If two parts say the same, the model cannot tell which one does the work.</p>
       <p>Look at the <b>VIF</b> of every question. You know it from regression (unit 5). Here it shows how much one question repeats what the other questions of the same construct already say. The lowest possible value is 1: no overlap.</p>
-      <ul><li>below <b>3</b>: fine</li><li>3 to 5: be careful</li><li><b>5</b> or more: a real problem</li></ul>
+      <ul><li>below <b>3</b>: fine</li><li>from 3, but below 5: be careful</li><li><b>5</b> or more: a real problem</li></ul>
       <p>What to do: drop a question, or join two into one, if the meaning allows it. Do this before you look at the weights, because with overlap you cannot trust them.</p>` },
     { t: 'Formative check 3: does each part matter?', c: '9-weights', h: `
       <p>Every formative question has a <b>weight</b> (also called outer weight). It shows how much this part adds when all other parts are in the model. The <b>loading</b> shows how strong it is <b>alone</b>.</p>
@@ -76,7 +76,7 @@ export default {
     read('9-vif', 'VIF of formative questions', (r) => {
       const n = r.shuffle(['Fast delivery', 'Easy returns', 'Kind staff', 'Clear prices']).slice(0, 3), v = r.shuffle([r.pick([1.3, 1.8, 2.4]), r.pick([3.4, 3.9, 4.4]), r.pick([5.6, 7.2, 8.1])]);
       const k = (x) => (x < 3 ? 0 : x < 5 ? 1 : 2);
-      return { q: 'Do the parts of "service" overlap too much?', table: table(['Question', 'VIF'], n.map((x, i) => [x, v[i].toFixed(1)])), parts: n.map((x, i) => ({ label: `${x} (${v[i].toFixed(1)})`, o: ['Fine', 'Be careful', 'Real problem'], a: k(v[i]), why: ['Below 3.', 'Between 3 and 5.', '5 or more.'][k(v[i])] })), hint: 'The two limits are 3 and 5.' }; }),
+      return { q: 'Do the parts of "service" overlap too much?', table: table(['Question', 'VIF'], n.map((x, i) => [x, v[i].toFixed(1)])), parts: n.map((x, i) => ({ label: `${x} (${v[i].toFixed(1)})`, o: ['Fine', 'Be careful', 'Real problem'], a: k(v[i]), why: ['Below 3.', 'Between 3 and 5.', '5 or more.'][k(v[i])] })), hint: 'Below 3 is fine. From 3, but below 5: be careful. 5 or more is a real problem.' }; }),
     mc('9-weights', 'What is the difference between a weight and a loading of a formative question?', 'The weight counts the other parts, the loading looks at it alone', [
       ['The weight is for people, the loading is for the questions', 'Both are for questions.'],
       ['The weight is always bigger than the loading of the question', 'Often it is smaller, because other parts take some of the work.'],
@@ -96,7 +96,7 @@ export default {
       ['If the sample gets bigger after that', 'Deleting a question does not change the number of people.']],
       'The parts together build the construct. This is called content validity.', 'The parts build the construct.'),
     read('9-mix', 'Reflective or formative check?', (r) => {
-      const all = r.shuffle([['AVE of 0.50 or more', 0, 'AVE asks if the questions agree. Only for reflective.'], ['Redundancy analysis', 1, 'The way to check convergent validity of a formative construct.'], ["Cronbach's alpha above 0.70", 0, 'Reliability is only for reflective.'], ['VIF of each question below 5', 1, 'Overlap between questions is a problem in formative constructs.'], ['Significant outer weights', 1, 'For formative you look at the weights.'], ['Loadings of 0.708 or more', 0, 'For reflective you look at the loadings.']]).slice(0, 5);
+      const all = r.shuffle([['AVE of 0.50 or more', 0, 'AVE asks if the questions agree. Only for reflective.'], ['Redundancy analysis', 1, 'The way to check convergent validity of a formative construct.'], ["Cronbach's alpha of 0.70 or more", 0, 'Reliability is only for reflective.'], ['VIF of each question below 5', 1, 'Overlap between questions is a problem in formative constructs.'], ['Significant outer weights', 1, 'For formative you look at the weights.'], ['Loadings of 0.708 or more', 0, 'For reflective you look at the loadings.']]).slice(0, 5);
       return { q: 'Which type of construct is this check mainly for?', parts: all.map(([label, a, why]) => ({ label, o: ['Reflective', 'Formative'], a, why })), hint: 'Reflective: the questions should agree. Formative: they should not overlap.' }; }),
     order('9-order', 'Check a formative construct', 'Put the checks in the right order.', ['Redundancy analysis (convergent validity)', 'VIF of the questions (overlap)', 'Weights: are they significant?', 'Loadings of the questions with weak weights', 'Decide about deleting'], 'If questions overlap, the weights cannot be trusted. So VIF comes before the weights.', 'Weights can only be trusted when the parts do not overlap.'),
   ],

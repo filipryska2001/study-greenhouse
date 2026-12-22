@@ -17,8 +17,8 @@ const recap = `
   <div>An <b>annuity</b> is the same payment C every period for a fixed number of periods t (a loan instalment, a yearly deposit). A <b>perpetuity</b> is the same payment for ever.</div>
   <div><b>PV of an annuity</b> (what all the payments are worth today): PV = C × [1 − 1/(1 + r)<sup>t</sup>] / r &nbsp; Excel: <code>=PV(r, t, -C)</code></div>
   <div><b>FV of an annuity</b> (what the payments have grown to at the end): FV = C × [(1 + r)<sup>t</sup> − 1] / r &nbsp; Excel: <code>=FV(r, t, -C)</code></div>
-  <div><b>Payment</b> on a loan: C = PV × r / [1 − 1/(1 + r)<sup>t</sup>] &nbsp; Excel: <code>=PMT(r, t, -PV)</code></div>
-  <div><b>Payment</b> to reach a savings goal: C = FV × r / [(1 + r)<sup>t</sup> − 1] &nbsp; Excel: <code>=PMT(r, t, 0, -FV)</code> The 0 means that you start with nothing.</div>
+  <div><b>Payment</b> on a loan: C = PV × r / [1 − 1/(1 + r)<sup>t</sup>] &nbsp; Excel: <code>=PMT(r, t, -PV)</code> A part of each payment is interest and the rest pays back the debt. Interest is charged on the debt that is left. So over time the interest part gets smaller and the other part gets bigger.</div>
+  <div><b>Payment</b> to reach a savings goal: C = FV × r / [(1 + r)<sup>t</sup> − 1] &nbsp; Excel: <code>=PMT(r, t, 0, -FV)</code> The 0 means that you start with nothing. If you already have some savings, put them in place of the 0, with a minus: <code>=PMT(r, t, -savings, FV)</code>. Then the answer comes out negative, because it is money you pay in. Put a minus in front of PMT to see it as a positive number.</div>
   <div><b>What you still owe</b> on a loan = the PV of the payments that are left. Do not just add them up: they also hold interest for months that have not come yet, and you do not owe that interest now.</div>
   <div><b>Ordinary annuity</b>: payments at the <b>end</b> of each period (the normal case). <b>Annuity due</b>: payments at the <b>start</b> of each period. Annuity due = ordinary annuity × (1 + r). In Excel: put 0 and then 1 at the end, such as <code>=FV(r, t, -C, 0, 1)</code> or <code>=PV(r, t, -C, 0, 1)</code>. The 1 says “start of the period”. It must be the fifth number. The 0 fills the fourth place, because there is no extra amount.</div>
   <div><b>Perpetuity</b>: PV = C / r. <b>Growing perpetuity</b> (the payment rises by the same percentage <b>g</b> every year, for ever): PV = C<sub>1</sub> / (r − g). C<sub>1</sub> is the payment one year from now. If you know the payment made today (C<sub>0</sub>), then C<sub>1</sub> = C<sub>0</sub> × (1 + g). It only works when r is larger than g.</div>
@@ -305,7 +305,7 @@ const feeLoan = {
         { t: `First the instalment. The debt is the loan plus the fee: ${n(L + fee, 0)}. Find the monthly payment at ${ps(q)}/12 over ${nm} months`, x: `=PMT(${q}/12, ${nm}, -${L + fee})`, v: n(c) },
         { t: `Now the true cost. Only ${n(L, 0)} arrived in the account, but the payments are as above. Find the monthly rate that fits these two numbers`, x: `=RATE(${nm}, -${xl(c, 2)}, ${L})`, v: p(rm, 4) },
         { t: `Turn the monthly rate into a yearly rate, with interest on interest. EAR = (1 + ${s(rm, 6)})^12 − 1`, v: p(eff, 4) },
-        { t: `Without the fee, the same loan would cost ${p(plain, 4)} per year. The fee lifts this to ${p(eff, 4)}. So when you compare loans, compare this rate and not the quoted ${ps(q)}.` },
+        { t: `Now compare with the same loan without the fee. The rate per month is then ${ps(q)} / 12. As a yearly rate that is (1 + ${q}/12)^12 − 1 = ${p(plain, 4)}. The fee lifts this to ${p(eff, 4)}. So when you compare loans, compare this rate and not the quoted ${ps(q)}.` },
       ],
     };
   },

@@ -29,13 +29,14 @@ export default {
       <p>To say "X causes Y" you need three things: X and Y move together, X comes <b>before</b> Y, and no <b>third thing</b> explains both. An <b>experiment</b> is the best way to check this. You split people into two groups by chance and change only one thing for one group. Chance makes the groups alike in everything else. So if they differ afterwards, the one thing you changed is the reason.</p>
       <div class="imaex">Ice cream sales and drowning accidents go up together. Ice cream does not cause drowning. The third thing is hot weather.</div>` },
     { t: 'Things you cannot see: constructs', c: '1-construct', h: `
+      <p>A <b>variable</b> is anything that can differ from person to person, like age, country or trust.</p>
       <p>Trust and loyalty are real, but you cannot measure them with a ruler. Such a hidden thing is called a <b>construct</b> (or <b>latent variable</b>; latent means hidden).</p>
       <p>You measure it through questions you <i>can</i> see the answers to. These are called <b>indicators</b> or <b>items</b>. For trust: "This brand keeps its promises", rated from 1 to 7.</p>
       <p>A good measure is two things:</p>
       <ul><li><b>Reliable</b>: it gives a steady result when you measure again.</li><li><b>Valid</b>: it really measures the thing you want.</li></ul>
       <div class="imaex">A scale that always shows 2 kg too much is reliable (steady) but not valid (wrong).</div>` },
     { t: 'What is special with several countries', c: '1-equiv', h: `
-      <p>International research has one extra problem. A question can mean different things in different countries. If you compare the countries anyway, you compare apples with pears.</p>
+      <p>International research has one extra problem. A question can mean different things in different countries. If you compare the countries anyway, the numbers do not mean the same thing. It is like comparing apples with pears.</p>
       <p>So you check for <b>equivalence</b>: does the idea exist in both places, and is it measured in the same way?</p>
       <ul><li><b>Translation</b>: use <b>back-translation</b>. One person translates to Polish, another translates back to English, and you compare the two English texts.</li>
       <li><b>Answer style</b>: in some countries people often pick the ends of a scale, in others they stay in the middle.</li>

@@ -8,7 +8,7 @@ const recap = `
 <div class="formulas">
   <div><b>Return over a period</b> = (P<sub>1</sub> − P<sub>0</sub> + D) / P<sub>0</sub>. P<sub>0</sub> is the price you paid, P<sub>1</sub> is the price now, D is the dividend you received. It has two parts: capital-gains yield (price change) + dividend yield (cash received).</div>
   <div><b>Arithmetic mean</b> (the plain average) = add all the returns and divide by how many there are, T. &nbsp; Excel: <code>=AVERAGE(range)</code></div>
-  <div><b>Sample variance</b> (how much the returns jump around) = Σ(R − mean)² / (T − 1) &nbsp; Excel: <code>=VAR(range)</code>. <b>Standard deviation</b> = √variance: <code>=STDEV(range)</code>. Why T − 1 and not T? You have only a few years, and the mean comes from the same few years. So the returns lie a little too close to this mean, and dividing by T would make the risk look too small. Dividing by T − 1 corrects that.</div>
+  <div><b>Sample variance</b> (how much the returns jump around) = Σ(R − mean)² / (T − 1) &nbsp; Excel: <code>=VAR(range)</code>. <b>Standard deviation</b> = √variance: <code>=STDEV(range)</code>. The standard deviation of returns is also called the <b>volatility</b>. Why T − 1 and not T? You have only a few years, and the mean comes from the same few years. So the returns lie a little too close to this mean, and dividing by T would make the risk look too small. Dividing by T − 1 corrects that.</div>
   <div><b>Geometric mean</b> = [(1 + R<sub>1</sub>)(1 + R<sub>2</sub>)…(1 + R<sub>T</sub>)]<sup>1/T</sup> − 1. This is what you really earned per year. It is never higher than the arithmetic mean. Example: 100 grows by 50% to 150, then falls by 50% to 75. The arithmetic mean is 0%, but you lost money, so the geometric mean is below 0.</div>
   <div><b>Real return</b> (return after inflation) = (1 + R)/(1 + h) − 1, where h is inflation (how much prices rise). This is called the <b>Fisher formula</b>. It divides the growth of your money by the growth of prices, so it shows how much more you can buy. R − h is only close to the right answer. <b>Risk premium</b> (the extra return for taking risk) = return − risk-free return (Treasury bills).</div>
 </div>
@@ -21,7 +21,12 @@ const recap = `
   <div><b>Portfolio beta</b>: β<sub>p</sub> = Σ w<sub>i</sub> β<sub>i</sub>. The risk-free asset has β = 0. The market has β = 1.</div>
   <div><b>Over or undervalued?</b> If the expected return is above the CAPM return, the share lies above the SML. It is cheap (undervalued), so buy. If it is below, the share is expensive (overvalued). Why? You expect a certain amount of money from the share. If you can buy it at a low price, that money is a high return on what you paid. So a return that is higher than fair means that the price is too low.</div>
   <div><b>Two correctly priced assets</b> give the same reward for each unit of risk: (R<sub>1</sub> − R<sub>f</sub>)/β<sub>1</sub> = (R<sub>2</sub> − R<sub>f</sub>)/β<sub>2</sub>. Solve this for R<sub>f</sub>. The ratio itself is the market risk premium.</div>
-  <div>Only <b>systematic</b> risk (market risk, measured by β) is rewarded. Unsystematic risk (risk of one single firm) disappears when you spread your money over many shares.</div>
+  <div>Only <b>systematic</b> risk (market risk, measured by β) is rewarded. Unsystematic risk (risk of one single firm) disappears when you spread your money over many shares. This is called <b>diversification</b>. It works best when the shares have a low <b>correlation</b>, which means that they do not move much together.</div>
+</div>
+<h3>Efficient markets</h3>
+<div class="formulas">
+  <div>A market is <b>efficient</b> when new information goes into the prices at once. Then nobody can expect <b>abnormal returns</b>: returns above the fair return for the risk (for example above the CAPM return).</div>
+  <div>There are three forms. They say what is already in the price. <b>Weak form</b>: all past prices. So looking for patterns in price charts does not pay. <b>Semi-strong form</b>: all public information, such as news and annual reports, and past prices too. <b>Strong form</b>: all information, also secret information that only insiders know.</div>
 </div>
 <p class="tip">A list of past yearly returns is history: divide by T − 1. Scenarios with probabilities are about the future: weight by the probabilities. Mixing these two up is the most common mistake in this lecture.</p>
 `;
@@ -69,7 +74,7 @@ const geo = {
     const k = r.int(4, 6), a = series(r, k, -0.25, 0.4), V = r.step(10, 100, 5) * 1000, who = person(r);
     const m = mean(a), prod = a.reduce((x, y) => x * (1 + y), 1), g = Math.pow(prod, 1 / k) - 1;
     return {
-      text: `<p>${who} put ${n(V, 0)} into an equity fund ${k} years ago and has not touched it since. The fund's yearly returns were ${a.map(pct).join(', ')}.</p>
+      text: `<p>${who} put ${n(V, 0)} into an equity fund (a fund that buys shares for many people) ${k} years ago and has not touched it since. The fund's yearly returns were ${a.map(pct).join(', ')}.</p>
 <p>What is the arithmetic average return? What is the geometric average return? How much is the investment worth now?</p>`,
       how: `There are two kinds of average here. The arithmetic average is the plain average of the yearly returns. It is the best guess for one typical year. The geometric average is the one steady yearly growth rate that gives the same end value. To find it, you multiply the growth factors (1 + R) of all years, take the T-th root (the same as the power 1/T) and subtract 1. Keep the product of the factors: it is the <b>total growth factor</b>, and you need it again to find the value today.`,
       vars: `T = ${k} years · the growth factors (1 + R) are ${a.map((x) => s(1 + x, 2)).join(' × ')} · the amount at the start is ${n(V, 0)}`,

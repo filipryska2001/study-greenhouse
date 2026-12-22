@@ -11,10 +11,10 @@ export default {
     { t: 'Two words that sound alike', c: '11-which', h: `
       <ul><li>A <b>mediator</b> tells <b>how or why</b> X works. It stands <b>in the middle</b>: X → M → Y. Quality makes people satisfied, and this makes them loyal.</li>
       <li>A <b>moderator</b> tells <b>when or for whom</b> X works. It makes the arrow from X to Y <b>stronger or weaker</b>. Satisfaction matters more when it is hard to change the brand.</li></ul>
-      <div class="imaex">Memory trick: a medi<b>a</b>tor is a messenger who carries the effect. A moder<b>a</b>tor is a volume button.</div>` },
+      <div class="imaex">Memory trick: a <b>mediator</b> is a messenger who carries the effect. A <b>moderator</b> is a volume button: it turns the effect up or down.</div>` },
     { t: 'Mediation: the way through the middle', c: '11-indirect', h: `
       ${pathModel(MED, [['a', 'm', 'a = 0.50'], ['m', 'b', 'b = 0.60'], ['a', 'b', 'direct = 0.15']], { cap: 'Indirect effect = a × b = 0.50 × 0.60 = 0.30', label: 'Quality to Satisfaction to Loyalty, and a direct arrow from Quality to Loyalty' })}
-      <ul><li><b>Direct effect</b>: the arrow X → Y.</li><li><b>Indirect effect</b>: a × b, the way through the mediator.</li><li><b>Total effect</b>: direct + indirect. Here 0.15 + 0.30 = 0.45.</li><li><b>Share</b> that goes through the mediator: indirect ÷ total × 100. Here 0.30 ÷ 0.45 × 100 = 66.7%. (Use it only if both effects have the same sign.)</li></ul>
+      <ul><li><b>Direct effect</b>: the arrow X → Y.</li><li><b>Indirect effect</b>: a × b, the way through the mediator. You multiply because Y only gets a part (b) of what arrives at the mediator (a).</li><li><b>Total effect</b>: direct + indirect. Here 0.15 + 0.30 = 0.45.</li><li><b>Share</b> that goes through the mediator: indirect ÷ total × 100. Here 0.30 ÷ 0.45 × 100 = 66.7%. (Use it only if both effects have the same sign.)</li></ul>
       <p>Test the indirect effect with <b>bootstrapping</b>. The old <b>Sobel test</b> needs normal data, but a × b is mostly not normal. It is also weak: it often misses an effect that is really there. So do not use it.</p>` },
     { t: 'Five possible results', c: '11-type', h: `
       <p>Ask first: is the <b>indirect</b> effect significant? Then: is the <b>direct</b> effect significant?</p>
@@ -41,7 +41,7 @@ export default {
       <li>Always draw the <b>direct arrow</b> from the moderator to the outcome too. The moderator may also change the outcome by itself. Without this arrow, that part would wrongly go into the interaction.</li>
       <li>Is the interaction path significant? If not, there is no moderation.</li>
       <li>Draw the lines (<b>slope plot</b>). Different slopes = moderation. Parallel lines = no moderation.</li>
-      <li>f² for moderation is normally tiny. A guide here is 0.005 small, 0.01 medium, 0.025 large.</li></ul>` },
+      <li>f² for moderation is normally tiny. So the limits are lower than the normal ones in unit 10: small from 0.005, medium from 0.01, large from 0.025.</li></ul>` },
   ],
   items: [
     read('11-which', 'Mediator or moderator?', (r) => {
@@ -60,7 +60,7 @@ export default {
     read('11-type', 'Name the type of mediation', (r) => {
       const n = r.shuffle(['Model A', 'Model B', 'Model C', 'Model D', 'Model E']).slice(0, 3).sort(), rows = r.shuffle([[0.24, 0.001, 0.19, 0.012, 0], [0.21, 0.004, -0.17, 0.021, 1], [0.28, 0.001, 0.04, 0.52, 2], [0.03, 0.44, 0.31, 0.001, 3], [0.02, 0.61, 0.05, 0.48, 4]]).slice(0, 3);
       const W = ['Both are significant and have the same sign.', 'Both are significant, but one is plus and the other minus.', 'Only the indirect effect is significant. This is also called full mediation.', 'Only the direct effect is significant. So there is no mediation.', 'Nothing is significant.'];
-      return { q: 'The level is 5%. Which type is each model?', table: table(['', 'Indirect', 'p', 'Direct', 'p '], rows.map((x, i) => [n[i], f3(x[0]), f3(x[1]), f3(x[2]), f3(x[3])])), parts: rows.map((x, i) => ({ label: n[i], o: TYPES, a: x[4], why: W[x[4]] })), hint: 'First: is the indirect effect significant? Then: is the direct one? If both are, compare the signs.' }; }),
+      return { q: 'The level is 5%. Which type is each model?', table: table(['', 'Indirect', 'p (indirect)', 'Direct', 'p (direct)'], rows.map((x, i) => [n[i], f3(x[0]), f3(x[1]), f3(x[2]), f3(x[3])])), parts: rows.map((x, i) => ({ label: n[i], o: TYPES, a: x[4], why: W[x[4]] })), hint: 'First: is the indirect effect significant? Then: is the direct one? If both are, compare the signs.' }; }),
     mc('11-full', 'The indirect effect is significant, the direct effect is not. What does it mean?', 'The effect goes only through the mediator', [
       ['There is no mediation in this model at all', 'The indirect effect is significant, so there is mediation.'],
       ['The mediator works against the direct effect', 'This would be competitive mediation, where both are significant.'],
@@ -113,7 +113,7 @@ export default {
       'Without this arrow, the interaction term also takes the direct effect of the moderator, and looks too strong.', 'What else could the moderator do by itself?'),
     mcg('11-modf2', 'f² of a moderator', (r) => {
       const [v, k] = r.pick([[0.007, 0], [0.013, 1], [0.031, 2], [0.028, 2]]), N = ['Small', 'Medium', 'Large'];
-      return { q: `The interaction term has <b>f² = ${v}</b>. Use the special guide for moderation. What size is it?`, right: N[k], wrong: [...N.filter((_, i) => i !== k).map((x) => [x, `Look at the limits: 0.005, 0.01 and 0.025.`]), ['No effect, below 0.02', 'You used the normal guide (0.02). For moderation the limits are much lower.']], why: 'For moderation: 0.005 small, 0.01 medium, 0.025 large. These effects are normally tiny.', hint: 'The limits for moderation are 0.005, 0.01 and 0.025.' }; }),
+      return { q: `The interaction term has <b>f² = ${v}</b>. Use the special guide for moderation. What size is it?`, right: N[k], wrong: [...N.filter((_, i) => i !== k).map((x) => [x, `Look at the limits: 0.005, 0.01 and 0.025.`]), ['No effect, below 0.02', 'You used the normal guide (0.02). For moderation the limits are much lower.']], why: 'For moderation: 0.005 small, 0.01 medium, 0.025 large. These effects are normally tiny.', hint: 'For moderation, small starts at 0.005, medium at 0.01 and large at 0.025.' }; }),
     order('11-steps', 'Test a mediation', 'Put the steps in the right order.', ['Explain the mediator with theory', 'Check the measurement models', 'Bootstrap the indirect effect', 'Look at the direct effect', 'Name the type of mediation'], 'Without good measures you cannot trust the test. And you need both effects to name the type.', 'Theory comes first. The indirect effect comes before the direct one.'),
   ],
   cards: [

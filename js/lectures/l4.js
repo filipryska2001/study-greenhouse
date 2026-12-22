@@ -13,7 +13,8 @@ const recap = `
 <h3>Net present value</h3>
 <div class="formulas">
   <div><b>NPV</b> (net present value) = what all future cash flows are worth today, minus the cost: −Cost + Σ CF<sub>t</sub> / (1 + r)<sup>t</sup>. It tells you how much richer the project makes the firm, in money. Say yes if NPV is above 0. Excel: <code>=NPV(r, CF1:CFn) + CF0</code> (Excel's NPV starts discounting at year 1, so add the year-0 cash flow outside).</div>
-  <div>The discount rate r must fit the risk of the project. Often it is the firm's WACC (its average cost of financing), or a rate from the CAPM.</div>
+  <div>The discount rate r must fit the risk of the project. Often it is the firm's WACC (its average cost of financing), or a rate from the CAPM. It is also called the <b>opportunity cost of capital</b>: the return the owners could expect from another investment with the same risk. They give up that return when they choose this project.</div>
+  <div>Only count money that will still come in or go out. A <b>sunk cost</b> is money that is already spent. You cannot get it back, so leave it out.</div>
   <div><b>CAPM</b> (capital asset pricing model) = a formula for the return that owners want for the risk they take: R = R<sub>f</sub> + β × (R<sub>m</sub> − R<sub>f</sub>). R<sub>f</sub> is the return of a safe investment. R<sub>m</sub> is the return of the whole share market. The bracket is the <b>market risk premium</b>: the extra return for taking the risk of the market. <b>Beta</b> (β) says how strongly the share moves with the market. More beta means more risk, so a higher discount rate. Lecture 5 has more about this.</div>
 </div>
 <h3>IRR and its problems</h3>
@@ -26,7 +27,7 @@ const recap = `
 </div>
 <h3>Other rules</h3>
 <div class="formulas">
-  <div><b>Payback</b> = how many years it takes to get the cost back. Add up the cash flows year by year (the running total is the <b>cumulative</b> cash flow) until the cost is covered. For the part of the last year: amount still missing / cash flow of that year. Say yes if the payback is shorter than the limit the firm has set.</div>
+  <div><b>Payback</b> = how many years it takes to get the cost back. Add up the cash flows year by year (the running total is the <b>cumulative</b> cash flow) until the cost is covered. For the part of the last year: amount still missing / cash flow of that year. Say yes if the payback is shorter than the limit the firm has set (the <b>cut-off date</b>). Two weak points: it ignores all cash flows after the cut-off date, and it does not discount.</div>
   <div><b>Discounted payback</b>: the same, but discount each cash flow first. It is always longer than the normal payback.</div>
   <div><b>Profitability index</b>: PI = present value of the future cash flows / cost today. It shows the value you get per krone invested. Say yes if PI is above 1. If there is not enough money for all good projects, start with the highest PI.</div>
   <div><b>Average accounting return</b>: AAR = average net income (profit after tax) / average book value (what the investment is worth in the accounts). If the cost is written off evenly down to zero (straight-line depreciation), the average book value is cost / 2. Say yes if the AAR is above the target the firm has set. A weak point: the AAR does not care when the money comes.</div>
@@ -309,9 +310,9 @@ const multiIrr = {
         { label: `Net present value (NPV) at ${ps(k)}`, value: v, kind: 'money', mistakes: [{ value: v / (1 + k), msg: 'You put the year-0 cash flow inside Excel\'s NPV function, so everything was discounted one year too much. Write =NPV(r, year 1 to last) + year 0.' }] },
       ],
       steps: [
-        { t: 'Ask for the IRR with a low starting guess (the second argument). The spreadsheet starts to search at the guess and normally stops at an IRR near it', x: '=IRR(B2:B4, 0)', v: p(lo) },
-        { t: 'Ask again with a high starting guess to find the other IRR. Take a rate clearly above the first IRR, for example 0.8. The result is different from step 1, so you know that it is the second IRR', x: '=IRR(B2:B4, 0.8)', v: p(hi) },
-        { t: `You can also do it by hand. Call x = 1 + IRR and multiply the NPV equation by x². That gives a quadratic equation: −${n(K, 0)}x² + ${n(cfs[1], 0)}x − ${n(-cfs[2], 0)} = 0, which gives x = ${s(1 + lo, 4)} or ${s(1 + hi, 4)}.` },
+        { t: 'Ask for the IRR with a low starting guess. The guess is the second thing in the brackets, after the comma. The spreadsheet starts to search at the guess and normally stops at an IRR near it', x: '=IRR(B2:B4, 0)', v: p(lo) },
+        { t: 'Ask again with a high starting guess to find the other IRR. Take a rate clearly above the first IRR, for example 0.8. This result is different from the lower IRR you just found, so you know that it is the second IRR', x: '=IRR(B2:B4, 0.8)', v: p(hi) },
+        { t: `You can also do it by hand. Call x = 1 + IRR and multiply the NPV equation by x². That gives a quadratic equation: ${n(K, 0)}x² − ${n(cfs[1], 0)}x + ${n(-cfs[2], 0)} = 0. The rule from school for ax² − bx + c = 0 is x = (b ± √(b² − 4ac)) / (2a). Here a = ${n(K, 0)}, b = ${n(cfs[1], 0)} and c = ${n(-cfs[2], 0)}. With the minus you get x = ${s(1 + lo, 4)}, with the plus x = ${s(1 + hi, 4)}. Take away 1 (because x = 1 + IRR): the IRRs are ${p(lo)} and ${p(hi)}.` },
         { t: `Now the NPV at the required return of ${ps(k)}, because the NPV decides`, x: `=NPV(${k}, B3:B4) + B2`, v: n(v) },
         { t: `For this contract the NPV is positive only when the discount rate lies between the two IRRs. You can check it. At a rate of 0% the NPV is just the sum of the three amounts: ${n(sum(cfs), 0)}. At a very high rate the later amounts are worth almost nothing today, so nearly only the −${n(K, 0)} is left. Both are negative, and the NPV can change its sign only at an IRR. The required return of ${ps(k)} is ${v > 0 ? 'between the two IRRs, and the NPV is positive, so <b>say yes</b>' : 'below both IRRs, and the NPV is negative, so <b>say no</b>. The normal IRR rule would say yes here, and that is wrong'}.` },
       ],

@@ -8,7 +8,7 @@ const recap = `
 <h3>Words you need</h3>
 <div class="formulas">
   <div>A <b>bond</b> is a loan that investors give to a company or a state. <b>Face value</b> (or par): the amount paid back at the end, here 1,000. <b>Coupon</b>: the interest the bond pays each year = coupon rate × face value. <b>Maturity</b>: the number of years until the face value is paid back.</div>
-  <div><b>Yield to maturity (YTM)</b>: the yearly return investors want from the bond today. You use it as the discount rate. It changes with the market. The coupon never changes.</div>
+  <div><b>Yield to maturity (YTM)</b>: the yearly return investors want from the bond today. You use it as the discount rate. It changes with the market. The coupon never changes. <b>Default</b> means that the borrower does not pay what it owes. If investors fear a default, they want a higher yield.</div>
   <div>A <b>dividend</b> is the cash a company pays per share. <b>Required return (R)</b>: the yearly return investors want from the share. <b>g</b>: how fast the dividend grows per year.</div>
 </div>
 <h3>Chapter 6: Bonds</h3>
@@ -28,7 +28,7 @@ const recap = `
   <div><b>Dividend growth model (Gordon)</b>, also called a <b>growing perpetuity</b> (payments that grow and never stop), for a dividend that grows at the same rate g forever: P<sub>0</sub> = D<sub>1</sub> / (R − g) = D<sub>0</sub>(1 + g) / (R − g). D<sub>0</sub> is the dividend just paid, D<sub>1</sub> is the dividend next year. It also works when g is negative (falling dividends). R must be larger than g.</div>
   <div>Price in year t: P<sub>t</sub> = D<sub>t+1</sub> / (R − g) = P<sub>0</sub>(1 + g)<sup>t</sup>. The price grows at the same rate as the dividend.</div>
   <div><b>Required return</b> has two parts: R = D<sub>1</sub>/P<sub>0</sub> + g. D<sub>1</sub>/P<sub>0</sub> is the <b>dividend yield</b> (cash you get, as a share of the price). g is the <b>capital-gains yield</b> (how much the price rises).</div>
-  <div><b>Two-stage growth</b> (fast growth for T years, then slow growth forever): (1) write down each dividend of the fast years and discount it to today. (2) At year T, growth becomes constant, so use Gordon there: P<sub>T</sub> = D<sub>T+1</sub> / (R − g<sub>2</sub>). (3) Discount P<sub>T</sub> back T years and add it.</div>
+  <div><b>Two-stage growth</b> (fast growth for T years, then slow growth forever; the fast growth is also called <b>supernormal</b> growth, because it is higher than normal): (1) write down each dividend of the fast years and discount it to today. (2) At year T, growth becomes constant, so use Gordon there: P<sub>T</sub> = D<sub>T+1</sub> / (R − g<sub>2</sub>). (3) Discount P<sub>T</sub> back T years and add it.</div>
   <div><b>Required return that changes over time</b>: start at the end, where the rate no longer changes, and use Gordon there. Then go backwards block by block. Discount each block with the rate that applies in those years. Excel's NPV gives the value <b>one year before</b> its first cash flow. So if the first one is the dividend of year 4, you get a value at year 3.</div>
 </div>
 <p class="tip">The Gordon formula always has <b>next</b> year's dividend on top. If the text says "just paid", that dividend is D<sub>0</sub>. Multiply it by (1 + g) first to get D<sub>1</sub>.</p>
