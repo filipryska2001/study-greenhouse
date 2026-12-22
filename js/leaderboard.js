@@ -35,7 +35,7 @@ async function api(fn, args) {
   if (LEADERBOARD.key.startsWith('eyJ')) headers.Authorization = `Bearer ${LEADERBOARD.key}`; // legacy anon key
   let res;
   try {
-    res = await fetch(`${LEADERBOARD.url.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: JSON.stringify(args), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    res = await fetch(`${LEADERBOARD.url.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: JSON.stringify(args), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout?.(10000) }); // no answer after 10 seconds counts as no connection
   } catch (_) { throw Object.assign(new Error('network'), { code: 'network' }); }
   const body = await res.json().catch(() => null);
   if (!res.ok) { const code = (body && body.message) || 'error'; throw Object.assign(new Error(code), { code }); }
@@ -57,6 +57,7 @@ export async function lbJoin(raw, host) {
   const c = checkNick(raw);
   if (c.error) throw Object.assign(new Error(c.error), { code: 'bad_nick', text: c.error });
   const token = lb.token || newToken();
+  if (!lb.token) { lb.token = token; save(); } // kept before asking: if only the answer gets lost, the next try is still the same player
   try {
     const first = !lb.nick;
     const args = { p_token: token, p_nick: c.nick };
@@ -108,9 +109,11 @@ export async function lbFlush() {
 const monthName = (d) => d.toLocaleDateString('en-GB', { month: 'long' });
 const fmtDay = (s) => s ? new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
 
+// the board looked at last; some browsers forbid sessionStorage
+let shown = 'month'; try { shown = sessionStorage.getItem('rfl-lb-board'); } catch (_) {}
 export function renderLeaderboard(app, { setTitle, toast, openSettings }) {
   setTitle('Leaderboard');
-  const board = sessionStorage.getItem('rfl-lb-board') === 'all' ? 'all' : 'month';
+  const board = shown === 'all' ? 'all' : 'month';
   const now = new Date(), next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   app.innerHTML = `
     <nav class="crumbs"><a href="#/">Home</a> <span>/</span> Leaderboard</nav>
@@ -142,13 +145,13 @@ export function renderLeaderboard(app, { setTitle, toast, openSettings }) {
     </section>` : ''}`;
 
   document.getElementById('lbSettings')?.addEventListener('click', (ev) => { ev.preventDefault(); openSettings(); });
-  app.querySelectorAll('.lbtabs button').forEach((b) => b.onclick = () => { sessionStorage.setItem('rfl-lb-board', b.dataset.b); renderLeaderboard(app, { setTitle, toast, openSettings }); });
+  app.querySelectorAll('.lbtabs button').forEach((b) => b.onclick = () => { shown = b.dataset.b; try { sessionStorage.setItem('rfl-lb-board', shown); } catch (_) {} renderLeaderboard(app, { setTitle, toast, openSettings }); });
   const form = document.getElementById('lbForm');
   wireIdeas(app);
   if (form) form.onsubmit = async (ev) => {
     ev.preventDefault();
-    const err = document.getElementById('lbErr'), btn = form.querySelector('button');
-    err.textContent = ''; btn.disabled = true;
+    const err = document.getElementById('lbErr'), btn = form.querySelector('[type=submit]');
+    err.textContent = 'Joining…'; btn.disabled = true;
     try {
       const nick = await lbJoin(document.getElementById('lbNick').value, form.parentElement);
       toast(`Welcome, <b>${esc(nick)}</b>! Solve exercises to collect points.`);
@@ -182,7 +185,7 @@ export function renderLbPreview(el) {
     const all = withRivals(r.rows), rows = all.filter((x) => x.rank <= 10 || x.me).slice(0, 11), max = rows.length ? rows[0].points : 0;
     if (!rows.length) { t.innerHTML = `<p class="muted">No points yet this month. Solve an exercise to be first!</p>`; return; }
     t.innerHTML = `<div class="lbprevviz">${podiumHTML(all)}${lbJoined() ? raceHTML(all, { joined: true, nick: lbNick() }) : ''}</div><table class="lbtable"><thead><tr><th>#</th><th>Nickname</th><th class="num">Points</th></tr></thead><tbody>
-      ${rows.filter((x) => x.rank > 3 || x.me).map((x) => `<tr class="${x.me ? 'me' : ''} ${x.rank <= 3 ? 'top' + x.rank : ''}"><td>${x.rank}</td><td>${esc(x.nickname)}${x.me ? ' <span class="youtag">you</span>' : ''}${barHTML(x.points, max)}</td><td class="num">${x.points}</td></tr>`).join('')}
+      ${rows.filter((x) => all.indexOf(x) > 2 || x.me).map((x) => `<tr class="${x.me ? 'me' : ''} ${x.rank <= 3 ? 'top' + x.rank : ''}"><td>${x.rank}</td><td>${esc(x.nickname)}${x.me ? ' <span class="youtag">you</span>' : ''}${barHTML(x.points, max)}</td><td class="num">${x.points}</td></tr>`).join('')}
       </tbody></table>`;
   };
   const had = prevBoard && prevBoard.token === (lb.token || null) ? prevBoard.r : null;
@@ -225,13 +228,13 @@ export function wireLbSettings(d, { rerender, toast, after }) {
   const form = d.querySelector('[data-lbform]');
   if (form) form.onsubmit = async (ev) => {
     ev.preventDefault();
-    const err = d.querySelector('[data-lberr]');
-    err.textContent = '';
+    const err = d.querySelector('[data-lberr]'), btn = form.querySelector('[type=submit]');
+    err.textContent = form.dataset.lbform === 'join' ? 'Joining…' : 'Saving…'; btn.disabled = true;
     try {
       const nick = await lbJoin(form.nick.value, form.parentElement);
       toast(form.dataset.lbform === 'join' ? `You joined the leaderboard as <b>${esc(nick)}</b>.` : `Nickname changed to <b>${esc(nick)}</b>.`);
       rerender(); after();
-    } catch (e) { err.textContent = e.text || msg(e.code); }
+    } catch (e) { err.textContent = e.text || msg(e.code); btn.disabled = false; }
   };
   const rm = d.querySelector('[data-x="lbremove"]');
   if (rm) rm.onclick = async () => {
