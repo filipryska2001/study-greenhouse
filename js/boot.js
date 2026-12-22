@@ -63,7 +63,18 @@ window.addEventListener('load', function () {
       if (window.APPOK) { sessionStorage.removeItem('rfl-again'); return; }
       tried = sessionStorage.getItem('rfl-again'); sessionStorage.setItem('rfl-again', '1');
     } catch (e) { if (window.APPOK) return; tried = true; }
-    if (!tried) { location.reload(); return; }
+    if (!tried) {
+      // Right after an update the browser can still hold some old files for up to 10 minutes, and old and new files do
+      // not fit together. So get every script fresh from the server first, then reload.
+      var again = function () { location.reload(); };
+      try {
+        var urls = performance.getEntriesByType('resource').map(function (e) { return e.name; })
+          .filter(function (u, i, all) { return u.indexOf(location.origin + '/') === 0 && /\.js(\?|$)/.test(u) && all.indexOf(u) === i; });
+        setTimeout(again, 8000);
+        Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); })).then(again);
+      } catch (e) { again(); }
+      return;
+    }
     var app = document.getElementById('app'), p = document.createElement('p');
     p.textContent = 'The page could not load completely. Check your internet and reload the page. If that does not help, update your browser.';
     app.textContent = ''; app.appendChild(p);
