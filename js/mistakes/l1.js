@@ -157,7 +157,7 @@ const LIB = {
         why: 'This is the return over the whole holding period, not per year. You left out the root that spreads the growth over the years (IRR on just the two prices does the same: it treats them as only one year apart).',
         fix: 'Take the growth factor to the power 1 divided by the number of years before you subtract 1.' },
       { id: 'total-growth-factor', step: 'D3', wrong: '=D1',
-        why: 'You gave how many times the money grew in total. That is neither per year nor a return: the root over the years and the minus 1 are both missing.',
+        why: 'This says how many times bigger the money became over all the years, with your own money still in it. A yearly return needs two more steps: the root gives the growth of ONE year, and minus 1 takes your own money out, so that only the gain is left.',
         fix: 'Take the growth factor to the power 1 divided by the years, then subtract 1.' },
       { id: 'forgot-minus-one', step: 'D3', wrong: '=D2',
         why: 'This is the growth factor per year (it includes the 1 for the money you started with). The return is only the part above 1.',
@@ -208,8 +208,8 @@ const LIB = {
           why: 'In FV you put the amount in the "payment" place (pmt), as if the same amount were paid in every year. The money is paid in only once, today, so it belongs in the pv place.',
           fix: 'Use =FV(rate, years, 0, −amount today), or amount today × (1 + return)^years.' },
         { id: 'fv-sign', step: 'D2', wrong: `=FV(${r},${n},0,${p})`,
-          why: 'FV gives a negative answer when the amount today is typed as positive, because the spreadsheet sees money going in and money coming back as opposite signs. The value of the investment is a positive amount.',
-          fix: 'Put a minus sign before the amount inside FV: =FV(rate, years, 0, −amount today).' },
+          why: 'The size of your answer is right, but it comes out below zero. FV always turns the amount round: a number above zero goes in, a number below zero comes out. The value of the investment is a plain amount above zero.',
+          fix: 'Turn it round once: =FV(rate, years, 0, −amount today).' },
         { id: 'fv-swap', step: 'D2', wrong: `=${p}*(1+${n})^${r}`,
           why: 'You swapped the return and the number of years: the years are inside the bracket and the return is the power.',
           fix: 'Amount today × (1 + yearly return)^years.' },
@@ -285,8 +285,8 @@ const LIB = {
         why: 'You swapped the interest rate and the number of years: the years are inside the bracket and the rate is the power.',
         fix: 'Amount needed later / (1 + yearly interest)^years.' },
       { id: 'pv-negative', step: 'D2', wrong: `=-${f}/(1+${r})^${n}`,
-        why: 'Your answer is negative (a minus sign in front, or the PV function, which shows money you pay in as negative). The question asks how much must be put in, which is a positive amount.',
-        fix: 'Drop the minus sign, or put a minus in front of PV: =−PV(rate, years, 0, amount needed later).' },
+        why: 'The size of your answer is right, but it comes out below zero. PV and FV always turn the amount round: a number above zero goes in, a number below zero comes out. The question asks how much must be put in, and that is a plain amount above zero.',
+        fix: 'Turn it round once: =PV(rate, years, 0, −amount needed later).' },
       { id: 'pv-continuous', step: 'D2', wrong: `=${f}*EXP(-${r}*${n})`,
         why: 'You used continuous discounting (EXP). That is for interest added every instant; this account adds interest once a year, so divide by (1 + interest)^years.',
         fix: 'Present value = amount needed later / (1 + yearly interest)^years.' },
@@ -1528,7 +1528,7 @@ const MORE = {
       { alt: { D1: GONE, D2: GONE, E1: `=LN(${G}/${P})/${t}`, D3: '=EXP(E1)-1' }, names: { E1: 'Continuous yearly growth: LN of the growth divided by the years', D3: 'Annual return: EXP of the continuous growth, minus 1' },
         lib: [
           q('kept-the-one', 'D3', `=(${G}/${P})^(1/${t})`, 'This is the growth factor of one year. It still holds the 1 for the money you started with. The return is only the part above 1.', 'Subtract 1 at the end.'),
-          q('only-total-growth', 'D3', `=${G}/${P}`, 'This says how many times bigger the money became over all the years. It is not a yearly return: the root and the minus 1 are missing.', F),
+          q('only-total-growth', 'D3', `=${G}/${P}`, 'This says how many times bigger the money became over all the years, with your own money still in it. A yearly return needs two more steps: the root gives the growth of ONE year, and minus 1 takes your own money out, so that only the gain is left.', F),
           q('stopped-at-ln', 'D3', '=E1', 'You stopped at LN of the growth divided by the years. That is the continuous return. The normal yearly return is a bit higher.', 'Use EXP(your number) − 1, or (price received / price paid)^(1/years) − 1.'),
         ] },
     ];
@@ -2121,6 +2121,8 @@ const R3 = {
     const F = 'Present value = amount needed later / (1 + yearly interest)^years.', G = 'One year back = 1 / (1 + yearly interest).', H = 'Take the factor of one year to the power of the years.';
     return [
       ...first([q('pv-times-simple', 'D2', `=${c}*(1+${r}*${n})`, 'There are two slips. You multiplied, and that moves the money forward in time. You must go back to today, so divide. And rate × years is simple interest: here interest is also earned on earlier interest, so the years must be a power.', F)]),
+      q('pv-turned-annuity', 'D2', `=PV(${r},${n},${c})`, 'The amount stands in the third place of PV. That place is for a payment that comes every year, so PV counts the amount once for every year. Here the money is needed only once, at the end. That belongs in the fourth place. PV also turns the amount round, which is why your answer is below zero.', 'PV(rate, years, 0, −amount needed later).'),
+      q('pv-turned-fv', 'D2', `=FV(${r},${n},0,${c})`, 'You used FV, which moves money FORWARD in time. The amount is needed in the future, and you want to know what to put in today, so you must go back in time. FV also turns the amount round, which is why your answer is below zero.', F),
       q('pv-minus-simple', 'D2', `=${c}*(1-${r}*${n})`, 'You took the yearly interest off once for each year. That is simple interest on the goal. The account pays interest on the smaller deposit and on earlier interest, so divide by (1 + interest) once for each year.', F),
       q('pv-simple-interest-only', 'D2', `=${c}*${r}*${n}`, 'This is only simple interest on the goal: rate × years × amount. The question asks for the deposit that grows into the goal.', F),
       { alt: { E4: `=1/(1+${r})`, E3: `=E4^${n}`, D1: GONE, D2: `=${c}*E3` },

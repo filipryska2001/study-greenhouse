@@ -303,10 +303,10 @@ const base = {
     const fixE = 'Move each cash flow forward to the last year: cash flow × (1 + reinvestment rate)^(T − year).';
     const E = (f) => Object.fromEntries(Array.from({ length: T }, (_, i) => ['E' + (i + 2), f(i + 1)]));
     const G = (f) => Object.fromEntries(pos.map((t) => ['G' + (t + 1), f(t)]));
-    ovr('fv-discount-rate', E((t) => `=${a[t]}*(1+${k})^(H1-${t})`), 'You moved the cash flows forward with the discount rate. In the reinvestment approach the cash is reinvested, so use the reinvestment rate.', fixE);
+    ovr('fv-discount-rate', E((t) => `=${a[t]}*(1+${k})^(H1-${t})`), 'You moved the cash flows forward with the discount rate. The money that comes in is put to work again until the last year, and the return it earns there is the reinvestment rate.', fixE);
     ovr('fv-one-year-too-many', E((t) => `=${a[t]}*(1+${re})^(H1-${t}+1)`), 'You compounded every cash flow one year too many. A cash flow of year t grows for T − t years until the last year.', fixE);
     ovr('fv-no-compounding', E((t) => `=${a[t]}`), 'You added the cash flows without moving them forward. Each cash flow must first be grown to the last year with the reinvestment rate.', fixE);
-    ovr('fv-discounted-back', E((t) => `=${a[t]}/(1+${re})^${t}`), 'You discounted the cash flows back to today instead of compounding them forward to the last year. The reinvestment approach moves everything forward.', fixE);
+    ovr('fv-discounted-back', E((t) => `=${a[t]}/(1+${re})^${t}`), 'You moved the cash flows back to today. This method asks how much money you have in the LAST year when all the cash is put to work again on the way. So each cash flow must grow forward to the last year.', fixE);
     ovr('fv-percent-whole', E((t) => `=${a[t]}*(1+${re}*100)^(H1-${t})`), 'You typed the reinvestment rate as a whole number instead of a percent, so the amounts become huge.', 'Use the rate as a percent, from the rate cell.');
     add({ id: 'fv-last-year-compounded', step: 'E' + N, wrong: `=${a[T]}*(1+${re})`,
       why: 'You compounded the last year\'s cash flow once more. It is already in the last year, so it does not grow.', fix: fixE });
@@ -322,13 +322,13 @@ const base = {
     add({ id: 'root-no-bracket', step: 'H4', wrong: `=(H3/(-${a[0]}))^1/H1-1`,
       why: 'Without brackets around 1/T, Excel first raises to the power 1 and then divides by T. Put the 1/T in brackets.', fix: fixR });
     add({ id: 'no-minus-one', step: 'H4', wrong: `=(H3/(-${a[0]}))^(1/H1)`,
-      why: 'You forgot to subtract 1 at the end, so the result is 1 plus the rate.', fix: fixR });
+      why: 'You forgot to subtract 1 at the end. Your number says how many times bigger the money gets in a year, with the money itself still in it. The return is only the part above 1.', fix: fixR });
     add({ id: 'no-root', step: 'H4', wrong: `=H3/(-${a[0]})-1`,
       why: 'You forgot to take the T-th root. Without it you get the total growth over all years, not the yearly rate.', fix: fixR });
     add({ id: 'root-T-plus-one', step: 'H4', wrong: `=(H3/(-${a[0]}))^(1/(H1+1))-1`,
       why: 'You counted the cash flows instead of the years: there is one more cash flow than years, because year 0 is not a year of growth.', fix: fixR });
     if (negs.length) add({ id: 'reinv-uses-discounted-cost', step: 'H4', wrong: '=(H3/(-D1))^(1/H1)-1',
-      why: 'In the reinvestment approach the negative later cash flow is already in the forward sum, so you divide by the original cost, not by the cost with the negative cash flow moved back.', fix: fixR });
+      why: 'The negative later cash flow counts twice in your number. It is already in the sum of the last year, which holds ALL the cash flows after year 0. You also added it to the cost of year 0. This method divides by the original cost only.', fix: fixR });
     add({ id: 'count-cash-flows', step: 'H1', wrong: `=COUNT(${a[0]}:${a[T]})`,
       why: 'You counted the cash flows as years. Year 0 is the start, so the number of years is the number of cash flows minus one.', fix: 'T = number of cash flows − 1.' });
     // combination approach
@@ -359,7 +359,7 @@ const base = {
     add({ id: 'comb-minus-one-inside', step: 'H7', wrong: '=(H6/(-H5)-1)^(1/H1)',
       why: 'You subtracted 1 before taking the root. Take the root of the ratio first, then subtract 1.', fix: fixC });
     add({ id: 'comb-no-minus-one', step: 'H7', wrong: '=(H6/(-H5))^(1/H1)',
-      why: 'You forgot to subtract 1 at the end, so the result is 1 plus the rate.', fix: fixC });
+      why: 'You forgot to subtract 1 at the end. Your number says how many times bigger the money gets in a year, with the money itself still in it. The return is only the part above 1.', fix: fixC });
     return L;
   },
   // </lib mirr>
@@ -1495,7 +1495,7 @@ const more = {
       ['h4-root-short', `(H3/${cost})^(1/(H1-1))-1`, 'You took the root with one year too few. The money grows from year 0 to the last year, so all the years count.', f4],
       ['h4-per-year', `(H3/${cost}-1)/H1`, 'You divided the total growth by the number of years. That is simple interest. Growth per year needs the root: the power 1 divided by the number of years.', f4],
       ['h4-upside-down', `(${cost}/H3)^(1/H1)-1`, 'You divided the cost by the sum. Growth is the end amount divided by the start amount.', f4],
-      ['h4-only-positive', `(H6/${cost})^(1/H1)-1`, 'You left the negative cash flow out of the sum. In the reinvestment approach ALL the cash flows after year 0 are moved to the last year, the negative one too.', f4],
+      ['h4-only-positive', `(H6/${cost})^(1/H1)-1`, 'You left the negative cash flow out of the sum. The sum must show how much money is left in the last year, and money that you pay on the way makes it smaller. So ALL the cash flows after year 0 are moved to the last year, the negative one too.', f4],
       ['h4-power-t', `(H3/${cost})^H1-1`, 'You used the number of years as the power. To go from the total growth to one year you need the root: the power 1 divided by the number of years.', f4],
       ['h4-average', '(H2+H7)/2', 'You averaged the other two answers. Each approach has its own calculation.', f4],
       ['h4-cost-in-sum', `((H3+${a[0]})/${cost})^(1/H1)-1`, 'You put the cost into the sum of the moved cash flows as well. The cost stands only below the division line.', f4],
@@ -2074,7 +2074,7 @@ const more2 = {
     const f1 = 'Use IRR(year 0 to year 2, 0).', f2 = 'Use IRR(year 0 to year 2, 0.8), with a high starting guess.', f7 = 'Use NPV with the required return on years 1 and 2, then add the year 0 cost.', x = `SQRT(${b}^2-4*${a}*${e})`;
     return [...at('D1', [
       ['low-flow-growth', `-${e}/${b}-1`, g, f1], 
-      ['low-is-high', `IRR(${w},0.8)`, 'This is the HIGHER of the two IRRs. In the square root formula the cost of year 0 is negative and you divide by it, so minus the root gives the higher rate and PLUS the root gives the lower rate.', f1],
+      ['low-is-high', `IRR(${w},0.8)`, 'This is the HIGHER of the two IRRs, so the two answers have changed places. IRR gives the rate that lies near the starting guess: a low guess finds the lower one. In the square root formula the cost of year 0 is negative and you divide by it, so PLUS the root gives the lower rate.', f1],
       ['low-gap', `IRR(${w},0.8)-IRR(${w},0)`, 'You subtracted the two IRRs. Each of them is an answer by itself.', f1],
       ['low-over-sum', `(${a}+${b}+${e})/(${b})`, 'You divided the total profit by the cash of year 1. That is no yearly rate, and it ignores the years.', f1],
     ]), ...at('D2', [

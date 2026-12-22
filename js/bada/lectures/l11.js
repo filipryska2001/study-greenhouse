@@ -395,7 +395,7 @@ const next = {
         { at: 'c', wrong: '{P}*({M}-{N})', why: 'You left out the imitators.', fix: 'Add q × N ÷ m to p.' },
         { at: 'c', wrong: '({P}+{Q}*{N})*({M}-{N})', why: 'You forgot to divide N by m.', fix: 'q works on the share of people who have it: N ÷ m.' },
         { at: 'a', wrong: '({P}+{Q}*{N}/{m})*{m}', why: 'You let people buy who already have one.', fix: 'Multiply by m − N.' },
-        { at: 'b', wrong: '({P}+{Q}*{a}/{m})*({m}-{a})', why: 'You used only the new buyers as N.', fix: 'N is everybody so far: old total + new buyers.' },
+        { at: 'b', wrong: '({P}+{Q}*{a}/{m})*({m}-{a})', why: 'Your total after next year holds only the new buyers of next year. The buyers so far are not in it.', fix: 'Add the buyers so far to the new buyers. Use this total as N in both places of the formula.' },
         { at: 'c', wrong: '({P}+{Q}*{N}/{m})*({M}-{N})', why: 'You changed m in only one place.', fix: 'm appears twice in the formula.' },
         { at: 'c', wrong: '{a}*{M}/{m}', why: 'You made the forecast larger by the same share as the market.', fix: 'The share of owners gets smaller in a larger market, so word of mouth is weaker. Use the formula again.' },
         { at: 'b', wrong: '2*{a}', why: 'You doubled the forecast of next year.', fix: 'Use the Bass formula again with the new total.' },

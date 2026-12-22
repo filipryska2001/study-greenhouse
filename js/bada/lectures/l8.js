@@ -74,6 +74,7 @@ const transport = {
         { at: 'z', wrong: 'SUMPRODUCT({c.4}:{c.6},{x.4}:{x.6})', why: 'You counted only what the second warehouse sends.', fix: 'The formula must go over both rows of the table.' },
         { at: 'z', wrong: 'SUMPRODUCT({c.1}:{c.3},{x.4}:{x.6})+SUMPRODUCT({c.4}:{c.6},{x.1}:{x.3})', why: 'You crossed the warehouses: the pallets of one are multiplied by the costs of the other.', fix: 'Multiply the two tables cell by cell, row 1 with row 1 and row 2 with row 2.' },
         { at: 'z', wrong: 'SUM({x})', why: 'You counted the pallets, not the money.', fix: 'Multiply the pallets on each way by its cost, then add up.' },
+        { at: 'z', wrong: 'SUMIF({x},">0",{c})', why: 'You added the costs per pallet of the ways you use, but you did not multiply them by the number of pallets.', fix: 'Multiply each cost by the pallets on this way first, then add up.' },
         { at: 'z', wrong: 'SUM({c})', why: 'You added the six costs per pallet without the number of pallets.', fix: 'Multiply each cost by the pallets on this way first.' },
         { at: 'o1', wrong: 'SUM({x.4}:{x.6})', why: 'You added the row of the other warehouse.', fix: 'Add the first row of the plan.' },
         { at: 'o1', wrong: 'SUM({x.1}:{x.2})', why: 'You left the third shop out of the row.', fix: 'Add all three shops of the first row.' },

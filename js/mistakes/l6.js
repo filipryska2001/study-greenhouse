@@ -346,7 +346,7 @@ const LIB = {
       'You counted the whole firm as 1 + 1 + the ratio. With equity as 1, the firm is only equity plus debt: 1 + ratio.',
       'Debt weight = ratio / (1 + ratio).');
     if (Math.abs(dw1 - nde / (1 + nde)) > 1e-9) add('rounded-weights', 'D2', `=${dw1}`,
-      'You typed rounded weights instead of letting Excel keep the full numbers. The cost of equity comes from dividing by the equity weight, so even a small rounding moves the answer.',
+      'You typed rounded weights instead of letting Excel keep the full numbers. The answer comes from dividing by a weight, so even a small rounding moves it.',
       'Point to the weight cells (1 / (1 + ratio) and ratio / (1 + ratio)) instead of typing rounded numbers.',
       { D1: `=${ew1}`, D2: `=${dw1}` });
     if (d.has(/Cost of equity/)) {

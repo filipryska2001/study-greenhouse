@@ -1071,7 +1071,7 @@ const base = {
         why: 'You divided by the required return alone, so the growth of the dividends is not in your price. The growth must be taken off the required return first, in brackets, and then you divide.',
         fix: 'Put brackets around the bottom: next year\'s dividend / (required return − growth).' },
       { id: 'p0-plus-g', step: 'D2', wrong: `=D1/(${R}+${g})`,
-        why: 'You added the growth to the required return. Growing dividends make the share worth MORE, so the growth is subtracted from the required return in the bottom.',
+        why: 'You added the growth to the required return. The growth belongs to the dividend, not to the return you ask for. So the growth is subtracted from the required return in the bottom.',
         fix: FIX_P },
       { id: 'p0-grown-twice', step: 'D2', wrong: `=D1*(1+${g})/(${R}-${g})`,
         why: 'You grew next year\'s dividend one more year. The formula already uses next year\'s dividend, so it must not grow again.',

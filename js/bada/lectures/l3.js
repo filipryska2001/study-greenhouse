@@ -119,6 +119,7 @@ const evpi = {
         // more (round 7)
         { id: 'e2-m1', at: 'e2', wrong: 'SUMPRODUCT({a},{b})', why: 'You filled the formula down without $ signs. So it multiplies by the row above, not by the probabilities.', fix: 'Lock the probabilities with $ signs. Every row uses the same ones.' },
         { id: 'e3-m1', at: 'e3', wrong: 'SUMPRODUCT({b},{c})', why: 'You filled the formula down without $ signs. So it multiplies by the row above, not by the probabilities.', fix: 'Lock the probabilities with $ signs. Every row uses the same ones.' },
+        ...[['few', 'a summer with few tourists'], ['normal', 'a normal summer'], ['many', 'a summer with many tourists']].map(([k, w], j) => ({ id: `best-only-${k}`, at: 'best', wrong: `{m${j + 1}}`, why: `This is the best payoff in ${w}. It looks at only one kind of summer. But without information you do not know which summer will come.`, fix: 'Work out the EMV of each row with all three summers. Then take the largest of the three EMVs.' })),
         { id: 'best-m1', at: 'best', wrong: '{ev}', why: 'This is what you earn when you know the summer before you choose.', fix: 'Without information you must pick one row. Take the largest EMV of the three rows.' },
         { id: 'best-m2', at: 'best', wrong: 'SUM({e1}:{e3})', why: 'You added the three EMVs. But you can choose only one row.', fix: 'Take the largest EMV.' },
         { id: 'best-m3', at: 'best', wrong: 'MIN({e1}:{e3})', why: 'You took the smallest EMV.', fix: 'You choose the best row, so take the largest EMV.' },
@@ -216,7 +217,7 @@ const bayes = {
         { id: 'up-m1', at: 'up', wrong: '{b}', why: 'You only counted the flops.', fix: 'Add the good snacks with a thumbs up too.' },
         { id: 'up-m2', at: 'up', wrong: '{a}*{b}', why: 'You multiplied the two ways.', fix: 'They are two different ways to get a thumbs up, so add them.' },
         { id: 'up-m3', at: 'up', wrong: '{t}', why: 'This is only the chance of a thumbs up for a good snack.', fix: 'Count the good snacks and the flops, each with its own share.' },
-        { id: 'up-m4', at: 'up', wrong: '{g}*{t}+{u}', why: 'You counted the thumbs up of the flops in full.', fix: 'Multiply it by the share of flops: 1 minus the chance of a success.' },
+        { id: 'up-m4', at: 'up', wrong: '{g}*{t}+{u}', why: 'You used the thumbs-up chance of the flops for all snacks. But it only counts for the snacks that are flops.', fix: 'Multiply it by the share of flops: 1 minus the chance of a success.' },
         { id: 'up-m5', at: 'up', wrong: '{g}*{t}+{g}*{u}', why: 'You used the chance of a success for the flops too.', fix: 'For the flops use 1 minus this chance.' },
         { id: 'up-m6', at: 'up', wrong: '{g}*{t}+(1-{g})*(1-{u})', why: 'You used 1 minus the test number of the flops. That is how often the panel is right about a flop.', fix: 'For a wrong thumbs up, use the number itself: thumbs up if flop.' },
         { id: 'up-m7', at: 'up', wrong: '{g}*{t}+(1-{g})*(1-{t})', why: 'You used 1 minus the number of the good snacks for the flops.', fix: 'The flops have their own number: thumbs up if flop.' },

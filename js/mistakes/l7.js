@@ -278,7 +278,7 @@ const lib = {
         why: 'You took the WACC as the cost of equity. With debt, the shareholders carry more risk than the firm as a whole, so they ask for more: the WACC plus a premium that grows with debt-to-equity.',
         fix: 'Use WACC + (WACC − borrowing rate) × the new debt-to-equity.' },
       ...both('re-multiplier', (de) => `=${wacc}*(1+${de})`,
-        'You multiplied the WACC by (1 + debt-to-equity). In MM\'s second rule the WACC is not scaled up; only the GAP between the WACC and the borrowing rate is multiplied by debt-to-equity and then added to the WACC.',
+        'With your formula the borrowing rate drops out, and the cost of equity is just the WACC made bigger. But the extra return for the shareholders comes from the GAP between the WACC and the borrowing rate: the firm earns the WACC on borrowed money and pays only the borrowing rate for it. Only this gap is multiplied by debt-to-equity.',
         'Use WACC + (WACC − borrowing rate) × debt-to-equity.'),
       { id: 're-debt-over-equity-share', step: 'D3', wrong: `=${rd}/(1-${wNow})`,
         why: 'You divided the borrowing rate by the equity share. That is not how the cost of equity is found: it starts from the WACC and adds the gap between the WACC and the borrowing rate, times debt-to-equity.',
@@ -489,7 +489,7 @@ const lib = {
         why: 'You simply subtracted the after-tax cost of debt from the WACC. The WACC is a weighted average, so each cost must be multiplied by its weight first and the rest divided by the equity share.',
         fix: FIX_RE },
       { id: 're-no-brackets', step: 'D4', wrong: `=${W}-D2*D3/D1`,
-        why: 'The brackets are missing: only the debt part is divided by the equity share. The whole (WACC − debt part) must be divided by the equity share.',
+        why: 'Your number is the whole WACC minus the debt-equity ratio times the after-tax cost of debt. The WACC is an average over ALL the money in the firm, so the WACC itself must also be divided by the equity share. That needs brackets: first take the debt part off the WACC, then divide everything that is left by the equity share.',
         fix: 'Put brackets: (WACC − D/V × after-tax cost of debt) / (E/V).' },
       { id: 're-kd-for-wacc', step: 'D4', wrong: `=(${rd}-D2*D3)/D1`,
         why: 'You started from the cost of debt instead of the WACC. The formula starts from the WACC and takes the debt part out of it.',
@@ -1555,7 +1555,7 @@ const more2 = {
       e1('new-from-wacc-solve', 'D7', `=(${W}-${d2}/(1+${d2})*D3)/D1`, 'You kept the old WACC and also divided by the old equity share. With taxes the WACC changes with debt, and the weights must be the new ones.', FN),
       e1('new-re-scaled-factor', 'D7', `=D4*(1+${d2}*(1-${t}))/(1+D5)`, 'You used the formula for betas on a return: out with the old debt, in with the new debt. That leaves out the cost of the debt itself.', FN),
       e1('new-times-factor', 'D7', `=D6*(1+${d2}*(1-${t}))`, 'You multiplied the return with no debt by a factor, as for a beta. The formula for a return also takes the cost of debt off in the gap.', FN),
-      e1('new-re-plus-tax', 'D7', `=D6+(D6-${rd})*(${d2}-${t})`, 'You took the tax rate off the ratio. The ratio is multiplied by (1 minus the tax rate).', FN),
+      Math.abs(+d.raw[d2] - parseFloat(d.raw[t]) / 100) > 1e-9 && e1('new-re-plus-tax', 'D7', `=D6+(D6-${rd})*(${d2}-${t})`, 'You took the tax rate off the ratio. The ratio is multiplied by (1 minus the tax rate).', FN),
       e1('new-average', 'D7', '=(D4+D6)/2', 'You took the average of two costs of equity you already had. With more debt than now, the cost of equity must be higher than both.', FN),
       e1('new-turned-gap', 'D7', `=D6+(${rd}-D6)*${d2}*(1-${t})`, 'You turned the gap round, so more debt made the return lower. More debt makes the shares riskier, so the return goes up.', FN),
       e1('new-brackets', 'D7', `=D6+D6-${rd}*${d2}*(1-${t})`, 'The brackets round the gap are missing, so only the cost of debt is multiplied by the ratio.', 'Put the cost of equity with no debt minus the cost of debt in brackets.'),
@@ -1739,4 +1739,48 @@ const more3 = {
   },
 };
 Object.entries(more3).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...(f ? f(ex, d, ref) : []), ...g(ex, d, ref).filter(Boolean)]; });
+// ---- numbers that fit two mistakes by chance (a debt share of one half, a debt-equity ratio of 1): the text must hold for both ----
+const patchAll = (ids, why, fix) => ids.map((id) => ({ patch: id, why, ...(fix ? { fix } : {}) }));
+const nr = (d, re) => { const t = String(d.raw[d.at(re)]).trim(); return parseFloat(t) / (t.endsWith('%') ? 100 : 1); }, eq = (a, b) => Math.abs(a - b) < 1e-9;
+const more4 = {
+  'mm2-no-tax': (ex, d) => {
+    const now = nr(d, /Debt share now/), later = nr(d, /Debt share later/), o = [], FR = 'Cost of equity = WACC + (WACC − borrowing rate) × debt share / (1 − debt share).', FW = 'WACC = (1 − new debt share) × new cost of equity + new debt share × borrowing rate.';
+    if (eq(now + later, 1)) o.push(
+      ...patchAll(['wacc-weights-swapped', 'wacc-old-weights'], 'The two costs have the wrong weights. After the change the cost of equity must count with the NEW equity share (1 minus the new debt share), and the borrowing rate with the NEW debt share. In your formula it is the other way round, and with these numbers that is also the mix of today.', FW),
+      ...patchAll(['re-divided-by-de-now', 'nx-other', 're-divided-by-de-later', 'later-same'], 'You multiplied the gap by the wrong debt-to-equity. The number in your formula is equity divided by debt for this part of the question, and with these numbers that is also the ratio of the other part. More debt means more risk for the shareholders, so it must be debt divided by equity, both from the mix that this part asks about.', FR),
+      ...patchAll(['h9-ratio-mixed-eq', 'h9-ratio-mixed-debt'], 'You divided a share of one mix by a share of the other mix. The debt share and the equity share must both belong to the firm AFTER the change.'));
+    if (eq(now, 0.5)) o.push(
+      ...patchAll(['re-equity-share-in-spread', 're-debt-share-in-gap-now'], 'You multiplied the gap by a share of the WHOLE firm. The gap must be multiplied by debt-to-equity: how much debt there is for each krone of equity. That is the debt share divided by the equity share.', FR),
+      ...patchAll(['re-plus-borrowing-rate-now', 'nx-one-over'], 'With your formula the borrowing rate drops out, and the cost of equity is just the WACC made bigger. But the extra return for the shareholders comes from the GAP between the WACC and the borrowing rate: the firm earns the WACC on borrowed money and pays only the borrowing rate for it. Only this gap is multiplied by debt-to-equity.', FR),
+      ...patchAll(['re-is-wacc-now', 're-base-borrowing-rate-now'], 'Your cost of equity is the same as the WACC. The shareholders carry the risk of the debt, so they want more than the average cost of all the money: the WACC plus the gap between WACC and borrowing rate, times debt-to-equity.', FR),
+      ...(eq(later, 0.5) ? [] : patchAll(['later-same', 'lx-no-ratio'], 'In your formula the gap between the WACC and the borrowing rate counts exactly once. That fits the mix of NOW, where debt and equity are equally big. This part is about the firm after it has taken more debt, so the gap must be multiplied by the new debt-to-equity.', FR)),
+      ...patchAll(['wacc-old-weights', 'wacc-ke-plus-kd'], 'You gave the two costs the same weight of one half. That is the mix of today. After the change there is more debt than equity, so the borrowing rate must count more and the cost of equity less.', FW));
+    return o;
+  },
+  'mm2-tax': (ex, d) => {
+    const de = nr(d, /^Debt-equity ratio$/), o = [], FN = 'New cost of equity = Ru + (Ru − cost of debt) × new D/E × (1 − tax). Ru is the cost of equity with no debt.';
+    if (eq(de, 1)) o.push(
+      ...patchAll(['rl-dv', 'new-average'], 'Your number lies exactly halfway between the cost of equity with no debt and the cost of equity of today. But the new debt-equity ratio decides how much must be added to the cost of equity with no debt.', FN),
+      ...patchAll(['lx-r-old', 'lx-r-none'], 'Your number belongs to a debt-equity ratio of 1, the ratio of today. The new ratio is not in your formula. It decides how much extra return the shareholders want for the risk of the debt.', FN),
+      ...patchAll(['ru-no-tax', 'ru-average'], 'Your number is the middle between the cost of equity and the cost of debt. With equally much debt and equity that would be right in a world WITHOUT taxes. With taxes the debt counts less, because lower taxes pay a part of the interest: multiply the ratio by (1 minus the tax rate).'),
+      ...patchAll(['ex-debt-one', 'ex-debt-de'], 'You took off the whole cost of debt. In the WACC the cost of debt only counts with the share of debt in the whole firm.'),
+      ...patchAll(['ru-wacc-de'], 'You divided the WACC by (1 minus the tax rate). The tax saving only comes from the interest, so it only counts for the share of debt in the whole firm.'),
+      ...patchAll(['re-wacc-minus-kd', 're-no-brackets'], 'You took the whole after-tax cost of debt off the whole WACC. The WACC is an average: only the debt share of the cost of debt is in it. Take that part off first. Then divide everything that is left by the equity share.'));
+    if (eq(de, 0.5)) o.push(...patchAll(['h9-part-ev-is-de', 'h9-part-ev-one-minus'], 'You took the equity share straight from the debt-equity ratio. The ratio compares debt with EQUITY. The share says how big equity is in the whole firm, and the whole firm is equity plus debt.'));
+    return o;
+  },
+  'homemade': (ex, d) => {
+    const same = eq(nr(d, /Equity of levered/), nr(d, /Debt of levered/)), FL = 'Amount to borrow = own holding × debt of the levered firm / its equity.';
+    return [
+      ...patchAll(['share-of-firm-value', 'cash-by-debt-share'], 'You compared the holding with the value of a whole firm. The levered firm is also financed with debt, and the profit after interest belongs to its shares only. So the investor gets the holding divided by the EQUITY of the levered firm.'),
+      ...patchAll(['unlevered-ebit-yield', 'cash-coe-homemade'], 'You gave the investor a part of the EBIT, before any interest is paid, and measured the holding against the value of a whole firm. The investor holds shares of the levered firm. These shares get what is left after the interest, and only the shares divide it.'),
+      ...(same ? [
+        ...patchAll(['loan-debt-over-value', 'loan-part-of-gap', 'loan-equity-value'], 'You multiplied the holding by a share of the WHOLE firm. The levered firm has a certain debt for each krone of EQUITY, and the investor must copy exactly that: debt divided by equity.', FL),
+        ...patchAll(['interest-twice', 'hx-interest-value'], 'You took off twice the interest that the levered firm pays. The firm pays interest on its debt only, and only once. The net income already has it taken off.'),
+        ...patchAll(['coe-ebit-over-levered-equity', 'coe-over-debt'], 'You divided the EBIT by only one part of the money in the levered firm. The firm without debt belongs completely to its shareholders, so divide by its own full value.'),
+        ...patchAll(['b-debt-minus-own', 'b-equity-minus-own'], 'You took the holding off an amount that belongs to the whole levered firm. The investor only owns a small part of that firm. The loan must give the investor the same mix of debt and own money as the levered firm has.', FL)] : []),
+    ];
+  },
+};
+Object.entries(more4).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...(f ? f(ex, d, ref) : []), ...g(ex, d, ref)]; });
 export default extend(lib, more, more2);

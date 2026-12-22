@@ -172,7 +172,7 @@ const LIB = {
         why: 'PV(rate, years, payout) values only a fixed number of payouts that start one year from now. Here the payouts start later and go on for ever, so you need payout / return, moved back to today.',
         fix: 'Use payout / return, then divide by (1 + return)^(first payout year − 1).' },
       { id: 'annuity-wait-years', step: 'D2', wrong: `=PV(${r},${t}-1,-${P})`,
-        why: 'You valued payouts during the waiting years, but nothing is paid then. The payouts start later and go on for ever, so you need the perpetuity formula payout / return, moved back to today.',
+        why: 'Your number is the value today of payouts in the WAITING years, the payouts that are not made. The fund pays nothing in those years. What you need is the rest: all the payouts for ever, minus these.',
         fix: 'Use payout / return, then divide by (1 + return)^(first payout year − 1).' },
       { id: 'annuity-due-wait', step: 'D2', wrong: `=PV(${r},${t}-1,-${P},0,1)`,
         why: 'You valued a fixed number of payouts starting today (type 1). Nothing is paid today or in the waiting years; the payouts start later and go on for ever.',
@@ -626,7 +626,7 @@ const LIB = {
       'Subtract the NPV of the known payments (with 0 for the missing year), not their plain sum.');
     // D3: the missing payment
     add('not-moved-forward', 'D3', '=D2',
-      `This is the missing payment's value TODAY. The payment itself comes in year ${k}, and money paid later must be bigger to be worth the same, so it must be grown ${k} year(s) with the rate.`,
+      `This is the missing payment's value TODAY. The payment itself comes in year ${k}, and money paid later must be bigger to be worth the same, so it must grow with the rate for ${k} year${k > 1 ? 's' : ''}.`,
       `Multiply by (1 + rate)^${k}.`);
     add('whole-value-grown', 'D3', `=${pv0}*(1+${r})^${k}`,
       'You grew the whole contract value, as if there were no other payments. First take away the value today of the known payments; only the rest belongs to the missing payment.',
@@ -635,14 +635,14 @@ const LIB = {
       'You divided by (1 + rate)^years, which moves money back in time. The missing value is already a value today; to get the payment in its year you move it forward, so multiply.',
       `Multiply by (1 + rate)^${k} instead of dividing.`);
     add('one-year-too-many', 'D3', `=D2*(1+${r})^${k + 1}`,
-      `You grew the amount one year too many. The payment is in year ${k}, so it grows exactly ${k} year(s) from today.`,
+      `You grew the amount one year too many. The payment is in year ${k}, so it grows exactly ${k} year${k > 1 ? 's' : ''} from today.`,
       'Use the year of the missing payment as the power.');
     if (k + 1 !== 4 && k !== 4) add('grown-to-end', 'D3', `=D2*(1+${r})^4`,
       'You grew the amount to the end of the contract (year 4). The missing payment is paid in its own year, so grow it only that many years.',
       'Use the year of the missing payment as the power.');
     if (k > 1) add('one-year-too-few', 'D3', `=D2*(1+${r})^${k - 1}`,
-      `You grew the amount one year too few. The payment is in year ${k}, so it grows exactly ${k} years from today.`,
-      'Use the year of the missing payment as the power.');
+      `Your amount stands in year ${k - 1}, one year too early. The payment is made in year ${k}, and money that comes a year later must be bigger to be worth the same: by one more year of interest.`,
+      `Move the missing value to exactly year ${k}: value today × (1 + rate)^${k}.`);
     add('power-on-rate', 'D3', `=D2*(1+${r}^${k})`,
       'The power is on the rate only, not on (1 + rate). Excel does the power before the plus, so you need brackets: (1 + rate)^years.',
       'Write the growth as (1 + rate)^years, with the bracket closed before the ^.');
@@ -685,7 +685,7 @@ const LIB = {
       'Only ONE deposit grows here, as if you paid in once and then waited. A new deposit comes every year, and each one grows for its own number of years.',
       'Use FV with the deposit in its third place, the payment of every year: FV(return, years, -deposit).');
     add('formula-no-minus-one', 'D1', `=${C}*(1+${r})^${n}/${r}`,
-      'The minus 1 is missing in the annuity formula. The future value of a yearly deposit is deposit × ((1 + return)^years − 1) / return.',
+      'The minus 1 is missing in the annuity formula. (1 + return)^years holds the deposit itself and its interest, and the formula only wants the interest part, before it is divided by the return. The future value of a yearly deposit is deposit × ((1 + return)^years − 1) / return.',
       'Write deposit*((1+return)^years-1)/return, or use FV.');
     add('formula-not-divided', 'D1', `=${C}*((1+${r})^${n}-1)`,
       'You forgot to divide by the return in the annuity formula. Without that division the result is many times too big.',
@@ -1973,6 +1973,7 @@ const R3 = {
       ...only([
         q('d5-debt', 'D5', `=RATE(D2,-D4,D1)`, 'In RATE you used the amount OWED, with the fee in it. Then the fee has no effect, and you only get the quoted rate of the bank back. The true cost compares your payments with the cash that you really received.', FR),
         q('d5-fee-twice', 'D5', `=RATE(D2,-D4,${cash}-${fee})`, 'You took the fee off the cash received, so the fee counts twice. It is already in the debt, and that makes the monthly payment higher. The cash that arrives is the full amount from the question.', FR),
+        q('d5-fee-more', 'D5', `=RATE(D2,-D4,D1+${fee})`, 'You put the fee on top of the amount owed, but the amount owed already has the fee in it. And RATE does not need the amount owed. The true cost compares the payments with the money that really arrived in the account, and the fee never arrived.', FR),
         q('d5-fee-as-cash', 'D5', `=RATE(D2,-D4,${fee})`, 'You used the fee as the amount today in RATE. The payments pay for the cash that you received, not for the fee alone.', FR),
         q('d5-years', 'D5', `=RATE(${y},-D4,${cash})`, 'You counted years in RATE, but the payment is made every MONTH. The number of payments and the payment must belong to the same period.', FR),
         q('d5-per-year', 'D5', `=RATE(${y},-D4*12,${cash})`, 'You worked with one payment per year. The loan is paid every month, so the debt falls every month too. RATE needs the months and the monthly payment.', FR),
@@ -2067,7 +2068,6 @@ const R3 = {
         q('end-added', 'E10', '=E9+E8', 'You added the known payments. The value of the deal already holds them, so they must be taken off.', 'What is missing = value of the deal in year 4 − known payments in year 4.'),
         q('end-not-back', 'D3', '=E10', `You stopped in year 4. This is what the missing payment is worth in year 4, but it is paid in year ${k}, so it is smaller.`, FB),
         q('end-forward', 'D3', `=E10*(1+${r})^${back}`, `You moved the amount forward. It stands in year 4 and the payment comes earlier, in year ${k}, so you must go back: divide.`, FB),
-        q('end-all-back', 'D3', `=E10/(1+${r})^4`, `You moved the amount all the way back to today. The payment comes in year ${k}, so you go back only from year 4 to year ${k}.`, FB),
         ...(back > 1 ? [q('end-one-back', 'D3', `=E10/(1+${r})`, `You went back one year only. From year 4 to year ${k} there are ${back} years.`, FB)] : []),
       ] }];
   },

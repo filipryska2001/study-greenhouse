@@ -186,6 +186,7 @@ const criteria = {
         { id: 'best-m1', at: 'best', wrong: 'AVERAGE({e1}:{e3})', why: 'You took the average of the three EMVs. But you choose only one plan.', fix: 'Take the largest of the three EMVs.' },
         { id: 'best-m2', at: 'best', wrong: 'SUM({e1}:{e3})', why: 'You added the three EMVs. But you choose only one plan.', fix: 'Take the largest of the three EMVs.' },
         { id: 'best-m3', at: 'best', wrong: 'MIN({e1}:{e3})', why: 'You took the smallest EMV.', fix: 'A higher average is better, so take the largest one.' },
+        { id: 'best-m0', at: 'best', wrong: '{e1}', why: 'This is the EMV of the festival. Another plan has a higher EMV.', fix: 'Compare all three EMVs and take the largest one.' },
         { id: 'best-m4', at: 'best', wrong: '{e2}', why: 'This is the EMV of the garden café.', fix: 'Work out all three EMVs and take the largest one.' },
         { id: 'best-m5', at: 'best', wrong: '{e3}', why: 'This is the EMV of the food truck.', fix: 'Work out all three EMVs and take the largest one.' },
         { id: 'best-m6', at: 'best', wrong: 'MAX({e1}:{e3})/2', why: 'You divided by 2. The probabilities already make the average.', fix: 'Leave the division out.' },
@@ -227,6 +228,7 @@ const tree1 = {
           { alt: { ...Object.fromEntries(rows.map((i) => ['M' + (y + i), fill(`{pr.${i + 1}}*{end.${i + 1}}`)])), [at.emv]: `=SUM(M${y}:M${y + 2})` },
             names: Object.fromEntries(rows.map((i) => ['M' + (y + i), `Chance times end value, row ${i + 1}`])),
             lib: [
+              { id: 'cost-each-row', step: 'M' + y, over: Object.fromEntries(rows.map((i) => ['M' + (y + i), fill(`{pr.${i + 1}}*{x.${i + 1}}-{$c}`)])), why: 'You multiplied only the income by its chance, and then took off the full launch cost in every row. So the sum counts the launch cost three times.', fix: 'Take the launch cost off the income first, then multiply the result by the chance. Correct the other rows in the same way.' },
               { id: 'avg-products', step: at.emv, wrong: `=AVERAGE(M${y}:M${y + 2})`, why: 'You took the average of the three products. The chances already make the average.', fix: 'Add them.' },
               { id: 'best-product', step: at.emv, wrong: `=MAX(M${y}:M${y + 2})`, why: 'You took only the largest product.', fix: 'Add all three.' } ] },
           { alt: { ...Object.fromEntries(rows.map((i) => ['P' + (y + i), fill(`{pr.${i + 1}}`)])), [at.emv]: fill(`SUMPRODUCT(P${y}:P${y + 2},{end})`) },
@@ -242,7 +244,7 @@ const tree1 = {
         { id: 'best-both', at: 'best', wrong: '{emv}+{pat}', why: 'You added the patent money to the EMV of launching. But the firm can only launch or sell the patent, not both.', fix: 'Take the larger of the two values.' },
         // more (round 8)
         { id: 'end-nodollar', at: 'end.2', wrong: '{x.2}-{pat}', why: 'In the medium branch you took off the patent money instead of the launch cost. This happens when you copy the formula of the first branch down without $ signs: the cell of the launch cost moves one row down.', fix: 'Subtract the launch cost in every branch. $ signs keep its cell in place when you copy.' },
-        { id: 'end-floor', at: 'end.3', wrong: 'MAX({x.3}-{c},0)', why: 'You set the end of the bad branch to 0, as if you could not lose money. But the launch cost is already paid, so a loss is real.', fix: 'Leave the MAX out. The result may be negative.' },
+        { id: 'end-floor', at: 'end.3', wrong: 'MAX({x.3}-{c},0)', why: 'You let the worst branch end at 0. But the launch cost is already paid, so the firm loses money here.', fix: 'Take the income minus the launch cost. The result may be negative.' },
         { id: 'end-abs', at: 'end.3', wrong: '{c}-{x.3}', why: 'You turned the subtraction round in the bad branch, so a loss looks like a gain.', fix: 'Take income minus launch cost in every branch, also when the result is negative.' },
         { id: 'end-low', at: 'end.3', wrong: '{x.3}', why: 'You did not take the launch cost off in the branch with low sales. It is paid there too.', fix: 'Subtract the launch cost in all three branches.' },
         { id: 'end-lowpat', at: 'end.3', wrong: '{x.3}-{c}+{pat}', why: 'You added the patent money to the bad branch. But after a launch you cannot sell the patent any more here.', fix: 'The patent is the other choice. Leave it out of the launch branches.' },
