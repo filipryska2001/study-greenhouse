@@ -42,26 +42,33 @@ try {
   if (localStorage.getItem('rfl-motion') === 'off') document.documentElement.classList.add('nomotion');
 } catch (e) {}
 // The start page loads only what it shows. When the page opens inside a course (a lecture, an exercise, the exam),
-// the files of that course are asked for right away, so they download side by side with the rest.
+// the files of that course are asked for right away, so they download side by side with the rest. Without this the browser
+// finds them one after the other, as each file names the next. A new file of a course belongs in this list too.
 (function () {
   var at = (/^#\/?(l|exam|finance|bada|ima)(\/|$)/.exec(location.hash) || [])[1], files = [];
+  if (!at) return;
   var many = function (path, n) { for (var i = 1; i <= n; i++) files.push(path + i); };
-  if (at && at !== 'ima') files.push('sheet', 'fin', 'ribbon', 'sheetmenu', 'sheetpics', 'sheetink', 'sheetfind', 'lectures/h');
-  if (at === 'l' || at === 'exam' || at === 'finance') many('lectures/l', 9);
+  if (at === 'ima') { files.push('ima/page', 'ima/bank', 'ima/kit', 'ima/figs'); many('ima/units/u', 14); }
+  else files.push('sheet', 'fin', 'arith', 'ribbon', 'sheetmenu', 'sheetpics', 'sheetink', 'sheetfind', 'lectures/h', 'refs/helper');
+  if (at === 'l' || at === 'exam' || at === 'finance') { many('lectures/l', 9); many('refs/l', 9); }
   if (at === 'exam') files.push('exam', 'exam-problems');
   if (at === 'bada') { files.push('bada/kit', 'solver'); many('bada/lectures/l', 12); }
-  if (at === 'ima') { files.push('ima/page', 'ima/bank', 'ima/kit'); many('ima/units/u', 14); }
-  files.forEach(function (f) {
-    var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'js/' + f + '.js'; document.head.appendChild(l);
+  var ask = function (rel, href) { var l = document.createElement('link'); l.rel = rel; l.href = href; if (rel === 'preload') l.as = 'style'; document.head.appendChild(l); };
+  // Wait for the first frame: before that the stylesheet needs the line for itself, or the page stays white longer.
+  requestAnimationFrame(function () {
+    files.forEach(function (f) { ask('modulepreload', 'js/' + f + '.js'); });
+    if (at === 'ima') ask('preload', 'css/ima.css');
   });
 })();
 // If a file of the site got lost on the way, the page would stay empty. Reload once by itself; if that does not help, say so.
+// "Once" counts for each version of the site (the number behind boot.js?v=), so after the next update there is a new try.
+var bootVersion = (/[?&]v=([^&]+)/.exec((document.currentScript || {}).src || '') || [])[1] || '0';
 window.addEventListener('load', function () {
   setTimeout(function () {
     var tried = true; // no reload when this browser cannot remember that it has tried
     try {
       if (window.APPOK) { sessionStorage.removeItem('rfl-again'); return; }
-      tried = sessionStorage.getItem('rfl-again'); sessionStorage.setItem('rfl-again', '1');
+      tried = sessionStorage.getItem('rfl-again') === bootVersion; sessionStorage.setItem('rfl-again', bootVersion);
     } catch (e) { if (window.APPOK) return; tried = true; }
     if (!tried) {
       // Right after an update the browser can still hold some old files for up to 10 minutes, and old and new files do

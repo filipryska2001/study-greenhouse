@@ -99,7 +99,8 @@ const DAY_MS = 86400000;
 const countOn = (d) => activity.days[dayKey(d)] || 0;
 const windowCount = (end) => { let n = 0; for (let i = 0; i < STREAK_DAYS; i++) n += countOn(addDays(end, -i)); return n; };
 function streakInfo(now = new Date()) {
-  const keys = Object.keys(activity.days).filter((k) => activity.days[k] > 0).sort();
+  // days before the site existed (a clock that stands on 1970, an odd backup) are left out: counting from there takes seconds
+  const keys = Object.keys(activity.days).filter((k) => activity.days[k] > 0 && k > '2025').sort();
   if (!keys.length) return { days: 0, start: null };
   const [y, m, dd] = keys[0].split('-').map(Number);
   let d = new Date(y, m - 1, dd), start = null;
@@ -399,16 +400,21 @@ function wireQuestion(ex, st, persist, where = null) {
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'btn small ghost xpbtn'; btn.textContent = 'Explain my mistake';
       btn.onclick = async () => {
+        if (btn.hasAttribute('aria-busy')) return; // still working on the first click
         const old = row.querySelector('.xpbox');
         if (old) { old.remove(); btn.textContent = 'Explain my mistake'; return; }
         const box = document.createElement('div');
         box.className = 'xpbox';
+        // on a slow phone this takes seconds: say so at once, and give the browser a moment to draw it
+        btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Reading your sheet…';
+        await new Promise((ok) => setTimeout(ok, 30));
         try { const { explain, loadRef, linkCells } = await lazy('explain'); const refSheet = where ? await loadRef(where.lec, where.id, ex, where.dir) : null;
           // Solver exercises first test the whole plan: which rule does it break, or how much better is the best one?
           const plan = ex.why ? ex.why(ex.answers.map((q, j) => (q.kind === 'choice' || q.kind === 'talk' ? NaN : candidates(given(j)?.error ? null : given(j), q.kind)[0])), i, (c) => view.valueOf(c)) : null;
           box.innerHTML = plan || explain(ex, i, model, (st.links[i] && st.links[i].ref && inputs[i].value.trim() === st.links[i].txt) ? st.links[i].ref : inputs[i].value, dataRaw(), refSheet); try { linkCells(box, view); } catch (_) {} } catch (_) { box.innerHTML = '<p>Sorry, I could not read this spreadsheet. Compare your steps with the solution.</p>'; }
         const x = document.createElement('button'); x.type = 'button'; x.className = 'hintx'; x.textContent = '×'; x.title = 'Close the explanation'; x.setAttribute('aria-label', 'Close the explanation'); x.onclick = () => btn.click(); box.prepend(x);
-        row.appendChild(box); btn.textContent = 'Hide explanation';
+        if (!btn.isConnected) return; // checked again in the meantime
+        row.appendChild(box); btn.removeAttribute('aria-busy'); btn.textContent = 'Hide explanation';
       };
       row.appendChild(btn);
     }
@@ -1538,11 +1544,17 @@ requestAnimationFrame(() => { try { mountGreenhouse(document.getElementById('gre
 // The lectures come first (one click away), then the mock exam and the other extras.
 // The little plants on cards and buttons are fetched too, so they are already there when the next page slides in.
 const SPROUTS = ['cactus', 'calathea', 'fern', 'ivy', 'monstera', 'moss', 'snake', 'sprout', 'succulent', 'trail', 'vine-corner'];
+// Only for courses this student uses: a Finance student need not download the other two courses (a third of a megabyte), nor have
+// them checked again on every visit. On the start page all courses are one click away, so there they are all fetched.
+const warmOthers = () => { const home = !placeOf(location.hash), used = lastBy(); COURSES.filter((c) => c.status === 'live' && (home || used[c.id])).forEach((c) => loadCourse(c).catch(() => {})); };
 const warmUp = () => {
   SPROUTS.forEach((n) => { const im = new Image(); im.decoding = 'async'; im.src = `img/sprouts/${n}.svg`; });
-  // the course you are in first, then the extras, then the other courses
-  loadCourse().catch(() => {}).then(() => Promise.all(Object.keys(LAZY).map((k) => lazy(k).catch(() => {}))))
-    .then(() => COURSES.filter((c) => c.status === 'live').forEach((c) => loadCourse(c).catch(() => {})));
+  // the course you are in first, then the extras it uses, then the other courses
+  const extras = () => Promise.all((course.page ? [] : Object.keys(LAZY).filter((k) => k !== 'exam' || course.id === 'finance')).map((k) => lazy(k).catch(() => {})));
+  loadCourse().catch(() => {}).then(extras).then(() => {
+    warmOthers();
+    window.addEventListener('hashchange', () => { if (placeOf(location.hash)) loadCourse().then(extras, () => {}); else warmOthers(); });
+  });
 };
 // Pointing at a link (mouse over it, finger down on it, or Tab onto it) starts loading that page's files right away,
 // so they are usually there before the click is over, even if the background loading above has not finished yet.
