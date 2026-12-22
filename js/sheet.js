@@ -1799,7 +1799,7 @@ export class SheetView {
     return refName(c, r);
   }
   showFind(tab) { showFind(this, tab); }
-  showSolver() { import('./solverui.js').then((m) => m.showSolver(this)); } // loaded when it is first used
+  showSolver() { return import('./solverui.js').then((m) => m.showSolver(this)); } // loaded when it is first used
   sort(desc) { sortBlock(this, desc); }
 
   goTo(ref) {

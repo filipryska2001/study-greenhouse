@@ -13,6 +13,7 @@ const loadCourse = (c = course) => (loading[c.id] ||= (c.page ? again(() => c.pa
     .then(([sheet, ...ls]) => { ({ SheetModel, SheetView } = sheet); return ls.map((m) => Object.assign(m.default, { course: c })); }))
   .then((x) => { loaded[c.id] = x; if (c === course) useCourse(c); return x; })
   .catch((e) => { delete loading[c.id]; throw e; }));
+let chosen = false; // has the student been in a course yet? Until then the tabs do not guess one
 function useCourse(c) { course = c; LECTURES = c.page ? [] : loaded[c.id] || []; }
 const ready = (hash) => { const p = placeOf(hash); return !p || !!loaded[p.course.id]; };
 const lecHref = (l, sub = '') => `${l.course.base}/${l.n}${sub ? '/' + sub : ''}`;
@@ -22,7 +23,7 @@ const courseName = (c = course) => c.short || c.name;
 const recapName = (l) => (l.lesson ? 'Lesson' : 'Formulas'), recapHead = (l) => (l.lesson ? `Lesson: ${l.title}` : `${unit(l)} ${l.n} formulas`);
 // Big parts that most visits never need (mock exam, "Explain my mistake", Excel download) load only when used,
 // so the first page has less to download. lazy() keeps one copy of each, and warmUp() fetches them in the background later.
-const LAZY = { exam: () => import('./exam.js'), explain: () => import('./explain.js'), export: () => import('./export.js'), xlsximport: () => import('./xlsximport.js') };
+const LAZY = { exam: () => import('./exam.js'), explain: () => import('./explain.js'), export: () => import('./export.js'), xlsximport: () => import('./xlsximport.js'), solverui: () => import('./solverui.js') };
 const lazyDone = {};
 const lazy = (k) => (lazyDone[k] ||= again(LAZY[k], 1).catch((e) => { delete lazyDone[k]; throw e; }));
 import { loadObj, saveObj, savedText, stopSaving, onSaveProblem } from './save.js';
@@ -349,7 +350,7 @@ function wireQuestion(ex, st, persist, where = null) {
   let refreshFields = () => {};
   const view = new SheetView(document.getElementById('sheet'), model, (raw) => { st.sheet = { ...raw }; persist(); refreshFields(); }, { sizes: st.sizes, onSizes: (sz) => { st.sizes = JSON.parse(JSON.stringify(sz)); persist(); }, fmt: st.fmt, onFmt: (f) => { st.fmt = JSON.parse(JSON.stringify(f)); persist(); } });
   if (!ex.quiz) wireLayout(app.querySelector('.exgrid'));
-  const solverBtn = document.getElementById('solverBtn'); if (solverBtn) solverBtn.onclick = () => view.showSolver();
+  const solverBtn = document.getElementById('solverBtn'); if (solverBtn) solverBtn.onclick = () => view.showSolver()?.catch(() => toast('The Solver could not load. Check your internet and try again.'));
   document.getElementById('loadBtn').onclick = () => { const m = { ...model.raw, ...dataRaw() }; view.setAll(m); st.sheet = m; persist(); };
   document.getElementById('clearBtn').onclick = () => { view.setAll({}); view.resetFmt(); st.sheet = {}; persist(); };
 
@@ -557,6 +558,7 @@ function renderHome() {
   app.appendChild(h(`
     <section class="homehero">
       <div class="hero">
+        <nav class="crumbs"><a href="#/">All courses</a> <span>/</span> ${esc(courseName())}</nav>
         <p class="eyebrow">${esc(fin ? 'Finance' : 'Study Greenhouse')} · ${esc(course.module)}</p>
         <h1>${fin ? 'A student project' : esc(courseName())}</h1>
         <p class="lead">${course.lead ? esc(course.lead) : 'Practise every calculation from the course, lecture by lecture.'} Each exercise gets new numbers every time. Work it out in the built-in spreadsheet, check your answer, and see exactly where it went wrong.</p>
@@ -680,6 +682,7 @@ function renderCourses() {
       <h1>Choose your course</h1>
       <p class="lead">Pick a course to start practising. Every exercise gets new numbers each time, and your progress is saved in this browser.</p>
     </section>
+    ${lastCourse ? `<a class="contcard coursecont" href="${esc(safeHash(last.hash))}"><span class="muted small">Pick up where you left off in ${esc(courseName(lastCourse))}</span><b>${esc(last.title)}</b><span class="muted small">${esc(last.sub || '')}</span><span class="arrow">→</span></a>` : ''}
     <section class="coursegrid" aria-label="Courses">
       ${COURSES.map((c) => {
         const st = stats[c.id];
@@ -695,7 +698,6 @@ function renderCourses() {
           : `<a class="card course s-${esc(c.sprout)}" href="${c.home}">${inner}</a>`;
       }).join('')}
     </section>
-    ${lastCourse ? `<a class="contcard coursecont" href="${esc(safeHash(last.hash))}"><span class="muted small">Pick up where you left off in ${esc(courseName(lastCourse))}</span><b>${esc(last.title)}</b><span class="muted small">${esc(last.sub || '')}</span><span class="arrow">→</span></a>` : ''}
   `));
 }
 
@@ -1130,18 +1132,20 @@ function toastUndo(text, k, old, href) {
 function openSearch() {
   if (document.getElementById('palette')) return;
   const live = COURSES.filter((c) => c.status === 'live');
-  if (live.some((c) => !loaded[c.id])) { Promise.all(live.map((c) => loadCourse(c))).then(openSearch, () => toast('The course could not load. Check your internet.')); return; }
-  if (!LECTURES.length && !course.page) useCourse(course);
-  const items = [
+  // opens at once with the courses that are here; the others are added when they arrive
+  let waiting = live.filter((c) => !loaded[c.id]).length;
+  const build = () => [
+    // the mock exam of the course you are in stands first, not always the one of Finance
+    ...(course.page && course.exam && loaded[course.id] ? [{ t: 'Mock exam', s: `${courseName(course)} · multiple choice with a clock`, href: course.exam, g: 'Go to' }] : []),
     { t: 'Mock exam', s: 'Finance · a full random exam with a score', href: '#/exam', g: 'Go to' },
     { t: 'Study exam', s: 'Finance · a full exam with hints, formulas, Check and solutions', href: '#/exam/study', g: 'Go to' },
-    ...(course.page ? [] : [{ t: 'Surprise me', s: 'A random exercise, weak spots first', href: null, act: () => openForReview(surprise()), g: 'Go to' }]),
+    ...(course.page || !chosen ? [] : [{ t: 'Surprise me', s: 'A random exercise, weak spots first', href: null, act: () => { loadCourse().then(() => openForReview(surprise()), () => toast('The course could not load. Check your internet.')); }, g: 'Go to' }]),
     { t: 'All courses', s: 'The start page: choose a course', href: '#/', g: 'Go to' },
     ...live.map((c) => ({ t: `${courseName(c)} home`, s: 'Your path and today’s goal', href: c.home, g: 'Go to' })),
     // the course you are in comes first
     ...[course, ...live.filter((c) => c !== course)].filter((c) => loaded[c.id]).flatMap((c) => {
       const tag = live.length > 1 ? `${courseName(c)} · ` : '';
-      if (c.page) { try { return (loaded[c.id].search?.() || []).filter((x) => safeHash(x.href)).map((x) => ({ t: String(x.title), s: tag + (x.sub || ''), href: x.href, g: courseName(c) })); } catch (_) { return []; } }
+      if (c.page) { try { return (loaded[c.id].search?.() || []).filter((x) => safeHash(x.href) && x.href !== (c === course && course.exam)).map((x) => ({ t: String(x.title), s: tag + String(x.sub || '').replace(tag, ''), href: x.href, g: courseName(c) })); } catch (_) { return []; } }
       const ls = loaded[c.id];
       return [
         ...ls.map((l) => ({ t: `${unit(l)} ${l.n}: ${l.title}`, s: tag + l.chapters, href: lecHref(l), g: `${courseName(c)}: ${c.unit.toLowerCase()}s` })),
@@ -1149,11 +1153,12 @@ function openSearch() {
       ];
     }),
   ];
+  let items = build();
   const wrap = document.createElement('div');
   wrap.id = 'palette'; wrap.className = 'palette';
   wrap.innerHTML = `<div class="palbox" role="dialog" aria-label="Search">
     <div class="palin"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <input id="palq" placeholder="Search exercises and lectures, e.g. NPV, bond, WACC" autocomplete="off"><span class="kbd">Esc</span></div>
+    <input id="palq" placeholder="Search all courses, e.g. ${esc(course.find || 'NPV, bond, WACC')}" autocomplete="off"><span class="kbd">Esc</span></div>
     <div class="pallist" id="pallist"></div>
     <div class="palfoot"><span><span class="kbd">↑</span><span class="kbd">↓</span> move</span><span><span class="kbd">Enter ↵</span> open</span><span><span class="kbd">?</span> all shortcuts</span></div></div>`;
   document.body.appendChild(wrap);
@@ -1162,10 +1167,14 @@ function openSearch() {
   const norm = (x) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const draw = () => {
     const words = norm(q.value).split(/\s+/).filter(Boolean);
-    shown = items.filter((it) => { const hay = norm(it.t + ' ' + it.s); return words.every((w) => hay.includes(w)); }).slice(0, 40);
+    shown = items.filter((it) => { const hay = norm(it.t + ' ' + it.s); return words.every((w) => hay.includes(w)); });
+    // inside each group, hits at the start of a word come first: "ave" is AVE before "have"
+    const groups = [...new Set(shown.map((it) => it.g))], late = (it) => (words.every((w) => ` ${norm(it.t + ' ' + it.s).replace(/[^a-z0-9]+/g, ' ')}`.includes(` ${w}`)) ? 0 : 1);
+    if (words.length) shown = shown.map((it) => [groups.indexOf(it.g), late(it), it]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+    shown = shown.slice(0, 40);
     idx = Math.min(idx, Math.max(0, shown.length - 1));
     let g = '';
-    list.innerHTML = shown.length ? shown.map((it, i) => `${it.g !== g ? `<div class="palg">${(g = it.g)}</div>` : ''}<a class="palitem ${i === idx ? 'on' : ''}" data-i="${i}" ${it.href ? `href="${it.href}"` : 'href="#"'}><b>${esc(it.t)}</b><span>${esc(it.s)}</span></a>`).join('') : '<p class="muted small" style="padding:12px 16px">Nothing found. Try another word.</p>';
+    list.innerHTML = shown.length ? shown.map((it, i) => `${it.g !== g ? `<div class="palg">${(g = it.g)}</div>` : ''}<a class="palitem ${i === idx ? 'on' : ''}" data-i="${i}" ${it.href ? `href="${it.href}"` : 'href="#"'}><b>${esc(it.t)}</b><span>${esc(it.s)}</span></a>`).join('') : `<p class="muted small" style="padding:12px 16px">${waiting ? 'Still loading the courses…' : 'Nothing found. Try another word.'}</p>`;
     list.querySelector('.palitem.on')?.scrollIntoView({ block: 'nearest' });
   };
   const close = () => wrap.remove();
@@ -1180,6 +1189,7 @@ function openSearch() {
   list.addEventListener('click', (ev) => { const a = ev.target.closest('.palitem'); if (a) { ev.preventDefault(); go(+a.dataset.i); } });
   wrap.addEventListener('mousedown', (ev) => { if (ev.target === wrap) close(); });
   draw(); q.focus();
+  live.filter((c) => !loaded[c.id]).forEach((c) => loadCourse(c).catch(() => {}).then(() => { waiting--; if (!wrap.isConnected) return; const on = shown[idx]?.t + shown[idx]?.s; items = build(); draw(); const at = shown.findIndex((x) => x.t + x.s === on); if (idx && at >= 0) { idx = at; draw(); } }));
 }
 
 // ----- shortcuts -----
@@ -1198,7 +1208,7 @@ const SHORTCUTS = [
 function showShortcuts() {
   const d = document.getElementById('kbdDlg') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'kbdDlg', className: 'smalldlg' }));
   d.innerHTML = `<div class="dlghead"><b>Keyboard shortcuts</b><button class="btn small ghost" data-x="close">Close</button></div>
-    <div class="kbdlist">${SHORTCUTS.map(([k, t]) => `<div><span>${k.split('  ').map((x) => /^(or|and)$/.test(x.trim()) ? `<i>${x.trim()}</i>` : `<span class="kbd">${x.trim()}</span>`).join(' ')}</span><span>${t}</span></div>`).join('')}</div>
+    <div class="kbdlist">${(course.page && placeOf(location.hash) ? [...SHORTCUTS.filter(([k]) => !/^[FR[]/.test(k)), ['1  to  5', 'Pick an answer']] : SHORTCUTS).map(([k, t]) => `<div><span>${k.split('  ').map((x) => /^(or|and|to)$/.test(x.trim()) ? `<i>${x.trim()}</i>` : `<span class="kbd">${x.trim()}</span>`).join(' ')}</span><span>${t}</span></div>`).join('')}</div>
     <p class="muted small">Letter shortcuts work when you are not typing in a box.</p>`;
   d.querySelector('[data-x="close"]').onclick = () => d.close();
   if (!d.open) d.showModal();
@@ -1213,7 +1223,7 @@ document.addEventListener('keydown', (ev) => {
   const k = ev.key;
   if (k === '/') { ev.preventDefault(); openSearch(); }
   else if (k === '?') showShortcuts();
-  else if ((k === 'r' || k === 'R') && !course.page && !app.querySelector('#quitBtn, #quitExam')) // not in the middle of a test or an exam
+  else if ((k === 'r' || k === 'R') && placeOf(location.hash) && !course.page && !app.querySelector('#quitBtn, #quitExam')) // not in the middle of a test or an exam
     loadCourse().then(() => openForReview(surprise()), () => {});
   else if (k === 'd' || k === 'D') document.getElementById('themeBtn')?.click();
   else if (pageKeys[k.toLowerCase()] || pageKeys[k]) { ev.preventDefault(); (pageKeys[k] || pageKeys[k.toLowerCase()])(); }
@@ -1330,7 +1340,7 @@ function drawPage() {
   updateTopbar();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const at = placeOf(location.hash);
-  if (at) useCourse(at.course);
+  if (at) { useCourse(at.course); chosen = true; }
   document.documentElement.dataset.course = at ? at.course.id : '';
   // the greenhouse is bright while browsing and calms down while you work on an exercise, a test or the exam
   document.documentElement.classList.toggle('gh-calm', !!at && ((at.page === 'lecture' && !!at.rest[1]) || at.page === 'exam' || (at.page === 'own' && !!loaded[at.course.id]?.calm?.(at.rest))));
@@ -1338,8 +1348,8 @@ function drawPage() {
   // the Learn and Mock exam tabs belong to the course you are in (or were in last)
   const tabs = document.querySelectorAll('.nav a'), tab = tabOf(location.hash);
   tabs.forEach((a) => {
-    if (a.dataset.nav === 'learn') a.setAttribute('href', course.home);
-    if (a.dataset.nav === 'exam') { a.hidden = !course.exam; if (course.exam) a.setAttribute('href', course.exam); }
+    if (a.dataset.nav === 'learn') a.setAttribute('href', chosen ? course.home : '#/');
+    if (a.dataset.nav === 'exam') { a.hidden = !course.exam || !chosen; if (course.exam) a.setAttribute('href', course.exam); }
     a.classList.toggle('on', a.dataset.nav === tab);
   });
   if (at && !loaded[at.course.id]) {
@@ -1519,7 +1529,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // a different greenhouse behind the page on every load (?scene=N shows layout N)
 const sceneQ = new URLSearchParams(location.search).get('scene');
 // tabs and links start in the course used last
-if (activity.last) { const c = placeOf(activity.last.hash)?.course; if (c) useCourse(c); }
+if (activity.last) { const c = placeOf(activity.last.hash)?.course; if (c) { useCourse(c); chosen = true; } }
 // The page itself is drawn first; the greenhouse follows one frame later, so the text shows a bit sooner.
 if (route() !== LATER) toSpot();
 moveNavPill(false);

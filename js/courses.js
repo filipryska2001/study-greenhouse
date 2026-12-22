@@ -49,6 +49,7 @@ export const COURSES = [
     sprout: 'fern',
     page: () => import('./ima/page.js'),
     storeKeys: ['rfl-ima-v1'],
+    find: 'HTMT, NCA, p-value', // examples in the search box
     // the page saves its own counts, so the start card does not have to load the questions; update total when questions are added
     stats: () => { let s = {}; try { s = JSON.parse(localStorage.getItem('rfl-ima-v1')) || {}; } catch (_) { /* nothing saved */ } return { done: +s.done || 0, total: 217, line: '14 lessons · mock exam' }; },
   },
@@ -69,6 +70,7 @@ export const COURSES = [
     file: (n) => import(`./bada/lectures/l${n}.js`),
     store: /^bada\d+\//,
     line: 'Solver',
+    find: 'newsvendor, EVPI, Solver',
     lectures: 12,
     types: 70,
   },
@@ -77,7 +79,7 @@ export const courseById = (id) => COURSES.find((c) => c.id === id) || null;
 
 // Which course and which page an address belongs to: { course, page, rest }, or null for pages outside the courses.
 //   #/finance -> home · #/l/3 and #/l/3/npv -> lecture (rest ['3', 'npv']) · #/exam/study -> exam (rest ['study'])
-//   #/bada -> home · #/bada/3/lp-mix -> lecture · #/ima/quiz/2 -> own (rest ['quiz', '2'])
+//   #/bada -> home · #/bada/7/lp-blend -> lecture · #/ima/quiz/2 -> own (rest ['quiz', '2'])
 export function placeOf(hash) {
   const p = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
   const fin = COURSES[0];
