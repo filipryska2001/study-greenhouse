@@ -95,6 +95,8 @@ const evpi = {
         ];
       },
       slips: [
+        { id: 'evpi-plus1', at: 'evpi', wrong: '{ev}+{e1}', why: 'You added the EMV of 1 boat to the EV with perfect information. But the value of knowing is only what comes on top of the best EMV.', fix: 'Subtract the best EMV from the EV with perfect information.' },
+        { id: 'evpi-plus2', at: 'evpi', wrong: '{ev}+{e2}', why: 'You added the EMV of 2 boats to the EV with perfect information. But the value of knowing is only what comes on top of the best EMV.', fix: 'Subtract the best EMV from the EV with perfect information.' },
         // round 7
         ...[1, 2, 3].flatMap((j) => [1, 2, 3].filter((q) => q !== j).map((q) => ({ id: `ev-r${j}${q}`, at: 'ev', wrong: [1, 2, 3].map((t) => `{pr.${t === j ? q : t}}*{m${t}}`).join('+'), why: `One best payoff has a wrong probability: ${['few tourists', 'a normal summer', 'many tourists'][j - 1]} got the probability of another summer.`, fix: `Use ${ps([p1, p2, p3][j - 1])} for ${['few tourists', 'a normal summer', 'many tourists'][j - 1]}: the probability that stands above this column.` }))),
         ...[1, 2, 3].flatMap((j) => ['a', 'b', 'c'].map((k, q) => [k, q]).filter(([, q]) => [A, Bb, C][q][j - 1] !== Math.max(A[j - 1], Bb[j - 1], C[j - 1])).map(([k, q]) => ({ id: `ev-w${j}${k}`, at: 'ev', wrong: [1, 2, 3].map((t) => `{pr.${t}}*${t === j ? `{${k}.${t}}` : `{m${t}}`}`).join('+'), why: `For ${['few tourists', 'a normal summer', 'many tourists'][j - 1]} you took the payoff of ${nm[q].toLowerCase().replace('rent ', '')}. But when you know that such a summer comes, another number of boats earns more.`, fix: 'Take the largest payoff in each column.' }))),
@@ -132,7 +134,7 @@ const evpi = {
         { id: 'm2-four', at: 'm2', wrong: '{c.2}+0', why: 'You took the payoff of 4 boats for a normal summer. 2 boats earn more then.', fix: 'Take the largest payoff in this column.' },
         { id: 'm3-one', at: 'm3', wrong: '{a.3}+0', why: 'You took the payoff of 1 boat for many tourists. 4 boats earn more then.', fix: 'Take the largest payoff in this column.' },
         { id: 'm3-two', at: 'm3', wrong: '{b.3}+0', why: 'You took the payoff of 2 boats for many tourists. The last row, 4 boats, earns more then. It must be in your range too.', fix: 'Take the largest payoff in this column, with all three rows.' },
-        { id: 'best-2rows', at: 'best', wrong: 'MAX({e1}:{e2})', why: 'This is the best EMV of the first two rows only. The last row, 4 boats, has a higher EMV.', fix: 'The range must have all three EMVs in it.' },
+        { id: 'best-2rows', at: 'best', wrong: 'MAX({e1}:{e2})', why: `This is the EMV of ${(k => (k(A) > k(Bb) ? '1 boat' : '2 boats'))((x) => p1 * x[0] + p2 * x[1] + p3 * x[2])}. It is the best EMV of the first two rows, but the last row, 4 boats, has a higher EMV.`, fix: 'Work out the EMV of 1, 2 and 4 boats, then take the largest of the three.' },
         { id: 'best-nofirst', at: 'best', wrong: 'MAX({e2}:{e3})', why: 'This is the best EMV of the last two rows only. The first row, 1 boat, has a higher EMV.', fix: 'The range must have all three EMVs in it.' },
         { id: 'ev-nomany', at: 'ev', wrong: '{pr.1}*{m1}+{pr.2}*{m2}', why: 'You left out the summer with many tourists.', fix: 'All three summers must be in the sum.' },
         { id: 'ev-nonormal', at: 'ev', wrong: '{pr.1}*{m1}+{pr.3}*{m3}', why: 'You left out the normal summer.', fix: 'All three summers must be in the sum.' },
@@ -244,6 +246,9 @@ const bayes = {
           ...[100, 10, 1000].map((N) => ({ alt: { P1: fill(`${N}*{g}`), P2: `=${N}-P1`, P3: fill('P1*{t}'), P4: fill('P2*{u}'), P5: '=P3+P4', [at.up]: `=P5/${N}`, [at.post]: '=P3/P5', [at.post2]: `=(P1-P3)/(${N}-P5)` },
             names: { P1: `Successes out of ${N} snacks`, P2: `Flops out of ${N} snacks`, P3: 'Successes with a thumbs up', P4: 'Flops with a thumbs up', P5: 'All snacks with a thumbs up', [at.up]: `P(thumbs up): all thumbs up divided by the ${N} snacks`, [at.post]: 'P(success if thumbs up): successes with a thumbs up, as a share of all thumbs up', [at.post2]: 'P(success if thumbs down): successes with a thumbs down, as a share of all thumbs down' },
             lib: [
+              { id: 'n-count' + N, step: at.up, wrong: '=P5', why: 'This is a number of snacks, not a chance. The last step is missing.', fix: `Divide it by all ${N} snacks.` },
+              // the same slips with every number typed by hand
+              ...[['P4', fp * N, 'flopall', 'You started from all snacks. But the wrong thumbs up come only from the flops.', 'Start from the number of flops.'], ['P4', N * pg * fp, 'flopgood', 'You multiplied the number of successes. But the wrong thumbs up come from the flops.', 'Start from the number of flops.'], ['P4', N * (1 - pg) * (1 - fp), 'flopdown', 'You counted the flops with a thumbs down. This cell needs the flops that fooled the panel.', 'Multiply the flops by “thumbs up if flop” itself, not by 1 minus it.'], ['P4', N * (1 - pg) * tp, 'flopt', 'You used the test number of the successes for the flops.', 'Multiply the flops by “thumbs up if flop”.'], ['P3', N * tp, 'goodall', 'You started from all snacks. But this cell is about the successes only.', 'Start from the number of successes.']].flatMap(([c, x0, id, why, fix]) => { const z = (y) => +y.toPrecision(12), o = { P1: z(N * pg), P2: z(N * (1 - pg)), P3: z(N * pg * tp), P4: z(N * (1 - pg) * fp), [c]: z(x0) }; return [[at.up, `=(${o.P3}+${o.P4})/${N}`], [at.post, `=${o.P3}/(${o.P3}+${o.P4})`], [at.post2, `=(${o.P1}-${o.P3})/(${N}-${o.P3}-${o.P4})`]].map(([q, w], i) => ({ id: `n-${id}${N}-typed${i}`, step: c, over: { ...Object.fromEntries(Object.entries(o).map(([k, v]) => [k, '=' + v])), [q]: w }, why, fix })); }),
               ...[at.up, at.post, at.post2].map((c, i) => ({ id: `n-round${N}-${i}`, step: c, over: { P3: fill(`ROUND(P1*{t},0)`), P4: fill('ROUND(P2*{u},0)'), P5: '=P3+P4', [c]: [`=P5/${N}`, '=P3/P5', `=(P1-P3)/(${N}-P5)`][i] }, why: `You counted with ${N} snacks and rounded the numbers of thumbs up to whole snacks. This rounding changes the result.`, fix: 'Do not round in between. The average number of snacks can have decimals, or you can work with the chances directly.' })),
               { id: 'n-flopdown' + N, step: 'P4', wrong: fill('P2*(1-{u})'), why: 'You counted the flops with a thumbs down. This cell needs the flops that fooled the panel.', fix: 'Multiply the flops by “thumbs up if flop” itself, not by 1 minus it.' },
               { id: 'n-flopt' + N, step: 'P4', wrong: fill('P2*{t}'), why: 'You used the test number of the successes for the flops.', fix: 'Multiply the flops by “thumbs up if flop”.' },
@@ -264,6 +269,7 @@ const bayes = {
         ];
       },
       slips: [
+        { id: 'post2-joint', at: 'post2', wrong: '1-{a}', why: 'This is the chance of everything except “success and thumbs up”. It has nothing to do with a thumbs down yet.', fix: 'Take the good snacks with a thumbs down, and divide them by all snacks with a thumbs down.' },
         // round 5
         { id: 'a-copy', at: 'a', wrong: '{t}', why: 'This is only how often a success gets a thumbs up. The chance of a success is missing.', fix: 'Multiply it by the chance of a success.' },
         { id: 'a-div', at: 'a', wrong: '{t}/{g}', why: 'You divided by the chance of a success.', fix: 'Both things must happen, so multiply the two chances.' },
@@ -398,6 +404,9 @@ const evsi = {
         ];
       },
       slips: [
+        { id: 'ev-tpost', at: 'ev', wrong: '{t}*{w}-(1-{t})*{l}', why: 'You used how often the study says “go” in a good market as the chance of a good market. And you did not count that the study does not always say “go”.', fix: 'Take the chance of a right “go” times the gain, minus the chance of a wrong “go” times the loss.' },
+        { id: 'ev-rest', at: 'ev', wrong: '{g}*{t}*{w}-(1-{g}*{t})*{l}', why: 'You counted a loss in every case that is not a right “go”. But after a “stop” the firm does not launch, so it loses nothing.', fix: 'Subtract only the chance of a wrong “go” times the loss.' },
+        { id: 'post-rest', at: 'post', wrong: '{g}*{t}/({g}*{t}+(1-{g})*(1-{u}))', why: 'Below the line you used 1 minus the test number of the bad market. That is how often the study rightly says “stop”.', fix: 'All “go” answers together are: right “go” plus wrong “go”.' },
         // round 7
         { id: 'best-r2', at: 'best', wrong: 'MAX({g}*{w}-{g}*{l},0)', why: 'You multiplied the loss by the chance of a good market. But the loss comes in a bad market.', fix: 'Multiply the loss by 1 minus the chance of a good market.' },
         { id: 'best-r3', at: 'best', wrong: 'MAX((1-{g})*{w}-{g}*{l},0)', why: 'You swapped the two chances.', fix: 'The gain belongs to the chance of a good market, the loss to 1 minus it.' },
@@ -476,7 +485,7 @@ const evsi = {
         { id: 'ev-m1', at: 'ev', wrong: '{pgo}*MAX({ego},0)-{fee}', why: 'You already took off the price of the study.', fix: 'This step asks for the value before the price. Compare it with the price at the end.' },
         { id: 'ev-m2', at: 'ev', wrong: '{pgo}*{ego}-(1-{pgo})*{l}', why: 'You counted the loss after a “stop”.', fix: 'After a “stop” the firm does not launch, so it loses nothing.' },
         { id: 'ev-m3', at: 'ev', wrong: '{g}*{ego}', why: 'You multiplied by the chance of a good market.', fix: 'Multiply by the chance that the study says “go”.' },
-        { id: 'ev-m4', at: 'ev', wrong: '{g}*{t}*{w}', why: 'You only counted the good markets with a “go”.', fix: 'The study also says “go” in some bad markets. Subtract that chance times the loss.' },
+        { id: 'ev-m4', at: 'ev', wrong: '{g}*{t}*{w}', why: 'You only counted the gain in the good markets with a “go”. The loss after a wrong “go” is missing.', fix: 'The study also says “go” in some bad markets. Subtract that chance times the loss.' },
         { id: 'ev-m5', at: 'ev', wrong: '{g}*{t}*{w}-{u}*{l}', why: 'The wrong “go” is not multiplied by the chance of a bad market.', fix: 'Multiply it by 1 minus the chance of a good market.' },
         { id: 'ev-m6', at: 'ev', wrong: '{g}*{w}', why: 'This is the value with perfect information. The study is not perfect.', fix: 'Multiply the EMV after a “go” by the chance of a “go”.' },
         { id: 'ev-m7', at: 'ev', wrong: '{t}*{ego}', why: 'You multiplied by how often the study says “go” in a good market.', fix: 'Multiply by the chance of a “go” over all markets.' },
@@ -546,6 +555,11 @@ const efficiency = {
         ];
       },
       slips: [
+        { id: 'evpi-gl', at: 'evpi', wrong: '{g}*{w}+(1-{g})*{l}', why: 'You added the loss of the damaged houses to the gain. But a perfect expert never lets the buyer take a damaged house, so there is no loss, and an avoided loss is not income.', fix: 'Take only the chance of a sound house times the gain. Then subtract the best EMV without an expert.' },
+        { id: 'v1-old', at: 'v1', wrong: '({g}*{t1}+(1-{g})*{u1})*({g}*{w}-(1-{g})*{l})-{base}', why: 'You multiplied how often Anna says “buy” by the EMV of a house without any advice. But after her “buy” a sound house is more likely than before.', fix: 'Use her two cases one by one: sound and “buy” times the gain, minus damaged but “buy” times the loss. Then subtract the best EMV without an expert.' },
+        { id: 'v2-old', at: 'v2', wrong: '({g}*{t2}+(1-{g})*{u2})*({g}*{w}-(1-{g})*{l})-{base}', why: 'You multiplied how often Bo says “buy” by the EMV of a house without any advice. But after this “buy” a sound house is more likely than before.', fix: 'Use the two cases of Bo one by one: sound and “buy” times the gain, minus damaged but “buy” times the loss. Then subtract the best EMV without an expert.' },
+        { id: 'eff-youden', at: 'eff', wrong: 'MAX({t1}-{u1},{t2}-{u2})', why: 'You compared how often the experts say “buy” for sound and for damaged houses. That shows how well they see the difference, but there is no money in it.', fix: 'Divide the larger EVSI by the EVPI.' },
+        { id: 'eff-hit', at: 'eff', wrong: 'MAX({t1},{t2})', why: 'This is only how often the best of them says “buy” for a sound house. The mistakes and the money are missing.', fix: 'Divide the larger EVSI by the EVPI.' },
         // round 6
         { id: 'evpi-z1', at: 'evpi', wrong: '(1-{g})*{l}', why: 'You worked out the loss that a perfect expert avoids. But without an expert nobody must buy, so this loss is not what the buyer has now.', fix: 'Take the value with perfect information (chance of a sound house times the gain) minus the best EMV without an expert.' },
         { id: 'v1-z2', at: 'v1', wrong: '{g}*{t1}*{w}-(1-{g})*{l}', why: 'You counted the loss for every damaged house. But the buyer only buys the damaged houses for which Anna says “buy” by mistake.', fix: 'Multiply the loss also by how often Anna says “buy” for a damaged house.' },

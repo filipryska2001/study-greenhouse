@@ -1,6 +1,7 @@
 // Typical mistakes for lecture 6 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l6.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
+import { last, e11, two } from './last.js';
 import { SheetModel } from '../sheet.js';
 const LIB = {
   // BEGIN project-hurdle
@@ -2053,7 +2054,7 @@ const extend = (id, f) => (ex, d, ref) => {
       return { ...a, lib: [...al, ...fit, ...later([...al, ...fit], cells, skip), ...pairs([...al, ...fit.filter((e) => !e.solo || e.pair)], cells, skip, d.raw, new Set(al.map((e) => e.id)))] }; })];
 };
 // ---- round 9: these come first ----
-const NINE_IN = (nine, all) => Object.fromEntries(Object.entries(all).map(([id, f]) => [id, !nine[id] ? f : (ex, d, ref) => { const L = f(ex, d, ref); let N = []; try { N = nine[id](ex, d, ref, L).filter(Boolean); } catch (_) { N = []; } return [...N, ...L]; }]));
+const NINE_IN = (nine, all) => Object.fromEntries(Object.entries(all).map(([id, f]) => [id, !nine[id] ? f : (ex, d, ref) => { const L = f(ex, d, ref); let N = []; try { N = nine[id](ex, d, ref, L).filter(Boolean); } catch (x) { if (globalThis.__XP_STRICT) throw x; N = []; } return [...N, ...L]; }]));
 const LAST = Object.fromEntries(Object.entries(LIB).map(([id, f]) => [id, extend(id, f)]));
 const NINE = {
   // 1 minus the ratio of the two values
@@ -2074,4 +2075,23 @@ const NINE = {
     return [m2('n9-copy', sF, `=${sE}`, 'You gave the result of the first test again. There each project was compared with its OWN required return. Now the firm uses one number for all projects: its WACC. So every project must be tested once more, against the WACC.', 'Count every project whose expected return is higher than the WACC of the firm.')];
   },
 };
-export default NINE_IN(NINE, LAST);
+// ==== round 11 (see last.js) ====
+const ELEVEN = {
+  'project-hurdle': (ex, d, ref) => [
+    e11('both-tests-added', ref.answers[3], `=${ref.answers[2]}+${String(ref.cells[ref.answers[3]]).slice(1)}`, 'You added the result of the first test to the result of the second one, so some projects count twice. The question asks only how many projects pass the test against the WACC.', 'Count only the projects with an expected return above the WACC.'),
+    // the number of the first test again: copied, or every project tested against the WACC and its own rate together
+    { sub: ['You gave the result of the first test again. There each project was compared with its OWN required return. Now the firm uses one number for all projects: its WACC. So every project must be tested once more, against the WACC.', 'This is the same number as in the first test, where every project had to beat its OWN required return. Now the firm uses only ONE number for all projects: its WACC. The own required returns do not count any more. So test every project once more, against the WACC alone. If you have a column for this test, its formulas must compare with the WACC and with nothing else.'] },
+  ],
+  'wacc-solve': (ex, d, ref) => {
+    const W = d.at(/^WACC/), q = d.at(/^Debt-equity ratio/), t = d.at(/^Tax rate/);
+    if (d.has(/^Cost of equity/)) {
+      const Re = d.at(/^Cost of equity/), F = 'After-tax cost of debt = (WACC − equity weight × cost of equity) / debt weight. Then divide by (1 − tax rate).', A = ref.answers[0];
+      return [e11('kd-wacc-taxed', 'D3', `=(${W}*(1-${t})-D1*${Re})/D2`, 'You took tax off the whole WACC. The WACC is already the cost after tax. Tax only plays a part in the cost of debt.', F), e11('kd-times-tax', A, `=D3*(1-${t})`, 'You took the tax off once more. The cost in the WACC is already after tax. To get the cost BEFORE tax you go back, so divide by (1 − tax rate).', F), e11('kd-by-tax', A, `=D3/${t}`, 'You divided by the tax rate. The after-tax cost is the part that is LEFT, (1 − tax rate), so divide by that.', F), e11('kd-plus-tax', A, `=D3*(1+${t})`, 'You added the tax as a percent of the after-tax cost. But the tax is a part of the bigger number before tax. So divide by (1 − tax rate).', F), e11('kd-stop', A, '=D3', 'This is the cost of debt AFTER tax. The question asks for the cost before tax, so you still have to divide by (1 − tax rate).', F), e11('kd-part', 'D3', '=K1', 'This is only the part that the debt adds to the WACC. Divide it by the debt weight to get the cost of the debt itself.', F), e11('kd-wrong-weight', 'D3', '=K1/D1', 'You divided the debt part by the EQUITY weight. What is left after taking off the equity part belongs to the debt.', F), e11('kd-all-equity', 'K1', `=${W}-${Re}`, 'You took off the whole cost of equity. In the WACC it only counts with its weight.', 'Debt part of the WACC = WACC − equity weight × cost of equity.')];
+    }
+    const F = 'Cost of equity = (WACC − debt weight × after-tax cost of debt) / equity weight.', A = ref.answers[0];
+    return [e11('ke-part', A, '=K1', 'This is only the part that the equity adds to the WACC. Divide it by the equity weight to get the cost of the equity itself.', F), e11('ke-wrong-weight', A, '=K1/D2', 'You divided by the DEBT weight. What is left after taking off the debt part belongs to the equity, so divide by the equity weight.', F), e11('ke-times', A, '=K1*D1', 'You multiplied by the equity weight. In the WACC the cost is multiplied by its weight, so to get the cost back you must divide.', F),
+      e11('ke-whole-debt', 'K1', `=${W}-D3`, 'You took off the whole cost of debt. In the WACC it only counts with its weight.', 'Equity part of the WACC = WACC − debt weight × after-tax cost of debt.'), e11('ke-debt-added', 'K1', `=${W}+D2*D3`, 'You added the debt part. The WACC is the sum of both parts, so to find the equity part you take the debt part OFF.', 'Equity part of the WACC = WACC − debt weight × after-tax cost of debt.'), e11('ke-weights-swapped', 'K1', `=${W}-D1*D3`, 'You multiplied the cost of debt by the EQUITY weight. Each cost goes with its own weight.', 'Equity part of the WACC = WACC − debt weight × after-tax cost of debt.'),
+      e11('ke-mm', A, `=${W}+(${W}-D3)`, 'You left out the debt-equity ratio. The gap between WACC and after-tax cost of debt must be multiplied by it.', F), parseFloat(d.raw[q]) !== 1 && e11('ke-ratio-as-weight', A, `=(${W}-${q}*D3)/(1-${q})`, 'You used the debt-equity ratio as if it were the debt weight. The ratio compares debt with EQUITY. The weight compares debt with the whole firm: ratio / (1 + ratio).', F)];
+  },
+};
+export default last(NINE_IN(NINE, LAST), ELEVEN);

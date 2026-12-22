@@ -7,10 +7,10 @@
 //     so every finding is checked on the real sheet, never guessed;
 //  3. the student's piece and the model's piece are compared to say in plain words what is different:
 //     a missing step, a part too many, the wrong number, the wrong operation, or a different method.
-import { SheetModel, parseLiteral } from './sheet.js';
+import { parseLiteral } from './sheet.js';
 import { esc } from './core.js';
 import { moved, wide, wideAll } from './rootcause.js';
-import { ast, ser, nodes, put, refsOf, chainOf, nf, dataOf, late } from './diagnose.js';
+import { SheetModel, clock, ast, ser, nodes, put, refsOf, chainOf, nf, dataOf, late } from './diagnose.js';
 
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const same = (u, v, rel = 1e-8) => isNum(u) && isNum(v) && Math.abs(u - v) <= rel * Math.max(1e-6, Math.abs(v));
@@ -152,7 +152,7 @@ export function dirtAfter(raw, set, data, ref, ansRef) {
 // ---------- main ----------
 // ref: { cells, answers, names } from the exercise's reference sheet. cx: the context from diagnose.makeCx (labels).
 export function alignFix({ raw, data, ansRef, ai, a, ref, cx, budgetMs = 900 * (globalThis.__XP_SLOW || 1) }) {
-  const t0 = Date.now(), over = () => Date.now() - t0 > budgetMs || late(100);
+  const t0 = clock(), over = () => clock() - t0 > budgetMs || late(100);
   if (!ref || !ref.cells || !ref.answers || !ref.answers[ai] || !ansRef) return null;
   // the model sheet: the given data plus the model's cells
   const M = new Sheet({ ...data, ...ref.cells });
@@ -569,12 +569,18 @@ export function stepPath(raw, data, ref, ai, ansRef = null, bad = []) {
     // a cell that is wrong, or that is built on a wrong cell, is never "done right"
     const dirty = (c) => bad.includes(c) || (bad.length > 0 && chainOf(raw, c).some((x) => bad.includes(x)));
     let hard = null; const firm = (c, q) => { if (!fair || still(c)) return true; hard = hard || [19, 23, 31, 37].map((n) => strong(data, n * 7919)).map((d) => [new Sheet({ ...base, ...d }), new Sheet({ ...raw, ...d })]); return hard.every(([A, X]) => { const w = A.num(q), u = X.num(c); return !isNum(w) || !isNum(u) || same(u, w, 1e-7) || Math.sign(w) !== Math.sign(M.num(q)) || Math.sign(u) !== Math.sign(S.num(c)); }); };
+    // two steps can show the same number always (dividend yield = required return minus growth): the cell that is written like
+    // the step belongs to that step, whatever comes first
+    const bare = (f) => String(f).replace(/[\s$]/g, '').replace(/[A-Z]{1,2}\d+(?![\d(])/g, (x) => (data[x] !== undefined ? x : '#')), isF = (c) => data[c] === undefined && String(raw[c])[0] === '=', eq0 = (c, q) => isF(c) && same(S.num(c), M.num(q), 1e-9), ok = (c, q) => eq0(c, q) && !used.has(c) && !dirty(c) && follows(c, q) && deep(c, q) && firm(c, q), first = {};
+    deps.forEach((q) => { const t = bare(ref.cells[q]); if (!/[-+*/^(]/.test(t.slice(1))) return; const c = Object.keys(raw).find((x) => isF(x) && bare(raw[x]) === t && ok(x, q)); if (c) { first[q] = c; used.add(c); } });
+    // a step that the student works out inside another formula is not missing
+    let parts = null; const inner = (v) => { if (v === 0 || v === 1) return false; if (!parts) { parts = []; Object.keys(raw).filter(isF).slice(0, 60).forEach((c) => (function go(n, top) { if (!n) return; if (n.k === 'num' && !Number.isInteger(n.v)) parts.push(n.v); if (!top && (n.k === 'bin' || n.k === 'fn')) { const u = new Sheet({ ...raw, Z199: '=' + ser(n) }).num('Z199'); if (isNum(u)) parts.push(u); } [n.l, n.r, n.e, ...(n.args || [])].forEach((x) => go(x, false)); })(ast(String(raw[c])), true)); } return parts.some((u) => same(u, v, 1e-9)); };
     return deps.map((q) => {
-      const v = M.num(q), eq = (c) => data[c] === undefined && !used.has(c) && String(raw[c])[0] === '=' && same(S.num(c), v, 1e-9), ok = (c) => eq(c) && !dirty(c) && follows(c, q) && deep(c, q) && firm(c, q);
+      const v = M.num(q), good = (c) => ok(c, q);
       // a cell on the way to the student's own answer first: another cell may show the same number by chance
-      const mine = (mineChain.find(ok) || (mineChain.length ? null : Object.keys(raw).find(ok)));
+      const mine = first[q] || (mineChain.find(good) || (mineChain.length ? null : Object.keys(raw).find(good)));
       if (mine) used.add(mine);
-      return { ref: q, name: ref.names && ref.names[q], formula: ref.cells[q], value: v, cell: mine || null, chance: !mine && Object.keys(raw).some(eq) };
+      return { ref: q, name: ref.names && ref.names[q], formula: ref.cells[q], value: v, cell: mine || null, chance: !mine && (Object.keys(raw).some((c) => eq0(c, q) && !bad.includes(c)) || inner(v)) };
     }).filter((p) => p.cell || !(p.value === 0 && /^=(0$|IF\([^,]*,\s*IF\()/i.test(String(p.formula).trim())));
   } catch (_) { return []; }
 }

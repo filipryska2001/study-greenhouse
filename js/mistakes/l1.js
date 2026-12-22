@@ -2,6 +2,7 @@
 // step = a cell of the model solution in js/refs/l1.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
 import { SheetModel } from '../sheet.js';
+import { last, e11, two } from './last.js';
 const LIB = {
   // <lib cf-identity>
 'cf-identity': function lib(ex, d, ref) {
@@ -2609,4 +2610,46 @@ const all = (id) => (ex, d, ref) => {
   const one = {}; if (id !== 'cf-identity') ref.answers.forEach((c) => { if (under(ref.cells, c).size) one[c] = '=' + spell(ref.cells, String(ref.cells[c]).slice(1)); });
   return [...main, ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, list), ...twin10(ref, d, main), ...slip9(ref, d, main)];
 };
-export default Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)]));
+// ==== round 11 (see last.js) ====
+const ELEVEN = {
+  'lump': (ex, d) => {
+    const fwd = d.has(/Amount today/), P = fwd ? d.at(/Amount today/) : d.at(/Amount needed later/), r = d.at(/per year/), n = d.at(/Years/), fg = 'Growth factor = (1 + yearly rate)^years.', fa = fwd ? 'Amount later = amount today × (1 + rate)^years.' : 'Present value = amount needed later / (1 + rate)^years.';
+    return [
+      e11('year-of-both', 'D2', fwd ? `=${P}*(1+${r}*${n})/(1+${r})` : `=${P}/(1+${r}*${n})/(1+${r})`, two('You used simple interest: the same interest every year.', 'You also moved the money one year more.'), fa, { after: 1 }),
+    ];
+  },
+  'solve-r': (ex, d) => {
+    const p = d.at(/paid/), g = d.at(/received/), t = d.at(/Years/), F = 'Yearly return = EXP(LN(price received / price paid) / years) − 1. The root of the growth, minus 1, gives the same number.', fl = 'Use LN(price received / price paid).', G = '=1.7390851332';
+    const stop = 'You stopped too early. The logarithm of the growth, divided by the years, is the continuous return. To get the normal yearly return you still have to use EXP and subtract 1.';
+    return [
+      { sub: ['There are two slips here.', 'There are two mistakes here.'] },
+      { alt: { D1: G, D2: G, E1: `=LN(${g}/${p})`, E2: `=${t}`, D3: '=EXP(E1/E2)-1' }, names: { E1: 'Logarithm of the growth: LN of the price received divided by the price paid', E2: 'Number of years', D3: 'Yearly return: EXP of (the logarithm of the growth divided by the years), minus 1' }, lib: [
+        e11('ln-more', 'E2', `=${t}+1`, 'You counted one year too many. The money was invested for exactly the years held.', 'Use the years held as they are.'), e11('ln-less', 'E2', `=${t}-1`, 'You counted one year too few. The money was invested for exactly the years held.', 'Use the years held as they are.'), e11('ln-months', 'E2', `=${t}*12`, 'You counted the months. The question asks for the return per year, so use the years.', 'Use the years held as they are.'),
+        e11('ln-stop', 'D3', '=E1/E2', stop, F), e11('ln-no-minus', 'D3', '=EXP(E1/E2)', 'You did not subtract 1. The number still has the money itself in it, not only the return.', F), e11('ln-times', 'D3', '=EXP(E1*E2)-1', 'You multiplied by the years. The growth of all the years must be shared over the years, so divide.', F), e11('ln-all', 'D3', '=EXP(E1)-1', 'You did not use the years. This is the growth over the WHOLE time. The question asks for the growth per year.', F),
+        e11('ln-turned', 'E1', `=LN(${p}/${g})`, 'The fraction is upside down. The price received at the end goes on top, the price paid at the start below.', fl), e11('ln-gain', 'E1', `=LN((${g}-${p})/${p})`, 'You used only the gain. The whole price received must stand on top.', fl), e11('ln-less-1', 'E1', `=LN(${g}/${p})-1`, 'You subtracted 1 from the logarithm. The 1 is only taken off at the very end, after EXP.', fl), e11('ln-diff', 'E1', `=LN(${g}-${p})`, 'You took the logarithm of the gain in money. You need the logarithm of how many times bigger the money became.', fl), e11('ln-log10', 'E1', `=LOG10(${g}/${p})`, 'You used LOG10, but EXP belongs to LN. With another logarithm the two do not fit together.', fl),
+      ] },
+      { alt: { D1: G, D2: G, E1: `=(${g}-${p})/${p}`, D3: `=(1+E1)^(1/${t})-1` }, names: { E1: 'Total return: the gain divided by the price paid', D3: 'Yearly return: the root of (1 + total return), minus 1' }, lib: [[-1, 'You also counted one year too few.'], [1, 'You also counted one year too many.']].flatMap(([k, w]) => { const y = `(${t}${k < 0 ? '-1' : '+1'})`, f1 = 'Yearly return = (1 + total return)^(1/years) − 1.'; return [
+        e11('tot-root' + k, 'D3', `=E1^(1/${y})-1`, two('You took the root of the profit alone, not of the whole growth. Your first cell holds only the profit as a part of the price paid, so the 1 (the money you put in) must be added before you take the root.', w.replace('also ', '')), f1), e11('tot-share' + k, 'D3', `=E1/${y}`, two('You shared the total return equally over the years. That is simple interest: it forgets that the return of one year earns a return in the next years too.', w.replace('also ', '')), f1), e11('tot-years' + k, 'D3', `=(1+E1)^(1/${y})-1`, k < 0 ? 'You counted one year too few. The money was invested for exactly the years held.' : 'You counted one year too many. The money was invested for exactly the years held.', f1)]; }) },
+    ];
+  },
+  'solve-t': (ex, d, ref) => {
+    const v = d.at(/today/), w = d.at(/wanted/), r = d.at(/Return per year/), F = 'Years = LN(amount wanted / amount today) / LN(1 + return).', x = Math.log(plainNo(d, w) / plainNo(d, v)) / Math.log(1 + plainNo(d, r)), N = Math.ceil(x), P = +(plainNo(d, r) * 100).toPrecision(8);
+    const out = []; if (Math.abs(x - Math.round(x)) > 1e-6) [[0, `Your answer is a whole number of years: after ${N} full years the money is enough for the first time. But the goal is reached in the middle of that last year. The question asks for the exact time, with the part of the last year.`], [1, `There are two mistakes. You counted whole years, but the goal is reached in the MIDDLE of a year, so you need the part of the last year too. And you counted one year too many: the money is enough after ${N} years already. Today is year 0, so it does not count as a year.`], [-1, `Your answer is a whole number of years: after ${N - 1} full years the money is not enough yet. A part of the next year is needed too. The question asks for the exact time.`]].forEach(([k, why]) => { if (N + k > 0) out.push(e11(`whole-years${k}`, 'D3', `=${N + k}`, why, F, { after: 1 })); });
+    // (the words "typed by hand" keep the rule of 70 away from a table that only shows the same number)
+    const near = [...new Set([Math.floor(P), Math.round(P), Math.ceil(P), P])].filter((q) => q > 0);
+    [72, 70].forEach((m) => near.forEach((q) => out.push({ sub: [`${m} divided by the percent is the rule of ${m}.`, `You typed ${m} by hand and divided it by the percent. That is the rule of ${m}.`] })));
+    return [...out.filter((e, i, l) => !e.sub || l.findIndex((y) => y.sub && y.sub[0] === e.sub[0]) === i),
+      e11('ln-gain-need', 'D1', `=LN((${w}-${v})/${v})`, 'You took the logarithm of the extra money as a part of today\'s money. It must be the logarithm of the WHOLE growth: how many times bigger the money must become.', 'Use LN(amount wanted / amount today).'),
+      e11('gain-by-rate', 'D3', `=(${w}/${v}-1)/${r}`, 'You divided the growth you need by the yearly rate. That is simple interest: the same interest every year. The money also earns interest on earlier interest, so it needs fewer years.', F, { after: 1 }),
+      e11('times-by-rate', 'D3', `=${w}/${v}/${r}`, two('You divided by the yearly rate, as if the money earned the same interest every year. It also earns interest on earlier interest.', 'You also counted the money you have today as growth.'), F, { after: 1 }),
+      e11('ratio-by-factor', 'D3', `=(${w}/${v})/(1+${r})`, 'You divided the growth you need by the growth of ONE year. But the growth of one year is used again and again, as a power. To find a power you need logarithms.', F, { after: 1 }),
+    ];
+  },
+  'simple-compound': (ex, d) => {
+    const P = d.at(/Amount lent/), r = d.at(/per year/), n = d.at(/Years/), F = 'Contract B = amount lent × (1 + rate × years).';
+    return [{ sub: ['You shared one year of interest over all the years. The rate is per YEAR, so every year brings the full interest.', 'Your number has the interest of only ONE year in it. Contract B gives the same interest again every year, so the interest of one year must be multiplied by the number of years.'] },
+      e11('b-one-year-only', 'D2', `=${P}+${P}*${r}`, 'Your number has the interest of only ONE year in it. Contract B gives the same interest again every year, so the interest of one year must be multiplied by the number of years.', F),
+      e11('ioi-two-off', 'D3', `=D1-D2-${P}`, 'You took off the amount lent one time too many. It stands in both final amounts, so it disappears by itself when you subtract the one from the other.', 'Interest on interest = final amount of A − final amount of B.')];
+  },
+};
+export default last(Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)])), ELEVEN);

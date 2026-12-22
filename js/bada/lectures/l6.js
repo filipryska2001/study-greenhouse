@@ -81,6 +81,7 @@ const listNV = {
           { alt: { ...S, ...put('N', (i, r) => fill(`{$Q}-M${r}`)), ...g((i, r) => fill(`{$p}*M${r}+{$v}*N${r}-{$c}*{$Q}`)) }, names: { ...Sn, ...put('N', dem('Leftover trees: order minus sold')) },
             lib: [
               { id: 'left-neg', step: `N${ro + 4}`, over: put('N', (i) => fill(`{$Q}-{d.${i}}`)), why: 'You took the order minus the demand. When demand is higher, this goes below 0, but there are never fewer than 0 leftovers.', fix: 'Take the order minus the trees sold.' },
+              { id: 'left-rev', step: `N${ro}`, over: put('N', (i) => fill(`MAX({d.${i}}-{$Q},0)`)), why: 'You counted the trees that were missing: demand minus order. A leftover is a tree that nobody buys, so it is the other way round.', fix: 'Take the order minus the demand, and never less than 0: MAX(order − demand, 0).' },
               { id: 'sold-d', step: `M${ro + 4}`, over: put('M', (i) => fill(`{d.${i}}+0`)), why: 'You sold more trees than you ordered when demand is high.', fix: 'Trees sold is the smaller of demand and order: use MIN.' },
               { id: 'sold-m', step: `M${ro}`, over: put('M', (i) => fill(`MAX({d.${i}},{$Q})`)), why: 'You took the larger of demand and order as the trees sold. But you cannot sell more trees than you have, and not more than people want.', fix: 'Trees sold is the smaller of demand and order: use MIN.' } ] },
           { alt: { ...put('O', (i) => fill(`{q.${i}}*{g.${i}}`)), [at.e]: `=SUM(O${ro}:O${ro + 4})` }, names: put('O', dem('Probability times profit')),
@@ -88,6 +89,8 @@ const listNV = {
         ];
       },
       slips: [
+        { id: 'e-avgleft', at: 'e', wrong: '{cu}*{Q}-{co}*({Q}-SUMPRODUCT({d},{q}))', why: 'You used the average demand to work out the leftovers. But the leftovers do not depend on the average. On days with low demand many trees are left, and on days with high demand none, while you cannot sell more than you ordered.', fix: 'Work out the profit for each demand in its own row. Then multiply each profit by its probability and add them up.' },
+        { id: 'g-costd', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$Q})+{$v}*MAX({$Q}-{d.${i}},0)-{$c}*{d.${i}}`, why: 'The cost in your formula is not the cost of all the trees you ordered. It follows the demand. But you pay for the whole order in advance, also for the trees that nobody buys.', fix: 'Subtract the cost of a tree times the order.' },
         // round 5
         { id: 'co-turn', at: 'co', wrong: '{v}-{c}', why: 'You subtracted the wrong way round.', fix: 'Take cost minus what the leftover brings.' },
         { id: 'co-price', at: 'co', wrong: '{p}', why: 'You used the price. But a leftover costs you what you paid for it, not what you hoped to get.', fix: 'Take cost minus what the leftover brings.' },
@@ -113,7 +116,7 @@ const listNV = {
         { id: 'e-ratio', at: 'e', wrong: '{cr}*{Q}*{cu}', why: 'You used the critical ratio as the share of trees you sell. But it is only the chance of having enough trees.', fix: 'Work out the profit for each demand. Then multiply each profit by its probability and add them up.' },
         { id: 'e-costonce', at: 'e', wrong: 'SUMPRODUCT({q},{g})-{c}*{Q}', why: 'You subtracted the cost of the trees once more. It is already in the profit at each demand.', fix: 'Only multiply each profit by its probability and add them up.' },
         { id: 'e-mode', at: 'e', wrong: 'INDEX({g},MATCH(MAX({q}),{q},0))', why: 'You took only the profit at the most likely demand. The other demands can happen too.', fix: 'Multiply every profit by its probability and add them up.' },
-        { at: 'cr', wrong: '{co}/({cu}+{co})', why: 'You put the wrong cost on top: the cost of one too many (Co).', fix: 'The cost of one too few (Cu) goes on top. A high margin must give a high ratio.' },
+        { at: 'cr', wrong: '{co}/({cu}+{co})', why: 'Your number is 1 minus the critical ratio: here the cost of one too many (Co) counts on top.', fix: 'The cost of one too few (Cu) goes on top. A high margin must give a high ratio.' },
         { at: 'co', wrong: '{c}', why: 'You forgot that a leftover still brings some money.', fix: 'Cost of one too many = cost − leftover value.' },
         { at: 'cr', wrong: '{cu}/{p}', why: 'This is margin divided by price. It is only right when a leftover brings nothing.', fix: 'Use Cu ÷ (Cu + Co).' },
         { at: 'Q', wrong: 'SUMPRODUCT({d},{q})', why: 'This is the average demand.', fix: 'The best order depends on the critical ratio. Look for it in the added-up probabilities.' },
@@ -224,7 +227,7 @@ const normNV = {
         { id: 'Q0-half', at: 'Q0', wrong: '{Q}*{cr0}', why: 'You multiplied the first order by the new ratio. But the ratio is a chance, not a share of the order.', fix: 'Use NORM.INV with the new ratio, the mean and the standard deviation.' },
         { id: 'Q0-diff', at: 'Q0', wrong: '{Q}-({cr}-{cr0})*{s}', why: 'You moved the order by the change of the ratio times the standard deviation. But the ratio is a chance. It does not count standard deviations.', fix: 'Use NORM.INV with the new ratio, the mean and the standard deviation.' },
         { id: 'Q0-m', at: 'Q0', wrong: '{m}', why: 'You went back to the average demand. This is only right when both mistakes cost the same.', fix: 'Use NORM.INV with the new ratio, the mean and the standard deviation.' },
-        { at: 'cr', wrong: '{co}/({cu}+{co})', why: 'You put the wrong cost on top.', fix: 'The cost of one too few goes on top.' },
+        { at: 'cr', wrong: '{co}/({cu}+{co})', why: 'Your number is 1 minus the critical ratio: here the cost of one too many counts on top.', fix: 'The cost of one too few goes on top.' },
         { at: 'co', wrong: '{c}', why: 'You forgot that a leftover still brings money.', fix: 'One too many costs you: cost − leftover value.' },
         { at: 'co', wrong: '{p}-{v}', why: 'You used the price. But you never paid the price, you paid the cost.', fix: 'One too many costs you: cost − leftover value.' },
         { at: 'cu', wrong: '{p}', why: 'You used the full price.', fix: 'You also save the cost of the jacket you do not have. You only miss the margin: price − cost.' },
@@ -255,7 +258,7 @@ const normNV = {
         { id: 'Q-m6', at: 'Q', wrong: '{m}+NORM.S.INV({cr})', why: 'You forgot to multiply by the standard deviation.', fix: 'Multiply NORM.S.INV by the standard deviation, then add the mean.' },
         { id: 'Q-m7', at: 'Q', wrong: '{m}+NORM.S.DIST({cr},TRUE)*{s}', why: 'You used DIST. It turns a value into a chance.', fix: 'You go from a chance to a value. Use NORM.INV.' },
         { id: 'Q-m8', at: 'Q', wrong: 'NORM.INV({cr},{m},{s}^2)', why: 'You used the variance.', fix: 'NORM.INV needs the standard deviation itself.' },
-        { id: 'cr0-m2', at: 'cr0', wrong: '{c}/({cu}+{c})', why: 'You put the wrong cost on top.', fix: 'The cost of one too few goes on top.' },
+        { id: 'cr0-m2', at: 'cr0', wrong: '{c}/({cu}+{c})', why: 'Your number is 1 minus the critical ratio: here the cost of one too many counts on top.', fix: 'The cost of one too few goes on top.' },
         { id: 'cr0-m3', at: 'cr0', wrong: '{c}/{cu}', why: 'You divided one cost by the other.', fix: 'Put the cost of one too few on top, and both costs together below the line.' },
         { id: 'cr0-m4', at: 'cr0', wrong: '{p}/({p}+{c})', why: 'You used the price where the margin belongs.', fix: 'The cost of one too few is price minus cost.' },
         { id: 'cr0-m5', at: 'cr0', wrong: '{cu}/({cu}+{p})', why: 'You used the price as the cost of one too many.', fix: 'You paid the cost, not the price.' },
@@ -316,6 +319,8 @@ const simNV = {
         ];
       },
       slips: [
+        { id: 'h-costd', at: 'h', wrong: (i) => `{$p}*MIN({d.${i}},{$b})+{$v}*MAX({$b}-{d.${i}},0)-{$c}*{d.${i}}`, why: 'The cost in your formula is not the cost of all the cakes that were baked. It follows the demand of that day. But the baker pays in the morning for every cake, also for the ones that nobody buys.', fix: 'Subtract the cost of a cake times the cakes baked in this plan.' },
+        { id: 'g-costd', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$a})+{$v}*MAX({$a}-{d.${i}},0)-{$c}*{d.${i}}`, why: 'The cost in your formula is not the cost of all the cakes that were baked. It follows the demand of that day. But the baker pays in the morning for every cake, also for the ones that nobody buys.', fix: 'Subtract the cost of a cake times the cakes baked in this plan.' },
         { id: 'ga-full', at: 'ga', wrong: '({p}-{c})*{a}', why: 'Your number is the profit of a day on which every cake is sold. You also get this number when you put the average demand into the profit formula only once. But on quiet days some cakes are left over, and then the profit is lower.', fix: 'Work out the profit of every day in its own row, with the demand of that day. Then take the average of these profits.' },
         { id: 'ga-avgd0', at: 'ga', wrong: '{p}*MIN(AVERAGE({d}),{a})-{c}*{a}', why: 'You put the average demand into the profit formula and worked out only one profit. The average hides the quiet days, when cakes are left over, and the busy days, when customers go home without a cake.', fix: 'Work out the profit of every day in its own row first. Then take the average of these profits.' },
         { id: 'ga-avgd1', at: 'ga', wrong: '{p}*MIN(AVERAGE({d}),{a})+{v}*MAX({a}-AVERAGE({d}),0)-{c}*{a}', why: 'You put the average demand into the profit formula and worked out only one profit. The average hides the quiet days, when cakes are left over, and the busy days, when customers go home without a cake.', fix: 'Work out the profit of every day in its own row first. Then take the average of these profits.' },
@@ -350,8 +355,8 @@ const simNV = {
         ]),
         { id: 'ha-diff', at: 'ha', wrong: 'AVERAGE({h})-{ga}', why: 'This is how much better plan B is than plan A. The question asks for the average profit of plan B itself.', fix: 'Do not subtract plan A.' },
         { at: 'g', wrong: (i) => `({$p}-{$c})*{$a}`, why: 'You sold every cake on every day.', fix: 'You can never sell more than the demand: MIN(demand, baked).' },
-        { at: 'g', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$a})`, why: 'You multiplied the unit margin by the cakes sold. So you paid only for the sold cakes. But the baker also pays for the cakes that are left over.', fix: 'Take price times the cakes sold. Then subtract the cost of all cakes baked.' },
-        { at: 'h', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$b})`, why: 'You multiplied the unit margin by the cakes sold. So you paid only for the sold cakes. But the baker also pays for the cakes that are left over.', fix: 'Take price times the cakes sold. Then subtract the cost of all cakes baked.' },
+        { at: 'g', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$a})`, why: 'In your formula a leftover cake costs the baker nothing. That happens when you multiply the margin by the cakes sold. It also happens when every leftover cake brings its full cost back. But the baker paid for all cakes, and a leftover brings only the next-day price.', fix: 'Take price × cakes sold, add next-day price × leftover cakes, and subtract the cost of all cakes baked.' },
+        { at: 'h', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},{$b})`, why: 'In your formula a leftover cake costs the baker nothing. That happens when you multiply the margin by the cakes sold. It also happens when every leftover cake brings its full cost back. But the baker paid for all cakes, and a leftover brings only the next-day price.', fix: 'Take price × cakes sold, add next-day price × leftover cakes, and subtract the cost of all cakes baked.' },
         { at: 'g', wrong: (i) => `({$p}-{$c})*{d.${i}}`, why: 'You multiplied the unit margin by the cakes that people buy. So you paid only for these cakes. But the baker also pays for the cakes that are left over.', fix: 'Take price times the cakes sold, MIN(demand, baked). Then subtract the cost of all cakes baked.' },
         // more (round 7)
         { id: 'g-m1', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$a})-{$c}*{$a}`, why: 'You left out what the leftover cakes bring the day after.', fix: 'Add leftover cakes times the next-day price.' },
@@ -408,6 +413,7 @@ const eoq = {
             lib: [
               { id: 't-onlyone', step: at.t, wrong: '=M1+0', why: 'You counted only one of the two costs. The question asks for deliveries and storage together. At the best order size both cost the same, so your answer is exactly half of the total.', fix: 'Add both: orders per year times the cost per delivery, plus half an order times the holding cost per bag.' },
               { id: 'de-one', step: 'M1', wrong: fill('{k}+0'), why: 'This is the cost of one delivery only. The firm gets many deliveries in a year.', fix: 'Multiply the cost per delivery by the number of orders per year.' },
+              { id: 'st-fullh', step: 'M3', wrong: fill('{q}*{h}'), why: 'You stored a full order all year. But the stock goes from a full order down to 0, so on average only half an order lies in the store.', fix: 'Take half of the order size times the holding cost per bag.' },
               { id: 'st-full', step: 'M2', wrong: fill('{q}+0'), why: 'You stored a full order all year.', fix: 'The stock goes from a full order down to 0. On average it is half an order.' },
               { id: 'st-year', step: 'M2', wrong: fill('{D}/2'), why: 'You took half of the bags of the whole year.', fix: 'Take half of one order.' },
               { id: 'de-bags', step: 'M1', wrong: fill('{q}*{k}'), why: 'You multiplied the cost per delivery by the bags in an order.', fix: 'Multiply it by the number of orders per year.' } ] },
@@ -419,6 +425,7 @@ const eoq = {
         ];
       },
       slips: [
+        { id: 'q-pow12', at: 'q', wrong: '2*{D}*{k}/{h}/2', why: 'There is no square root in your result, and the 2 is gone too. This happens when you type ^1/2 without brackets: Excel then takes the power 1 and divides by 2.', fix: 'Use SQRT( ) around the whole fraction, or write ^(1/2) with brackets.' },
         // round 5
         { id: 'h-unit', at: 'h', wrong: '{c}', why: 'This is what a bag costs to buy. Storing it for a year costs only a percentage of that.', fix: 'Multiply it by the holding percentage.' },
         { id: 'h-day', at: 'h', wrong: '{i}*{c}/365', why: 'This is the holding cost for one day. The demand is for a year.', fix: 'Do not divide by 365.' },
@@ -426,7 +433,7 @@ const eoq = {
         { id: 'q-up100', at: 'q', wrong: 'ROUNDUP(SQRT(2*{D}*{k}/{h}),-2)', why: 'You rounded the best order size up to a whole hundred. The next answers then come out a little wrong too.', fix: 'Keep the exact number in the cell. Do not round it.' },
         { id: 'q-down100', at: 'q', wrong: 'ROUNDDOWN(SQRT(2*{D}*{k}/{h}),-2)', why: 'You rounded the best order size down to a whole hundred. The next answers then come out a little wrong too.', fix: 'Keep the exact number in the cell. Do not round it.' },
         { id: 't-order', at: 't', wrong: '{o}*{k}+{o}/2*{h}', why: 'You stored half of the number of orders. But orders are not bags.', fix: 'Take half of the order size: these bags lie in the store on average.' },
-        { id: 't-twice', at: 't', wrong: '2*({o}*{k})+{q}/2*{h}', why: 'You counted the deliveries twice.', fix: 'Add the deliveries once and the storage once.' },
+        { id: 't-twice', at: 't', wrong: '2*({o}*{k})+{q}/2*{h}', why: 'One of the two parts is counted twice. Either you added the deliveries twice, or you stored a full order all year and not half of it. At the best order size both mistakes give the same number.', fix: 'Add orders × cost per delivery, plus half an order × holding cost per bag.' },
         { id: 't-perorder', at: 't', wrong: '{k}+{q}*{h}', why: 'You counted one delivery, and you stored the full order all year.', fix: 'Take orders per year times the cost per delivery, plus half an order times the holding cost.' },
         // more (round 8)
         { id: 'q-out', at: 'q', wrong: 'SQRT(2*{D}*{k})/{h}', why: 'You took the root only of the top part and divided by the holding cost after that. The holding cost belongs under the root too.', fix: 'Divide by the holding cost inside the root.' },

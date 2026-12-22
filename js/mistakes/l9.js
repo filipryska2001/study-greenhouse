@@ -1,6 +1,7 @@
 // Typical mistakes for lecture 9 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l9.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
+import { last, e11, two } from './last.js';
 import { SheetModel } from '../sheet.js';
 import { slots, extend, typos } from './slots.js';
 import { findAfter, swapAfter } from '../rx.js';
@@ -1967,7 +1968,7 @@ const all = extend(lib, more, more2, { 'parity-solve': { chain: 0 }, 'black-scho
   };
 });
 // ---- round 9: these come first ----
-const NINE_IN = (nine, all) => Object.fromEntries(Object.entries(all).map(([id, f]) => [id, !nine[id] ? f : (ex, d, ref) => { const L = f(ex, d, ref); let N = []; try { N = nine[id](ex, d, ref, L).filter(Boolean); } catch (_) { N = []; } return id === 'intrinsic' ? [...L, ...N] : [...N, ...L]; }]));
+const NINE_IN = (nine, all) => Object.fromEntries(Object.entries(all).map(([id, f]) => [id, !nine[id] ? f : (ex, d, ref) => { const L = f(ex, d, ref); let N = []; try { N = nine[id](ex, d, ref, L).filter(Boolean); } catch (x) { if (globalThis.__XP_STRICT) throw x; N = []; } return id === 'intrinsic' ? [...L, ...N] : [...N, ...L]; }]));
 // the last step of parity, written with the cell of the value today: then a wrong value today and a wrong last step are found together
 const PAR = 'Put-call parity says: call price + value today of the exercise price = put price + share price.';
 const lastStep = (st, F, want, plusN, minusN) => (ex, d, ref) => { const m = String(ref.cells[st]).match(/^=([A-Z]\d+)\+(D\d+)-([A-Z]\d+)$/); if (!m) return []; const [, p, v, n] = m, o = (i, f, why) => f1('n9-' + i, st, '=' + f, why, F);
@@ -1986,4 +1987,53 @@ const NINE = {
   'executive-options': (ex, d) => { const S = d.at(/^Share price/), E = d.at(/^Exercise price/), T = d.at(/^Years/), r = d.at(/^Risk-free/), v = d.at(/^Variance/), W = 'You used the variance as if it were the standard deviation. The question gives the VARIANCE. The standard deviation is its square root, and d1 and d2 need the standard deviation.', F = 'Take the square root first: standard deviation = SQRT(variance).';
     return [...[['a', `${v}^2`], ['b', v]].map(([i, q]) => f1('n9-var-' + i, 'D2', `=(LN(${S}/${E})+(${r}+${q}/2)*${T})/(${v}*SQRT(${T}))`, W, F)), f1('n9-var-d2', 'D3', `=D2-${v}*SQRT(${T})`, 'Here too you used the variance where the standard deviation belongs.', F)]; },
 };
-export default NINE_IN(NINE, all);
+// ==== round 11 (see last.js) ====
+const wholeYear = 'You used the rate of a whole YEAR. But the option runs only for the months of the question, so the rate must be multiplied by months / 12.';
+const ELEVEN = {
+  'arbitrage': (ex, d) => {
+    const c = d.at(/^Call price/), p = d.at(/^Put price in the market/), F = 'Profit = difference between the put price in the market and the put price according to parity.';
+    return [e11('arb-put-call-plain', 'D4', `=${p}-${c}`, 'You compared the put with the CALL. The profit comes from a put with the wrong price: compare its market price with the price that parity gives.', F), e11('arb-put-call', 'D4', `=ABS(${p}-${c})`, 'You compared the put with the CALL. The profit comes from a put with the wrong price: compare its market price with the price that parity gives.', F), e11('arb-put-call-sign', 'D4', `=${c}-${p}`, 'You compared the put with the CALL. The profit comes from a put with the wrong price: compare its market price with the price that parity gives.', F), e11('arb-call-parity', 'D4', `=ABS(${c}-D3)`, 'You compared the call price with the parity price of the PUT. Compare the two prices of the put.', F)];
+  },
+  'parity-put': (ex, d, ref) => {
+    const S = d.at(/^Share price/), E = d.at(/^Exercise price/), C = d.at(/^Call price/), r = d.at(/^Risk-free rate/), m = d.at(/^Months to expiry/), F = 'Put price = call price + value today of the exercise price − share price.', F2 = 'Value today of the exercise price = exercise price × EXP(−rate × months / 12).', n = numOf(ex, /^Months to expiry/) !== 12;
+    const sh = 'You discounted the SHARE price and left the exercise price as it is. It must be the other way round. The share price already is a price of today. The exercise price is only paid at the end, so that one is moved back to today.', h = 'You multiplied by 100. The question asks for the price of ONE option on one share, and all the prices are given for one share.';
+    const G = '=1.7390851332', yr = (f) => n && f;
+    return [
+      { alt: { D1: G, D2: G, E1: `=${S}`, D3: `=${C}+${E}*EXP(-${r}*(${m}/12))-E1` }, names: { E1: 'Share price of today, as given' }, lib: [
+        e11('strike-as-is', 'D3', `=${C}+${E}-E1`, 'You used the exercise price as it is. It is only paid at the end, so its value today is lower: multiply it by EXP(−rate × months / 12).', F),
+        e11('strike-as-is-100', 'D3', `=(${C}+${E}-E1)*100`, two('You used the exercise price as it is. It is only paid at the end, so its value today is lower: multiply it by EXP(−rate × months / 12).', h), F),
+        e11('hundred-1', 'D3', `=(${C}+${E}*EXP(-${r}*(${m}/12))-E1)*100`, h, F),
+      ] },
+      e11('hundred', 'D3', `=(${C}+D2-${S})*100`, h, F),
+      e11('share-back-only', 'D3', `=${C}+${E}-${S}*EXP(-${r}*D1)`, sh, F),
+      e11('share-back-100', 'D3', `=(${C}+${E}-${S}*EXP(-${r}*D1))*100`, two(sh, h), F),
+      yr(e11('year-linear', 'D2', `=${E}*(1-${r})`, two(wholeYear, 'You took the rate off as a simple percent. With continuous interest you multiply by EXP(−rate × time).'), F2)), yr(e11('year-disc', 'D2', `=${E}/(1+${r})`, two(wholeYear, 'You used (1 + rate). The rate is continuous, so you multiply by EXP(−rate × time).'), F2)), yr(e11('year-exp', 'D2', `=${E}*EXP(-${r})`, wholeYear, F2)),
+    ];
+  },
+  'parity-solve': (ex, d, ref) => {
+    const r = d.at(/^Risk-free rate/), n = numOf(ex, /^Months to expiry/) !== 12, c2 = String(ref.cells.D2), yr = (f) => n && f, m1 = c2.match(/^=([A-Z]\d+)\*EXP/);
+    if (m1) {
+      const E = m1[1], F2 = 'Value today of the exercise price = exercise price × EXP(−rate × months / 12).';
+      const S = d.has(/^Share price/) && d.at(/^Share price/), P = d.has(/^Put price/) && d.at(/^Put price/), Fc = 'Call price = share price + put price − value today of the exercise price.';
+      return [S && P && e11('call-turned', 'D3', `=D2-${S}-${P}`, 'All signs are turned round. The share price and the put price are added, and the value today of the exercise price is taken off.', Fc), S && P && e11('call-share-back', 'D3', `=${S}*EXP(-${r}*D1)+${P}-${E}`, 'You discounted the SHARE price and left the exercise price as it is. It must be the other way round. The share price already is a price of today. The exercise price is only paid at the end.', Fc),
+        yr(e11('year-linear', 'D2', `=${E}*(1-${r})`, two(wholeYear, 'You took the rate off as a simple percent. With continuous interest you multiply by EXP(−rate × time).'), F2)), yr(e11('year-disc', 'D2', `=${E}/(1+${r})`, two(wholeYear, 'You used (1 + rate). The rate is continuous, so you multiply by EXP(−rate × time).'), F2)), yr(e11('year-exp', 'D2', `=${E}*EXP(-${r})`, wholeYear, F2)),
+        e11('only-interest', 'D2', `=${E}*${r}*D1`, 'This is only the interest on the exercise price for this time, not its value today. The value today is the exercise price itself, made smaller by the interest.', F2), e11('forward', 'D2', `=${E}*EXP(${r}*D1)`, 'The minus in EXP is missing, so your number is bigger than the exercise price. The exercise price is paid later, so its value today is SMALLER.', F2), e11('as-is', 'D2', `=${E}`, 'You used the exercise price as it is. It is only paid at the end, so its value today is lower.', F2)];
+    }
+    const F = 'Exercise price = its value today × EXP(rate × months / 12).';
+    return [yr(e11('year-up', 'D3', `=D2*(1+${r})`, two(wholeYear, 'You used (1 + rate). The rate is continuous, so you multiply by EXP(rate × time).'), F)), yr(e11('year-up-exp', 'D3', `=D2*EXP(${r})`, wholeYear, F)), e11('up-simple', 'D3', `=D2*(1+${r}*D1)`, 'You used simple interest. The rate is continuous, so you multiply by EXP(rate × time).', F), e11('up-back', 'D3', `=D2*EXP(-${r}*D1)`, 'You moved the number back in time once more. It already is a value of today. The exercise price is paid at the end, so you must go FORWARD: no minus in EXP.', F), e11('up-stop', 'D3', '=D2', 'You stopped too early. This is what the exercise price is worth TODAY. It is paid at the end, so let it grow until then.', F)];
+  },
+  'parity-monthly': (ex, d, ref) => {
+    const S = d.at(/^Share price/), E = d.at(/^Exercise price/), C = d.at(/^Call price/), r = d.at(/^Risk-free rate per month/), n = d.at(/^Months/), F = 'Present value of the exercise price = exercise price / (1 + monthly rate)^months.', i = 'This is only the INTEREST on the exercise price for this time. The question asks for the present value: what the exercise price itself is worth today. That is a bit less than the exercise price.';
+    return [e11('pv-only-interest', 'D1', `=${E}*${r}*${n}`, i, F), e11('pv-only-interest-c', 'D1', `=${E}*((1+${r})^${n}-1)`, i, F), e11('pv-interest-one', 'D1', `=${E}*${r}`, 'This is only the interest of ONE month on the exercise price. The question asks for the present value: what the exercise price itself is worth today.', F), e11('pv-discount-only', 'D1', `=${E}-${E}/(1+${r})^${n}`, 'This is only the part that the exercise price LOSES when it is moved back to today. The present value is what is left of it.', F), e11('pv-factor', 'D1', `=1/(1+${r})^${n}`, 'This is only the discount factor: what 1 krone is worth today. Multiply it by the exercise price.', F),
+      e11('put-turned', 'D2', `=${C}+${S}-D1`, 'Two signs are swapped. The share price must be taken off and the value today of the exercise price must be added.', 'Put price = call price + value today of the exercise price − share price.')];
+  },
+  'executive-options': (ex, d, ref) => {
+    const T = d.at(/^Years/), F = 'Bottom of d1 = standard deviation × SQRT(years).', w = 'You multiplied the standard deviation by the years. Uncertainty grows with the SQUARE ROOT of time, so multiply by SQRT(years). This number is used in d1 and in d2.';
+    const S = d.at(/^Share price/), E = d.at(/^Exercise price/), r = d.at(/^Risk-free rate/), F7 = 'Value of one option = share price × N(d1) − exercise price × EXP(−rate × years) × N(d2).';
+    return [
+      e11('only-use-now', 'D7', `=${S}-${E}`, 'You worked out what the option brings if it is used today. But it can be used for years, and the share can still rise a lot. That chance is worth money, so you need Black-Scholes.', F7), e11('use-now-disc', 'D7', `=${S}-${E}*EXP(-${r}*${T})`, 'You left out N(d1) and N(d2). It is not certain that the option will be used, so both prices are multiplied by these numbers.', F7),
+      e11('bottom-years', 'E2', `=D1*${T}`, w, F, { on: /^=D1\*SQRT\([A-Z]\d+\)$/ }), e11('bottom-no-time', 'E2', '=D1', 'You left out the time. The standard deviation is for one year. For all the years, multiply it by SQRT(years).', F, { on: /^=D1\*SQRT\([A-Z]\d+\)$/ }), e11('bottom-over', 'E2', `=D1/SQRT(${T})`, 'You divided by the square root of the years. More time means more uncertainty, so multiply.', F, { on: /^=D1\*SQRT\([A-Z]\d+\)$/ }),
+    ];
+  },
+};
+export default last(NINE_IN(NINE, all), ELEVEN);

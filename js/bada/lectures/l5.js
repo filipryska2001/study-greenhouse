@@ -80,7 +80,7 @@ const draw = {
       slips: [
         // round 6
         { id: 'x-z1', at: 'x', wrong: 'NORM.INV({u1},{a},{b})', why: 'You used the bell curve, with the lowest cost as the mean and the highest cost as the standard deviation. But here all costs between the two are equally likely.', fix: 'Start at the lowest cost and go the share u of the way up to the highest cost.' },
-        { id: 'y-distm', at: 'y', wrong: 'NORM.DIST({u2},{m},{sd},TRUE)*{m}', why: 'You used NORM.DIST. It turns a value into a chance, but the random number is already a chance. Then you multiplied by the mean.', fix: 'You go from a chance to a value, so use NORM.INV with the random number, the mean and the standard deviation. It needs no further step.' },
+        { id: 'y-distm', at: 'y', wrong: 'NORM.DIST({u2},{m},{sd},TRUE)*{m}', why: 'You used NORM.DIST. It turns a value into a chance, but the random number is already a chance.', fix: 'You go from a chance to a value, so use NORM.INV with the random number, the mean and the standard deviation. It needs no further step.' },
         { id: 'y-z2', at: 'y', wrong: '{m}+NORM.S.INV({u2})', why: 'You added the number of standard deviations itself. It is only a count, not a number of units.', fix: 'Multiply it by the standard deviation first, then add it to the mean.' },
         // round 5
         { id: 'c-all3', at: 'c', wrong: '{q.1}+{q.2}+{q.3}', why: 'You added all three probabilities, so your second border is 1. Every random number is below 1, so the third bill can never come out.', fix: 'The second border needs only the first two probabilities added.' },
@@ -127,7 +127,6 @@ const draw = {
         { id: 'y-m8', at: 'y', wrong: 'NORM.DIST({u2},{m},{sd},TRUE)', why: 'You used DIST. It turns a value into a chance.', fix: 'You go the other way, from a chance to a value. Use NORM.INV.' },
         { id: 'y-m9', at: 'y', wrong: 'NORM.INV({u2},{m},{sd}^2)', why: 'You used the variance.', fix: 'NORM.INV needs the standard deviation itself.' },
         { id: 'y-m10', at: 'y', wrong: 'NORM.INV({u2},{m},SQRT({sd}))', why: 'You took the root of the standard deviation.', fix: 'NORM.INV needs the standard deviation as it is given.' },
-        { id: 'c-m1', at: 'c', wrong: '{q.1}', why: 'This is only the first border.', fix: 'Add the second probability.' },
         { id: 'c-m2', at: 'c', wrong: '{q.2}', why: 'This is only the probability of the middle bill.', fix: 'The second border is the first two probabilities added.' },
         { id: 'c-m3', at: 'c', wrong: '{q.2}+{q.3}', why: 'You added from the other end of the list.', fix: 'Start with the first bill: add the first two probabilities.' },
         { id: 'c-m4', at: 'c', wrong: '{q.1}*{q.2}', why: 'You multiplied the probabilities.', fix: 'Add them: one bill or the other.' },
@@ -186,6 +185,10 @@ const runs = {
         ];
       },
       slips: [
+        { id: 'c-typed', at: 'c', wrong: (i) => `${b - a}*{w.${i}}`, why: 'You forgot to start at the lowest cost. The distance to the highest cost times the random number is only what comes on top of it.', fix: 'Add the lowest cost.' },
+        { id: 'g-typedavg', at: 'g', wrong: (i) => `({$p}-${(a + b) / 2})*{d.${i}}-{$f}`, why: 'You used the average cost in every run. Then the simulation does not show that the cost is uncertain.', fix: 'Use the simulated cost of the same row.' },
+        { id: 'pl-money', at: 'pl', wrong: 'SUMIF({g},"<0")/COUNT({g})', why: 'You added up the money of the losses. But the chance of a loss is about how many runs make a loss, not how large the losses are.', fix: 'Count the runs with a profit below 0, then divide by the number of runs.' },
+        { id: 'pl-avgloss', at: 'pl', wrong: 'AVERAGEIF({g},"<0")', why: 'This is the average size of a loss, in money. The question asks how often a loss happens.', fix: 'Count the runs with a profit below 0, then divide by the number of runs.' },
         // round 6
         { id: 'c-z1', at: 'c', wrong: (i) => `({$a}+{$b})/2+0*{w.${i}}`, why: 'You used the average of the lowest and the highest cost in every run. Then the random numbers for the cost are not used, and the simulation does not show that the cost is uncertain.', fix: 'Start at the lowest cost and add the random number times the distance to the highest cost.' },
         { id: 'c-z2', at: 'c', wrong: (i) => `{$a}+0*{w.${i}}`, why: 'You used the lowest cost in every run. Then every run is too good, and the random numbers for the cost are not used.', fix: 'Start at the lowest cost and add the random number times the distance to the highest cost.' },
@@ -320,6 +323,10 @@ const report = {
         ];
       },
       slips: [
+        { id: 'pl-money', at: 'pl', wrong: 'SUMIF({x},"<0")/COUNT({x})', why: 'You added up the money of the losses. But the chance of a loss is about how many runs make a loss, not how large the losses are.', fix: 'Count the runs with a result below 0, then divide by the number of runs.' },
+        { id: 'pl-avgloss', at: 'pl', wrong: 'AVERAGEIF({x},"<0")', why: 'This is the average size of a loss, in money. The question asks how often a loss happens.', fix: 'Count the runs with a result below 0, then divide by the number of runs.' },
+        { id: 'pl-ten', at: 'pl', wrong: 'COUNTIF({x},"<0")/10', why: 'You divided by 10. But there are more runs in the list.', fix: 'Divide by the number of runs. COUNT finds it for you.' },
+        { id: 'pl-short', at: 'pl', wrong: 'COUNTIF({x.1}:{x.19},"<0")/19', why: 'You left out the last run.', fix: 'Use the full list, both when you count the losses and when you count the runs.' },
         { id: 'q-05max', at: 'q', wrong: '0.05*MAX({x})', why: 'You took 5% of the best result. But a percentile is not a share of an amount. It is a place in the sorted list: about 5% of the runs are below it.', fix: 'Let Excel find this place in the list with PERCENTILE.INC and 0.05.' },
         { id: 'q-05av', at: 'q', wrong: '0.05*{av}', why: 'You took 5% of the average. But a percentile is not a share of an amount. It is a place in the sorted list: about 5% of the runs are below it.', fix: 'Let Excel find this place in the list with PERCENTILE.INC and 0.05.' },
         // round 5
@@ -375,7 +382,7 @@ const report = {
         { id: 'sd-m6', at: 'sd', wrong: 'STDEV.S({x})/{av}', why: 'You divided by the average.', fix: 'Use STDEV.S alone.' },
         { id: 'pl-m1', at: 'pl', wrong: 'COUNTIF({x},">0")/COUNT({x})', why: 'This is the share of runs with a profit.', fix: 'Count the results below 0.' },
         { id: 'pl-m2', at: 'pl', wrong: 'COUNTIF({x},"<0")/COUNTIF({x},">0")', why: 'You divided by the runs with a profit.', fix: 'Divide by all runs.' },
-        { id: 'pl-m3', at: 'pl', wrong: 'COUNTIF({x},"<0")/(COUNT({x})-1)', why: 'You divided by one less than the number of runs.', fix: 'Divide by all runs.' },
+        { id: 'pl-m3', at: 'pl', wrong: 'COUNTIF({x},"<0")/(COUNT({x})-1)', why: 'You divided by 19, one less than the number of runs. Every run in the list counts.', fix: 'Divide by all 20 runs, and check that your range has the whole list in it.' },
         { id: 'pl-m4', at: 'pl', wrong: 'COUNTIF({x},"<0")/100', why: 'You divided the number of runs with a loss by 100, as if there were 100 runs. A share compares this number with all the runs you have.', fix: 'Divide by the number of runs in the list.' },
         { id: 'pl-m5', at: 'pl', wrong: 'NORM.DIST(0,{av},{sd},TRUE)', why: 'You used the bell curve. This is a guess from the average and the spread.', fix: 'Count the runs below 0 and divide by the number of runs.' },
         { id: 'pl-m6', at: 'pl', wrong: 'COUNTIF({x},"<"&{av})/COUNT({x})', why: 'You counted the runs below the average.', fix: 'A loss is a result below 0.' },
@@ -456,6 +463,8 @@ const ci = {
         { id: 'm-5p', at: 'm', wrong: '0.05*{a}', why: 'You took 5% of the average. But 95% sure does not mean that the average is at most 5% wrong.', fix: 'Take 1.96 times the standard deviation, divided by the root of the number of runs.' },
         { id: 'm-5s', at: 'm', wrong: '0.05*{s}', why: 'You took 5% of the standard deviation. But 95% sure is not a share of the spread. It decides the number 1.96.', fix: 'Take 1.96 times the standard deviation, divided by the root of the number of runs.' },
         { id: 'm-n1', at: 'm', wrong: '1.96*{s}/SQRT({n}-1)', why: 'You took one off the number of runs. That is already done inside the standard deviation.', fix: 'Use the root of the full number of runs.' },
+        { id: 'm-169', at: 'm', wrong: '1.69*{s}/SQRT({n})', why: 'You used 1.69. The number for 95% is 1.96. Two digits have changed places.', fix: 'Use 1.96.' },
+        { id: 'N-169', at: 'N', wrong: 'ROUNDUP((1.69*{s}/{E})^2,0)', why: 'You used 1.69. The number for 95% is 1.96. Two digits have changed places.', fix: 'Use 1.96.' },
         { id: 'lo-half', at: 'lo', wrong: '{a}*0.95', why: 'You took 95% of the average. A 95% interval is not built with a share of the average.', fix: 'Subtract the margin from the average.' },
         { id: 'lo-25', at: 'lo', wrong: '{a}*0.975', why: 'You took 2.5% off the average. The 2.5% is a chance, not a share of the average.', fix: 'Subtract the margin from the average.' },
         { id: 'lo-sd', at: 'lo', wrong: '{a}-1.96*{s}', why: 'This is the range for the profit of a single run. The average of many runs is much surer.', fix: 'Subtract the margin, which divides by the root of the number of runs.' },
@@ -472,7 +481,6 @@ const ci = {
         { id: 'N-a', at: 'N', wrong: 'ROUNDUP((1.96*{a}/{E})^2,0)', why: 'You used the average profit. But the number of runs depends on how much the runs differ from each other.', fix: 'Use the standard deviation.' },
         { at: 'm', wrong: '1.96*{s}', why: 'This is the range for single results. You did not divide by √n.', fix: 'The average is much more stable: divide s by √n.' },
         { at: 'm', wrong: '1.96*{s}/{n}', why: 'You divided by n.', fix: 'Divide by the square root of n.' },
-        { at: 'm', wrong: '{s}/SQRT({n})', why: 'You forgot the factor 1.96.', fix: 'For 95% you go 1.96 standard errors to each side.' },
         { at: 'N', wrong: 'ROUNDUP(1.96*{s}/{E},0)', why: 'You forgot to square.', fix: 'n is under a root in the margin formula, so square the result at the end.' },
         { at: 'N', wrong: 'ROUNDUP({n}*{m}/{E},0)', why: 'You assumed that half the margin needs twice the runs.', fix: 'It needs four times the runs. Use n = (1.96 × s ÷ E)².' },
         // more (round 7)
@@ -573,6 +581,8 @@ const flaw = {
         ];
       },
       slips: [
+        { id: 'gap-sum', at: 'gap', wrong: '{own}-SUM({g})', why: 'You added the true profits of all eight days, but the owner’s number is for one day.', fix: 'Take the average of the daily profits, not their sum.' },
+        { id: 'own-nof-typed', at: 'own', wrong: `${pr - c}*MIN({ad},${cap})`, why: 'You forgot the cost of the kitchen.', fix: 'Subtract the kitchen cost of one day.' },
         { id: 'g-fper', at: 'g', wrong: (i) => `({$p}-{$c}-{$f})*MIN({d.${i}},{$k})`, why: 'You took the kitchen cost of the whole day off every single box. But it is paid once a day.', fix: 'Multiply price minus cost by the boxes sold first. Then subtract the kitchen cost once.' },
         // round 6
         { id: 'g-z1', at: 'g', wrong: (i) => `{$p}*MIN({d.${i}},{$k})`, why: 'This is only the money from the boxes sold. What the boxes cost to make and the cost of the kitchen are not taken off.', fix: 'Multiply price minus cost by the boxes sold, then subtract the kitchen cost of the day.' },

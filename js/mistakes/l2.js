@@ -1,6 +1,7 @@
 // Typical mistakes for lecture 2 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l2.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
+import { last, e11, two } from './last.js';
 import { SheetModel } from '../sheet.js';
 const LIB = {
   'growing': function lib(ex, d, ref) {
@@ -2552,4 +2553,72 @@ const all = (id) => (ex, d, ref) => {
   const one = {}; ref.answers.forEach((c) => { if (under(ref.cells, c).size) one[c] = '=' + spell(ref.cells, String(ref.cells[c]).slice(1)); });
   return [...twinLive(ref, d, main), ...alts, ...(Object.keys(one).length ? [{ alt: one, names: {}, lib: [] }] : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, list), ...twin10(ref, d, main), ...slip9(ref, d, main)];
 };
-export default Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)]));
+// ==== round 11 (see last.js) ====
+const ELEVEN = {
+  'missing-cf': (ex, d) => {
+    const r = d.at(/Discount rate/), v = d.at(/Value today/), at = (k) => { const x = new RegExp(`Payment year ${k}`); return d.has(x) ? d.at(x) : ''; }, ys = [1, 2, 3, 4].map((k) => [k, at(k)]), k0 = (ys.find(([, c]) => !c) || [3])[0], S = ys.filter(([k]) => k !== k0).map(([, c]) => c).join('+'), F = 'Divide every known payment by (1 + rate)^(its own year) and add the results.', F3 = `Cash flow in year ${k0} = missing value today × (1 + rate)^${k0}.`;
+    return [
+      { sub: ['You moved the value of the deal to year 4, but you took off the known payments as they are. The payments before year 4 must be moved to year 4 too: they would earn interest until then.', 'You treated the known payments as if all of them came in year 4. But each payment comes in its own year, so each one must be moved only by its own number of years.'] },
+      { sub: [`What is left then stands in year 4, but the missing payment comes in year ${k0}. So it must also be moved back from year 4 to year ${k0}.`, `You also worked out the missing amount for year 4. It comes in year ${k0}, so it may only grow until then.`] },
+      k0 < 4 && { sub: [`Then divide by (1 + rate)${k0 < 3 ? `^${4 - k0}` : ''} to come back to year ${k0}.`, `Then let the rest grow until year ${k0}: multiply by (1 + rate)^${k0}.`] },
+      { sub: ['Move every known payment to year 4 first: payment × (1 + rate)^(years until year 4). Take them off the value of the deal in year 4.', 'Move each known payment by its own number of years, and take them off the value today.'] },
+      ...[1, 2, 3, 4].map((k) => e11(`sum-back-${k}`, 'D1', `=(${S})/(1+${r})^${k}`, `You added the known payments first and moved the whole sum back ${k} year${k > 1 ? 's' : ''}. But each payment comes in another year. So each one must be moved back by its OWN number of years before you add them.`, F)),
+      e11('sum-simple', 'D1', `=(${S})/(1+${r}*4)`, two('You added the known payments first and moved the whole sum back over all the years. But each payment comes in another year, so each needs its own number of years.', 'You used simple interest (rate × years). The years belong in a power.'), F),
+      e11('missing-all-years', 'D3', '=D2*4', `You multiplied by the number of years. Money that is moved forward earns interest: multiply by (1 + rate) once for every year until year ${k0}.`, F3),
+      e11('missing-rate-only', 'D3', `=D2*${r}`, 'You multiplied by the rate alone. That is only the interest of one year. The money itself must stay in it.', F3),
+      e11('known-minus-value', 'D2', `=D1-${v}`, 'You subtracted the wrong way round, so the missing amount is below zero. The value today of ALL payments is the bigger one. Take the known payments off it.', 'Missing value today = value today − present value of the known payments.'),
+    ];
+  },
+  'growing': (ex, d, ref) => {
+    if (d.has(/Contract years/)) {
+      const P = d.at(/First-year payment/), g = d.at(/Yearly increase/), r = d.at(/Discount rate/), n = d.at(/Contract years/), F = 'PV = first payment / (rate − increase) × (1 − ((1 + increase) / (1 + rate))^years).';
+      return [e11('flat-annuity-grown', 'D4', `=PV(${r},${n},-${P})*(1+${g})^${n}`, 'You took the same payment every year and let the whole value grow at the end. But the payments rise a bit every year, so each year has its own amount.', F), e11('mean-times-years', 'D4', `=${P}*${n}/(1+${r})^${n}`, 'You added up the first payment for every year and moved the sum back to today. But the payments rise every year, and each one comes at its own time.', F),
+        e11('part-rate-only', 'D3', `=1/(1+${r})^${n}`, 'You left the increase out of the power. The payments after the end of the contract would have grown too. So the part is ((1 + increase) / (1 + rate))^years.', F)];
+    }
+    const P = d.at(/Rent just paid/), g = d.at(/rent increase/), r = d.at(/Discount rate/), F = 'Value today = next year\'s rent / (discount rate − increase), with brackets. Next year\'s rent = rent just paid × (1 + increase).';
+    const old = 'You used the rent that was just paid. It is already received. The formula needs the NEXT rent, which is one increase bigger.';
+    return [
+      e11('no-brackets-old-rent', 'D2', `=${P}/${r}-${g}`, two('You divided by the whole discount rate, so the growth does not make your value bigger. The growth must be taken off the discount rate first, in brackets.', old), F),
+      e11('plus-old-rent', 'D2', `=${P}/(${r}+${g})`, two('You added the increase to the discount rate. Rising rents are worth MORE, so the increase must be taken off.', old), F),
+      e11('plain-old-rent', 'D2', `=${P}/${r}`, two('You used the formula for a rent that stays the same for ever. This rent rises, so the increase must be taken off the discount rate.', old), F),
+      e11('turned-round-old', 'D2', `=${P}/(${g}-${r})`, two('You subtracted the rates the wrong way round, so the value is below zero.', old), F),
+      e11('growth-by-year-plus', 'D1', `=${P}+${g}`, 'You added the percent to the rent as if it were money. The increase is a part of the rent, so multiply: rent × (1 + increase).', 'Next year\'s rent = rent just paid × (1 + increase).'),
+      e11('rent-divided', 'D1', `=${P}/(1+${g})`, 'You divided by (1 + increase). That gives the rent of LAST year. The rent rises, so multiply.', 'Next year\'s rent = rent just paid × (1 + increase).'),
+      e11('rent-discounted-one', 'D1', `=${P}*(1+${g})/(1+${r})`, 'You already moved the next rent back to today. The formula rent / (rate − increase) does that by itself, so now you go back one year too many.', 'Next year\'s rent = rent just paid × (1 + increase). Do not discount it.'),
+    ];
+  },
+  'perpetuity': (ex, d) => {
+    const P = d.at(/Yearly payout/), r = d.at(/Return on the fund/), t = d.at(/First payout in year/), now = 'Your first cell is the value on the day of the FIRST payout, with that payout in it. That is a good step.', F = 'Value today = that number / (1 + return)^(year of the first payout).';
+    return [{ alt: { D1: '=1.7390851332', E5: `=${P}*(1+${r})/${r}`, D2: `=E5/(1+${r})^${t}` }, names: { E5: 'Value on the day of the first payout: payout / return, times (1 + return)', D2: 'Value today: the value on the day of the first payout, moved back to today' }, lib: [
+      e11('due-forward-one', 'D2', `=E5*(1+${r})`, `${now} But then you multiplied by (1 + return) again. That moves the money even further into the future. To come back to today you must divide, once for every year until the first payout.`, F),
+      e11('due-stop', 'D2', '=E5', `${now} But you stopped there. The fund is filled TODAY, years earlier, so the value must still be moved back.`, F),
+      e11('due-back-one', 'D2', `=E5/(1+${r})`, `${now} But you moved it back only one year. The first payout comes later than that.`, F),
+      e11('due-back-less', 'D2', `=E5/(1+${r})^(${t}-1)`, 'You counted one year too few. Your first cell has the value multiplied by (1 + return), so it stands in the year of the first payout itself. It must come back all these years.', F),
+      e11('due-forward', 'D2', `=E5*(1+${r})^${t}`, `${now} But then you multiplied, which moves the money into the future. To come back to today you must divide.`, F),
+    ] }];
+  },
+  'changing-rate': (ex, d, ref) => {
+    const C = d.at(/Monthly rent/), r1 = d.at(/rate, first/), n1 = d.at(/[Yy]ears, first/), r2 = d.at(/rate, second/), n2 = d.at(/[Yy]ears, second/), A = ref.answers[0], F = 'Work per month, in two blocks: block 1 with the first rate, block 2 with the second rate. Then move block 2 back to today with the first rate, and add the two.';
+    const year = 'You treated the rent as one amount per year (12 rents) with a yearly rate. But the rent is paid every month, and interest is added every month. So use the rate divided by 12, the number of months and the rent of one month.';
+    const avg = 'You took the average of the two rates for the whole lease. But each rate belongs to its own years: the first rate to the first block, the second rate to the second block.', one = (w) => `You used only the ${w} rate for the whole lease. But each rate belongs to its own years.`, N = `(${n1}+${n2})`;
+    const w = `(${r1}*${n1}+${r2}*${n2})/${N}`, av = `(${r1}+${r2})/2`;
+    return [
+      ...[['avg', av, avg], ['wavg', w, avg], ['r1', r1, one('first')], ['r2', r2, one('second')]].flatMap(([i, x, t]) => [e11(`y-${i}`, A, `=PV(${x},${N},-${C}*12)`, two(t, year), F), e11(`y1-${i}`, A, `=PV(${x},${N},-${C})`, two(t, 'You used the rent of ONE month as the payment of a whole year, with a yearly rate. The rent is paid every month, so count in months: rate / 12 and years × 12.'), F), e11(`ym-${i}`, A, `=PV(${x},${N}*12,-${C})`, two(t, 'You used the yearly rate for every month. The rate of one month is the yearly rate divided by 12.'), F), e11(`yn-${i}`, A, `=PV((${x})/12,${N},-${C})`, two(t, 'You counted the YEARS, but the rent is paid every month. The number of payments is years × 12.'), F)]),
+      e11('sum-rents', A, `=${C}*12*${N}`, 'You only added up all the rents. Rents that come later are worth less today, so every rent must be discounted.', F),
+      e11('year-sum-two', A, `=PV(${r1},${n1},-${C}*12)+PV(${r2},${n2},-${C}*12)`, two(year, 'You added block 2 as it is worth at the START of the second period. It must first be moved back to today.'), F),
+    ];
+  },
+  'savings': (ex, d, ref) => {
+    const C = d.at(/Yearly deposit/), r = d.at(/Return on the account/), n = d.at(/Number of years/);
+    return [e11('one-deposit-grown', 'D1', `=${C}*(1+${r})^${n}`, 'You let only ONE deposit grow. But the same amount is paid in every year, so all the deposits count.', 'Use FV(rate, years, −deposit).'), e11('all-from-start', 'D1', `=${C}*${n}*(1+${r})^${n}`, 'You added up all the deposits and let the whole sum grow for all the years. But the deposits come one by one, so the later ones earn interest for fewer years.', 'Use FV(rate, years, −deposit).')];
+  },
+  'retirement': (ex, d) => {
+    const C = d.at(/Yearly amount/), m = d.at(/Years in retirement/), r = d.at(/Return/), F = 'Yearly deposit = PMT(rate, number of deposits, 0, −amount needed at retirement).';
+    return [e11('need-by-years', 'D3', '=D1/D2', 'You shared the amount needed equally over the years of saving. But every deposit earns a return until retirement, so less has to be paid in each year.', F), e11('need-fv', 'D1', `=FV(${r},${m},-${C})`, 'You used the future value. That is what the payments would be worth at the END of retirement. The money must be there at the START of retirement, so you need the present value.', 'Amount needed = PV(rate, years in retirement, −yearly amount).')];
+  },
+  'loan-pmt': (ex, d) => {
+    const B = d.at(/Amount borrowed/), r = d.at(/yearly rate/), y = d.at(/^Years/), m = d.at(/per year/);
+    return [e11('one-year-interest', 'D4', `=${B}*${r}*${y}`, 'You took the interest on the whole loan for every year. But the loan gets smaller every month, so the interest gets smaller too.', 'Total interest = monthly payment × number of payments − amount borrowed.')];
+  },
+};
+export default last(Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)])), ELEVEN);
