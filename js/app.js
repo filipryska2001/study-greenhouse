@@ -242,11 +242,23 @@ function gradeOne(a, parsed) {
   const known = !cands.some(right) && (a.mistakes || []).find((m) => isFinite(m.value) && cands.some((c) => exact(c, m.value) && Math.abs(c - m.value) < Math.abs(c - a.value)));
   if (known) return { ok: false, msg: known.msg };
   if (cands.some((c) => close(c, a.value, a.kind))) return { ok: true, msg: `Correct: ${fmtAnswer(a.value, a.kind)}` };
+  // The right answer, only rounded too much (10% for 9.62%, 0.1 for 0.0859): say that, and not that the formula is wrong.
+  const unit = a.kind === 'pct' ? 100 : 1, same = (u, v) => Math.abs(u - v) < 1e-9 * Math.max(1, Math.abs(v));
+  const cut = cands.some((c) => c !== 0 && [0, 1, 2, 3].some((d) => same(c * unit, +(a.value * unit).toFixed(d)))) && !(a.mistakes || []).some((m) => cands.some((c) => same(c, m.value)));
+  if (cut) {
+    const need = [1, 2, 3, 4, 5, 6].find((d) => close(+(a.value * unit).toFixed(d) / unit, a.value, a.kind)) || 6;
+    return { ok: false, near: true, msg: `Right, but rounded too much. Type at least ${need} decimal${need > 1 ? 's' : ''}, or take the full number from your sheet with “← cell”.` };
+  }
   const mistake = (a.mistakes || []).find((m) => isFinite(m.value) && !close(m.value, a.value, a.kind) && cands.some((c) => close(c, m.value, a.kind)));
   if (mistake) return { ok: false, msg: mistake.msg };
-  if (cands.some((c) => close(-c, a.value, a.kind))) return { ok: false, msg: a.kind === 'money'
+  if (cands.some((c) => close(-c, a.value, a.kind))) return { ok: false, msg: a.sign || (a.kind === 'money'
     ? 'Right size, wrong sign. Excel returns PV, FV and PMT as negative numbers when the other amount is positive (money in vs money out). Flip the sign.'
-    : 'Right size, wrong sign. Check which amounts are money in and which are money out, and the order of any subtraction.' };
+    : 'Right size, wrong sign. Check which amounts are money in and which are money out, and the order of any subtraction.') };
+  // The right digits in another unit: 66.7 for 0.667, or 529,711 DKK where the answer is in thousands
+  const near = (u) => Math.abs(u - a.value) <= 0.002 * Math.abs(a.value);
+  const off = a.value ? [10, 100, 1000, 1e6].find((f) => cands.some((c) => near(c / f) || near(c * f))) : 0;
+  if (off) return { ok: false, near: true, msg: `The digits are right, but the number is ${off.toLocaleString('en-US')} times too ${cands.some((c) => near(c / off)) ? 'large' : 'small'}. Look at the unit in the question (thousands?) and at percentages: 25% is 0.25.` };
+  if (a.dp === 0 && cands.some((c) => Math.abs(c - a.value) < 1.01)) return { ok: false, near: true, msg: 'Very close, but the answer is an exact whole number here. Read again how the question tells you to round.' };
   if (cands.some((c) => Math.abs(c - a.value) <= 0.02 * Math.abs(a.value))) return { ok: false, near: true, msg: 'Very close, but not within rounding. Did you round an intermediate result (for example a rate)? Use the full value through cell references.' };
   return { ok: false, msg: 'Not correct. Check which formula applies, then compare your steps with the solution.' };
 }

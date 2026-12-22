@@ -292,7 +292,7 @@ function exerciseSheet(name, title, ex, st, extra, notes) {
     if (a.kind === 'talk') { const said = String(typed).trim(); if (said) right++; ws.set(J, r, a.label).set(J + 1, r, said || 'no answer', said ? 0 : S.muted).set(J + 2, r, a.model).set(J + 3, r, said ? 'Compare' : 'Not answered', S.muted); r++; return; }
     const parsed = resolveAnswer(typed, model);
     const cands = candidates(parsed, a.kind);
-    const hit = cands.find((c) => close(c, a.value, a.kind));
+    const hit = cands.find((c) => close(c, a.value, a.kind, a.dp));
     const ok = hit !== undefined && (a.kind !== 'choice' || hit === a.value);
     if (ok) right++;
     const fmt = a.kind === 'pct' ? S.pct : a.kind === 'money' ? S.num2 : 0;
