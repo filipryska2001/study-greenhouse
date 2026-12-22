@@ -8,6 +8,7 @@ export const SHORTCUTS = [
     ['Ctrl + Home / Ctrl + End', 'Go to A1 / to the last filled cell'],
     ['Home', 'Go to column A'],
     ['Page Up / Page Down', 'Go 20 rows up or down'],
+    ['Esc, then Tab', 'Leave the spreadsheet (Esc, then Shift + Tab: go back towards the answer boxes)'],
   ]],
   ['Selecting', [
     ['Shift + arrow', 'Make the selection bigger'],

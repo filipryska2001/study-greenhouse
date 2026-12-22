@@ -671,6 +671,7 @@ export class SheetView {
 
     const wrap = document.createElement('div');
     wrap.className = 'gridwrap';
+    wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', 'Spreadsheet. To leave it, press Esc and then Tab.');
     const table = document.createElement('table');
     table.className = 'grid';
     this.table = table; this.wrap = wrap;
@@ -784,6 +785,7 @@ export class SheetView {
   cellDown(e, ref) {
     if (e.button !== 0) return;
     if (this.maybeInsertRef(e, ref)) return;
+    this.escaped = false;
     if (e.shiftKey) {
       e.preventDefault(); // keep the first cell as the active one
       this.setRange(this.anchor || this.sel, ref);
@@ -1397,7 +1399,18 @@ export class SheetView {
     return false;
   }
 
+  // Tab moves from cell to cell, so the keyboard needs another way out: Esc (with nothing left to cancel), then Tab or Shift+Tab
+  leave(back) {
+    const all = [...document.querySelectorAll('a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), textarea, select, summary, [tabindex="0"]')]
+      .filter((el) => !el.closest('.pgghost, [inert]') && !this.wrap.contains(el) && !(back && this.el.contains(el)) && el.getClientRects().length); // back: before the ribbon
+    const side = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+    const next = all.filter((el) => this.wrap.compareDocumentPosition(el) & side);
+    (back ? next.pop() : next[0])?.focus();
+  }
+
   key(e, c, r) {
+    const out = this.escaped; if (e.key !== 'Shift') this.escaped = false;
+    if (out && e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); this.leave(e.shiftKey); return; }
     if (this.suggestKey(e, this.inputs[this.sel])) return;
     if (this.shortcut(e)) return;
     if (e.key === 'F2') { this.startEdit(); this.dirty = true; return; } // like Excel: F2 lets the arrows move inside the text
@@ -1405,7 +1418,7 @@ export class SheetView {
     if (mod && !e.altKey && (k === 'b' || k === 'i' || k === 'u')) { e.preventDefault(); this.toggleFmt(k); this.onSelect?.(); return; }
     if (mod && (e.key === '`' || e.code === 'Backquote')) { e.preventDefault(); this.toggleShowFormulas(); this.onSelect?.(); return; }
     if (e.altKey && (e.key === '=' || e.code === 'Equal') && !mod) { e.preventDefault(); this.autoSum('SUM'); return; }
-    if (e.key === 'Escape') { this.clearRange(); this.clearAnts(); }
+    if (e.key === 'Escape') { this.escaped = !this.dirty && !this.inEdit && !this.range && this.ants.classList.contains('hidden'); this.clearRange(); this.clearAnts(); }
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     // while you are typing in a cell, left and right move the cursor in the text; otherwise they move between cells
     if (arrows[e.key] && e.shiftKey && (!this.dirty || e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); this.extend(...arrows[e.key]); return; }
