@@ -994,7 +994,7 @@ function wireNotes(k) {
 
 // Exercise types whose numbers changed in an update (raise the number when it happens again). The saved seed then makes another
 // question than the one the student worked on, so old open work would be marked wrong: it gets new numbers, and a word about it.
-const CHANGED = { 'bada2/tree-two-stage': 1, 'bada3/evsi': 1, 'bada5/read-results': 1, 'bada6/newsvendor-simulation': 1, 'bada9/price-fit-line': 1, 'bada9/price-two-products': 1, 'bada9/price-two-part': 1, 'bada10/bundle-pure': 1 };
+const CHANGED = { 'bada2/tree-two-stage': 1, 'bada3/evsi': 1, 'bada5/read-results': 1, 'bada6/newsvendor-simulation': 1, 'bada9/price-fit-line': 1, 'bada9/price-two-products': 1, 'bada9/price-two-part': 1, 'bada10/bundle-pure': 1, 'bada12/case-launch': 1 };
 const freshWork = (k) => ({ seed: newSeed(), ...(CHANGED[k] ? { v: CHANGED[k] } : {}) });
 
 // ---------- single exercise practice ----------
