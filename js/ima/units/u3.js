@@ -5,7 +5,7 @@ export default {
   n: 3, id: 'data', title: 'Getting the data ready', blurb: 'Scale types, averages and spread, missing answers, outliers and strange answer patterns.',
   lesson: [
     { t: 'Four types of scales', c: '3-likert', h: `
-      <p>A <b>scale</b> is the way an answer is written down: as a name, a place in an order, or a number. The scale type decides which maths you may use. Each step can do more than the one before.</p>
+      <p>Each thing you ask about or measure, like country or age, is called a <b>variable</b>. A <b>scale</b> is the way an answer is written down: as a name, a place in an order, or a number. The scale type decides which maths you may use. Each step can do more than the one before.</p>
       <div class="imatw"><table class="data imat"><tr><th>Scale</th><th>What it can do</th><th>Example</th></tr>
       <tr><td><b>Nominal</b></td><td>Only names</td><td>Country, brand</td></tr>
       <tr><td><b>Ordinal</b></td><td>Names + order</td><td>1st, 2nd, 3rd place</td></tr>
@@ -30,8 +30,9 @@ export default {
     { t: 'Missing answers', c: '3-missing', h: `
       <p>People skip questions. What should you do?</p>
       <ul><li><b>Less than 5% missing</b> for a question: you can put in the average of that question. This is called <b>mean replacement</b>.</li>
-      <li><b>More than 5%</b>: better leave the person out (<b>casewise deletion</b>), or use a smarter method. First check that you do not lose one special group of people.</li>
-      <li>One <b>person</b> skipped more than about <b>15%</b> of the questions: take this person out.</li></ul>
+      <li><b>5% or more</b> missing for a question: better leave the person out (<b>casewise deletion</b>), or use a smarter method. First check that you do not lose one special group of people.</li>
+      <li>One <b>person</b> skipped more than about <b>15%</b> of the questions: take this person out. Somebody who skipped only a few questions stays.</li></ul>
+      <p>So you check two things: how much is missing for each <b>person</b> (15%) and how much is missing for each <b>question</b> (5%). A person who stays can still have a gap. You fill it with the mean if less than 5% of all people skipped that question.</p>
       <p>Mean replacement makes the spread look smaller than it is, because every answer you fill in sits exactly on the mean. That is why you only use it when little is missing.</p>` },
     { t: 'Strange answers and outliers', c: '3-straight', h: `
       <ul><li><b>Straight-lining</b>: somebody clicks the same number for every question (4, 4, 4, 4 …). They did not read. Take them out.</li>

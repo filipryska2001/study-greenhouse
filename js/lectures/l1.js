@@ -13,13 +13,16 @@ const recap = `
 </div>
 <h3>Chapter 3: Financial statements and cash flow</h3>
 <div class="formulas">
-  <div><b>Equity</b> (what belongs to the owners) = Total assets − Total liabilities. The market value of equity cannot go below 0: max(TA − TL, 0). (TA = total assets, TL = total liabilities.) The equity on the balance sheet can be below 0.</div>
+  <div><b>The goal of a firm</b> in finance: make the owners' shares worth as much as possible today. A high profit this year, high sales or low debt are not goals in themselves.</div>
+  <div><b>Equity</b> (what belongs to the owners) = Total assets − Total liabilities. (TA = total assets, TL = total liabilities.)</div>
+  <div>The <b>balance sheet</b> is a list of what the firm owns and what it owes on one day. A number from this list is called a <b>book value</b>. The book value of equity can be below 0.</div>
+  <div>The <b>market value</b> is what something is worth to investors today. The market value of equity cannot go below 0, because the owners of a company do not have to pay its debts with their own money. If the shares trade on a stock exchange: market value of equity = number of shares × share price. If you only know what the assets and the debts are worth today: market value of equity = max(TA − TL, 0), so TA − TL, but never less than 0.</div>
   <div><b>Income statement</b>: Sales − COGS − SG&amp;A − Depreciation = <b>EBIT</b>; EBIT − Interest = <b>EBT</b>; EBT − Taxes = <b>Net income</b>. EBIT is profit before interest and tax. EBT is profit before tax. If EBT is below 0, the tax is 0 (no refund).</div>
-  <div><b>Operating cash flow</b> (cash from the daily business): OCF = EBIT + Depreciation − Taxes. Depreciation is added back because no cash left the firm.</div>
+  <div><b>Operating cash flow</b> (cash from the daily business): OCF = EBIT + Depreciation − Taxes. Depreciation is added back because no cash left the firm. Net income is not the same as cash. For example, a sale counts at once, even if the customer pays later.</div>
   <div><b>Net working capital</b>: NWC = Current assets − Current liabilities. Change: ΔNWC = NWC this year − NWC last year. A plus means more cash is tied up in the daily business. A minus means cash was set free.</div>
   <div><b>Net capital spending</b> (money spent on fixed assets) = Net fixed assets at the end − Net fixed assets at the start + Depreciation. You add depreciation because it made the end number smaller, but nothing was sold.</div>
   <div><b>Cash flow identity</b>: the cash the firm's assets produce goes to its lenders and its owners. CF from assets = OCF − Net capital spending − ΔNWC = CF to creditors + CF to shareholders</div>
-  <div>CF to creditors (lenders) = Interest − Net new borrowing. CF to shareholders (owners) = Dividends − Net new equity. Net new borrowing = new loans − loans paid back. Keep the sign: a minus means that this group gave the firm more cash than it got.</div>
+  <div>CF to creditors (lenders) = Interest − Net new borrowing. CF to shareholders (owners) = Dividends − Net new equity. Net new borrowing = new loans − loans paid back. Net new equity = money from selling new shares − money spent on buying back own shares. Keep the sign: a minus means that this group gave the firm more cash than it got.</div>
 </div>
 <h3>Ratios and Du Pont</h3>
 <div class="formulas">
@@ -28,7 +31,7 @@ const recap = `
   <div><b>How much debt does the firm use?</b> Total debt (TD) = TA − TE, so it includes the current liabilities. Total debt ratio = TD/TA; D/E = TD/TE; Equity multiplier = TA/TE = 1 + D/E; Times interest earned = EBIT/Interest</div>
   <div><b>How profitable is it?</b> Profit margin = NI/Sales; ROA = NI/TA; ROE = NI/TE</div>
   <div><b>Du Pont</b>: ROE = Profit margin × Total asset turnover × Equity multiplier</div>
-  <div><b>Tobin's Q</b> = (Market value of equity + Book value of debt) / Book value of total assets. Market value of equity = number of shares × share price.</div>
+  <div><b>Tobin's Q</b> = (Market value of equity + Book value of debt) / Book value of total assets. It compares what investors pay for the firm with what its assets are worth on the balance sheet.</div>
 </div>
 <h3>Chapter 4: Time value of a single sum</h3>
 <div class="formulas">
@@ -39,7 +42,7 @@ const recap = `
   <div><b>Rule of 72</b> (a quick guess): the number of years until money doubles ≈ 72 / the rate in percent. At 6% per year it takes about 72 / 6 = 12 years.</div>
   <div><b>Simple interest</b>: FV = PV × (1 + r × t). You only earn interest on the first amount. With <b>compound interest</b> you also earn interest on earlier interest.</div>
 </div>
-<p class="tip">Excel's PV, FV and PMT treat money you pay as negative and money you receive as positive. So the result often comes out negative. Put a minus in front of the amount (or of the result) to get a positive answer.</p>
+<p class="tip">Excel's PV and FV treat money you pay as negative and money you receive as positive. So the result often comes out negative. Put a minus in front of the amount (or of the result) to get a positive answer.</p>
 `;
 
 const T = [0.22, 0.25, 0.28, 0.30];
@@ -263,7 +266,7 @@ const dupont = {
         ],
         steps: [
           { t: `For each krone of equity there are ${s(de, 2)} kroner of debt. So each krone of equity carries 1 + ${s(de, 2)} kroner of assets. Equity multiplier = 1 + D/E = 1 + ${s(de, 2)}`, v: s(em, 4) },
-          { t: `Now find the equity. Divide total assets by the equity multiplier. Total equity = TA / EM = ${n(ta, 0)} / ${s(em, 4)}`, v: n(te) },
+          { t: `Now find the equity. Divide total assets by the equity multiplier. Total equity = TA / equity multiplier = ${n(ta, 0)} / ${s(em, 4)}`, v: n(te) },
           { t: `ROE is net income divided by equity. So net income is ROE times equity. Net income = ROE × TE = ${roe} × ${n(te)}`, v: n(ni) },
           { t: `Check with the Du Pont formula. The three parts multiplied must give the ROE you started with. ROE = (NI/Sales) × (Sales/TA) × (TA/TE) = ${p(ni / sales)} × ${s(sales / ta, 4)} × ${s(em, 4)} = ${p(roe)}` },
         ],
@@ -300,7 +303,7 @@ const tobin = {
     const mve = shares * price, q = (mve + debt) / ta;
     const be = ta - debt;
     return {
-      text: `<p>${firm(r)} is listed on the stock exchange. There are ${s(shares, 2)} million shares, and each trades at ${s(price, 2)}. The balance sheet shows total assets of ${n(ta, 0)} million and debt of ${n(debt, 0)} million.</p><p>What is the market value of the equity (in millions), and what is Tobin's Q? Use the book value of the assets as an estimate of what it would cost to replace them, and the book value of debt as its market value.</p>`,
+      text: `<p>${firm(r)} is listed on the stock exchange. There are ${s(shares, 2)} million shares, and each trades at ${s(price, 2)}. The balance sheet shows total assets of ${n(ta, 0)} million and debt of ${n(debt, 0)} million.</p><p>What is the market value of the equity (in millions), and what is Tobin's Q? Use the book value of the assets (the number on the balance sheet) as an estimate of what it would cost to replace them, and the book value of debt as its market value.</p>`,
       how: `Tobin's Q compares two things. On top: what investors pay for the whole firm today. Below: what it would cost to buy all its assets again. What investors pay is the value of all shares (number of shares × share price) plus the debt. Do <b>not</b> use the equity from the balance sheet.`,
       vars: `Number of shares = ${s(shares, 2)} million · share price = ${s(price, 2)} · debt from the balance sheet = ${n(debt, 0)} million · total assets from the balance sheet = ${n(ta, 0)} million (used as the cost to replace the assets)`,
       data: [['Number of shares (m)', shares], ['Share price', price], ['Debt on the balance sheet (m)', debt], ['Total assets on the balance sheet (m)', ta]],

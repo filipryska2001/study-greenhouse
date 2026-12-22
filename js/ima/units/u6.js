@@ -26,7 +26,7 @@ export default {
     { t: 'Loadings: which question belongs where?', c: '6-loading', h: `
       <p>A <b>loading</b> is the correlation between a question and a factor. The question belongs to the factor where its loading is highest (ignore the sign).</p>
       <p>Why ignore the sign? The size shows how strong the link is. A minus only shows the direction: people who are high on the factor give this question a low number. So −0.70 is a stronger link than 0.40.</p>
-      <p>Loadings below about 0.30 to 0.40 are weak. If a question has high loadings on <b>two</b> factors (for example 0.55 and 0.52), this is a <b>cross-loading</b>. The question is not clear, and you may drop it.</p>
+      <p>Loadings below <b>0.40</b> are weak. (Some books say 0.30. For PLS-SEM, unit 8 gives a stricter goal.) If a question has loadings of 0.40 or more on <b>two</b> factors (for example 0.55 and 0.52), this is a <b>cross-loading</b>. The question is not clear, and you may drop it.</p>
       <p><b>Communality</b> = how much of one question all the kept factors explain together. You get it when you square its loadings and add them up. It should be above <b>0.50</b>.</p>
       <div class="imaex">Loadings 0.80 and 0.20: 0.64 + 0.04 = 0.68. The factors explain 68% of this question.</div>` },
     { t: 'Turn it until it is easy to read', c: '6-rotation', h: `
@@ -40,7 +40,7 @@ export default {
       <li><b>Factor analysis</b> wants to find the <b>hidden topic behind</b> the answers. It uses only the variance that questions share.</li></ul>
       <div class="imaex"><b>What is shared?</b> People who like the service give high numbers to "fast repair" and to "friendly staff". This part is shared. But "fast repair" also depends on things that only this question asks about, like a missing spare part. This part is not shared. PCA uses both parts, factor analysis only the first one.</div>
       <p>In practice the results are often close. People use the two names in a mixed way, so say in your report which one you used.</p>
-      <p>Last check: is each group of questions <b>reliable</b>? This means: do the questions of one group agree with each other? <b>Cronbach's alpha</b> is a number for this, normally from 0 to 1. It should be above <b>0.70</b>. Unit 8 shows how to calculate it.</p>` },
+      <p>Last check: is each group of questions <b>reliable</b>? This means: do the questions of one group agree with each other? <b>Cronbach's alpha</b> is a number for this, normally from 0 to 1. It should be <b>0.70 or higher</b>. Unit 8 shows how to calculate it.</p>` },
   ],
   items: [
     mc('6-why', 'What is the main goal of factor analysis?', 'Find a few topics behind many questions', [

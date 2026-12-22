@@ -32,12 +32,14 @@ const stepList = (steps) => `<ol>${steps.map((st) => `<li>${st.t}${st.x ? ` <cod
 // Turn a problem's H list into three hints per part. H[i] = [which formula, what is what, steps to show or own text].
 // For an explanation part H[i] is simply a list of up to three prompts.
 // Hint 3 shows how to set up the calculation. Results of earlier questions are replaced by their names, so a hint never gives away an answer.
-function mask(src, answers) {
+// A number that is also given in the text (data) stays as it is: 0.25% can be the bank's fee and the saving at the same time.
+function mask(src, answers, data = []) {
+  const plainNo = (t) => String(t).replace(/,/g, ''), given = new Set(data.flat().filter((x) => x !== '' && x != null).map(plainNo));
   const html = src.replace(/<span data-ans="([^"]*)">.*?<\/span>/g, '[your result: $1]');
   const names = new Map();
   answers.forEach((a) => {
     const v = a.value, f = a.kind === 'pct' ? [p(v), p(v, 4), String(xl(v, 8)), String(xl(v, 6)), String(xl(v, 4))] : [n(v), n(v, 4), v.toFixed(2), s(v, 4), n(v, 0)];
-    f.forEach((x) => { if (x.replace(/\D/g, '').length >= (x.endsWith('%') ? 3 : 4) && !names.has(x)) names.set(x, a.label); });
+    f.forEach((x) => { if (x.replace(/\D/g, '').length >= (x.endsWith('%') ? 3 : 4) && !names.has(x) && !given.has(plainNo(x))) names.set(x, a.label); });
   });
   if (!names.size) return html;
   const keys = [...names.keys()].sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
@@ -52,7 +54,7 @@ function hinted(pr) {
     if (part.explain) { part.hints = h.slice(0, 3); return; }
     const third = typeof h[2] === 'string' ? h[2] : stepList(h[2].map((j) => (pr.steps[j].hx ? { ...pr.steps[j], x: pr.steps[j].hx } : pr.steps[j])));
     const before = [...pr.parts.slice(0, i).flatMap((x) => x.answers || []), ...part.answers.slice(0, -1)];
-    part.hints = [h[0], h[1], `Set it up like this and do the calculation yourself:${mask(third, before)}`];
+    part.hints = [h[0], h[1], `Set it up like this and do the calculation yourself:${mask(third, before, pr.data)}`];
   });
   return pr;
 }
@@ -62,26 +64,26 @@ const explain = (w, text, model) => ({ w, text, explain: true, model: `<ul>${mod
 // The first option is the correct one; options are shuffled when the exam is built.
 const MC = [
   ['According to standard corporate finance theory, what should the managers of a company aim for?', ['To maximise the market value of the owners\' equity', 'To maximise this year\'s accounting profit', 'To maximise the company\'s market share', 'To keep the company\'s debt as low as possible'], 'The goal is to maximise shareholder wealth, that is the current value of the shares. Profit, sales and low debt are not goals in themselves.'],
-  ['A market is efficient in the semi-strong form. Which statement fits best?', ['Share prices already reflect all publicly available information', 'Share prices reflect all information, including what only insiders know', 'Studying charts of past prices gives reliable extra returns', 'Share prices never move unless new accounts are published'], 'Semi-strong form: all public information is in the price. Strong form would also include private information. Weak form covers only past prices.'],
-  ['In a weak-form efficient market, which strategy should NOT be able to earn abnormal returns?', ['Buying shares because their price chart shows a rising pattern', 'Trading on inside information before it is announced', 'Analysing new annual reports faster than everybody else', 'None of these can ever work in any market'], 'Weak form says past prices are already reflected in today\'s price, so studying price charts (technical analysis) does not pay.'],
+  ['A market is efficient in the semi-strong form. Which statement fits best?', ['Share prices already reflect all publicly available information', 'Share prices reflect all information, including what only insiders know', 'Studying charts of past prices gives reliable extra returns', 'Share prices never move unless new accounts are published'], 'Semi-strong form: all public information is in the price. Strong form would also include private information (secrets that only insiders know). Weak form covers only past prices.'],
+  ['In a weak-form efficient market, which strategy should NOT be able to earn abnormal returns?', ['Buying shares because their price chart shows a rising pattern', 'Trading on inside information before it is announced', 'Analysing new annual reports faster than everybody else', 'None of these can ever work in any market'], 'Weak form says that all past prices are already in today\'s price. So studying price charts (technical analysis) gives no abnormal return: no more than the fair return for the risk. Secret or new information could still pay.'],
   ['Which risk can an investor remove by holding many different shares?', ['Risk that is specific to a single company', 'Risk from changes in the general level of interest rates', 'Risk from a recession that hits the whole economy', 'All risk disappears in a large portfolio'], 'Spreading your money over many shares (diversification) removes the risk that belongs to single firms (unsystematic risk). The risk of the whole market (systematic risk) remains.'],
   ['What does the beta of a share measure?', ['How sensitive the share\'s return is to movements in the whole market', 'The total variation of the share\'s return', 'The share\'s return in excess of the risk-free rate', 'The part of the share\'s risk that disappears in a portfolio'], 'Beta measures systematic risk, that is how much the share moves together with the market. Total risk is measured by the standard deviation.'],
   ['According to the CAPM, which share should have the highest expected return?', ['The share with the highest beta', 'The share with the highest standard deviation', 'The share of the largest company', 'The share with the highest dividend'], 'Investors are only paid for market-wide (systematic) risk, and beta measures it.'],
   ['A share plots above the security market line. What does that mean?', ['Its expected return is higher than its risk requires, so it is undervalued', 'Its expected return is too low for its risk, so it is overvalued', 'It has a beta above 1', 'It carries no systematic risk'], 'Above the line, the share gives more return than the CAPM requires for its beta. So its price is too low.'],
   ['Which description of the WACC is correct?', ['A weighted average of the cost of equity and the after-tax cost of debt, with market-value weights', 'The interest rate on the company\'s newest loan', 'The return shareholders require, regardless of how much debt there is', 'A rate that can be used for every project the company considers, whatever the risk'], 'WACC averages the costs of all financing sources. It only fits projects with the same risk as the firm.'],
   ['A company uses its overall WACC to evaluate every project. What is the likely result?', ['It tends to accept too many risky projects and reject too many safe ones', 'It tends to reject too many risky projects', 'All projects are evaluated correctly', 'The NPV of every project becomes zero'], 'Risky projects deserve a higher rate than the WACC and safe ones a lower rate.'],
-  ['Why is the cost of debt multiplied by (1 − tax rate) in the WACC?', ['Because interest payments are deducted before corporate tax is calculated', 'Because lenders pay tax on behalf of the company', 'Because debt is always cheaper than equity', 'Because dividends are tax-deductible'], 'Interest reduces taxable income, so part of the interest is paid for by lower taxes.'],
-  ['In a world without taxes and other frictions (Modigliani and Miller), what happens to the value of a firm when it replaces equity with debt?', ['Nothing: the value does not depend on the mix of debt and equity', 'The value rises because debt is cheaper than equity', 'The value falls because debt is risky', 'The value rises by the amount of debt issued'], 'M&M proposition I without taxes: financing only decides how the pie is divided, not its size.'],
+  ['Why is the cost of debt multiplied by (1 − tax rate) in the WACC?', ['Because interest payments are deducted before corporate tax is calculated', 'Because lenders pay tax on behalf of the company', 'Because debt is always cheaper than equity', 'Because dividends are tax-deductible'], 'Interest is tax-deductible: it is subtracted from the profit before the tax is calculated. So a part of the interest comes back as lower tax. Dividends are not tax-deductible.'],
+  ['In a world without taxes and other frictions (Modigliani and Miller), what happens to the value of a firm when it replaces equity with debt?', ['Nothing: the value does not depend on the mix of debt and equity', 'The value rises because debt is cheaper than equity', 'The value falls because debt is risky', 'The value rises by the amount of debt issued'], 'M&M proposition I without taxes: financing only decides how the pie is divided between lenders and owners, not its size. Frictions are the things that make real markets less than perfect, such as fees and the costs of money trouble.'],
   ['With corporate taxes (Modigliani and Miller), why does borrowing increase the value of the firm?', ['Interest is tax-deductible, which creates a tax shield', 'Lenders are less demanding than shareholders', 'Debt makes the firm\'s operations less risky', 'The cost of equity falls when debt is added'], 'V_L = V_U + t × D. The gain is the value today of the tax saved on interest (the tax shield).'],
   ['What happens to the cost of equity when a firm takes on more debt (M&M proposition II)?', ['It rises, because shareholders carry more financial risk', 'It falls, because cheap debt lowers all costs', 'It stays the same', 'It becomes equal to the cost of debt'], 'Debt has first claim, so the remaining equity cash flow is riskier and shareholders ask for more.'],
-  ['Why do real companies not finance themselves almost entirely with debt, even though interest is tax-deductible?', ['Expected costs of financial distress and bankruptcy grow with the amount of debt', 'Debt is illegal above a certain level', 'The tax shield becomes negative at high debt levels', 'Shareholders are not allowed to own levered firms'], 'This is the trade-off theory. The tax saving from debt is weighed against the costs of getting into financial trouble.'],
+  ['Why do real companies not finance themselves almost entirely with debt, even though interest is tax-deductible?', ['Expected costs of financial distress and bankruptcy grow with the amount of debt', 'Debt is illegal above a certain level', 'The tax shield becomes negative at high debt levels', 'Shareholders are not allowed to own levered firms'], 'This is the trade-off theory. More debt saves more tax, but it also makes financial distress (trouble paying the debts) and bankruptcy more likely. Lawyers must be paid, and customers and suppliers leave. At some point these expected costs grow faster than the tax saving.'],
   ['In a perfect capital market, how does the choice of dividend policy affect shareholder wealth?', ['It does not: value comes from the firm\'s investments and cash flows', 'Higher dividends always raise the share price', 'Lower dividends always raise the share price', 'A stable dividend makes the cost of equity irrelevant'], 'Dividends do not matter here. A different pay-out only changes how the return is split between dividends and a higher share price.'],
   ['Two mutually exclusive projects are ranked differently by NPV and IRR. Which should the firm choose?', ['The one with the higher NPV', 'The one with the higher IRR', 'The one with the shorter payback', 'Neither can be chosen'], 'NPV measures the value created in money. IRR ignores scale and timing differences.'],
   ['What is a weakness of the payback rule?', ['It ignores cash flows after the cut-off date and (in its simple form) the time value of money', 'It cannot be calculated for projects with positive cash flows', 'It always prefers long-lived projects', 'It requires an estimate of the cost of capital'], 'Payback only looks at how fast the cost is recovered.'],
   ['A project has cash flows −100, +230, −132. What is special about it?', ['The sign changes twice, so there can be two IRRs', 'It has no NPV', 'Its IRR must be negative', 'Its payback period is longer than its life'], 'When the sign of the cash flows changes more than once, there can be more than one IRR. The NPV rule still works.'],
   ['Market interest rates rise. What happens to the price of an existing fixed-coupon bond?', ['It falls', 'It rises', 'It does not change, because the coupon is fixed', 'It jumps to its face value'], 'The fixed payments are discounted at a higher rate, so their present value falls.'],
   ['Two bonds have the same coupon and yield. One matures in 3 years, the other in 25. Which reacts more to a change in interest rates?', ['The 25-year bond', 'The 3-year bond', 'Both react by the same percentage', 'Neither reacts, because the yields are equal'], 'Longer maturity means more interest-rate risk.'],
-  ['A bond sells for more than its face value. What must be true?', ['Its coupon rate is higher than the market yield', 'Its coupon rate is lower than the market yield', 'It is close to default', 'It has no coupons'], 'The bond pays a higher coupon than the market requires, so investors pay extra for it (a premium bond).'],
+  ['A bond sells for more than its face value. What must be true?', ['Its coupon rate is higher than the market yield', 'Its coupon rate is lower than the market yield', 'It is close to default (not being able to pay its lenders)', 'It has no coupons'], 'The bond pays a higher coupon than the market requires, so investors pay extra for it (a premium bond).'],
   ['In the dividend growth model, what happens to the share price if the required return rises and nothing else changes?', ['The price falls', 'The price rises', 'The price is unchanged', 'The dividend falls by the same percentage'], 'P = D1 / (R − g): a larger R makes the denominator bigger.'],
   ['Which statement about an ordinary annuity and an annuity due with the same payments is correct?', ['The annuity due is worth more, because each payment comes one period earlier', 'The ordinary annuity is worth more', 'They always have the same present value', 'The annuity due has one payment fewer'], 'Annuity due = ordinary annuity × (1 + r).'],
   ['A bank quotes 12% per year, compounded monthly. What is true about the effective annual rate?', ['It is higher than 12%', 'It is exactly 12%', 'It is lower than 12%', 'It is 1%'], 'Effective annual rate = (1 + 0.12/12)^12 − 1 = 12.68%. Interest is earned on interest during the year.'],
@@ -97,7 +99,7 @@ const MC = [
 const MCX = [
   [1, `Think about who owns the company and what they want from it.`, `Profit this year, sales and low debt can all be pushed up in ways that hurt the owners. Which option is about value for the owners?`],
   [5, `There are three forms of market efficiency: weak (past prices), semi-strong (all public information) and strong (all information, also secret).`, `Rule out the options that talk about inside information or about price charts.`],
-  [5, `Weak form says: everything that past prices can tell you is already in today's price.`, `Which option is a strategy that only uses past prices?`],
+  [5, `Weak form says: everything that past prices can tell you is already in today's price. An abnormal return is a return above the fair return for the risk.`, `Which option is a strategy that only uses past prices?`],
   [5, `Split risk into two kinds: risk that hits one firm only, and risk that hits the whole market.`, `A recession and interest rates hit almost every firm. Can you get away from those by holding more shares?`],
   [5, `Beta compares a share with the market as a whole.`, `The total ups and downs of a share are measured by the standard deviation, not by beta. Rule that option out.`],
   [5, `In the CAPM the expected return depends on one risk number only.`, `Size, dividends and total risk (standard deviation) are not in the formula R = Rf + β × (Rm − Rf).`],
@@ -108,10 +110,10 @@ const MCX = [
   [7, `M&M without taxes is often explained with a pie: cutting it in another way does not change its size.`, `Rule out the options where the value changes.`],
   [7, `With taxes there is one difference between paying interest and paying dividends.`, `The formula is VL = Vu + t × D. What does t × D stand for?`],
   [7, `Lenders are paid first. What does that do to the risk of what is left for shareholders?`, `More risk means shareholders want more return. Rule out the options where the cost of equity falls or stays the same.`],
-  [7, `The tax saving is the good side of debt. What is the bad side for a firm that owes a lot?`, `This is the trade-off theory: the tax saving is weighed against something that grows with debt.`],
+  [7, `The tax saving is the good side of debt. What is the bad side for a firm that owes a lot?`, `This is the trade-off theory: the tax saving is weighed against something that grows with debt. What happens to a firm that cannot pay its interest?`],
   [7, `In a perfect market a shareholder who wants cash can sell a few shares, and one who does not can buy more.`, `So the pay-out only changes the form of the return (dividend or a higher price). Where does value really come from?`],
   [4, `One of the two rules measures value in money, the other gives a percentage.`, `A high percentage on a small project can be worth less than a lower percentage on a big one.`],
-  [4, `Payback only asks: how fast do I get my money back?`, `What does the rule do with cash flows that come after that date? And does it discount?`],
+  [4, `Payback only asks: how fast do I get my money back?`, `The firm sets a limit, for example 3 years (the cut-off date). What does the rule do with cash flows that come after this limit? And does it discount?`],
   [4, `Look at the signs of the cash flows: minus, plus, minus.`, `Each change of sign can give one more IRR.`],
   [3, `The bond pays fixed amounts. Its price is their value today.`, `A higher discount rate always makes a value today smaller.`],
   [3, `Money that comes far in the future is hit harder by a change in the discount rate.`, `Which bond has most of its payments far in the future?`],
@@ -182,7 +184,7 @@ MC.forEach((q, i) => { q.lec = MCX[i][0]; q.hints = MCX[i].slice(1); });
     [`Write PV = FV / (1 + r)^t and look at what is on the bottom of the fraction.`, `What makes (1 + r)^t smaller: a lower r or a higher r?`]],
   [3, 'Look at the dividend growth model P0 = D1 / (R − g). Which statement is correct?', ['With the same R and g, a higher expected dividend next year gives a higher share value', 'A higher growth rate g gives a lower share value, all else the same', 'The model works best when g is larger than R', 'The model assumes that dividends stop after some years'], 'D1 is on the top of the fraction, so a larger D1 gives a larger value. A larger g makes R − g smaller and the value larger. The model needs g below R and assumes growth for ever.',
     [`Which numbers are on the top of the fraction and which on the bottom?`, `What happens to the fraction if g gets close to R, or bigger than R?`]],
-  [7, 'A firm takes on more debt. Which statement best describes what this means for its shareholders?', ['Their shares become riskier, and up to a point the tax saving on interest can raise the value of the firm', 'Their required return falls, because debt is cheaper than equity', 'Once the firm has some debt, more borrowing no longer changes the risk of bankruptcy', 'Nothing changes for shareholders as long as the firm picks good projects'], 'More debt means interest must be paid before shareholders get anything, so their return swings more (M&M proposition II). Interest is tax-deductible, which adds value, but too much debt raises the risk of financial distress (trade-off theory).',
+  [7, 'A firm takes on more debt. Which statement best describes what this means for its shareholders?', ['Their shares become riskier, and up to a point the tax saving on interest can raise the value of the firm', 'Their required return falls, because debt is cheaper than equity', 'Once the firm has some debt, more borrowing no longer changes the risk of bankruptcy', 'Nothing changes for shareholders as long as the firm picks good projects'], 'More debt means interest must be paid before shareholders get anything, so their return swings more (M&M proposition II). Interest is tax-deductible, which adds value, but too much debt raises the risk of financial distress (trouble paying the debts), and that costs money. The trade-off theory says: borrow only until these expected costs are as big as the extra tax saving.',
     [`Who is paid first, lenders or shareholders? What does that do to the risk of the shares?`, `Debt has one good side (tax) and one bad side. Which option mentions both?`]],
   [8, 'A shipping company hedges its fuel costs with derivatives. Hedging does not raise its expected profit. Why can it still be good for the shareholders?', ['Steadier cash flows make financial trouble less likely and let the firm keep investing in good projects', 'Hedging always raises the expected cash flows', 'Hedging removes every kind of risk, also risk from the whole market', 'It lets the managers bet on fuel prices without adding any risk'], 'A hedge works like insurance. It removes some swings in cash flow, so the firm is less likely to run short of money in a bad year and does not have to drop good investments.',
     [`Hedging works like insurance. What does insurance give you, if not more money on average?`, `Rule out the options that say "always" or "every kind of risk".`]],
@@ -218,7 +220,7 @@ function retirement(r) {
     H: [
       [`You need a pot of money that pays out the same amount every year for ${N} years. Equal payments at equal distances are an <b>annuity</b>. You want what all those payments are worth on the day ${who} retires, so use the present value of an annuity: <code>=-PV(rate, number of payments, payment)</code>.`,
         `Rate = ${ps(r1)} · number of payments = ${N} · payment = ${n(W, 0)}. The savings of today and the age are not needed in this part.`, [0]],
-      [`Now the pot from the first part is a target in the future. ${who} pays in the same amount every year to reach it. That is again an annuity, but this time you solve for the payment: <code>=-PMT(rate, number of payments, -value today, value in the future)</code>.`,
+      [`Now the pot from the first part is a target in the future. ${who} pays in the same amount every year to reach it. That is again an annuity, but this time you solve for the payment: <code>=-PMT(rate, number of payments, -value today, value in the future)</code>. Why two minus signs? Excel wants opposite signs for money that goes into the account and money that comes out. The savings of today go in, so they get a minus. The target comes out, so it gets no minus. The yearly payments also go in, so PMT gives them with a minus. The minus in front of PMT turns the answer into a positive number.`,
         `Rate = ${ps(r1)} · number of payments = ${ret} − ${age} = ${T} · value today = the ${n(S0, 0)} already saved (it grows by itself) · value in the future = the amount needed at ${ret} from the first part.`, [1]],
       [`Nothing new here. Do both earlier calculations again with the other return. Start with the amount needed at ${ret}, because the contribution depends on it.`,
         `Only the rate changes, to ${ps(r2)}. The ${N} withdrawals of ${n(W, 0)}, the ${T} contributions and the ${n(S0, 0)} saved today stay the same.`, [2, 3]],
@@ -283,7 +285,7 @@ function loan(r) {
         { value: -F.pv(rm, k, c), msg: `Use the payments that remain (${nm - k}), not the ones already made.` }] }] },
       explain(4, 'Explain in your own words the difference between a rate "compounded monthly" and an "effective annual" rate, and which of the two makes a loan more expensive at the same stated percentage.', [
         'Compounded monthly: the stated rate is divided by 12 and charged every month, so interest is charged on interest during the year.',
-        'The effective annual rate is what is really paid over a year: (1 + stated rate / 12)^12 − 1, which is higher than the stated rate.',
+        'The effective annual rate is what is really paid over a year: (1 + stated rate / 12)^12 − 1, which is higher than the stated rate. For example, 12% compounded monthly is (1 + 0.12/12)^12 − 1 = 12.68% per year.',
         'So at the same stated percentage, the "compounded monthly" loan is the more expensive one.',
         'To compare loans, always convert to effective annual rates.']),
     ],
@@ -392,7 +394,7 @@ function valuation(r) {
         `The bond's payments are fixed. At a ${y2 > y ? 'higher' : 'lower'} required yield their present value is ${y2 > y ? 'lower' : 'higher'}, so the price ${y2 > y ? 'falls' : 'rises'}.`,
         'The longer the bond runs, the further away the payments are and the stronger the effect. So long bonds carry more interest-rate risk.',
         'A share has no end date and its dividends can grow, so its value depends on R − g. Small changes in the expected growth or the required return move the price a lot.',
-        `The bond sells ${P1 < 1000 ? 'at a discount (yield above coupon)' : 'at a premium (yield below coupon)'}. The share looks ${V > mkt ? 'undervalued' : 'overvalued'} under the model.`]),
+        `The bond sells ${P1 < 1000 ? 'at a discount (yield above coupon)' : 'at a premium (yield below coupon)'}. With the same growth for ever (part c), the share is worth ${n(V)} against a market price of ${n(mkt, 0)}, so it looks ${V > mkt ? 'undervalued (cheap)' : 'overvalued (expensive)'}. With the lower growth later (part d), it is worth ${n(V2)}, so it ${(V > mkt) === (V2 > mkt) ? 'still' : 'then'} looks ${V2 > mkt ? 'undervalued (cheap)' : 'overvalued (expensive)'}. The answer depends on which growth you believe in.`]),
     ],
     steps: [
       { t: `The bond price is the value today of all its payments: a coupon of ${n(c * 1000)} for ${T} years plus 1,000 at the end, discounted at the yield of ${ps(y)}`, x: `=-PV(${y}, ${T}, ${c * 1000}, 1000)`, v: `${n(P1)} (${P1 < 1000 ? 'discount' : 'premium'})` },
@@ -441,7 +443,7 @@ function capmProblem(r) {
       explain(4, 'Explain in your own words what the market risk premium means, and compare the risk and expected return of your portfolio with those of the market.', [
         'The market risk premium is the extra return investors require for holding the whole market instead of a risk-free investment. It is the reward for one unit of beta.',
         `The portfolio beta is ${s(bp, 2)}, ${bp > 1 ? 'above' : 'below'} the market's beta of 1, so the portfolio carries ${bp > 1 ? 'more' : 'less'} systematic risk than the market.`,
-        `Its CAPM return would be ${p(rf + bp * (rm - rf))}, against a forecast of ${p(ep)} and a market return of ${pc(rm)}.`,
+        `The CAPM asks for this return from your portfolio: ${pc(rf)} + ${s(bp, 2)} × ${pc(rm - rf)} = ${p(rf + bp * (rm - rf))}. You forecast ${p(ep)}, which is ${Math.abs(ep - rf - bp * (rm - rf)) < 5e-5 ? 'the same' : ep > rf + bp * (rm - rf) ? 'more, so together the two shares look cheap' : 'less, so together the two shares look expensive'}. The market is expected to return ${pc(rm)}.`,
         'Only market-wide risk (systematic risk, measured by beta) is rewarded. Risk that belongs to one firm can be spread away by holding many shares, and a two-share portfolio still has plenty of it.']),
     ],
     steps: [
@@ -490,7 +492,8 @@ function mmTax(r) {
       explain(5, 'The CEO concludes: "The tax shield makes the company more valuable, so we should keep adding debt." Discuss this in your own words. Why does the cost of equity rise, and which real-world factors does the model leave out?', [
         'Lenders are paid first, so what is left for shareholders goes up and down more. That is more financial risk, so shareholders require a higher return.',
         'In the model the cheap after-tax debt more than makes up for this, so the WACC falls and the value rises by t × D.',
-        'Left out: the costs of financial distress (trouble paying the debt) and bankruptcy. These grow with debt.',
+        `With your numbers: the WACC falls from ${ps(ru)} (no debt) to ${p(wacc)}, and the firm is worth ${n(t * D)} million more.`,
+        'Left out: the costs of financial distress (trouble paying the debt) and bankruptcy. Lawyers must be paid, and customers and suppliers leave. The more debt, the more likely these costs are.',
         'Also left out: conflicts between owners, managers and lenders (agency costs), less room to act later, and personal taxes. The tax shield is also worth nothing if there are no profits to tax.',
         'Trade-off theory: there is a best debt level. It is where the tax saved by a little more debt equals the extra distress cost it brings.']),
     ],
@@ -501,7 +504,7 @@ function mmTax(r) {
       { t: `Value with debt is the value with no debt plus the tax shield. VL = Vu + t × D = ${n(vu)} + ${t} × ${n(D, 0)}`, v: n(vl) },
       { t: `Equity is what is left for shareholders after the debt. E = VL − D = ${n(vl)} − ${n(D, 0)}`, v: n(E) },
       { t: `Debt makes the shares riskier, so shareholders ask for more. Re = ${ps(ru)} + (${ps(ru)} − ${ps(rd)}) × (${n(D, 0)}/${n(E)}) × (1 − ${t})`, v: p(re) },
-      { t: `The WACC is the average cost of equity and after-tax debt, weighted by their share of the firm. WACC = ${s(E / vl, 4)} × ${p(re)} + ${s(D / vl, 4)} × ${ps(rd)} × (1 − ${t})`, v: p(wacc) },
+      { t: `The WACC is the average cost of equity and after-tax debt, weighted by their share of the firm. E/V = ${n(E)} / ${n(vl)} = ${s(E / vl, 4)} and D/V = ${n(D, 0)} / ${n(vl)} = ${s(D / vl, 4)}. WACC = ${s(E / vl, 4)} × ${p(re)} + ${s(D / vl, 4)} × ${ps(rd)} × (1 − ${t})`, v: p(wacc) },
     ],
   };
 }
@@ -512,7 +515,7 @@ function mmSwap(r) {
   return {
     title: 'A share buy-back financed with debt', pool: 'mm-swap', lectures: [7],
     H: [
-      [`This is Modigliani–Miller <b>without taxes</b>. The value of the firm does not change when equity is replaced by debt. Only the split changes. The cost of equity rises: Re = Ru + (Ru − Rd) × D/E.`,
+      [`This is Modigliani–Miller <b>without taxes</b>. A perfect capital market means: no fees, no costs of money trouble, and everybody can borrow at the same rate. Then the value of the firm does not change when equity is replaced by debt. Only the split changes. The cost of equity rises: Re = Ru + (Ru − Rd) × D/E.`,
         `V (firm value) = ${n(V, 0)} · D (new debt) = ${n(D, 0)} · Ru (cost of equity with no debt) = ${ps(ru)} · Rd (cost of debt) = ${ps(rd)}. Equity after the buy-back = V − D.`, [0, 1]],
       [`This is Modigliani–Miller <b>with taxes</b>. Now debt adds the tax shield: VL = Vu + t × D. Then E = VL − D and Re = Ru + (Ru − Rd) × D/E × (1 − t).`,
         `Vu (value with no debt) = ${n(V, 0)} · t = ${ps(t)} · D = ${n(D, 0)} · Ru = ${ps(ru)} · Rd = ${ps(rd)}. In D/E, use the new equity value.`, [2, 3, 4]],
@@ -532,8 +535,9 @@ function mmSwap(r) {
       explain(7, 'Compare the two cases and explain in your own words what this exercise teaches about capital structure.', [
         'Without taxes the value of the firm is unchanged: financing only decides how the cash flows are split between lenders and shareholders (proposition I).',
         'The cost of equity rises with more debt in both cases, because shareholders take more financial risk (proposition II). Without taxes the WACC stays the same.',
+        `In numbers: without taxes the WACC is still ${ps(ru)}. With taxes it is E/V × Re + D/V × Rd × (1 − t) = ${n(E)}/${n(vl)} × ${p(re1)} + ${n(D, 0)}/${n(vl)} × ${ps(rd)} × (1 − ${t}) = ${p(E / vl * re1 + D / vl * rd * (1 - t))}.`,
         `With taxes the firm is worth ${n(t * D)} million more. That is the value today of the tax saved on interest (the tax shield), t × D. The WACC falls.`,
-        'So in the model debt only matters because of taxes. In reality distress costs limit how much debt is sensible.']),
+        'So in the model debt only matters because of taxes. In real life a firm with a lot of debt can get trouble paying it. The costs of that (distress costs) limit how much debt is sensible.']),
     ],
     steps: [
       { t: `No taxes: the firm value stays at V = ${n(V, 0)}, because only the split between lenders and shareholders changes. E = ${n(V, 0)} − ${n(D, 0)}`, v: n(V - D) },
@@ -573,8 +577,9 @@ function betaWacc(r) {
       explain(5, 'Explain in your own words why the beta has to be unlevered and relevered, and what happens to the cost of equity and the WACC when the company takes on more debt.', [
         'A measured equity beta contains two things: the risk of the business itself and the extra risk from the debt the firm had at that time.',
         'To change the debt level you first take out the old debt risk (unlever). Then you add the risk of the new debt level (relever).',
-        'More debt gives a higher equity beta, so the cost of equity rises.',
-        wacc < wOld ? `Here the WACC still falls, from ${p(wOld)} to ${p(wacc)}, because more weight is put on cheap, tax-deductible debt (until distress costs become important).` : `Usually the WACC falls with taxes, because more weight is put on tax-deductible debt. Here it goes from ${p(wOld)} to ${p(wacc)}, because the company borrows at a rate well above the risk-free rate.`]),
+        `More debt gives a higher equity beta, so the cost of equity rises. Here it was ${ps(rf)} + ${be} × ${ps(mrp)} = ${p(rf + be * mrp)} with the old debt, and it is ${p(re)} with the new debt.`,
+        `To compare, calculate the WACC with the old D/E of ${de} in the same way. E/V = 1/(1 + ${de}) = ${s(1 / (1 + de), 4)} and D/V = ${s(de / (1 + de), 4)}. Old WACC = ${s(1 / (1 + de), 4)} × ${p(rf + be * mrp)} + ${s(de / (1 + de), 4)} × ${ps(rd)} × (1 − ${t}) = ${p(wOld)}.`,
+        wacc < wOld ? `Here the WACC still falls, from ${p(wOld)} to ${p(wacc)}, because more weight is put on cheap, tax-deductible debt. In real life this stops at some point: with too much debt the firm may have trouble paying it, and that costs money (distress costs).` : `Usually the WACC falls with taxes, because more weight is put on tax-deductible debt. Here it goes from ${p(wOld)} to ${p(wacc)}, because the company borrows at a rate well above the risk-free rate.`]),
     ],
     steps: [
       { t: `Take the effect of the old debt out of the beta (unlever). βu = ${be} / (1 + (1 − ${t}) × ${de})`, v: s(bu, 4) },
@@ -813,7 +818,7 @@ function waccNpv(r) {
       { t: `Market value of equity = number of shares × price = ${n(N, 0)} × ${n(P, 0)}`, v: n(E, 0) },
       { t: `Firm value V = E + D = ${n(E, 0)} + ${n(D, 0)} = ${n(V, 0)}. Weight of equity = ${n(E, 0)} / ${n(V, 0)}`, v: p(E / V) },
       { t: `Cost of equity from the CAPM = ${ps(rf)} + ${beta} × ${ps(mrp)}`, v: p(re) },
-      { t: `WACC = E/V × Re + D/V × Rd × (1 − t) = ${xl(E / V, 4)} × ${p(re)} + ${xl(D / V, 4)} × ${ps(rd)} × (1 − ${t})`, v: p(wacc) },
+      { t: `The weight of debt is the rest: D/V = 1 − ${xl(E / V, 4)} = ${xl(D / V, 4)}. WACC = E/V × Re + D/V × Rd × (1 − t) = ${xl(E / V, 4)} × ${p(re)} + ${xl(D / V, 4)} × ${ps(rd)} × (1 − ${t})`, v: p(wacc) },
       { t: `NPV: the value today of ${T} yearly cash flows of ${s(CF, 1)} at the WACC, minus the cost of ${n(I, 0)}`, x: `=-PV(${xl(wacc, 6)}, ${T}, ${CF})-${I}`, v: n(npv) },
       { t: 'IRR: the rate that makes the NPV zero. With equal yearly cash flows RATE finds it', x: `=RATE(${T}, ${CF}, -${I})`, v: p(irr) },
     ],
@@ -854,7 +859,7 @@ function ytmWacc(r) {
       { t: `Cost of equity from the dividend growth model = D1 / P0 + g = ${n(D1)} / ${n(S, 0)} + ${g}`, v: p(re) },
       { t: `Market value of debt = ${n(nb, 0)} thousand bonds × ${n(P, 0)} DKK = ${n(nb * P, 0)} thousand DKK. In million DKK`, v: n(Dm) },
       { t: `Market value of equity = ${n(N, 0)} million shares × ${n(S, 0)} DKK`, v: n(E) },
-      { t: `V = ${n(E)} + ${n(Dm)} = ${n(V)}. WACC = ${xl(E / V, 4)} × ${p(re)} + ${xl(Dm / V, 4)} × ${p(ytm)} × (1 − ${t})`, v: p(wacc) },
+      { t: `V = ${n(E)} + ${n(Dm)} = ${n(V)}. E/V = ${n(E)} / ${n(V)} = ${xl(E / V, 4)} and D/V = ${n(Dm)} / ${n(V)} = ${xl(Dm / V, 4)}. WACC = ${xl(E / V, 4)} × ${p(re)} + ${xl(Dm / V, 4)} × ${p(ytm)} × (1 − ${t})`, v: p(wacc) },
     ],
   };
 }
@@ -880,7 +885,7 @@ function familyPlan(r) {
       [`The ${n(G, 0)} DKK is one amount in the future. Its value today is a <b>present value of a single amount</b>: PV = FV / (1 + r)^t. In Excel: <code>=PV(rate, years, 0, -future amount)</code>.`,
         `FV (amount in the future) = ${n(G, 0)} · r = ${ps(r1)} (the fund's return) · t = ${Y} years. The mortgage numbers are not used here.`, [0]],
       [`Two things fill the pot: the ${n(F0, 0)} DKK already in the fund (it grows by itself) and equal yearly payments (an <b>annuity</b>). Solve for the payment: <code>=-PMT(rate, years, -money today, target)</code>.`,
-        `Rate = ${ps(r1)} · years = ${Y} · money today = ${n(F0, 0)} · target = ${n(G, 0)}. The money today goes in with a minus sign, because it is paid into the fund.`, [1, 2]],
+        `Rate = ${ps(r1)} · years = ${Y} · money today = ${n(F0, 0)} · target = ${n(G, 0)}. The money today gets a minus sign, because it goes into the fund. The target gets no minus, because it comes out of the fund. The minus in front of PMT makes the answer positive.`, [1, 2]],
       [`A loan paid back with equal yearly payments is an <b>annuity</b>. The loan is its present value: payment = loan × r / (1 − (1 + r)^(−n)). In Excel: <code>=-PMT(rate, years, loan)</code>.`,
         `Loan = ${n(M, 0)} · r = ${ps(mr)} (the mortgage rate, not the fund's return) · n = ${N} years.`, [3]],
       [`Interest each year is charged on the debt that is left. What happens to next year's interest when the debt falls faster?`, `The regular payment stays the same. If the debt is smaller, does it take more or fewer payments to reach zero?`, `Use the words "interest on interest" (compounding) and "time value of money".`],
@@ -907,11 +912,11 @@ function familyPlan(r) {
         'Interest is charged every year on the debt that is left. An extra payment makes the debt smaller at once, so every later year has less interest.',
         'Because interest is "interest on a balance", the saving grows over time: a krone paid back early saves interest in every remaining year (compounding works for you instead of against you).',
         `(i) Total interest falls. (ii) The normal payment stays the same, but more of it now pays off debt, so the loan ends earlier.`,
-        `For example, with these numbers: without extra payments the interest is about ${n(int0, 0)} DKK over ${N} years. With them the last payment is smaller and comes in year ${yearsX}, and the interest is about ${n(intX, 0)} DKK.`,
+        `For example, with these numbers: without extra payments the interest is ${N} payments minus the loan: ${N} × ${n(P, 0)} − ${n(M, 0)} = about ${n(int0, 0)} DKK. With them the last payment is smaller and comes in year ${yearsX}, and the interest is about ${n(intX, 0)} DKK. (We found these last two numbers with a table, one row for each year. You do not need them in your answer.)`,
         `Time value of money: paying ${n(X, 0)} DKK now "earns" the mortgage rate of ${ps(mr)} without risk, because it removes debt that would cost that rate.`]),
       explain(4, `Explain in a short paragraph why it is better to start the study savings now than in 5 years, even if their income will probably be higher later. Use compounding and the opportunity cost of capital.`, [
         'Money paid in early earns a return for more years, and the return itself earns a return (compounding). So each early krone grows into much more than a late krone.',
-        `With these numbers, waiting 5 years raises the yearly payment from about ${n(c, 0)} DKK to about ${n(late, 0)} DKK, because there are only ${Y - 5} payments left and less time to grow.`,
+        `With these numbers, waiting 5 years raises the yearly payment from about ${n(c, 0)} DKK to about ${n(late, 0)} DKK, because there are only ${Y - 5} payments left and less time to grow. In Excel: <code>=-PMT(${r1}, ${Y - 5}, -${xl(F0 * Math.pow(1 + r1, 5))}, ${G})</code>. The ${n(F0 * Math.pow(1 + r1, 5), 0)} is what the ${n(F0, 0)} in the fund has grown to after 5 years.`,
         'Opportunity cost of capital: money that is not invested misses the return it could have earned. Waiting means giving up five years of that return.',
         'A higher income later makes saving easier, but it cannot win back the lost years of interest on interest. Starting now also spreads the effort over more years.']),
     ],
@@ -960,12 +965,12 @@ function bondTwoStage(r) {
         'The model is only as good as its inputs. The market may expect other growth rates, for a longer or shorter time.',
         'Investors may use another required return, for example because they see more or less risk, or because interest rates have changed.',
         'The market may know things the model leaves out (new contracts, competition, management), or prices can move for a while on mood and trading.',
-        'A small change in R − g changes the terminal price a lot, so the model value itself is uncertain.']),
+        'A small change in R − g changes the price at the end of the fast years a lot, so the model value itself is uncertain.']),
       explain(5, `Interest rates fall, so investors now require only ${ps(y2)} on similar bonds. The firm's business risk and growth do not change. What happens to (i) the price of existing bonds and (ii) the value of the shares? Why does this matter when choosing between more debt and more equity?`, [
-        `(i) The coupons are fixed, so they are now discounted at a lower rate. Their value today rises: the bond price goes up, here from about ${n(P1)} to about ${n(P2)} DKK.`,
+        `(i) The coupons are fixed, so they are now discounted at a lower rate. Their value today rises: the bond price goes up, here from ${n(P1)} to ${n(P2)} DKK. In Excel: <code>=-PV(${y2}, ${T}, ${xl(c * 1000)}, 1000)</code>.`,
         '(ii) A lower risk-free rate usually lowers the required return on equity too (CAPM: R = Rf + β × premium). With a smaller R − g, the share value rises.',
         'For the firm, borrowing becomes cheaper: new bonds can be sold with a lower coupon, and interest is also tax-deductible.',
-        'A higher share price means fewer new shares must be sold to raise the same money, so equity also gets cheaper. The choice should compare the cost of both after the change, and keep in mind that more debt adds financial risk.']),
+        'A higher share price means fewer new shares must be sold to raise the same money, so equity also gets cheaper. The choice should compare the cost of both after the change, and keep in mind that more debt adds financial risk: interest must be paid first, so the result for the shareholders swings more. That is different from business risk, which comes from the business itself (for example falling sales).']),
     ],
     steps: [
       { t: `The bond price is the value today of a coupon of ${n(c * 1000)} for ${T} years plus 1,000 at the end, discounted at ${ps(y)}`, x: `=-PV(${y}, ${T}, ${xl(c * 1000)}, 1000)`, v: `${n(P1)} (${prem ? 'premium: the coupon is higher than the yield' : 'discount: the coupon is lower than the yield'})` },
@@ -991,7 +996,7 @@ function callOption(r) {
         `S today = ${n(S, 0)} · K = ${n(K, 0)}. In the money means using the option today would pay something.`, [2, 3]],
       [`Count the money each strategy needs at the start: shares cost the share price each, call options cost the option price each.`,
         `100 shares × ${n(S, 0)} · 100 calls × the call price you found.`, [4]],
-      [`With shares you own the whole price. With calls you only pay for the right to the upside. What is the most you can lose in each case?`, `Compare how many krone the investment moves when the share price moves by 10%.`, `Use the words initial investment, upside and risk of loss.`],
+      [`With shares you own the whole price. With calls you only pay for the right to the upside (the possible gain). What is the most you can lose in each case?`, `Say the share price rises by 10% right after the purchase. 100 shares gain 100 × 10% of the share price. For the calls use N(d1): it says about how many kroner one call gains when the share rises by 1 krone. Then divide each gain by the money you paid.`, `Use the words initial investment (the money you pay at the start), upside (the possible gain) and risk of loss.`],
       [`An option holder can walk away when things go badly. What do bigger swings do to the good outcomes and to the bad ones?`, `More time means more chances for the share price to move up. It also delays paying the exercise price.`],
       [`Think of a firm that must buy oil or sell goods in dollars in a few months. Which price or rate could hurt it?`, `A call caps a price you must pay. A put sets a floor under a price you receive. Why do shareholders care about steadier cash flows?`],
     ],
@@ -1012,8 +1017,9 @@ function callOption(r) {
         { label: 'Cost of 100 shares', value: 100 * S, kind: 'money', mistakes: [] },
         { label: 'Cost of 100 calls', value: 100 * C, kind: 'money', mistakes: [{ value: 100 * K, msg: 'You pay the option price now. The exercise price is only paid later, and only if the option is used.' }] }] },
       explain(5, `Explain how the two strategies differ in (i) the money needed at the start, (ii) the possible gain and (iii) the risk of loss.`, [
-        `(i) The shares need about ${n(100 * S, 0)} DKK, the calls only about ${n(100 * C, 0)} DKK. That is why options are called a way to get exposure with less money (leverage).`,
+        `(i) The shares need about ${n(100 * S, 0)} DKK, the calls only about ${n(100 * C, 0)} DKK. With the calls you still take part in the price moves of 100 shares, but with much less money. This is also called leverage. Nobody borrows here, but the effect is the same as with borrowed money: gains and losses are bigger in percent.`,
         '(ii) Both gain when the share price rises. Per krone invested the calls gain much more in percent, but a call only starts to pay when the share ends above the exercise price, and the price paid must be earned back first.',
+        `In numbers: if the share rises by 10% today, 100 shares gain 100 × ${n(0.1 * S)} = ${n(10 * S, 0)} DKK, which is 10% of the money paid. N(d1) says that a call gains about ${s(N1, 4)} kroner for each krone. So 100 calls gain about 100 × ${n(0.1 * S)} × ${s(N1, 4)} = ${n(10 * S * N1, 0)} DKK, which is about ${n(10 * S * N1 / C, 0)}% of the money paid.`,
         '(iii) With shares you lose gradually when the price falls, and you keep the shares. With calls you can lose the whole price paid if the share ends below the exercise price, but never more than that.',
         'So the calls are riskier per krone invested, even though the amount at risk is smaller.']),
       explain(4, 'Explain how the call price changes when (i) the volatility σ rises and (ii) the time to expiry T gets longer, all else the same. Link your answer to the idea of "optionality" (a right, not a duty).', [
@@ -1067,7 +1073,7 @@ const CONCEPT = {
       [`Look at the formula P = D1 / (R − g). What does it need to stay the same for ever?`, `What happens to the formula if g is as large as R?`]],
   ],
   4: [
-    ['Explain in your own words why the NPV is seen as the best investment rule, and name one weakness of the payback rule and one of the IRR.', ['The NPV measures in money how much value a project adds for the owners. It uses all cash flows and the time value of money.', 'Payback ignores everything after the cut-off date and, in its simple form, does not discount.', 'The IRR can rank projects wrongly when only one can be chosen, and it can give several answers or none when the cash flows change sign more than once.'],
+    ['Explain in your own words why the NPV is seen as the best investment rule, and name one weakness of the payback rule and one of the IRR.', ['The NPV measures in money how much value a project adds for the owners. It uses all cash flows and the time value of money.', 'Payback ignores everything after the cut-off date (the limit the firm has set) and, in its simple form, does not discount.', 'The IRR can rank projects wrongly when only one can be chosen, and it can give several answers or none when the cash flows change sign more than once.'],
       [`Which of the three rules gives an answer in money?`, `What does payback do with a large cash flow in the last year?`]],
     ['Explain in your own words what the discount rate in an NPV calculation stands for, and what happens to the NPV of a normal project when the rate rises.', ['The discount rate is the return investors could expect from another investment with the same risk (the opportunity cost of capital).', 'A riskier project needs a higher rate.', 'A normal project costs money first and pays back later. A higher rate makes the later cash flows worth less today, so the NPV falls. At the IRR it is exactly zero.'],
       [`What else could the owners do with their money?`, `The cost comes today and the income later. Which of the two is changed by the discount rate?`]],
@@ -1075,19 +1081,19 @@ const CONCEPT = {
   5: [
     ['Explain in your own words the difference between systematic and unsystematic risk, and which of the two investors are paid for.', ['Unsystematic risk belongs to one firm or one industry, for example a failed product or a strike.', 'Systematic risk hits almost all firms at once, for example a recession or a change in interest rates.', 'Unsystematic risk disappears when you hold many different shares, so nobody pays you for carrying it. Only systematic risk, measured by beta, gives a higher expected return.'],
       [`Give one example of bad news that hits one firm only and one that hits the whole market.`, `Which of the two kinds of risk can you get rid of without any cost? Would anybody pay you for carrying it?`]],
-    ['Explain in your own words why a portfolio of many shares has less risk than the average risk of the single shares.', ['The shares do not move in the same way at the same time. When one has a bad year, another may have a good one.', 'These ups and downs partly cancel out, so the portfolio moves less than its parts. The effect is stronger when the shares move less together (low correlation).', 'It has a limit: the risk of the whole market stays, however many shares you hold.'],
+    ['Explain in your own words why a portfolio of many shares has less risk than the average risk of the single shares.', ['The shares do not move in the same way at the same time. When one has a bad year, another may have a good one.', 'These ups and downs partly cancel out, so the portfolio moves less than its parts. The effect is stronger when the shares do not move much together (low correlation).', 'It has a limit: the risk of the whole market stays, however many shares you hold.'],
       [`What happens in a portfolio when one share falls and another rises in the same year?`, `Can you remove all risk by adding more and more shares?`]],
   ],
   6: [
     ['Explain in your own words what the WACC measures, and when it is the right discount rate for a new project.', ['The WACC is the average return the firm must give its lenders and its shareholders, weighted by how much each of them finances.', 'The cost of debt is taken after tax, because interest is deducted before tax.', 'It is the right rate only for projects with the same risk as the firm\'s existing business. A riskier project needs a higher rate, a safer one a lower rate.'],
       [`An average of which costs, and with which weights?`, `What goes wrong if a safe firm uses its WACC for a very risky project?`]],
-    ['Explain in your own words why debt is usually cheaper than equity, and why that does not mean a firm should use only debt.', ['Lenders are paid before shareholders and often have security, so they carry less risk and accept a lower return. Interest is also deducted before tax.', 'But more debt makes the shares riskier, so shareholders require more. The cheap debt is partly paid for by more expensive equity.', 'With a lot of debt the risk of financial trouble grows, and that has real costs.'],
+    ['Explain in your own words why debt is usually cheaper than equity, and why that does not mean a firm should use only debt.', ['Lenders are paid before shareholders. They often also have security (something they can take if the firm does not pay, such as a building). So they carry less risk and accept a lower return. Interest is also deducted before tax.', 'But more debt makes the shares riskier, so shareholders require more. The cheap debt is partly paid for by more expensive equity.', 'With a lot of debt the risk of financial trouble grows, and that has real costs.'],
       [`Who is paid first if the firm gets into trouble?`, `What happens to the risk of the shares when the firm has to pay more interest every year?`]],
   ],
   7: [
     ['Explain in your own words why the cost of equity rises when a firm borrows, and why the value of the firm still does not fall in the world of Modigliani and Miller.', ['Interest must be paid first, in good and in bad years. What is left for the shareholders therefore swings more, so they require a higher return.', 'At the same time a larger part of the firm is financed with cheaper debt.', 'Without taxes the two effects cancel out exactly: the WACC and the firm value stay the same. With taxes the value even rises by the tax shield, t × D.'],
       [`Compare what is left for the shareholders in a good year and in a bad year, with and without interest payments.`, `More expensive equity, but more of the cheap debt. What does that do to the average?`]],
-    ['Explain in your own words what the interest tax shield is, and what limits the use of debt in real life.', ['Interest is deducted before tax. A firm with debt therefore pays less tax than the same firm without debt.', 'The value today of these tax savings is the tax shield. With permanent debt it is t × D.', 'In real life more debt also raises the risk of financial distress and bankruptcy, and those costs grow with debt. Firms weigh the tax saving against these costs (the trade-off theory).'],
+    ['Explain in your own words what the interest tax shield is, and what limits the use of debt in real life.', ['Interest is deducted before tax. A firm with debt therefore pays less tax than the same firm without debt.', 'The value today of these tax savings is the tax shield. With permanent debt it is t × D.', 'In real life more debt also raises the risk of financial distress (trouble paying the debts) and bankruptcy (the firm cannot pay, and a court decides what happens to it). This costs money: lawyers must be paid, and customers and suppliers leave. Firms weigh the tax saving against these expected costs (the trade-off theory).'],
       [`Compare the tax bill of two equal firms, one with interest costs and one without.`, `What can happen to a firm with very high interest payments in a bad year?`]],
   ],
   8: [
@@ -1124,7 +1130,7 @@ function shortCases(r, g) {
     const calc = ex.steps.filter((st) => st.x || st.v);
     parts.push({ w: 3 + 1.5 * ex.answers.length, text: `<b>Case (${L}).</b> ${ask}`,
       answers: ex.answers.map((a) => ({ label: a.label, value: a.value, kind: a.kind, dp: a.dp, mistakes: (a.mistakes || []).filter((x) => isFinite(x.value)) })),
-      hints: [(ex.plain || ex.answers[0].hints)[0], (ex.plain || ex.answers[0].hints)[1], `Set it up like this and do the calculation yourself:${mask(stepList(calc.length ? calc : ex.steps), ex.answers.slice(0, -1))}`] });
+      hints: [(ex.plain || ex.answers[0].hints)[0], (ex.plain || ex.answers[0].hints)[1], `Set it up like this and do the calculation yourself:${mask(stepList(calc.length ? calc : ex.steps), ex.answers.slice(0, -1), ex.data)}`] });
     data.push([`Case (${L})`], ...ex.data);
     ex.steps.forEach((st0, j) => {
       // A step result that is not a number (for example "EURIBOR + 0.5%") moves into the text, so every result starts with a number.

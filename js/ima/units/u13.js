@@ -24,7 +24,7 @@ export default {
       <p><b>Ceiling accuracy</b> = the share of dots on or below the line. For CE-FDH it is always 100%. For CR-FDH it should be close to 100%, for example above 95%.</p>` },
     { t: 'How big is the effect? d', c: '13-dread', h: `
       <p><b>d = empty area ÷ whole area</b> where dots could be. The whole area is called the <b>scope</b>: (highest X − lowest X) × (highest Y − lowest Y).</p>
-      <div class="imatw"><table class="data"><tr><th>d</th><th>Effect</th></tr><tr><td>below 0.1</td><td>small</td></tr><tr><td>from 0.1, but below 0.3</td><td>medium</td></tr><tr><td>from 0.3, but below 0.5</td><td>large</td></tr><tr><td>0.5 or more</td><td>very large</td></tr></table></div>
+      <div class="imatw"><table class="data"><tr><th>d</th><th>Effect</th></tr><tr><td>below 0.1</td><td>small (too small to call X necessary)</td></tr><tr><td>from 0.1, but below 0.3</td><td>medium</td></tr><tr><td>from 0.3, but below 0.5</td><td>large</td></tr><tr><td>0.5 or more</td><td>very large</td></tr></table></div>
       <p>To say "X is necessary for Y" you need <b>three</b> things:</p>
       <ol><li>a good reason from <b>theory</b></li><li><b>d of 0.1 or more</b></li><li><b>p below 0.05</b> in the <b>permutation test</b></li></ol>
       <p>In this test the computer mixes the X and Y values of the people at random, again and again. This breaks every real link. Then it counts how often an empty corner as big as yours still appears. If this is rare, p is small, and your corner is not just luck.</p>` },
@@ -38,7 +38,7 @@ export default {
       <div class="imatw"><table class="data imat"><tr><td></td><th>Necessary</th><th>Not necessary</th></tr>
       <tr><td><b>Path significant</b></td><td>You must have a minimum. After that, more is better.</td><td>More is better, but you can do without it.</td></tr>
       <tr><td><b>Path not significant</b></td><td>You must have a minimum. More than this does not help.</td><td>It does not matter here.</td></tr></table></div>
-      <p>The course responsible has published on exactly this combination, so expect it in the course.</p>` },
+      <p>The teacher responsible for the course has published on exactly this combination, so expect it in the course.</p>` },
   ],
   items: [
     mc('13-logic', 'What does "trust is necessary for loyalty" mean?', 'Without enough trust there is no high loyalty', [
@@ -71,7 +71,7 @@ export default {
       return { q: 'There is a good theory for each one. Which conditions are necessary for loyalty?', table: table(['Condition', 'd', 'p-value'], rows.map((x, i) => [n[i], f2(x[0]), f3(x[1])])), parts: rows.map((x, i) => ({ label: n[i], o: ['Necessary', 'Not shown'], a: x[2], why: x[0] < 0.1 && x[1] < 0.05 ? `p is fine, but d = ${f2(x[0])} is below 0.1. The effect is too small.` : x[0] >= 0.1 && x[1] < 0.05 ? `d = ${f2(x[0])} is 0.1 or more, and p = ${f3(x[1])} is below 0.05.` : x[0] >= 0.1 ? `d is big enough, but p = ${f3(x[1])} is above 0.05. The empty corner can be luck.` : 'd is too small and p is too high.' })), hint: 'You need both: d of 0.1 or more, and p below 0.05.' }; }),
     mcg('13-dsize', 'Name the size of d', (r) => {
       const d = r.pick([0.06, 0.14, 0.22, 0.34, 0.42, 0.56]), k = size(d), N = ['Small', 'Medium', 'Large', 'Very large'], L = ['below 0.1', '0.1 to 0.3', '0.3 to 0.5', '0.5 or more'];
-      return { q: `An NCA gives <b>d = ${f2(d)}</b>. What size is this?`, right: N[k], wrong: N.map((x, i) => [x, `${x} means ${L[i]}.`]).filter((_, i) => i !== k), why: `${N[k]} means ${L[k]}.`, hint: 'The limits are 0.1, 0.3 and 0.5.' }; }),
+      return { q: `An NCA gives <b>d = ${f2(d)}</b>. What size is this?`, right: N[k], wrong: N.map((x, i) => [x, `${x} means ${L[i]}.`]).filter((_, i) => i !== k), why: `${N[k]} means ${L[k]}.`, hint: 'Below 0.1 is small. Medium starts at 0.1, large at 0.3 and very large at 0.5.' }; }),
     mc('13-perm', 'What does the permutation test in NCA tell you?', 'If the empty corner could be just luck', [
       ['If the data follows a normal curve', 'NCA does not need normal data.'],
       ['If more X gives more Y on average', 'This is a question for regression or PLS-SEM.'],
@@ -112,7 +112,7 @@ export default {
     ['Which corner is empty?', 'Upper left (low X, high Y).'],
     ['CE-FDH or CR-FDH: which one is straight?', 'CR-FDH, for many levels. CE-FDH is like stairs, for few levels.'],
     ['d: how to calculate it', 'Empty area ÷ scope (whole area).'],
-    ['d: the limits', 'small below <b>0.1</b>, medium to <b>0.3</b>, large to <b>0.5</b>, then very large', 1],
+    ['d: the limits', 'Below <b>0.1</b> small, from 0.1 medium, from <b>0.3</b> large, from <b>0.5</b> very large', 1],
     ['When do you call X necessary?', 'Good theory, <b>d of 0.1 or more</b>, and <b>p below 0.05</b>.', 1],
     ['NN in a bottleneck table', 'Not necessary at this level.'],
   ],

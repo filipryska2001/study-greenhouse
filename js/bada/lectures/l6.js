@@ -163,7 +163,7 @@ const rop = {
   gen(r) {
     const f = firm(r), m = r.step(20, 120, 5), sd = Math.max(4, Math.round(m * r.step(0.2, 0.4, 0.05))), L = r.pick([4, 5, 7, 9, 10, 14]), sl = r.pick([0.9, 0.95, 0.98, 0.99]), h = r.step(5, 40, 5);
     return {
-      text: `<p>A shop of ${f} sells on average ${m} packs of nappies a day, with a standard deviation of ${sd} a day. A new delivery needs ${L} days. The shop wants to be ${ps(sl)} sure that it does not run out while it waits. Keeping one pack for a year costs ${h}.</p><p>How large should the safety stock be? At which stock level should the shop order again? What does the safety stock cost per year? (Leave the decimals in your answers.)</p>`,
+      text: `<p>A shop of ${f} sells on average ${m} packs of nappies (soft paper pants for babies) a day, with a standard deviation of ${sd} a day. A new delivery needs ${L} days. The shop wants to be ${ps(sl)} sure that it does not run out while it waits. Keeping one pack for a year costs ${h}.</p><p>How large should the safety stock be? At which stock level should the shop order again? What does the safety stock cost per year? (Leave the decimals in your answers.)</p>`,
       how: 'While you wait for the goods, you sell the daily demand times the number of days. But some weeks are busier. The safety stock is the extra for those. It depends on how safe you want to be (z) and on the spread over all the days you wait: safety stock = z × sd per day × √(days).',
       vars: `Mean = ${m} a day · sd = ${sd} a day · lead time = ${L} days · wanted safety = ${ps(sl)}`,
       data: [['Mean per day', K('m', m)], ['Standard deviation per day', K('s', sd)], ['Lead time in days', K('L', L)], ['Wanted safety', K('a', sl)], ['Holding cost per pack', K('h', h)]],

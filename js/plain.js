@@ -171,7 +171,7 @@ export function formulaNotes(f0) {
       else if (amounts.some((i) => neg(args[i])) || neg(before.slice(-1))) out.push(SIGN);
       else if (amounts.some((i) => /^PMT\(/.test(args[i]))) out.push('PMT gives a number with a minus. So here the result comes out as a plus without an extra minus sign.');
     } else if (fn === 'NPV') {
-      out.push('NPV moves each cash flow back to today and adds them up. In the brackets: the rate, then the cash flows. Excel sees the first one as year 1.');
+      out.push('NPV moves each cash flow back in time and adds them up. In the brackets: the rate, then the cash flows. The result is the value one year before the first cash flow. If that one comes in year 1, this is the value today.');
       if (args.slice(1).some(zero)) out.push('The 0 stands for a year without a known payment. It keeps the later payments in the right year.');
       if (/^[+-]/.test(after) || /[+-]$/.test(before)) out.push('The amount of year 0 is already money of today, so it stands outside the brackets.');
     } else if (fn === 'IRR') {

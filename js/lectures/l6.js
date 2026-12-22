@@ -17,7 +17,7 @@ const recap = `
   <div><b>WACC</b> (weighted average cost of capital: what the firm's money costs on average) = (E/V) × R<sub>E</sub> + (P/V) × R<sub>P</sub> + (D/V) × R<sub>D</sub> × (1 − t). E is equity, P is preference shares, D is debt and V = E + P + D is the total.</div>
   <div>The weights use <b>market values</b> (what things are worth today): E = shares × price. D = number of bonds × face value × price in % of face value. P = preference shares × price.</div>
   <div>If you get a debt–equity ratio x = D/E: think of E as 1 and D as x. Then D/V = x/(1 + x) and E/V = 1/(1 + x).</div>
-  <div>Only debt gets the (1 − t). Interest lowers the tax bill. Dividends do not.</div>
+  <div>Only debt gets the (1 − t). Interest is <b>tax-deductible</b>: the firm may subtract it from its profit before the tax is calculated. So interest lowers the tax bill. Dividends are not tax-deductible, so they do not.</div>
   <div><b>WACC backwards</b>: you know the WACC and look for one cost. Take the known part out of the WACC and divide by the weight of the missing part. Cost of equity = (WACC − D/V × after-tax R<sub>D</sub>) / (E/V). After-tax cost of debt = (WACC − E/V × R<sub>E</sub>) / (D/V). Divide that by (1 − t) to get the cost before tax.</div>
 </div>
 <h3>Using it</h3>

@@ -33,7 +33,7 @@ export default {
       <ul><li><b>One thing at a time.</b> "The bike is fast and cheap" asks two things. This is a <b>double-barrelled</b> question.</li>
       <li><b>Do not push.</b> "Do you agree that our great bikes are safe?" is a <b>leading</b> question. It pushes people to say yes.</li>
       <li><b>Use easy words</b> and no "not" inside the question.</li>
-      <li><b>Be exact.</b> "Often" means different things to different people. "How many times last month?" is better.</li>
+      <li><b>Be exact.</b> "Often" is a <b>vague</b> word: it means different things to different people. "How many times last month?" is better.</li>
       <li>Easy questions first. Personal ones (age, income) last.</li></ul>
       <p>Always do a <b>pretest</b>: let a few people try the survey before you send it out. Then you can still fix unclear questions.</p>
       <p>The whole plan has six steps:</p>

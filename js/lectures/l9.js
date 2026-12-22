@@ -38,6 +38,7 @@ const recap = `
   <div>Put: use put–call parity, P = C + E × e<sup>−rT</sup> − S.</div>
   <div>The formula uses only five numbers: S (what the share, or the other thing you may buy, is worth today), E (the exercise price), T (time in years), r (the risk-free rate, continuous) and σ (the standard deviation of the returns, a measure of how much the price jumps around; it is also called the <b>volatility</b>).</div>
   <div>If the text gives a <b>variance</b>, take the square root first: σ = √variance. How fast the share is expected to grow is <b>not</b> used.</div>
+  <div><b>What changes the value of a call</b> (all else the same): it rises when S, T, σ or r rises, and it falls when E rises. Why σ: bigger swings make the good results better, but in the bad results you still lose only the premium. Why T: there is more time for a big rise, and you pay E later. A higher σ makes a put worth more too.</div>
 </div>
 <p class="tip">Write down the five numbers S, E, T, r and σ before you calculate. Watch out for three traps: time given in months or days, a variance in place of a standard deviation, and extra numbers (expected return, past growth) that you do not need.</p>
 `;

@@ -126,7 +126,7 @@ const report = {
         { at: 'q', wrong: 'PERCENTILE.INC({x},0.95)', why: 'This is the 95th percentile: a very good case.', fix: 'Use 0.05 for the bad side.' },
         { at: 'q', wrong: 'MIN({x})', why: 'This is the worst run of all.', fix: 'The 5th percentile is a little above it. Use PERCENTILE.INC with 0.05.' },
       ],
-      meaning: (v) => `The report should give the average <b>and</b> the risk: ${s(v('av'), 0)} on average, with a chance of ${p(v('pl'), 0)} of losing money. The average alone sounds too sure, because single results normally are about ${s(v('sd'), 0)} away from it. The 5th percentile shows a really bad case: only about 1 run in 20 is below ${s(v('q'), 0)}. The firm should ask itself if it could live with such a result.`,
+      meaning: (v) => `The report should give the average <b>and</b> the risk: ${s(v('av'), 0)} on average, with a chance of ${p(v('pl'), 0)} of losing money. The average alone sounds too sure, because single results normally are about ${s(v('sd'), 0)} away from it. The 5th percentile shows a really bad case: only about 1 run in 20 is below ${s(v('q'), 0)}. ${v('q') < 0 ? 'The firm should ask itself if it could live with such a loss.' : 'This border is not below 0, so a loss is rare here.'}`,
     };
   },
 };
