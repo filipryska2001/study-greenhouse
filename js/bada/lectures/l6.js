@@ -170,6 +170,8 @@ const normNV = {
         ];
       },
       slips: [
+        // round 3 of the repairs
+        ...[0.9, 0.95, 0.98, 0.99, 0.999, 0.9999].map((t) => ({ id: 'Q0-top' + t, at: 'Q0', wrong: `NORM.INV(${t},{m},{s})`, why: `You used a chance of ${+(t * 100).toFixed(2)}%, as if one jacket too many costs almost nothing. But 0 is what a leftover brings, not what it costs. You still paid the full cost price for it.`, fix: 'Use the full cost price as the cost of one too many. Ratio: cost of one too few ÷ (cost of one too few + full cost price). Then put this ratio into NORM.INV.' })),
         // more (round 8)
         { id: 'cu-share', at: 'cu', wrong: '({p}-{c})/{p}', why: 'This is the margin as a share of the price. Here you need it in DKK for one jacket.', fix: 'Take price minus cost and stop.' },
         { id: 'co-n1', at: 'co', wrong: '{c}+{v}', why: 'You added what a leftover brings. But this money comes back to you, so it makes the mistake cheaper.', fix: 'Take cost minus leftover value.' },
@@ -268,6 +270,15 @@ const simNV = {
           ...[['vneg', (i) => fill(`{$p}*MIN({d.${i}},{$b})-{$v}*MAX({$b}-{d.${i}},0)-{$c}*{$b}`), 'You subtracted the money that the leftover cakes bring. But the baker receives this money the day after. Your average also leaves out the first day.', 'Add leftover cakes times their value in every row. Then take the average of all days, from day 1.'], ['noleft', (i) => fill(`{$p}*MIN({d.${i}},{$b})-{$c}*{$b}`), 'You left out what the leftover cakes bring the day after. Your average also leaves out the first day.', 'Add leftover cakes times their value in every row. Then take the average of all days, from day 1.']].map(([w, f, why, fix]) => ({ id: `h-${w}-first`, step: at['h.2'], over: { ...col('h', f), [at.ha]: fill('AVERAGE({h.2},{h.3},{h.4},{h.5},{h.6},{h.7},{h.8},{h.9},{h.10})') }, why, fix })),
           ...[['vneg', (i) => fill(`{$p}*MIN({d.${i}},{$a})-{$v}*MAX({$a}-{d.${i}},0)-{$c}*{$a}`), 'You subtracted the money that the leftover cakes bring. But the baker receives this money the day after. Your average also leaves out the first day.', 'Add leftover cakes times their value in every row. Then take the average of all days, from day 1.'], ['noleft', (i) => fill(`{$p}*MIN({d.${i}},{$a})-{$c}*{$a}`), 'You left out what the leftover cakes bring the day after. Your average also leaves out the first day.', 'Add leftover cakes times their value in every row. Then take the average of all days, from day 1.']].map(([w, f, why, fix]) => ({ id: `g-${w}-first`, step: at['g.2'], over: { ...col('g', f), [at.ga]: fill('AVERAGE({g.2},{g.3},{g.4},{g.5},{g.6},{g.7},{g.8},{g.9},{g.10})') }, why, fix })),
 
+          // one layout for each plan, so that the leftovers of the other plan never look like a right number here
+          ...[['N', 'a', 'b', 'g', 'A'], ['P', 'b', 'a', 'h', 'B']].map(([L, q, o, k, w]) => ({ alt: { ...put(L, (i) => fill(`MAX({$${q}}-{d.${i}},0)`)), ...col(k, (i, r) => fill(`{$p}*MIN({d.${i}},{$${q}})+{$v}*${L}${r}-{$c}*{$${q}}`)) },
+            names: put(L, day(`Leftover cakes, plan ${w}`)),
+            lib: [
+              { id: `m-neg-${q}`, step: `${L}${ro}`, over: put(L, (i) => fill(`{$${q}}-{d.${i}}`)), why: 'You took cakes baked minus demand. On busy days this goes below 0, but there are never fewer than 0 leftovers.', fix: 'Put MAX( , 0) around it, so that a busy day has 0 leftovers.' },
+              { id: `m-rev-${q}`, step: `${L}${ro}`, over: put(L, (i) => fill(`MAX({d.${i}}-{$${q}},0)`)), why: 'On a busy day your leftovers are above 0. But this number is the cakes that were missing: more people wanted a cake than you baked. Nothing is left over on such a day.', fix: 'Take cakes baked minus demand, and never less than 0: MAX(baked minus demand, 0).' },
+              { id: `m-abs-${q}`, step: `${L}${ro}`, over: put(L, (i) => fill(`ABS({$${q}}-{d.${i}})`)), why: 'On a busy day your leftovers are above 0. But this number is the cakes that were missing: more people wanted a cake than you baked. Nothing is left over on such a day.', fix: 'Take cakes baked minus demand, and never less than 0: MAX(baked minus demand, 0).' },
+              { id: `m-all-${q}`, step: `${L}${ro}`, over: put(L, () => fill(`{$${q}}+0`)), why: 'You counted every cake you baked as a leftover.', fix: 'Only the cakes that nobody buys are left over: baked minus demand, and never less than 0.' },
+              { id: `m-other-${q}`, step: `${L}${ro}`, over: put(L, (i) => fill(`MAX({$${o}}-{d.${i}},0)`)), why: 'You used the number of cakes of the other plan for the leftovers.', fix: 'Use the cakes baked in this plan.' }] })),
           { alt: { ...P('M', 'N', 'a', 'g'), ...P('O', 'P', 'b', 'h') }, names: { ...put('M', day('Cakes sold, plan A')), ...put('N', day('Leftover cakes, plan A')), ...put('O', day('Cakes sold, plan B')), ...put('P', day('Leftover cakes, plan B')) }, lib: [
               ...lib('M', 'N', 'a'), ...lib('O', 'P', 'b')] },
         ];

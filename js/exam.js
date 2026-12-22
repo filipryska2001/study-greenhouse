@@ -6,7 +6,7 @@ import { wireLayout, startFormulas } from './layout.js';
 import { buildExam } from './exam-problems.js';
 import { openReport } from './report.js';
 import { withNotes, noteHTML } from './plain.js';
-import { wireAnswer, answerFrom } from './ansfield.js';
+import { wireAnswer, answerFrom, loadHelp, helpError } from './ansfield.js';
 
 const KEY = 'rfl-exam-v1';
 const load = () => loadObj(KEY);
@@ -368,12 +368,12 @@ export function renderExam(app, opts) {
                 btn.type = 'button'; btn.className = 'btn small ghost xpbtn'; btn.textContent = 'Explain my mistake';
                 btn.onclick = async () => {
                   const old = row.querySelector('.xpbox');
-                  if (old) { old.remove(); btn.textContent = 'Explain my mistake'; return; }
+                  if (old) { old.remove(); btn.textContent = 'Explain my mistake'; if (!old.dataset.retry) return; }
                   const box = document.createElement('div'); box.className = 'xpbox';
-                  try { const { explain, linkCells } = await import('./explain.js'); box.innerHTML = explain({ answers: part.answers, steps: pr.steps }, ai, model, linkedRef(id, typed), raw); try { linkCells(box, view); } catch (_) {} }
-                  catch (_) { box.innerHTML = '<p>Sorry, I could not read this spreadsheet. Compare your steps with the solution.</p>'; }
-                  const x = document.createElement('button'); x.type = 'button'; x.className = 'hintx'; x.textContent = '×'; x.title = 'Close the explanation'; x.setAttribute('aria-label', 'Close the explanation'); x.onclick = () => btn.click(); box.prepend(x);
-                  row.appendChild(box); btn.textContent = 'Hide explanation';
+                  try { const { explain, linkCells } = await loadHelp(() => import('./explain.js')); box.innerHTML = explain({ answers: part.answers, steps: pr.steps }, ai, model, linkedRef(id, typed), raw); try { linkCells(box, view); } catch (_) {} }
+                  catch (e) { box.innerHTML = helpError(e); if (e && e.notLoaded) box.dataset.retry = '1'; }
+                  const x = document.createElement('button'); x.type = 'button'; x.className = 'hintx'; x.textContent = '×'; x.title = 'Close the explanation'; x.setAttribute('aria-label', 'Close the explanation'); x.onclick = () => { delete box.dataset.retry; btn.click(); }; box.prepend(x);
+                  row.appendChild(box); btn.textContent = box.dataset.retry ? 'Explain my mistake' : 'Hide explanation';
                 };
                 row.appendChild(btn);
               });

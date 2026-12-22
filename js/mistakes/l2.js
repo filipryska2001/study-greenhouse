@@ -682,8 +682,8 @@ const LIB = {
       'This is only the total of the deposits, without any interest. The money in the account earns a return every year, and the return also earns a return.',
       'Use FV(return, years, -deposit), which adds all the interest.');
     add('lump-sum', 'D1', `=FV(${r},${n},0,-${C})`,
-      'You put the deposit in the fourth place of FV, which is for one amount put in today. The deposit is paid every year, so it belongs in the third place (the payment per period).',
-      'Use FV(return, years, -deposit), with the deposit as the payment.');
+      'Only ONE deposit grows here, as if you paid in once and then waited. A new deposit comes every year, and each one grows for its own number of years.',
+      'Use FV with the deposit in its third place, the payment of every year: FV(return, years, -deposit).');
     add('formula-no-minus-one', 'D1', `=${C}*(1+${r})^${n}/${r}`,
       'The minus 1 is missing in the annuity formula. The future value of a yearly deposit is deposit × ((1 + return)^years − 1) / return.',
       'Write deposit*((1+return)^years-1)/return, or use FV.');
@@ -985,7 +985,7 @@ const LIB = {
       'You used the amount owed in RATE. The true cost compares the payments with the cash that really arrives; the fee never reaches the account. With the debt you just get the quoted rate back.',
       'Use the cash received as pv in RATE: RATE(number of months, -payment, cash received).');
     add('cash-minus-fee-in-rate', 'D6', `=(1+RATE(D2,-D4,${cash}-${fee}))^12-1`,
-      'You took the fee off the cash received. The cash that arrives is the full loan amount: the fee was added to the debt, not taken from the cash.',
+      'You took the fee off the cash received, so the fee counts twice. It is already in the debt, and that makes the monthly payment higher. The cash that arrives is the full amount from the question.',
       'Use the cash received as it is in RATE.');
     add('years-in-rate', 'D6', `=(1+RATE(${yrs},-D4,${cash}))^12-1`,
       'You used the number of years as the number of payments in RATE. There is one payment every month.',
@@ -1151,11 +1151,11 @@ const SAME = {
    "Value today = (payout / return) / (1 + return)^(first payout year − 1)."
   ],
   "power-on-rate-only": [
-   "Your value is still almost the full payout / return, so it is not really moved back to today. In the discount factor the power must stand on the whole bracket (1 + return).",
+   "Your value is almost the full payout / return, so it is hardly moved back to today. In the discount factor the power must stand on the whole bracket (1 + return).",
    "Value today = (payout / return) / (1 + return)^(first payout year − 1)."
   ],
   "not-discounted": [
-   "Your value is still almost the full payout / return, so it is not really moved back to today. In the discount factor the power must stand on the whole bracket (1 + return).",
+   "Your value is not moved back to today: it is still the payout / return, or almost that. Payout / return is the value ONE year before the first payout, and that is still years away. Money that starts later is worth less today.",
    "Value today = (payout / return) / (1 + return)^(first payout year − 1)."
   ]
  }
@@ -1963,6 +1963,162 @@ const helper = {
 };
 Object.entries(helper).forEach(([id, h]) => { const f = NEW[id]; NEW[id] = (ex, d, ref, ...x) => [...(f ? f(ex, d, ref, ...x) : []), ...h(d, ref, ex).filter((e) => ref.cells[e[0]] !== undefined).map(([step, w, why, fix], i) => ({ id: `h9-${step}-${i}`, step, wrong: `=${w}`, why, fix, solo: true, nopair: true }))]; });
 // ---- end of round 2 ----
+// ==== round 3: more helper cells of students, and mistakes that were read as another one
+const first = (l) => l.map((e) => ({ ...e, first: 1 })), only = (l) => l.map((e) => ({ ...e, first: 1, own: 1 })); // only: not looked for in later cells
+const R3 = {
+  'fee-loan': (ex, d) => {
+    const cash = d.at(/Cash received/), fee = d.at(/Set-up fee/), y = d.at(/Years/), r = d.at(/yearly rate/);
+    const FR = 'In RATE use the cash received as the amount today: RATE(number of months, -monthly payment, cash received).', FO = 'Amount owed = cash received + set-up fee.', FE = 'Effective yearly rate = (1 + true monthly rate)^12 − 1.';
+    return [
+      ...only([
+        q('d5-debt', 'D5', `=RATE(D2,-D4,D1)`, 'In RATE you used the amount OWED, with the fee in it. Then the fee has no effect, and you only get the quoted rate of the bank back. The true cost compares your payments with the cash that you really received.', FR),
+        q('d5-fee-twice', 'D5', `=RATE(D2,-D4,${cash}-${fee})`, 'You took the fee off the cash received, so the fee counts twice. It is already in the debt, and that makes the monthly payment higher. The cash that arrives is the full amount from the question.', FR),
+        q('d5-fee-as-cash', 'D5', `=RATE(D2,-D4,${fee})`, 'You used the fee as the amount today in RATE. The payments pay for the cash that you received, not for the fee alone.', FR),
+        q('d5-years', 'D5', `=RATE(${y},-D4,${cash})`, 'You counted years in RATE, but the payment is made every MONTH. The number of payments and the payment must belong to the same period.', FR),
+        q('d5-per-year', 'D5', `=RATE(${y},-D4*12,${cash})`, 'You worked with one payment per year. The loan is paid every month, so the debt falls every month too. RATE needs the months and the monthly payment.', FR),
+        q('d5-begin', 'D5', `=RATE(D2,-D4,${cash},0,1)`, 'You told RATE that the payments come at the START of each month (the 1 in the last place). Here they come at the end of each month.', 'Leave out the last part (type) of RATE.'),
+        q('d5-over-12', 'D5', `=RATE(D2,-D4,${cash})/12`, 'You divided the result of RATE by 12. The payments are monthly, so RATE already gives the rate of one month.', 'Use the result of RATE as it is.'),
+        q('d5-times-12', 'D5', `=RATE(D2,-D4,${cash})*12`, 'You multiplied the result of RATE by 12 in this step. For the effective rate you need the rate of ONE month here. The 12 months come in the next step, as a power.', 'Use the result of RATE as it is.'),
+        q('d5-month-short', 'D5', `=RATE(D2-1,-D4,${cash})`, 'You counted one payment too few in RATE.', FR),
+        q('d5-pay-share', 'D5', `=D4/${cash}`, 'You divided the monthly payment by the cash. A part of each payment pays the loan back, so this is not the interest rate.', FR),
+        q('d5-spread', 'D5', `=D3+${fee}/${cash}/D2`, 'You spread the fee evenly over the months and added it to the monthly rate. That is only a rough guess, because the debt gets smaller over time.', FR),
+      ]),
+      q('owed-only-fee-share', 'D1', `=${cash}*(1+${fee}/100)`, 'You used the fee as a percent. It is an amount of money, so it is simply added to the cash.', FO),
+      q('months-plus-one', 'D2', `=${y}*12+1`, 'You counted one month too many. There are 12 payments in every year.', 'Number of months = years × 12.'),
+      q('months-minus-one', 'D2', `=${y}*12-1`, 'You counted one month too few. There are 12 payments in every year.', 'Number of months = years × 12.'),
+      q('rate-effective-month', 'D3', `=(1+${r})^(1/12)-1`, 'You took a root to get the monthly rate. The bank quotes a yearly rate that is charged monthly, so the monthly rate is simply the quoted rate divided by 12.', 'Monthly rate = quoted yearly rate / 12.'),
+      q('last-with-years', 'D6', `=(1+D5)^${y}-1`, 'You used the number of years as the power. The effective rate is for ONE year, and one year has 12 months.', FE),
+    ];
+  },
+  'growing': (ex, d) => {
+    const g = d.at(/increase/), r = d.at(/Discount rate/);
+    if (d.has(/Contract years/)) return [];
+    const P = d.at(/just paid/), F = 'Next year\'s rent = rent just paid × (1 + yearly increase).';
+    return only([
+      q('grown-with-gap', 'D1', `=${P}*(1+(${r}-${g}))`, 'You let the rent grow with the DIFFERENCE between the two rates. The rent rises only by the yearly increase in the contract. The difference is only for the division in the next step.', F),
+      q('grown-with-sum', 'D1', `=${P}*(1+${r}+${g})`, 'You let the rent grow with both rates together. The rent rises only by the yearly increase in the contract.', F),
+      q('grown-only-part', 'D1', `=${P}*${g}`, 'This is only the increase of the rent, not the whole new rent. The old rent itself must stay in it.', F),
+      q('grown-plus-rate', 'D1', `=${P}+${g}`, 'You added the percent to the rent as if it was money. A percent is a part of the rent, so multiply by (1 + increase).', F),
+      q('grown-backwards', 'D1', `=${P}/(1+${g})`, 'You divided by (1 + increase). That gives the rent of LAST year. You need the rent of next year.', F),
+      q('grown-smaller', 'D1', `=${P}*(1-${g})`, 'You made the rent smaller. The rent rises every year, so multiply by 1 PLUS the increase.', F),
+      q('grown-two-years', 'D1', `=${P}*(1+${g})^2`, 'You let the rent grow two years. The formula needs the rent that is paid one year from now, so it grows once.', F),
+      q('discounted-first', 'D1', `=${P}*(1+${g})/(1+${r})`, 'You already moved the next rent back to today here. The formula in the next step does that by itself, so use the rent as it is paid.', F),
+    ]);
+  },
+  'changing-rate': (ex, d) => {
+    const R = d.at(/Monthly rent/), r1 = d.at(/rate, first/), y1 = d.at(/Years, first/), r2 = d.at(/rate, second/), y2 = d.at(/Years, second/);
+    const F = 'In every cell use the rent of ONE month, the yearly rate divided by 12, and the years times 12.';
+    const why = 'You worked in whole years: twelve rents as one yearly amount, the yearly rates and the number of years. But the rent is paid every month and interest is added every month, so everything must be per month.';
+    return [
+      ...first([q('years-in-all', 'D5', { D5: `=PV(${r1},${y1},-12*${R})`, D6: `=PV(${r2},${y2},-12*${R})`, D7: `=PV(${r1},${y1},0,-D6)` }, why, F),
+        q('years-in-both-blocks', 'D5', { D5: `=PV(${r1},${y1},-12*${R})`, D6: `=PV(${r2},${y2},-12*${R})` }, why, F)]),
+      q('block1-yearly-all', 'D5', `=PV(${r1},${y1},-12*${R})`, why, F),
+      q('block2-yearly-all', 'D6', `=PV(${r2},${y2},-12*${R})`, why, F),
+      q('block1-plain', 'D5', `=${R}*D1`, 'You added up the rents of the first period without discounting them. Rent that comes later is worth less today.', 'Use PV(monthly rate, months, -monthly rent).'),
+      q('block2-plain', 'D6', `=${R}*D3`, 'You added up the rents of the second period without discounting them. Rent that comes later is worth less.', 'Use PV(monthly rate, months, -monthly rent).'),
+      q('block1-future', 'D5', `=FV(D2,D1,-${R})`, 'You used FV. That is the value at the END of the first period. You need the value today.', 'Use PV(monthly rate, months, -monthly rent).'),
+      q('block2-future', 'D6', `=FV(D4,D3,-${R})`, 'You used FV. That is the value at the END of the lease. You need the value at the start of the second period.', 'Use PV(monthly rate, months, -monthly rent).'),
+      q('back-simple', 'D7', '=D6/(1+D2*D1)', 'You moved block 2 back with simple interest: rate × months. Interest is also earned on earlier interest, so the months must be a power.', 'Divide by (1 + first monthly rate)^(months of the first period).'),
+      q('back-one-month', 'D7', '=D6/(1+D2)', 'You moved block 2 back by one month only. It must come back over ALL the months of the first period.', 'Divide by (1 + first monthly rate)^(months of the first period).'),
+      q('blocks-subtracted', 'D8', '=D5-D7', 'You subtracted the two blocks. The tenant pays the rents of both periods, so their values are added.', 'Add block 1 and block 2, both worth today.'),
+    ];
+  },
+  'ear': (ex, d) => ['A', 'B'].flatMap((b, i) => {
+    const o = 'Bank ' + 'BA'[i], c = i ? 'D2' : 'D1', x = d.at(new RegExp(`Bank ${b} quoted`)), m = d.at(new RegExp(`Bank ${b} compounding`)), x2 = d.at(new RegExp(`${o} quoted`)), k = i ? 'E9' : 'E8';
+    const F = 'Growth of one period = 1 + quoted rate / times per year.', G = 'Effective rate = (growth of one period)^(times per year) − 1.';
+    if (String(d.raw[m]).toLowerCase() === 'continuous') return [
+      { alt: { [k]: `=EXP(${x})`, [c]: `=${k}-1` }, names: { [k]: `Growth in one year at Bank ${b}: EXP of the quoted rate` }, lib: [
+        q(`${b}-exp-one-plus`, k, `=EXP(1+${x})`, 'You put 1 plus the rate into EXP. Only the rate goes in. EXP then gives the whole growth of the year by itself.', 'Use EXP(quoted rate).'),
+        q(`${b}-exp-simple`, k, `=1+${x}`, 'You used 1 + rate. That is interest added once a year. Here interest is added at every moment, so you need EXP of the rate.', 'Use EXP(quoted rate).'),
+        q(`${b}-exp-month`, k, `=(1+${x}/12)^12`, 'You compounded 12 times a year. This bank adds interest at every moment, and that is EXP of the rate.', 'Use EXP(quoted rate).'),
+        q(`${b}-exp-day`, k, `=(1+${x}/365)^365`, 'You compounded once a day. This bank adds interest at every moment, and that is EXP of the rate.', 'Use EXP(quoted rate).'),
+      ] },
+      q(`${b}-exp-ear-other`, c, `=EXP(${i ? 'D1' : 'D2'})-1`, `You put the EFFECTIVE rate of ${o} into EXP, so interest is compounded twice. EXP needs the quoted rate of Bank ${b}.`, `Use EXP(quoted rate of Bank ${b}) − 1.`),
+    ];
+    return [
+      { alt: { [k]: `=1+${x}/${m}`, [c]: `=${k}^${m}-1` }, names: { [k]: `Growth of one period at Bank ${b}: 1 plus the quoted rate divided by the times per year` },
+        lib: [
+          q(`${b}-one-full-rate`, k, `=1+${x}`, 'You did not divide the quoted rate by the times per year. In one period the bank pays only its part of the yearly rate. Now the whole yearly rate is added in every period.', F),
+          q(`${b}-one-minus`, k, `=1-${x}/${m}`, 'You used a minus. The money grows in every period, so it is 1 PLUS the rate of the period.', F),
+          q(`${b}-one-times`, k, `=1+${x}*${m}`, 'You multiplied the quoted rate by the times per year. A period is shorter than a year, so its rate is smaller: divide.', F),
+          q(`${b}-one-brackets`, k, `=(1+${x})/${m}`, 'You divided the 1 too. Only the rate is shared over the periods. The 1 is your own money, and all of it stays in the account.', F),
+          q(`${b}-one-half`, k, `=1+${x}/2`, 'You divided the quoted rate by 2. Divide it by the number of times this bank adds interest in a year.', F),
+          q(`${b}-one-other-rate`, k, `=1+${x2}/${m}`, `You used the quoted rate of ${o}. Every bank needs its own rate.`, F),
+          q(`${b}-one-whole-percent`, k, `=1+${x}*100/${m}`, 'You used the rate as a whole number and not as a percent.', F),
+          q(`${b}-one-no-power`, c, `=${k}-1`, 'You stopped after one period. This is only the rate of one period. A year has several periods, so the growth must be taken to the power of the times per year.', G),
+          q(`${b}-one-times-periods`, c, `=${k}*${m}-1`, 'You multiplied the growth of one period by the times per year. Growth on growth is a power.', G),
+          q(`${b}-one-power-short`, c, `=${k}^(${m}-1)-1`, 'You counted one period too few. Interest is added in every period of the year, also in the last one.', G),
+        ].filter((e) => !(e.id === `${b}-one-half` && String(d.raw[m]) === '2')) },
+    ];
+  }),
+  'missing-cf': (ex, d) => {
+    const r = d.at(/Discount rate/), pv0 = d.at(/Value today/), a = [0, 1, 2, 3, 4].map((y) => (y ? d.at(new RegExp('^Payment year ' + y + '$'), 'B') : ''));
+    const k = [1, 2, 3, 4].find((y) => !d.raw[a[y]]), kn = [1, 2, 3, 4].filter((y) => y !== k), S = kn.map((y) => a[y]).join('+'); if (k === 4) return [];
+    const to4 = (y) => (y === 4 ? a[y] : `${a[y]}*(1+${r})^${4 - y}`), back = 4 - k, F = 'Move every known payment to year 4 first: payment × (1 + rate)^(4 − its year). Only then add them up.', FB = `Divide by (1 + rate) once for each year from year 4 back to year ${k}.`;
+    return [{ alt: { D1: GONE, D2: GONE, E8: '=' + kn.map(to4).join('+'), E9: `=${pv0}*(1+${r})^4`, E10: '=E9-E8', D3: `=E10/(1+${r})^${back}` },
+      names: { E8: 'Known payments in year 4: each one moved forward to year 4, then added up', E9: 'Value of the whole deal in year 4: the value today moved forward 4 years', E10: 'What is missing in year 4: the value of the deal minus the known payments', D3: `Cash flow in year ${k}: what is missing in year 4, moved back to year ${k}` },
+      lib: [
+        q('end-known-plain', 'E8', `=${S}`, 'You added the known payments as they are. They come in different years, and money of different years cannot simply be added. First move all of them to the same year.', F),
+        q('end-known-today', 'E8', '=' + kn.map((y) => `${a[y]}/(1+${r})^${y}`).join('+'), 'You moved the known payments to today, but the value of the deal stands in year 4. Both must stand in the same year before you subtract.', F),
+        q('end-known-too-far', 'E8', '=' + kn.map((y) => `${a[y]}*(1+${r})^${y}`).join('+'), 'You used the year itself as the power. A payment of year 1 grows 3 years until year 4, not 1 year. The power is 4 minus the year.', F),
+        q('end-known-lump', 'E8', `=(${S})*(1+${r})^4`, 'You let all the known payments grow 4 years, as if they were paid today. Each payment grows only from its own year until year 4.', F),
+        q('end-deal-three', 'E9', `=${pv0}*(1+${r})^3`, 'You moved the value of the deal forward 3 years. Year 4 is four years from today.', 'Value in year 4 = value today × (1 + rate)^4.'),
+        q('end-deal-simple', 'E9', `=${pv0}*(1+4*${r})`, 'You used simple interest: rate × years. Interest is also earned on earlier interest, so the years must be a power.', 'Value in year 4 = value today × (1 + rate)^4.'),
+        q('end-added', 'E10', '=E9+E8', 'You added the known payments. The value of the deal already holds them, so they must be taken off.', 'What is missing = value of the deal in year 4 − known payments in year 4.'),
+        q('end-not-back', 'D3', '=E10', `You stopped in year 4. This is what the missing payment is worth in year 4, but it is paid in year ${k}, so it is smaller.`, FB),
+        q('end-forward', 'D3', `=E10*(1+${r})^${back}`, `You moved the amount forward. It stands in year 4 and the payment comes earlier, in year ${k}, so you must go back: divide.`, FB),
+        q('end-all-back', 'D3', `=E10/(1+${r})^4`, `You moved the amount all the way back to today. The payment comes in year ${k}, so you go back only from year 4 to year ${k}.`, FB),
+        ...(back > 1 ? [q('end-one-back', 'D3', `=E10/(1+${r})`, `You went back one year only. From year 4 to year ${k} there are ${back} years.`, FB)] : []),
+      ] }];
+  },
+  'savings': (ex, d) => {
+    const C = d.at(/Yearly deposit/), r = d.at(/Return on the account/), n = d.at(/Number of years/), F = 'Use FV with the deposit in its third place, the payment of every year: FV(return, years, -deposit).';
+    return [
+      q('one-deposit-and-rest', 'D1', `=${C}*(1+${r})^${n}+${C}*(${n}-1)`, 'You let the first deposit grow and added the others without any return. Each deposit earns a return from the day it is paid in.', F),
+      q('return-on-last-total', 'D1', `=${C}*${n}+${C}*${n}*${r}`, 'You added one year of return to the total of the deposits. The money earns a return in every year, and the return earns a return too.', F),
+      q('perpetuity-instead', 'D1', `=${C}/${r}`, 'You divided the deposit by the return. That is the value TODAY of payments that go on for ever. Here you save for a fixed number of years.', F),
+    ];
+  },
+  'loan-pmt': (ex, d) => {
+    const r = d.at(/rate/), m = d.at(/per year/), y = d.at(/Years/), F1 = 'Monthly rate = yearly rate / payments per year.', F2 = 'Number of payments = years × payments per year.', F4 = 'Total interest = payment × number of payments − amount borrowed.';
+    return [
+      q('r3-rate-over-years', 'D1', `=${r}/${y}`, 'You divided the yearly rate by the years of the loan. The rate of one period is the yearly rate divided by the payments in ONE year.', F1),
+      q('r3-rate-over-all', 'D1', `=${r}/(${y}*${m})`, 'You divided the yearly rate by ALL the payments of the loan. The rate is per year, so divide only by the payments in one year.', F1),
+      q('r3-rate-times', 'D1', `=${r}*${m}`, 'You multiplied the yearly rate. A period is shorter than a year, so its rate is smaller: divide.', F1),
+      q('r3-count-plus', 'D2', `=${y}+${m}`, 'You added the years and the payments per year. In every year there are that many payments, so multiply.', F2),
+      q('r3-count-over', 'D2', `=${y}/${m}`, 'You divided the years by the payments per year. In every year there are that many payments, so multiply.', F2),
+      q('r3-count-less', 'D2', `=${y}*${m}-1`, 'You counted one payment too few. The last payment counts too.', F2),
+      q('r3-interest-turned', 'D4', '=B1-D3*D2', 'You subtracted the wrong way round, so the interest is negative. You pay back more than you borrow: start from everything that is paid.', F4),
+      q('r3-interest-one-year', 'D4', `=D3*${m}-B1`, 'You counted the payments of one year only. You pay until the end of the loan.', F4),
+    ];
+  },
+  'balloon': (ex, d) => {
+    const i = d.at(/Interest per month/), N = d.at(/Months in the payment schedule/), y = d.at(/Agreement ends after/), F2 = 'Payments made = years of the agreement × 12.', F3 = 'Payments left = months in the schedule − payments made.', F4 = 'Use PV(monthly rate, payments left, -monthly payment).';
+    return [
+      q('r3-made-less', 'D2', `=${y}*12-1`, 'You counted one payment too few. The payment of the last month of the agreement is made too.', F2),
+      q('r3-made-more', 'D2', `=${y}*12+1`, 'You counted one payment too many. The agreement has 12 payments in every year.', F2),
+      q('r3-made-over', 'D2', `=${y}/12`, 'You divided the years by 12. A year has 12 months, so there are more months than years: multiply.', F2),
+      q('r3-made-half', 'D2', `=${y}*2`, 'You counted two payments a year. The payments are made every month.', F2),
+      q('r3-left-turned', 'D3', `=D2-${N}`, 'You subtracted the wrong way round, so the number of payments left is negative.', F3),
+      q('r3-left-less', 'D3', `=${N}-D2-1`, 'You took off one payment too many. All the payments that are not made yet are still to come.', F3),
+      q('r3-left-more', 'D3', `=${N}-D2+1`, 'You counted one payment too many. The payment of the last month of the agreement is already made.', F3),
+      q('r3-balloon-fv', 'D4', `=FV(${i},D3,-D1)`, 'You used FV. That is what the payments left grow to at the END of the schedule. The balloon is paid when the agreement ends, so you need their value at that moment: PV.', F4),
+    ];
+  },
+  'retirement': (ex, d) => {
+    const N = d.at(/Years in retirement/), r = d.at(/Return on/), W = d.at(/Yearly amount/), age = d.at(/Age today/), ret = d.at(/Retirement age/), F2 = 'Number of deposits = retirement age − age today.', F3 = 'Use PMT(return, number of deposits, 0, -amount needed).';
+    return [
+      q('r3-count-turned', 'D2', `=${age}-${ret}`, 'You subtracted the wrong way round, so the number of years is negative.', F2),
+      q('r3-count-retire-years', 'D2', `=${N}`, 'You used the years in retirement. The deposits are made BEFORE retirement, from today until the retirement age.', F2),
+      q('r3-count-both', 'D2', `=${ret}-${age}+${N}`, 'You also counted the years in retirement. In those years you take money out and make no more deposits.', F2),
+      q('r3-deposit-two-goals', 'D3', `=PMT(${r},D2,-D1,-D1)`, 'You used the amount needed twice in PMT, as money that you have today and as the goal. You start with nothing, so the third place is 0.', F3),
+      q('r3-deposit-yearly-amount', 'D3', `=PMT(${r},D2,0,-${W})`, 'You saved for ONE yearly amount only. The account must hold enough for all the years in retirement.', F3),
+      q('r3-deposit-total', 'D3', `=PMT(${r},D2,0,-${W}*${N})`, 'You saved for the plain sum of all the yearly amounts. The money that stays in the account during retirement still earns a return, so less is needed.', F3),
+    ];
+  },
+};
+Object.entries(R3).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => [...(g ? g(ex, d, ref, ...x) : []), ...f(ex, d, ref, ...x)]; });
+// ---- end of round 3 ----
 // the cells that a cell builds on, directly and through other cells
 const under = (cells, c, seen = new Set()) => { (String(cells[c] || '').match(/[A-Z]\d+/g) || []).forEach((x) => { if (cells[x] !== undefined && !seen.has(x)) { seen.add(x); under(cells, x, seen); } }); return seen; };
 // a formula with every step written out, so that only the numbers of the question are left

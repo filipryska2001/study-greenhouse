@@ -10,7 +10,7 @@
 import { SheetModel, parseLiteral } from './sheet.js';
 import { esc } from './core.js';
 import { moved, wide, wideAll } from './rootcause.js';
-import { ast, ser, nodes, put, refsOf, chainOf, nf, dataOf } from './diagnose.js';
+import { ast, ser, nodes, put, refsOf, chainOf, nf, dataOf, late } from './diagnose.js';
 
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const same = (u, v, rel = 1e-8) => isNum(u) && isNum(v) && Math.abs(u - v) <= rel * Math.max(1e-6, Math.abs(v));
@@ -152,7 +152,7 @@ export function dirtAfter(raw, set, data, ref, ansRef) {
 // ---------- main ----------
 // ref: { cells, answers, names } from the exercise's reference sheet. cx: the context from diagnose.makeCx (labels).
 export function alignFix({ raw, data, ansRef, ai, a, ref, cx, budgetMs = 900 * (globalThis.__XP_SLOW || 1) }) {
-  const t0 = Date.now(), over = () => Date.now() - t0 > budgetMs;
+  const t0 = Date.now(), over = () => Date.now() - t0 > budgetMs || late(100);
   if (!ref || !ref.cells || !ref.answers || !ref.answers[ai] || !ansRef) return null;
   // the model sheet: the given data plus the model's cells
   const M = new Sheet({ ...data, ...ref.cells });
@@ -268,8 +268,10 @@ export function alignFix({ raw, data, ansRef, ai, a, ref, cx, budgetMs = 900 * (
       const digits = new Set(); if (root) nodes(root).forEach(({ n }) => { if (n.k === 'fn' && /^ROUND/.test(n.name) && n.args[1]) digits.add(n.args[1]); });
       const places = root ? nodes(root).filter(({ n }) => n.k !== 'range' && n.k !== 'empty' && !digits.has(n)) : [{ n: { k: 'num', v: v0 }, path: [], typed: true }];
       places.forEach(({ n, path, typed }) => {
+        if (over()) return;
         const x0 = root ? S.ev(n) : v0;
         ps.forEach((p) => {
+          if (over()) return;
           if (same(p.v, x0, 1e-12)) return;
           if (n.k === 'ref' && p.node.k === 'ref' && p.node.v === n.v) return;
           if (p.node.k === 'ref' && p.node.v === c) return; // a cell cannot use itself
@@ -550,7 +552,7 @@ export function stepPath(raw, data, ref, ai, ansRef = null, bad = []) {
     const used = new Set(), mineChain = ansRef ? chainOf(raw, ansRef).filter((c) => data[c] === undefined) : [];
     // the same sheet with other question numbers: a cell that is right only by chance does not follow the step there
     const fair = !Object.keys(data).some((c) => String(raw[c] ?? '') !== String(data[c]));
-    const worlds = fair ? [moved(data, 7), moved(data, 29), wide(data, 101 * 7919), wide(data, 307 * 7919)].map((d) => [new Sheet({ ...base, ...d }), new Sheet({ ...raw, ...d })]) : [];
+    const worlds = fair ? [moved(data, 7), moved(data, 29), wide(data, 101 * 7919), wideAll(data, 307 * 7919), wideAll(data, 503 * 7919)].map((d) => [new Sheet({ ...base, ...d }), new Sheet({ ...raw, ...d })]) : [];
     const still = (c) => worlds.every(([, X]) => same(X.num(c), S.num(c), 1e-12)); // numbers typed into the formulas: they do not move at all
     const follows = (c, q) => still(c) || worlds.every(([A, X], i) => { const w = A.num(q), u = X.num(c); return !isNum(w) || same(u, w, 1e-7) || (i > 1 && (Math.sign(w) !== Math.sign(M.num(q)) || Math.sign(u) !== Math.sign(S.num(c)))); });
     // a cell built from other numbers of the question than the step: it must follow the step in many more tests

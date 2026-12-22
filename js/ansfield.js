@@ -66,3 +66,7 @@ function fly(fromEl, toEl, txt) {
   const an = chip.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(1)`, opacity: 1, offset: 0.85 }, { transform: `translate(${dx}px,${dy}px) scale(.96)`, opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.3,.7,.2,1)' });
   an.onfinish = an.oncancel = () => chip.remove();
 }
+
+// "Explain my mistake" is loaded when it is first used. Was it the loading that failed (no internet), or something else?
+export const loadHelp = (get) => get().catch((e) => { throw e instanceof SyntaxError ? e : Object.assign(new Error('not loaded'), { notLoaded: true }); });
+export const helpError = (e) => (e && e.notLoaded ? '<p>This help could not load. Check your internet and press the button again.</p>' : '<p>Sorry, I could not read this spreadsheet. Compare your steps with the solution.</p>');

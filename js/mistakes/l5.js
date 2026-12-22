@@ -1278,7 +1278,12 @@ const MORE = {
             m1('prem2-reversed', 'D1', `=${rf}-H5`, 'You subtracted the wrong way round, so the premium has the wrong sign.', 'Market risk premium = market return − risk-free rate.'),
             m1('prem2-share', 'D1', `=${er}-H5`, 'You took the market return off the share return. The premium compares the market with the safe rate.', 'Market risk premium = market return − risk-free rate.'),
           ] },
-        { alt: { H1: `=${er}-${rf}`, D1: `=H1/${b}` }, names: { H1: 'Extra return of the share: its expected return minus the risk-free rate' }, lib: [] },
+        { alt: { H1: `=${er}-${rf}`, D1: `=H1/${b}` }, names: { H1: 'Extra return of the share: its expected return minus the risk-free rate' }, lib: [
+          m1('xr-plus', 'H1', `=${er}+${rf}`, 'You added the risk-free rate. The extra return is what the share gives ABOVE the safe rate, so take it off.', 'Extra return of the share = its expected return − risk-free rate.'),
+          m1('xr-turned', 'H1', `=${rf}-${er}`, 'You subtracted the wrong way round. Start from the return of the share.', 'Extra return of the share = its expected return − risk-free rate.'),
+          m1('xr-none', 'H1', `=${er}`, 'You did not take the risk-free rate off. Part of the return is what every safe investment gives too.', 'Extra return of the share = its expected return − risk-free rate.'),
+          m1('xr-ratio', 'H1', `=${er}/${rf}`, 'You divided by the risk-free rate. The extra return is a difference.', 'Extra return of the share = its expected return − risk-free rate.'),
+          m1('xr-times', 'D1', `=H1*${b}`, 'You multiplied by beta. The extra return of the share is beta times the premium, so you divide to get the premium.', 'Market risk premium = extra return of the share / beta.')] },
       ];
     }
     const b = d.at(/Beta/), rm = d.at(/Expected market return/), R = 'Risk-free rate = (share return − beta × market return) / (1 − beta).';
@@ -1345,7 +1350,19 @@ const MORE = {
       m1('gap-other-share', 'D4', { D4: `=${fA}-D3`, D5: `=${fB}-D2` }, 'You compared the forecast of one share with the required return of the other share. Both numbers must belong to the same share.', G),
       m1('gap-b-vs-a', 'D5', `=${fB}-D2`, 'For share B you subtracted the required return of share A. Both numbers must belong to the same share.', G),
       m1('gap-times-100', 'D4', { D4: `=(${fA}-D2)*100`, D5: `=(${fB}-D3)*100` }, 'You multiplied the difference by 100, but the returns in the sheet are already percentages, so your number is 100 times too big.', G),
-      { alt: { H2: `=${bA}*D1`, H3: `=${bB}*D1`, D2: `=${rf}+H2`, D3: `=${rf}+H3` }, names: { H2: 'Pay for risk, share A: beta times the market risk premium', H3: 'Pay for risk, share B: beta times the market risk premium' }, lib: [] },
+      { alt: { H2: `=${bA}*D1`, H3: `=${bB}*D1`, D2: `=${rf}+H2`, D3: `=${rf}+H3` }, names: { H2: 'Pay for risk, share A: beta times the market risk premium', H3: 'Pay for risk, share B: beta times the market risk premium' }, lib: [
+          m1('pay-other-a', 'H2', `=${bB}*D1`, 'You used the beta of the other share. Every share has its own beta.', 'Pay for risk = beta of this share × market risk premium.'),
+          m1('pay-whole-a', 'H2', `=${bA}*${rm}`, 'You multiplied beta by the whole market return. Beta belongs to the extra return of the market above the safe rate.', 'Pay for risk = beta of this share × market risk premium.'),
+          m1('pay-rf-a', 'H2', `=${bA}*${rf}`, 'You multiplied beta by the risk-free rate. A safe investment has no risk to be paid for.', 'Pay for risk = beta of this share × market risk premium.'),
+          m1('pay-plus-a', 'H2', `=${bA}+D1`, 'You added beta and the premium. Beta says how many TIMES the premium the share must give.', 'Pay for risk = beta of this share × market risk premium.'),
+          m1('pay-over-a', 'H2', `=D1/${bA}`, 'You divided the premium by beta. A share with more risk must give more, so multiply.', 'Pay for risk = beta of this share × market risk premium.'),
+          m1('pay-less-one-a', 'H2', `=(${bA}-1)*D1`, 'You used only the part of beta above 1. The whole beta counts.', 'Pay for risk = beta of this share × market risk premium.'),
+          m1('pay-other-b', 'H3', `=${bA}*D1`, 'You used the beta of the other share. Every share has its own beta.', 'Pay for risk = beta of this share × market risk premium.'),
+          m1('pay-whole-b', 'H3', `=${bB}*${rm}`, 'You multiplied beta by the whole market return. Beta belongs to the extra return of the market above the safe rate.', 'Pay for risk = beta of this share × market risk premium.'),
+          m1('pay-rf-b', 'H3', `=${bB}*${rf}`, 'You multiplied beta by the risk-free rate. A safe investment has no risk to be paid for.', 'Pay for risk = beta of this share × market risk premium.'),
+          m1('pay-plus-b', 'H3', `=${bB}+D1`, 'You added beta and the premium. Beta says how many TIMES the premium the share must give.', 'Pay for risk = beta of this share × market risk premium.'),
+          m1('pay-over-b', 'H3', `=D1/${bB}`, 'You divided the premium by beta. A share with more risk must give more, so multiply.', 'Pay for risk = beta of this share × market risk premium.'),
+          m1('pay-less-one-b', 'H3', `=(${bB}-1)*D1`, 'You used only the part of beta above 1. The whole beta counts.', 'Pay for risk = beta of this share × market risk premium.')] },
     ];
   },
   'geometric': (ex, d, ref) => {
@@ -1463,7 +1480,12 @@ const MORE = {
       m1('sd-over-mean', 'D4', '=SQRT(D3)/D1', 'You divided by the average return. The standard deviation is the root of the variance and nothing more.', S),
       m1('sd-over-n1', 'D4', `=SQRT(D3)/${k - 1}`, 'You divided again after the root. The division is already inside the variance.', S),
       m1('sd-of-changes', 'D4', `=STDEV.S(${ch})`, 'You took the standard deviation of the changes from one year to the next. It must be taken of the yearly returns themselves.', S),
-      { alt: { ...H, ...E }, names: HN, lib: [] },
+      { alt: { ...H, ...E }, names: HN, lib: [
+          ...[['d-plus', (c) => `${c}+D1`, 'You added the average. The distance is the return MINUS the average.'], ['d-abs2', (c) => `${c}/D1-1`, 'You worked out how far each return is from the average in percent of the average. The distance is a plain difference.'],
+            ['d-rate', (c) => `(1+${c})/(1+D1)-1`, 'You divided growth factors. The distance is a plain difference.'], ['d-from-median', (c) => `${c}-MEDIAN(${rng})`, 'You measured the distance from the value in the middle. It is measured from the average of all years.']]
+            .map(([id, f, why]) => m1('h-' + id, 'H' + k, Object.fromEntries(a.map((c, i) => ['H' + (i + 1), '=' + f(c)])), why, 'Distance = return of the year − average return.')),
+          ...[['e-double', (h) => `${h}*2`, 'You multiplied the distance by 2. Squaring means the distance times itself.'], ['e-cube', (h) => `${h}^3`, 'You took the third power. The variance uses the square, so the power is 2.'], ['e-minus', (h) => `-(${h}^2)`, 'Your squared distance is negative. A square is never negative: put the whole distance in brackets, and then ^2.']]
+            .map(([id, f, why]) => m1('h-' + id, 'E' + k, Object.fromEntries(a.map((_, i) => ['E' + (i + 1), '=' + f('H' + (i + 1))])), why, 'Squared distance = (return − average)^2.'))] },
     ];
   },
   'mix-riskfree': (ex, d) => {
@@ -1713,8 +1735,20 @@ const MORE = {
           m1('h-betas-reversed', 'H2', '=B3-B2', 'You subtracted the betas in the other order than the returns. Start with the same share in both differences.', 'First share minus second share, in both differences.'),
           m1('h-inverted', 'D1', '=H2/H1', 'Your division is upside down. The premium is return for each unit of beta, so the returns belong on top.', P),
         ] },
-      { alt: { H3: '=B2*D1', D2: '=C2-H3' }, names: { H3: 'Pay for risk of the first share: its beta times the market risk premium' }, lib: [] },
-      { alt: { H3: '=B3*D1', D2: '=C3-H3' }, names: { H3: 'Pay for risk of the second share: its beta times the market risk premium', D2: 'Risk-free rate: the expected return of the second share minus its beta times the market risk premium' }, lib: [] },
+      { alt: { H3: '=B2*D1', D2: '=C2-H3' }, names: { H3: 'Pay for risk of the first share: its beta times the market risk premium' }, lib: [
+          m1('th-other-2', 'H3', `=B3*D1`, 'You used the beta of the other share. The return and the beta must belong to the same share.', 'Pay for risk = beta of the share × market risk premium.'),
+          m1('th-none-2', 'H3', `=D1`, 'You did not multiply the premium by the beta. The share gets the premium once for every unit of beta.', 'Pay for risk = beta of the share × market risk premium.'),
+          m1('th-over-2', 'H3', `=D1/B2`, 'You divided the premium by beta. The pay for risk is beta TIMES the premium.', 'Pay for risk = beta of the share × market risk premium.'),
+          m1('th-return-2', 'H3', `=B2*C2`, 'You multiplied beta by the return of the share. Beta belongs to the market risk premium.', 'Pay for risk = beta of the share × market risk premium.'),
+          m1('th-plus-2', 'D2', `=C2+H3`, 'You added the pay for risk. The return of the share already contains it, so take it off to get the safe rate.', 'Risk-free rate = return of the share − its pay for risk.'),
+          m1('th-turned-2', 'D2', `=H3-C2`, 'You subtracted the wrong way round. Start from the return of the share.', 'Risk-free rate = return of the share − its pay for risk.')] },
+      { alt: { H3: '=B3*D1', D2: '=C3-H3' }, names: { H3: 'Pay for risk of the second share: its beta times the market risk premium', D2: 'Risk-free rate: the expected return of the second share minus its beta times the market risk premium' }, lib: [
+          m1('th-other-3', 'H3', `=B2*D1`, 'You used the beta of the other share. The return and the beta must belong to the same share.', 'Pay for risk = beta of the share × market risk premium.'),
+          m1('th-none-3', 'H3', `=D1`, 'You did not multiply the premium by the beta. The share gets the premium once for every unit of beta.', 'Pay for risk = beta of the share × market risk premium.'),
+          m1('th-over-3', 'H3', `=D1/B3`, 'You divided the premium by beta. The pay for risk is beta TIMES the premium.', 'Pay for risk = beta of the share × market risk premium.'),
+          m1('th-return-3', 'H3', `=B3*C3`, 'You multiplied beta by the return of the share. Beta belongs to the market risk premium.', 'Pay for risk = beta of the share × market risk premium.'),
+          m1('th-plus-3', 'D2', `=C3+H3`, 'You added the pay for risk. The return of the share already contains it, so take it off to get the safe rate.', 'Risk-free rate = return of the share − its pay for risk.'),
+          m1('th-turned-3', 'D2', `=H3-C3`, 'You subtracted the wrong way round. Start from the return of the share.', 'Risk-free rate = return of the share − its pay for risk.')] },
     ];
   },
 };
@@ -2025,7 +2059,86 @@ const MORE2 = {
 //    then shows a number that neither mistake gives alone).
 // 2. The same mistake in a sheet where all numbers of the question are typed into the formulas instead of clicked.
 // pairs whose two mistakes cancel out
-const SAME = new Set(['t2-upside/after/value-divide', 'D4/in/var-precedence', 'H5/in/w-as-percent-numbers', 'c-weight/after/c-slope-no-divide', 'capm-tbill-again/after/t-no-tbills', 'er-sum-no-prob/after/pr-times-prob', 'gap-minus-rf-b/after/req-no-rf-b', 'mkt-rf-twice/after/mkt-extra-over-beta', 'prem2-plus/after/mkt-brackets-rf', 'r-swapped/after/w-safe-weight', 'real-no-one-plus/after/nom-minus-inflation', 'rf-sign/after/mrp-sign', 'sd-is-var/after/var-is-sd', 'sd-no-root/after/var-is-sd', 'var-plus-mean/after/er-sign-flipped']);
+// ---- layouts for students who give a middle step its own cell, so that the mistake is shown in that cell ----
+const MORE3 = {
+  'scenario': (ex, d, ref) => {
+    const n = (ref.cells.D1.match(/B\d+\*C\d+/g) || []).length, R = Array.from({ length: n }, (_, i) => i + 2), L = R[n - 1], col = (f) => Object.fromEntries(R.map((i) => ['K' + i, '=' + f(i)]));
+    const st = R.map((i) => String(d.raw['A' + i]).toLowerCase()), V = 'Take the return minus the expected return, square it, and then multiply once by the probability.', D = '(return − expected return)';
+    const k = (id, f, why, fix = V) => m2(id, 'K' + L, col(f), why, fix);
+    return [{ alt: { ...col((i) => `B${i}*(C${i}-D1)^2`), D2: `=SUM(K2:K${L})` }, names: { ...Object.fromEntries(R.map((i, j) => ['K' + i, `Part of the variance, ${st[j]}: the probability times the squared distance from the expected return`])), D2: 'Variance: the parts of all states added up' }, lib: [
+      k('k-prob-in-square', (i) => `(B${i}*(C${i}-D1))^2`, 'You put the probability inside the bracket that is squared, so the probability is squared too. Only the distance from the expected return is squared.'),
+      k('k-no-prob', (i) => `(C${i}-D1)^2`, 'You squared the distance but did not multiply it by the probability. A state that is more likely must count more.'),
+      k('k-no-square', (i) => `B${i}*(C${i}-D1)`, 'You did not square the distance. Without the square, the distances above and below the expected return cancel out.'),
+      k('k-no-mean', (i) => `B${i}*C${i}^2`, 'You squared the return itself. The variance measures how far the return is from the expected return, so take that off first.'),
+      k('k-prod-square', (i) => `(B${i}*C${i})^2`, 'You squared probability times return. The variance needs the squared distance from the expected return.'),
+      k('k-double', (i) => `B${i}*(C${i}-D1)*2`, 'You multiplied the distance by 2. Squaring means the distance times itself.'),
+      k('k-abs', (i) => `B${i}*ABS(C${i}-D1)`, 'You used the size of the distance without squaring it. That gives an average distance, not a variance.'),
+      k('k-plus', (i) => `B${i}*(C${i}+D1)^2`, 'You added the expected return. The distance is the return MINUS the expected return.'),
+      k('k-root', (i) => `B${i}*SQRT((C${i}-D1)^2)`, 'You squared the distance and took the root again at once. The root comes only at the end, after all states are added up.'),
+      k('k-brackets', (i) => `B${i}*C${i}-D1^2`, 'The brackets around the distance are missing, so only the expected return is squared. The whole distance must be squared.'),
+      k('k-square-prob', (i) => `B${i}^2*(C${i}-D1)^2`, 'The probability is squared too. It must count only once. Only the distance is squared.'),
+      k('k-over-prob', (i) => `(C${i}-D1)^2/B${i}`, 'You divided by the probability. A state that is more likely must count more, so multiply by it.'),
+    ] }];
+  },
+  'mix-riskfree': (ex, d) => {
+    const b = d.at(/Beta of the share/), t = d.at(/[Tt]arget/);
+    return [m2('w-capped', 'D1', `=MIN(1,${t}/${b})`, 'You used 100% as the weight in the share. A weight can be higher than 100%: you then borrow money at the risk-free rate and put it into the share too. That is how a portfolio gets a beta above the beta of the share.', 'Weight in the share = target portfolio beta / beta of the share, also when this is more than 1.')];
+  },
+  'capm-solve': (ex, d, ref) => {
+    if (ref.cells.D3 === '=D1/D2' || !d.has(/^Beta/)) return [];
+    const er = d.at(/Expected return of the share/), rm = d.at(/Expected market return/), b = d.at(/^Beta/), F = 'Risk-free rate = (share return − beta × market return) / (1 − beta).';
+    return [
+      m2('own-return-times-beta', 'D1', `=${b}*${er}`, 'You multiplied beta by the return of the share itself. In the CAPM beta belongs to the market: it is multiplied by the market return.', 'Beta times the expected market return.'),
+      m2('own-beta-minus-market', 'D4', `=${b}*${er}-${rm}`, 'You multiplied beta by the return of the share and took the market return off. It is the other way round: beta belongs to the market return, and that product is taken off the share return. After that you still have to divide by (1 − beta).', F),
+      m2('market-minus-own-beta', 'D4', `=${rm}-${b}*${er}`, 'You multiplied beta by the return of the share. Beta belongs to the market return. After that you still have to divide by (1 − beta).', F),
+      m2('own-beta-divided', 'D4', `=(${b}*${er}-${rm})/(1-${b})`, 'You mixed up the two returns. Beta is multiplied by the market return, and that product is taken off the share return.', F),
+      m2('product-over-beta', 'D1', `=${rm}/${b}`, 'You divided the market return by beta. In the CAPM the market return is multiplied by beta.', 'Beta times the expected market return.'),
+      m2('product-one-minus', 'D1', `=(1-${b})*${rm}`, 'You multiplied the market return by (1 − beta). The market return is multiplied by beta itself. The (1 − beta) belongs to the risk-free rate.', 'Beta times the expected market return.'),
+      m2('gap-turned-step', 'D2', `=D1-${er}`, 'You subtracted the wrong way round. Start from the share return and take off beta times the market return.', 'Share return − beta × market return.'),
+      m2('gap-added-step', 'D2', `=${er}+D1`, 'You added beta times the market return. It is taken off the share return, so that only the part of the risk-free rate is left.', 'Share return − beta × market return.'),
+      m2('gap-no-beta-step', 'D2', `=${er}-${rm}`, 'You left out beta. The market return must first be multiplied by beta, and then taken off the share return.', 'Share return − beta × market return.'),
+    ];
+  },
+  'geometric': (ex, d, ref) => {
+    const inv = d.at(/Invested/), a = []; for (let i = 1; d.has(new RegExp('^Return year ' + i + '$')); i++) a.push(d.at(new RegExp('^Return year ' + i + '$')));
+    const k = a.length, before = (i) => (i ? `(${inv}+${Array.from({ length: i }, (_, j) => 'M' + (j + 1)).join('+')})` : inv), rows = (f) => Object.fromEntries(a.map((c, i) => ['M' + (i + 1), '=' + f(c, i)])), W = 'Gain of a year = value at the start of that year × return of that year.';
+    const g = (id, f, why) => m2(id, 'M' + k, rows(f), why, W);
+    return [{ alt: { ...rows((c, i) => `${before(i)}*${c}`), D4: `=${inv}+${a.map((_, i) => 'M' + (i + 1)).join('+')}` }, names: { ...Object.fromEntries(a.map((c, i) => ['M' + (i + 1), `Gain in year ${i + 1}: the value at the start of the year${i ? ' (the money invested plus all earlier gains)' : ''} times the return of the year`])), D4: 'Value today: the money invested plus the gains of all years' }, lib: [
+      g('gain-on-start', (c) => `${inv}*${c}`, 'You worked out the gain of every year from the money invested at the start. The gains of earlier years stay in the fund and earn a return too.'),
+      g('gain-last-only', (c, i) => (i ? `(${inv}+M${i})*${c}` : `${inv}*${c}`), 'You added only the gain of the year before to the money invested. ALL earlier gains are still in the fund and earn a return.'),
+      g('gain-on-gain', (c, i) => (i ? `M${i}*${c}` : `${inv}*${c}`), 'You worked out the return only on the gain of the year before. The money invested at the start is still in the fund and earns a return too.'),
+      m2('gains-only', 'D4', `=${a.map((_, i) => 'M' + (i + 1)).join('+')}`, 'You added up the gains but left out the money invested at the start. It is still in the fund.', 'Value today = money invested + gains of all years.'),
+      m2('gains-minus', 'D4', `=${inv}-${a.map((_, i) => 'M' + (i + 1)).join('-')}`, 'You took the gains off the money invested. A gain makes the investment bigger.', 'Value today = money invested + gains of all years.'),
+      m2('gains-average', 'D4', `=${inv}+(${a.map((_, i) => 'M' + (i + 1)).join('+')})/${k}`, 'You added only the average gain of one year. The gains of all years stay in the fund.', 'Value today = money invested + gains of all years.'),
+    ] }];
+  },
+  'holding-return': (ex, d) => {
+    const N = d.at(/^Shares/), P0 = d.at(/Purchase price/), D = d.at(/Dividend per share/), P1 = d.at(/Price today/);
+    if (Math.abs(parseFloat(d.raw[P1]) - parseFloat(d.raw[P0]) + parseFloat(d.raw[D])) < 1e-6) return []; // no gain at all: nothing to compare
+    const A = 'All dividends = number of shares × dividend per share.', B = 'Money paid = number of shares × purchase price.', C = 'Value today = number of shares × price today.', G = 'Total gain = value today − money paid + all dividends.';
+    return [{ alt: { N1: `=${N}*${P0}`, N2: `=${N}*${P1}`, N3: `=${N}*${D}`, D4: '=N2-N1+N3' }, names: { N1: 'Money paid for all the shares: number of shares times the purchase price', N2: 'Value of all the shares today: number of shares times the price today', N3: 'All the dividends: number of shares times the dividend per share', D4: 'Total gain in money: value today minus money paid plus all the dividends' }, lib: [
+      m2('n-div-one', 'N3', `=${D}`, 'You used the dividend of ONE share. Every share paid this dividend, so multiply it by the number of shares.', A),
+      m2('n-div-percent', 'N3', `=${N}*${D}/${P0}`, 'You multiplied the number of shares by the dividend yield. For an amount of money you need the dividend per share.', A),
+      m2('n-div-over', 'N3', `=${D}/${N}`, 'You divided the dividend by the number of shares. The dividend already is the amount for one share.', A),
+      m2('n-div-on-cost', 'N3', '=N1*D3', 'You multiplied the money paid by the total return. That already is the whole gain, not only the dividends.', A),
+      m2('n-paid-one', 'N1', `=${P0}`, 'You used the price of ONE share. You bought many shares, so multiply by the number of shares.', B),
+      m2('n-paid-today', 'N1', `=${N}*${P1}`, 'You used the price of today for the money paid. You paid the purchase price.', B),
+      m2('n-paid-dividend', 'N1', `=${N}*(${P0}+${D})`, 'You added the dividend to the price you paid. The dividend is money that you received.', B),
+      m2('n-value-one', 'N2', `=${P1}`, 'You used the price of ONE share. You own many shares, so multiply by the number of shares.', C),
+      m2('n-value-old', 'N2', `=${N}*${P0}`, 'You used the purchase price for the value today. The shares now have another price.', C),
+      m2('n-gain-minus-div', 'D4', '=N2-N1-N3', 'You took the dividends off. You received this money, so it is part of the gain.', G),
+      m2('n-gain-turned', 'D4', '=N1-N2+N3', 'You subtracted the wrong way round. The gain in price is the value today minus the money paid.', G),
+      m2('n-gain-value', 'D4', '=N2+N3', 'You did not take off the money you paid. Only what comes on top of it is a gain.', G),
+    ] }];
+  },
+  'portfolio-scenario': (ex, d, ref) => {
+    const n = [2, 3, 4, 5].filter((i) => ref.cells['F' + i]).length, L = n + 1; if (n < 2) return [];
+    const z = Object.fromEntries(Array.from({ length: n - 1 }, (_, i) => ['F' + (i + 3), '=0']));
+    return [m2('weights-slipped', 'F' + L, z, 'The return comes out as 0 here, because the share returns are not multiplied by the weights. When you fill a formula down, the cells with the weights move down as well and end up on empty cells, unless $ signs hold them.', 'Put $ signs in the weight cells of the first formula (like $C$5) and fill it down again.')];
+  },
+};
+Object.entries(MORE3).forEach(([id, g]) => { const f = MORE2[id]; MORE2[id] = (ex, d, ref) => [...(f ? f(ex, d, ref) : []), ...g(ex, d, ref)]; });
+const SAME = new Set(['D4/in/h-e-minus', 'th-plus-2/after/mrp-sign', 'mkt-minus-2/after/th-turned-2', 'th-plus-3/after/mrp-sign', 'mkt-minus-2/after/th-turned-3', 'k-plus/after/er-sign-flipped', 't2-upside/after/value-divide', 'D4/in/var-precedence', 'H5/in/w-as-percent-numbers', 'c-weight/after/c-slope-no-divide', 'capm-tbill-again/after/t-no-tbills', 'er-sum-no-prob/after/pr-times-prob', 'gap-minus-rf-b/after/req-no-rf-b', 'mkt-rf-twice/after/mkt-extra-over-beta', 'prem2-plus/after/mkt-brackets-rf', 'r-swapped/after/w-safe-weight', 'real-no-one-plus/after/nom-minus-inflation', 'rf-sign/after/mrp-sign', 'sd-is-var/after/var-is-sd', 'sd-no-root/after/var-is-sd', 'var-plus-mean/after/er-sign-flipped']);
 const refsOf = (f) => String(f).match(/[A-Z]\d+/g) || [];
 const over1 = (e) => (e.over ? e.over : { [e.step]: e.wrong });
 const first = (s) => (String(s).match(/^.*?[.!](?=\s|$)/) || [String(s)])[0];

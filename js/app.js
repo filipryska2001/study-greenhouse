@@ -32,7 +32,7 @@ import { mountGreenhouse, syncCritters, animalAt, playWithAnimal, animalsMoving 
 import { lbEnabled, lbAward, lbFlush, lbSettingsHTML, wireLbSettings, renderLeaderboard, renderLbPreview } from './leaderboard.js';
 import { renderPrivacy } from './privacy.js';
 import { wireLayout, startFormulas } from './layout.js';
-import { wireAnswer, answerFrom } from './ansfield.js';
+import { wireAnswer, answerFrom, loadHelp, helpError } from './ansfield.js';
 
 const TEST_SIZES = [3, 5, 10];
 
@@ -197,7 +197,8 @@ function celebrate() {
 }
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const PRAISE = ['Nicely done!', 'Spot on!', 'Exactly right.', 'You’ve got it!', 'Well worked!'];
-const NUDGE = ['Not quite yet.', 'Almost there.', 'Keep going.', 'Good try. Let’s fix it.'];
+const NUDGE = ['Not quite yet.', 'Keep going.', 'Good try. Let’s fix it.'];
+const nudge = (right, all) => pick(right && right * 2 >= all ? [...NUDGE, 'Almost there.'] : NUDGE);
 
 // sticky feedback bar at the bottom of exercise and test pages
 function feedbackBar(innerButtons) {
@@ -367,12 +368,15 @@ function wireQuestion(ex, st, persist, where = null) {
   };
 
   const given = (i) => (ex.answers[i].kind === 'talk' ? { text: inputs[i].value } : answerFrom(inputs[i].value, st.links[i], resolve));
-  const grade = () => ex.answers.map((a, i) => {
+  const blank = (i) => !String(inputs[i].value || '').trim();
+  // calm: an empty box stays neutral (a test that is handed in shows it in red)
+  const grade = (calm = false) => ex.answers.map((a, i) => {
     refreshFields();
     const r = gradeOne(a, given(i));
     const fb = document.getElementById('fb' + i), row = fb.parentElement;
     row.classList.remove('ok', 'bad', 'near');
-    row.classList.add(r.ok ? 'ok' : 'bad');
+    r.blank = blank(i);
+    if (r.ok || !calm || !r.blank) row.classList.add(r.ok ? 'ok' : 'bad');
     if (r.near) row.classList.add('near');
     fb.innerHTML = r.msg;
     if (r.talk) {
@@ -387,15 +391,15 @@ function wireQuestion(ex, st, persist, where = null) {
       btn.type = 'button'; btn.className = 'btn small ghost xpbtn'; btn.textContent = 'Explain my mistake';
       btn.onclick = async () => {
         const old = row.querySelector('.xpbox');
-        if (old) { old.remove(); btn.textContent = 'Explain my mistake'; return; }
+        if (old) { old.remove(); btn.textContent = 'Explain my mistake'; if (!old.dataset.retry) return; }
         const box = document.createElement('div');
         box.className = 'xpbox';
-        try { const { explain, loadRef, linkCells } = await lazy('explain'); const refSheet = where ? await loadRef(where.lec, where.id, ex, where.dir) : null;
+        try { const { explain, loadRef, linkCells } = await loadHelp(() => lazy('explain')); const refSheet = where ? await loadRef(where.lec, where.id, ex, where.dir) : null;
           // Solver exercises first test the whole plan: which rule does it break, or how much better is the best one?
           const plan = ex.why ? ex.why(ex.answers.map((q, j) => (q.kind === 'choice' || q.kind === 'talk' ? NaN : candidates(given(j)?.error ? null : given(j), q.kind)[0])), i, (c) => view.valueOf(c)) : null;
-          box.innerHTML = plan || explain(ex, i, model, (st.links[i] && st.links[i].ref && inputs[i].value.trim() === st.links[i].txt) ? st.links[i].ref : inputs[i].value, dataRaw(), refSheet); try { linkCells(box, view); } catch (_) {} } catch (_) { box.innerHTML = '<p>Sorry, I could not read this spreadsheet. Compare your steps with the solution.</p>'; }
-        const x = document.createElement('button'); x.type = 'button'; x.className = 'hintx'; x.textContent = '×'; x.title = 'Close the explanation'; x.setAttribute('aria-label', 'Close the explanation'); x.onclick = () => btn.click(); box.prepend(x);
-        row.appendChild(box); btn.textContent = 'Hide explanation';
+          box.innerHTML = plan || explain(ex, i, model, (st.links[i] && st.links[i].ref && inputs[i].value.trim() === st.links[i].txt) ? st.links[i].ref : inputs[i].value, dataRaw(), refSheet); try { linkCells(box, view); } catch (_) {} } catch (e) { box.innerHTML = helpError(e); if (e && e.notLoaded) box.dataset.retry = '1'; }
+        const x = document.createElement('button'); x.type = 'button'; x.className = 'hintx'; x.textContent = '×'; x.title = 'Close the explanation'; x.setAttribute('aria-label', 'Close the explanation'); x.onclick = () => { delete box.dataset.retry; btn.click(); }; box.prepend(x);
+        row.appendChild(box); btn.textContent = box.dataset.retry ? 'Explain my mistake' : 'Hide explanation';
       };
       row.appendChild(btn);
     }
@@ -435,7 +439,7 @@ function wireQuestion(ex, st, persist, where = null) {
   inputs.forEach((inp) => inp.addEventListener('input', hintsSoon));
   const hintsUsed = () => Object.values(st.hintsOpen).reduce((a, b) => a + b, 0);
   const grade0 = grade;
-  const gradeAndHints = () => { const r = grade0(); renderHints(); return r; };
+  const gradeAndHints = (calm) => { const r = grade0(calm); renderHints(); return r; };
   return { grade: gradeAndHints, inputs, view, hintsUsed };
 }
 
@@ -980,7 +984,7 @@ function renderExercise(l, e) {
   const q = wireQuestion(ex, st, persist, { lec: l.n, id: e.id, dir: l.course.dir });
   const goNext = document.getElementById('goNext'), checkBtn = document.getElementById('checkBtn'), solBtn = document.getElementById('solBtn');
   const check = () => {
-    const res = q.grade();
+    const res = q.grade(true);
     if (res.every((r) => r.empty && !r.cellErr)) { // nothing to check: this is not a try
       setFeedback('bad', 'Nothing to check yet', 'Fill in an answer first, then press Check.');
       app.querySelector('.arow input:not([type=hidden]), .arow textarea')?.focus();
@@ -999,15 +1003,19 @@ function renderExercise(l, e) {
       const m = mastery(p);
       if (m.lv === 3 && wasLv < 3) setTimeout(() => toast(`${LEAF} <b>Mastered:</b> ${esc(e.title)}`), 400);
       if (goal) setTimeout(() => toast(`<b>Daily goal reached!</b> ${streak()} day streak.`), 900);
-      setFeedback('ok', goal ? 'Daily goal reached!' : pick(PRAISE), `${m.lv === 3 ? 'Mastered. ' : ''}Solved ${+p.correct || 0}× so far. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> to lock it in${nextEx ? ', or press Enter to move on' : ''}.`);
+      setFeedback('ok', goal ? 'Daily goal reached!' : pick(PRAISE), `${m.lv === 3 ? `Mastered. You solved it ${+p.correct || 0} times. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> for more practice` : `Solved ${+p.correct || 0}× so far. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> to lock it in`}${nextEx ? ', or press Enter to move on' : ''}.`);
       const ag = document.getElementById('again'); if (ag) ag.onclick = (ev) => { ev.preventDefault(); newNumbers(); };
       document.getElementById('solution').classList.remove('hidden');
       checkBtn.classList.add('hidden'); goNext.classList.remove('hidden');
       celebrate();
     } else {
-      const right = res.filter((r) => r.ok).length, near = res.some((r) => r.near);
-      setFeedback('bad', right ? `${right} of ${res.length} correct. ${pick(NUDGE)}` : near ? 'So close.' : pick(NUDGE), 'Fix the red answers above. Open a hint if you are stuck, or look at the solution.');
-      app.querySelector('.arow.bad input:not([type=hidden]), .arow.bad textarea')?.focus();
+      const right = res.filter((r) => r.ok).length, near = res.some((r) => r.near), open = res.filter((r) => r.blank).length, word = ex.quiz ? 'question' : 'part';
+      if (right && right + open === res.length) { // nothing is wrong, some boxes are still empty
+        const nos = res.map((r, i) => (r.ok ? i + 1 : 0)).filter(Boolean), Word = word[0].toUpperCase() + word.slice(1);
+        const done = right === 1 ? `${Word} ${nos[0]} is right.` : right > 4 ? `${right} ${word}s are right.` : `${Word}s ${nos.slice(0, -1).join(', ')} and ${nos[right - 1]} are right.`;
+        setFeedback('', `${done} ${open} ${word}${open === 1 ? '' : 's'} to go.`, 'Fill in the next answer, then press Check again.');
+      } else setFeedback('bad', right ? `${right} of ${res.length} correct. ${nudge(right, res.length)}` : near ? 'So close.' : nudge(0, res.length), 'Fix the red answers above. Open a hint if you are stuck, or look at the solution.');
+      (app.querySelector('.arow.bad input:not([type=hidden]), .arow.bad textarea') || app.querySelector('.arow:not(.ok) input:not([type=hidden]), .arow:not(.ok) textarea'))?.focus();
     }
     save(PKEY, progress);
     // the label and the path above the exercise show the new level at once

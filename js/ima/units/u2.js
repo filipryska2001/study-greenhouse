@@ -64,12 +64,12 @@ export default {
       'For example a customer list or a business register. If people are missing on the list, they can never be in your sample.', 'Before you can pick somebody, you need something to pick from.'),
     mc('2-stratified', 'You want to be sure that all four countries are in your sample. You split customers by country and draw 100 at random from each. What is this?', 'Stratified sampling', [
       ['Cluster sampling', 'In cluster sampling you pick only <b>some</b> of the groups. Here you draw from <b>every</b> group.'],
-      ['Simple random sampling', 'Then you draw from one big list. A small country could be missing.'],
+      ['Simple random sampling', 'Then you would draw from one big list, and a small country could be missing. Here you draw inside each country.'],
       ['Systematic sampling', 'Systematic means that you take every 10th (or 20th) name on a list. Here you make groups by country first and then draw at random in each one.']],
       'Groups first, then a random draw from <b>every</b> group. That is stratified.', 'Do you use all the groups or only some? Is it random inside the group?'),
     mc('2-cluster', 'A chain has 200 shops. You pick 15 shops at random and ask all customers who come in. What is this?', 'Cluster sampling', [
       ['Stratified sampling', 'Stratified would take people from <b>all</b> 200 shops. Here you only use 15.'],
-      ['Snowball sampling', 'In snowball sampling, one person sends you on to the next.'],
+      ['Snowball sampling', 'In snowball sampling, one person sends you on to the next. Here chance picks the shops, and you ask everybody who comes in.'],
       ['Judgement sampling', 'In judgement sampling you choose by your own opinion. Here chance picks the shops.']],
       'You pick some groups (shops) at random and ask people only there. It saves travel and money.', 'Are all shops used, or only some?'),
     mc('2-snowball', 'You need to reach founders who moved their firm from Syria to Denmark. No list exists. Each founder gives you the name of another. Which sampling is this?', 'Snowball sampling', [
@@ -124,7 +124,7 @@ export default {
       'People who answer late (after a reminder) are a bit like the people who never answer. If early and late answers look alike, that is a good sign.', 'Which people are most like those who never answer?'),
     mcg('2-rate', 'Response rate', (r) => {
       const sent = r.pick([400, 500, 800, 1000, 1200, 1500]), pc = r.pick([15, 20, 25, 30]), bad = sent * 0.05, use = sent * pc / 100, back = use + bad;
-      return { q: `You send a survey to ${sent.toLocaleString('en-US')} people. ${back} come back, but ${bad} of them are empty and cannot be used. What is the response rate of usable answers?`, right: `${pc}%`, wrong: [[`${pc + 5}%`, `You counted the ${bad} empty ones too: ${back} ÷ ${sent.toLocaleString('en-US')} = ${pc + 5}%. Take the empty ones away first.`], [`${100 - pc}%`, `This is the share of people who did <b>not</b> give you a usable answer. The response rate is the other part: the people who did.`], [`${pc / 5}%`, `${pc / 5}% of ${sent.toLocaleString('en-US')} people is only ${sent * pc / 500}, but you have more usable answers than that. Divide all usable answers by the people you asked.`]],
+      return { q: `You send a survey to ${sent.toLocaleString('en-US')} people. ${back} come back, but ${bad} of them are empty and cannot be used. What is the response rate of usable answers?`, right: `${pc}%`, wrong: [[`${pc + 5}%`, `You counted the ${bad} empty ones too: ${back} ÷ ${sent.toLocaleString('en-US')} = ${pc + 5}%. Take the empty ones away first.`], [`${100 - pc}%`, `This is the share of people who did <b>not</b> give you a usable answer. The response rate is the other part: the people who did.`], [`${pc / 5}%`, pc === 25 ? `This is the share of the empty answers: ${bad} ÷ ${sent.toLocaleString('en-US')} = 5%. You need the answers that you can use. Divide them by the people you asked.` : `${pc / 5}% of ${sent.toLocaleString('en-US')} people is only ${sent * pc / 500}, but you have more usable answers than that. Divide all usable answers by the people you asked.`]],
         why: `Usable answers: ${back} − ${bad} = ${use}. Response rate: ${use} ÷ ${sent.toLocaleString('en-US')} = ${pc}%.`, hint: 'First take away the empty ones. Then divide by the number of people you asked.' }; }),
     read('2-types', 'Random or not?', (r) => {
       const all = r.shuffle([

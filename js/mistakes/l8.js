@@ -245,7 +245,7 @@ const lib = {
         fix: 'Use (payoff per tonne) × quantity without dividing by 1000.' },
       // ---- high price: total payoff (D6)
       { id: 'high-per-tonne', step: 'D6', wrong: '=D4+D5',
-        why: 'This is the payoff for one tonne only (or only one part was multiplied, because the bracket around both option parts is missing). The total payoff is the whole payoff per tonne times the number of tonnes.',
+        why: 'Your number is the payoff for one tonne only. The firm has options on the whole quantity, so the whole payoff of one tonne must be multiplied by the number of tonnes.',
         fix: 'Put a bracket around both option parts and multiply it by the quantity: (call part + put part) × quantity.' },
       { id: 'high-bracket-missing', step: 'D6', wrong: `=D4+D5*${q}`,
         why: 'The bracket around the two option parts is missing, so only the put part is multiplied by the quantity and the call part stays per tonne.',
@@ -676,7 +676,13 @@ const more = {
       e1('gain-turned-foreign', 'D3', `=${X}/${F}-${X}/${S}`, 'You divided the amount by the rates. The rate is the price of one unit of foreign money, so the amount is multiplied by it.', F3),
       ...time('t1', 'D1', `${X}*${F}`, F1), ...time('t2', 'D2', `${X}*${S}`, F2), ...time('t3', 'D3', `(${S}-${F})*${X}`, F3),
       { alt: { E1: `=${S}-${F}`, D3: `=E1*${X}` }, names: { E1: 'Gain or loss for one unit of foreign money: market rate minus forward rate' },
-        lib: [e1('gap-turned', 'E1', `=${F}-${S}`, 'You took the market rate off the forward rate. The firm buys at the forward rate, so it gains when the market rate is higher.', 'Market rate minus forward rate.'),
+        lib: [...[0, 1].map((k) => f1('gap-rounded-' + k, 'E1', `=ROUND(${S}-${F},${k})`, 'You rounded the difference between the two rates. It is multiplied by a very large amount, so even a small rounding changes the answer a lot.', 'Take market rate minus forward rate and keep all decimals.')),
+          e1('gap-spot', 'E1', `=${S}`, 'You used the whole market rate. The firm only gains the difference between the market rate and the agreed rate.', 'Market rate minus forward rate.'),
+          e1('gap-fwd', 'E1', `=${F}`, 'You used the whole forward rate. The gain comes only from the difference between the market rate and the agreed rate.', 'Market rate minus forward rate.'),
+          e1('gap-ratio', 'E1', `=${S}/${F}`, 'You divided the two rates. The gain needs the difference in kroner for one unit.', 'Market rate minus forward rate.'),
+          e1('gap-sum', 'E1', `=${S}+${F}`, 'You added the two rates. The gain is the difference between them.', 'Market rate minus forward rate.'),
+          e1('gap-half', 'E1', `=(${S}-${F})/2`, 'You took half of the difference. The firm gains the whole difference for every unit.', 'Market rate minus forward rate.'),
+          e1('gap-turned', 'E1', `=${F}-${S}`, 'You took the market rate off the forward rate. The firm buys at the forward rate, so it gains when the market rate is higher.', 'Market rate minus forward rate.'),
           e1('gap-percent', 'E1', `=(${S}-${F})/${F}`, 'You worked out the change in percent. The gain needs the difference in kroner for one unit.', 'Market rate minus forward rate, without dividing.'),
           e1('gap-percent-s', 'E1', `=(${S}-${F})/${S}`, 'You divided the difference by the market rate, which gives a percentage. The gain needs the difference in kroner for one unit.', 'Market rate minus forward rate, without dividing.')] },
       { alt: { D3: '=D2-D1' }, names: {}, lib: [] },
@@ -1046,4 +1052,34 @@ const helper = {
   ]; },
 };
 Object.entries(helper).forEach(([id, h]) => { const f = more2[id]; more2[id] = (ex, d, ref, ...x) => [...(f ? f(ex, d, ref, ...x) : []), ...h(d, ref, ex).filter((e) => ref.cells[e[0]] !== undefined).map(([step, w, why, fix], i) => ({ id: `h9-${step}-${i}`, step, wrong: `=${w}`, why, fix, solo: true, nopair: true }))]; });
+// ---- layouts for students who give a middle step its own cell, so that the mistake is shown in that cell ----
+// (the texts of this exercise are written with "tonne"; the question can also be about barrels or MWh)
+{ const f = lib['synthetic-forward'], say = (t, u) => (typeof t === 'string' ? t.replace(/tonnes/g, u === 'MWh' ? 'MWh' : `${u}s`).replace(/tonne/g, u).replace(/TONNE/g, u === 'MWh' ? 'MWh' : u.toUpperCase()) : t);
+  lib['synthetic-forward'] = (ex, d, ref) => { const u = (/per (barrel|tonne|MWh)/.exec(String(ex.text)) || [])[1] || 'unit'; return f(ex, d, ref).map((e) => (e ? { ...e, why: say(e.why, u), fix: say(e.fix, u) } : e)); }; }
+const more3 = {
+  'synthetic-forward': (ex, d) => {
+    const q = d.at(/Quantity/), K = d.at(/Strike price/), lo = d.at(/Low price/), hi = d.at(/High price/);
+    const FP = 'Put payoff = MAX(strike price − market price, 0).', FC = 'Call payoff = MAX(market price − strike price, 0).', N = 'Total payoff = (call payoff − put payoff) × quantity.', E = 'Cost for one unit = market price − (call payoff − put payoff).';
+    const NO = 'You left out MAX, so the payoff went below zero. An option is a right: when using it would cost money, it is not used, and the payoff is 0.';
+    // the put payoff as a plain (positive) number in its own cell; the minus sign comes in the total
+    return [{ alt: { K1: `=MAX(${lo}-${K},0)`, K2: `=MAX(${K}-${lo},0)`, K3: `=MAX(${hi}-${K},0)`, K4: `=MAX(${K}-${hi},0)`, D3: `=(K1-K2)*${q}`, D6: `=(K3-K4)*${q}`, D7: `=${lo}-(K1-K2)` },
+      names: { K1: 'Call payoff for one unit at the low price: the price minus the strike price, zero if that is negative', K2: 'Put payoff for one unit at the low price: the strike price minus the price, zero if that is negative (the firm pays this)', K3: 'Call payoff for one unit at the high price: the price minus the strike price, zero if that is negative', K4: 'Put payoff for one unit at the high price: the strike price minus the price, zero if that is negative (the firm pays this)', D3: 'Total payoff at the low price: call payoff minus put payoff, times the quantity', D6: 'Total payoff at the high price: call payoff minus put payoff, times the quantity', D7: 'Effective cost for one unit at the low price: the low price minus (call payoff minus put payoff)' }, lib: [
+        f1('k-put-floor', 'K4', `=${K}-${hi}`, NO, FP), f1('k-call-floor', 'K1', `=${lo}-${K}`, NO, FC),
+        f1('k-put-gap', 'K4', `=${hi}-${K}`, 'You turned the put round. A put is worth something only when the market price is BELOW the strike price.', FP),
+        f1('k-call-gap', 'K1', `=${K}-${lo}`, 'You turned the call round. A call is worth something only when the market price is ABOVE the strike price.', FC),
+        f1('k-put-lo-turned', 'K2', `=${lo}-${K}`, 'You turned the put round, so its payoff is negative. A put pays the strike price minus the market price. The minus sign for the sold put comes only in the total.', FP),
+        f1('k-call-hi-turned', 'K3', `=${K}-${hi}`, 'You turned the call round, so its payoff is negative. A call pays the market price minus the strike price.', FC),
+        f1('k-put-zero', 'K2', `=MAX(${lo}-${K},0)`, 'Your put pays nothing at the low price. But a put is worth something exactly when the market price is below the strike price.', FP),
+        f1('k-call-zero', 'K3', `=MAX(${K}-${hi},0)`, 'Your call pays nothing at the high price. But a call is worth something exactly when the market price is above the strike price.', FC),
+        f1('k-put-other', 'K2', `=MAX(${hi}-${lo},0)`, 'You measured the put from the high price. It is measured from the strike price.', FP),
+        f1('k-call-other', 'K3', `=MAX(${hi}-${lo},0)`, 'You measured the call from the low price. It is measured from the strike price.', FC),
+        f1('k-both-plus', 'D3', `=(K1+K2)*${q}`, 'You added the put payoff. The firm SOLD the put, so it has to pay this amount.', N),
+        f1('k-turned', 'D3', `=(K2-K1)*${q}`, 'You took the call payoff off the put payoff. The firm bought the call (it gets this money) and sold the put (it pays this money).', N),
+        f1('k-turned-hi', 'D6', `=(K4-K3)*${q}`, 'You took the call payoff off the put payoff. The firm bought the call (it gets this money) and sold the put (it pays this money).', N),
+        f1('k-cost-plus', 'D7', `=${lo}+(K1-K2)`, 'You added the option payoff to the price. Money from the options makes the purchase cheaper, and money paid on them makes it dearer.', E),
+        f1('k-cost-put', 'D7', `=${lo}-K2`, 'You took the put payoff off the price. The firm SOLD the put, so it pays this money, and the purchase gets dearer.', E),
+      ] }];
+  },
+};
+Object.entries(more3).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...(f ? f(ex, d, ref) : []), ...g(ex, d, ref).filter(Boolean)]; });
 export default extend(lib, more, more2);

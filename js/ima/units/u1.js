@@ -75,7 +75,7 @@ export default {
       'A third thing can be behind both. Big shops have more staff <b>and</b> more sales. You must rule this out before you say "causes".', 'Remember the ice cream example. Is there a third thing?'),
     mc('1-cause3', 'Which of these is <b>not</b> needed to say that X causes Y?', 'X and Y have the same unit', [
       ['X comes before Y in time', 'This is needed, because a cause must come before its effect. You had to find the one that is <b>not</b> needed.'],
-      ['X and Y move together', 'This is needed. If they do not move together, there is no link at all. You had to find the one that is <b>not</b> needed.'],
+      ['X and Y move together', 'This is needed. If they do not move together, you have no sign of a link. You had to find the one that is <b>not</b> needed.'],
       ['No third thing explains both', 'This is needed. Think of ice cream and drowning: hot weather is behind both. You had to find the one that is <b>not</b> needed.']],
       'Units do not matter. Money (kr) can cause a change in trust (1 to 7). You need: they move together, X comes first, and no third thing.', 'There are three rules for a cause. One option is not on the list.'),
     mc('1-experiment', 'Which method is best for showing that free delivery <b>causes</b> more orders?', 'Give free delivery to a random half of the customers', [
@@ -90,8 +90,8 @@ export default {
       'You cannot see or count trust directly. You need several questions to catch it.', 'Which one can you not see or count directly?'),
     mc('1-relval', 'A survey question gives almost the same result every time, but it measures price feelings and not trust as planned. What is true?', 'It is reliable but not valid', [
       ['It is valid but not reliable', 'It is the other way round. Steady = reliable. Measuring the wrong thing = not valid.'],
-      ['It is both reliable and valid', 'It measures the wrong thing, so it is not valid.'],
-      ['It is neither reliable nor valid', 'It gives steady results, so it is reliable.']],
+      ['It is both reliable and valid', '"Reliable" is right, because the results are steady. But it measures the wrong thing, so it is not valid.'],
+      ['It is neither reliable nor valid', '"Not valid" is right, because it measures the wrong thing. But it gives steady results, so it is reliable.']],
       'Steady results = reliable. But it does not measure the right thing, so it is not valid.', 'Reliable = steady. Valid = the right thing.'),
     mc('1-equiv', 'You compare trust in Denmark and Spain. What must you check before you compare the numbers?', 'That the questions mean the same in both countries', [
       ['That the average trust is the same in both countries', 'The averages may differ. That is what you want to find out.'],

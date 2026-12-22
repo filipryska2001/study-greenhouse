@@ -1326,7 +1326,7 @@ const more = {
       e1('cash-ebit-minus-int', 'D5', `=${eb}-D1`, 'You stopped at the profit before tax. Tax must be taken off, and the interest goes to the lenders.', FC),
       { alt: { E1: `=${eb}*${t}`, E2: `=${eb}-D1`, E3: `=E2*${t}`, D2: '=E1-E3', D4: '=E2-E3', D5: '=D4+D1' }, names: { E1: 'Tax without debt: EBIT times the tax rate', E2: 'Profit before tax: EBIT minus the interest', E3: 'Tax with debt: profit before tax times the tax rate' },
         lib: [e1('turned', 'D2', '=E3-E1', 'You took the tax without debt off the tax with debt, so the saving is negative.', 'Tax without debt minus tax with debt.'), e1('only-one', 'D2', '=E3', 'You gave the tax the firm pays with the debt. The saving is the difference from the tax without debt.', 'Tax without debt minus tax with debt.')] },
-      { alt: { E1: `=${eb}*(1-${t})`, D5: '=E1+D2' }, names: { E1: 'Profit after tax without debt: EBIT times (1 minus the tax rate)' },
+      { alt: { E1: `=${eb}*(1-${t})`, D5: '=E1+D2' }, names: { E1: 'Profit after tax without debt: EBIT times (1 minus the tax rate)', D5: 'Cash to shareholders and lenders: the EBIT after tax plus the tax the interest saves. This gives the same as net income plus interest' },
         lib: [e1('add-pv', 'D5', '=E1+D3', 'You added the value today of all tax savings. The question asks for the cash of one year.', 'Add the tax saving of one year.')] },
     ];
   },
@@ -1685,4 +1685,58 @@ const helper = {
   ],
 };
 Object.entries(helper).forEach(([id, h]) => { const f = more2[id]; more2[id] = (ex, d, ref, ...x) => [...(f ? f(ex, d, ref, ...x) : []), ...h(d, ref, ex).filter((e) => ref.cells[e[0]] !== undefined).map(([step, w, why, fix], i) => ({ id: `h9-${step}-${i}`, step, wrong: `=${w}`, why, fix, solo: true, nopair: true }))]; });
+// ---- mistakes in a middle step that has its own cell, so that the mistake is shown in that cell ----
+const more3 = {
+  'beta': (ex, d) => {
+    const o = d.at(/Old debt/), n = d.at(/New debt/), rd = d.at(/Borrowing rate/), t = d.at(/Tax rate/), rf = d.at(/Risk-free/), W = 'Equity weight = 1 / (1 + new debt-equity ratio). Debt weight = 1 − equity weight.', A = 'After-tax cost of debt = borrowing rate × (1 − tax rate).';
+    const w = (id, e, q, why) => ({ id, step: 'D4', over: { D4: '=' + e, D5: '=' + q }, why, fix: W, first: true, solo: true });
+    return [
+      w('w-old-ratio', `1/(1+${o})`, `${o}/(1+${o})`, 'You made the weight from the OLD debt-equity ratio. The new WACC belongs to the new debt level, so the weights must come from the new ratio.'),
+      w('w-crossed', `${n}/(1+${n})`, `1/(1+${n})`, 'You swapped the two weights. The 1 on top belongs to equity, and the debt-equity ratio on top belongs to debt.'),
+      w('w-ratio-equity', `1-${n}`, n, 'You used the debt-equity ratio as the debt weight and gave equity the rest. The ratio compares debt with equity. A weight compares it with the WHOLE firm.'),
+      w('w-half', '0.5', '0.5', 'You gave equity and debt the same weight of one half. The weights must show how much of the firm is equity and how much is debt.'),
+      w('w-change', `1/(1+${n}-${o})`, `(${n}-${o})/(1+${n}-${o})`, 'You made the weights from the change in the debt-equity ratio. The weights need the whole new ratio, not only what is added.'),
+      f1('w-e-inverse', 'D4', `=1/${n}`, 'You divided 1 by the ratio. That compares equity with debt, but the weight compares equity with the whole firm: debt PLUS equity.', W),
+      f1('w-d-inverse', 'D5', `=${n}/(1-${n})`, 'You used 1 minus the ratio below the line. The whole firm is 1 part equity PLUS the debt.', W),
+      { alt: { K1: `=${rd}*(1-${t})`, D6: '=D4*D3+D5*K1' }, names: { K1: 'After-tax cost of debt: the borrowing rate times (1 minus the tax rate)', D6: 'New WACC: equity weight times cost of equity, plus debt weight times the after-tax cost of debt' }, lib: [
+        f1('k-tax-only', 'K1', `=${rd}*${t}`, 'You multiplied the borrowing rate by the tax rate. That is the tax the firm saves, not what the debt still costs. The cost after tax is what is left.', A),
+        f1('k-tax-none', 'K1', `=${rd}`, 'You used the borrowing rate before tax. Interest lowers the tax bill, so the debt costs the firm less than this.', A),
+        f1('k-tax-over', 'K1', `=${rd}/(1-${t})`, 'You divided by (1 − tax rate). That makes the debt dearer, but the tax saving makes it cheaper.', A),
+        f1('k-tax-plus', 'K1', `=${rd}*(1+${t})`, 'You multiplied by (1 + tax rate). The tax saving makes the debt cheaper, so it must be 1 MINUS the tax rate.', A),
+        f1('k-tax-rf', 'K1', `=${rf}*(1-${t})`, 'You used the risk-free rate for the debt. The firm pays its own borrowing rate.', A)] },
+    ];
+  },
+  'homemade': (ex, d) => {
+    const V = d.at(/Value of unlevered/), E = d.at(/Equity of levered/), D = d.at(/Debt of levered/), H = d.at(/holding/), F = 'Amount to borrow = own holding × debt of the levered firm / its equity.';
+    const G = 'The loan must give the investor the same mix of debt and own money as the levered firm has.';
+    return [
+      f1('b-debt-minus-own', 'D4', `=${D}-${H}`, `You took the holding off the whole debt of the firm. The investor only owns a small part of the firm, so the loan does not have to fill up the firm's debt. ${G}`, F),
+      f1('b-equity-minus-own', 'D4', `=${E}-${H}`, `You took the holding off the equity of the levered firm. ${G}`, F),
+      f1('b-value-minus-own', 'D4', `=${V}-${H}`, `You took the holding off the value of the whole firm. The investor does not buy the whole firm. ${G}`, F),
+      f1('b-debt-plus-own', 'D4', `=${D}+${H}`, `You added the holding to the whole debt of the firm. ${G}`, F),
+    ];
+  },
+  'tax-shield': (ex, d) => {
+    const eb = d.at(/EBIT/), t = d.at(/Tax rate/), D = d.at(/Debt/), rd = d.at(/Interest rate/), F = 'Net income = (EBIT − interest) × (1 − tax rate).';
+    return [
+      f1('ni-tax-first', 'D4', `=${eb}*(1-${t})-D1`, 'You took the tax off the EBIT first and the interest after that. Then the interest saves no tax. The interest comes off BEFORE the tax is worked out, and that is why debt lowers the tax bill.', F),
+      f1('ni-tax-ebit', 'D4', `=${eb}-D1-${eb}*${t}`, 'You worked out the tax on the whole EBIT. Tax is only paid on what is left after the interest.', F),
+      f1('ni-int-plus', 'D4', `=(${eb}+D1)*(1-${t})`, 'You added the interest to the EBIT. For the shareholders interest is a cost, so it is taken off.', F),
+      f1('ni-debt', 'D4', `=(${eb}-${D})*(1-${t})`, 'You took off the whole debt. Each year only the interest is paid.', F),
+      f1('ni-before-tax', 'D4', `=${eb}-D1`, 'You stopped at the profit before tax. The tax still has to come off.', F),
+      f1('ni-tax-itself', 'D4', `=(${eb}-D1)*${t}`, 'You multiplied by the tax rate. That is the tax the firm pays, not what is left for the shareholders.', F),
+      f1('ni-minus-saving', 'D4', `=(${eb}-D2)*(1-${t})`, 'You took the tax saving off the EBIT. It is the interest that comes off.', F),
+      f1('int-over', 'D1', `=${D}/${rd}`, 'You divided the debt by the interest rate. The interest of a year is a part of the debt, so multiply.', 'Interest = debt × interest rate.'),
+      f1('int-plus', 'D1', `=${D}*(1+${rd})`, 'You worked out the debt together with its interest. Only the interest is paid each year.', 'Interest = debt × interest rate.'),
+      f1('int-on-ebit', 'D1', `=${eb}*${rd}`, 'You worked out the interest on the EBIT. Interest is paid on the debt.', 'Interest = debt × interest rate.'),
+      f1('int-taxed', 'D1', `=${D}*${rd}*(1-${t})`, 'You worked out the interest after tax. The lenders get the full interest: debt times interest rate.', 'Interest = debt × interest rate.'),
+    ];
+  },
+  'tax-vs-no-tax': (ex, d, ref) => {
+    // the equity of part (a) is made from the firm value of part (a): then the app points to the right one of two cells with the same number
+    ref.cells.D2 = `=D1-${d.at(/New debt/)}`;
+    return [];
+  },
+};
+Object.entries(more3).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...(f ? f(ex, d, ref) : []), ...g(ex, d, ref).filter(Boolean)]; });
 export default extend(lib, more, more2);

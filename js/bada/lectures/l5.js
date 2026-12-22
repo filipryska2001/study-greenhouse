@@ -71,6 +71,8 @@ const draw = {
         ];
       },
       slips: [
+        // round 3 of the repairs
+        { id: 'z-first', at: 'z', wrong: '{d.1}', why: 'You took the first bill. But the random number of this run is not below the first border, so the first bill does not happen in this run. How likely a bill is on average does not decide it. The random number does.', fix: 'Go through the list from the first bill to the last and add up the probabilities. Take the first bill whose added-up border is above the random number.' },
         // more (round 8)
         { id: 'x-n1', at: 'x', wrong: 'ROUND({a}+({b}-{a})*{u1},0)', why: 'You rounded the cost to a whole number. Every value between the two limits is possible, also one with decimals.', fix: 'Leave ROUND out.' },
         { id: 'x-n2', at: 'x', wrong: '{a}+({b}-{a})*{u2}', why: 'You used the second random number. It belongs to the demand.', fix: 'The cost uses the first random number.' },
@@ -245,6 +247,15 @@ const report = {
         { kind: 'choice', make: (v) => choose('Which sentence belongs in the report?', [[`We will earn ${s(v('av'), 0)}.`, 'This sounds sure, but the result can be very different.'], [`We earn ${s(v('av'), 0)} on average, and there is a chance of ${p(v('pl'), 0)} of losing money.`, 'It gives the average and the risk, in words a manager understands.'], [`The profit is at least ${s(v('q'), 0)}.`, 'It can be lower. In about 5% of the cases it is.']], 1, { how: 'A good report gives the usual result and also the risk. It does not promise something that is not sure.' }) }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          { alt: { N1: fill('SUMPRODUCT(({x}-{av})^2)'), N2: '=N1/19', [at.sd]: '=SQRT(N2)' },
+            names: { N1: 'Sum of the squared distances from the average', N2: 'Variance: the sum divided by the number of runs minus 1' },
+            lib: [
+              { id: 'hand-20', step: 'N2', wrong: '=N1/20', why: 'You divided by the number of runs. That is for a full population. The runs are only a sample.', fix: 'Divide by the number of runs minus 1.' },
+              { id: 'hand-raw', step: 'N1', wrong: fill('SUMPRODUCT({x}^2)'), why: 'You squared the profits themselves, not their distance from the average.', fix: 'First subtract the average from each run, then square.' },
+              { id: 'hand-med', step: 'N1', wrong: fill('SUMPRODUCT(({x}-MEDIAN({x}))^2)'), why: 'You measured the distances from the middle run, not from the average.', fix: 'Subtract the average from each run.' },
+              { id: 'hand-noroot', step: at.sd, wrong: '=N2', why: 'This is the variance. The root is missing.', fix: 'Take the square root.' },
+              { id: 'hand-noavg', step: at.sd, wrong: '=SQRT(N1)', why: 'You took the root of the whole sum. The squared distances were never averaged.', fix: 'Divide the sum by the number of runs minus 1 first.' },
+              { id: 'hand-rootfirst', step: at.sd, wrong: '=SQRT(N1)/19', why: 'You took the root before you divided.', fix: 'Divide the sum by the number of runs minus 1 first. Take the root at the end.' } ] },
           { alt: { M1: fill('COUNTIF({x},"<0")'), M2: fill('COUNT({x})'), M3: fill('SUM({x})'), [at.pl]: '=M1/M2', [at.av]: '=M3/M2' }, names: { M1: 'Number of runs with a loss', M2: 'Number of runs', M3: 'Sum of all runs' },
             lib: [
               { id: 'cnt-pos', step: 'M1', wrong: fill('COUNTIF({x},">0")'), why: 'You counted the runs with a profit.', fix: 'Count the results below 0.' },
@@ -256,6 +267,11 @@ const report = {
         ];
       },
       slips: [
+        // round 3 of the repairs
+        { id: 'sd-meandist', at: 'sd', wrong: 'SUMPRODUCT(ABS({x}-{av}))/COUNT({x})', why: 'You took the average distance from the average, without squaring the distances. This is another measure of spread. In the standard deviation each distance is squared first, so far away runs count more.', fix: 'Use STDEV.S with all the runs. It squares the distances, averages them for a sample and takes the root.' },
+        { id: 'sd-meandist1', at: 'sd', wrong: 'SUMPRODUCT(ABS({x}-{av}))/(COUNT({x})-1)', why: 'You averaged the distances from the average without squaring them. In the standard deviation each distance is squared first, so far away runs count more.', fix: 'Use STDEV.S with all the runs. It squares the distances, averages them for a sample and takes the root.' },
+        { id: 'sd-zero', at: 'sd', wrong: 'SQRT(SUMPRODUCT({x}^2)/COUNT({x}))', why: 'You squared the profits themselves, not their distance from the average.', fix: 'Use STDEV.S. It takes the average off each run first.' },
+        { id: 'sd-noroot-n', at: 'sd', wrong: 'STDEV.S({x})*SQRT(COUNT({x})-1)', why: 'You took the root of all the squared distances added together. They were never averaged.', fix: 'Divide the sum by the number of runs minus 1 before you take the root, or use STDEV.S.' },
         // more (round 8)
         { id: 'av-mid', at: 'av', wrong: '(MIN({x})+MAX({x}))/2', why: 'You took the middle between the worst and the best run. The other runs are left out.', fix: 'Use AVERAGE with the whole list.' },
         { id: 'av-last', at: 'av', wrong: '(SUM({x})-{x.20})/19', why: 'You left out the last run.', fix: 'Use the whole list.' },
@@ -452,6 +468,8 @@ const flaw = {
         ];
       },
       slips: [
+        // round 3 of the repairs
+        { id: 'g-nodollar', at: 'g', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},B${i})-{$f}`, why: 'The first day is right, but the kitchen limit has no $ signs. So when you filled the formula down, the limit moved one cell down in every row.', fix: 'Lock the kitchen limit with $ signs in the first row and fill the formula down again.' },
         // more (round 8)
         { id: 'own-nolimit', at: 'own', wrong: '({p}-{c})*{ad}-{f}', why: 'You sold the full average demand. But this is more than the kitchen can make in a day. You forgot the kitchen limit.', fix: 'Sell only what the kitchen can make: use MIN(average demand, kitchen limit) for the boxes sold.' },
         { id: 'own-allcost', at: 'own', wrong: '{p}*MIN({ad},{k})-{c}*{k}-{f}', why: 'You paid for as many boxes as the kitchen can make. But the boxes are made to order, so only the sold boxes cost money.', fix: 'Multiply price minus cost by the boxes sold.' },

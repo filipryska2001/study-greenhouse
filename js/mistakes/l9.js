@@ -13,7 +13,7 @@ const lib = {
     return [
       { id: 'call-put-rule', step: 'D1', wrong: `=MAX(${Ec}-${S},0)`,
         why: callIn
-          ? 'You used the put rule (exercise price minus share price) for the call. A call is the right to BUY at the exercise price, so it is worth something now when the share price is above the exercise price, as it is here.'
+          ? 'Your call has no intrinsic value (0), but the share price is above the exercise price of the call. So the call is worth something now: you could buy the share at the lower exercise price. The formula must start from the share price and take off the exercise price that belongs to the CALL.'
           : 'Your call intrinsic value is above zero, but the share price is below the exercise price, so using the call now would mean paying more than the share is worth. You probably used the put rule (exercise price minus share price) or the size of the gap without its direction.',
         fix: 'Call intrinsic value = MAX(share price − exercise price, 0).' },
       !callIn && { id: 'call-no-max', step: 'D1', wrong: `=${S}-${Ec}`,
@@ -778,8 +778,8 @@ const lib = {
         why: 'You used the formula for a put. Executive share options are the right to BUY shares at the exercise price, so they are call options.',
         fix: 'Use the call formula: share price × N(d1) − discounted exercise price × N(d2).' },
       { id: 'no-probabilities', step: 'D7', wrong: `=${S}-${E}*D6`,
-        why: 'Your value is just the share price minus the discounted exercise price, as if N(d1) and N(d2) were both 1. Either you left out N(d1) and N(d2), or d1 and d2 came out far too big (for example the rate typed as a whole number like 4.5 instead of 4.5%, or the time in months), which pushes both probabilities to 1.',
-        fix: 'Use share price × N(d1) − discounted exercise price × N(d2), and check that d1 is a modest number (rate as a decimal, time in years).' },
+        why: 'Your value is just the share price minus the discounted exercise price, as if both probabilities N(d1) and N(d2) were 1. That treats it as certain that the option will be used, so the ups and downs of the share (its volatility) do not count at all. The Black-Scholes formula multiplies each of the two parts by its own probability.',
+        fix: 'Work it out in small cells. σ = SQRT(variance). d1 = (LN(share price / exercise price) + (rate + σ^2/2) × years) / (σ × SQRT(years)). d2 = d1 − σ × SQRT(years). Then value = share price × NORMSDIST(d1) − discounted exercise price × NORMSDIST(d2).' },
       { id: 'd2-not-normal', step: 'D7', wrong: `=${S}*D4-${E}*D6*D3`,
         why: 'You used d2 itself instead of N(d2). d2 must first go through the normal distribution (NORMSDIST) to become a probability between 0 and 1.',
         fix: 'Use N(d2) = NORMSDIST(d2) in the formula.' },
@@ -1381,7 +1381,7 @@ const more = {
       ['none', '1', 'You did not discount the exercise price. It is paid later, so it is worth less today.', F1], ['grown', `(1+${r})^${m}`, 'You multiplied by the growth factor. To bring money back to today you divide.', F1], ['one-more', `1/(1+${r})^(${m}+1)`, 'You discounted for one month too many.', 'Discount exactly as many times as there are months.'], ['one-less', `1/(1+${r})^(${m}-1)`, 'You discounted for one month too few.', 'Discount exactly as many times as there are months.'],
       ['simple', `1/(1+${r}*${m})`, 'You used simple interest: the monthly rate times the months. Interest is also earned on earlier interest, so use a power.', F1], ['exp', `EXP(-${r}*${m})`, 'You used e to the power, which is for a continuously compounded rate. This rate is per month.', F1], ['year-back', `1/(1+${r}*12)^(${m}/12)`, 'You multiplied the monthly rate by 12 to get a yearly rate and then discounted for a part of the year. That leaves out the interest on interest. The rate per month fits the months directly.', F1],
       ['twelfth', `1/(1+${r}/12)^${m}`, 'You divided the rate by 12. It already is a rate per month.', F1], ['year-rate', `1/(1+${r}*12)^${m}`, 'You used a yearly rate for every month.', F1], ['years-power', `1/(1+${r})^(${m}/12)`, 'You turned the months into years, but the rate is per month. Then the power must be the number of months.', F1], ['one', `1/(1+${r})`, 'You discounted for one month only.', F1], ['twelve', `1/(1+${r})^12`, 'You discounted for 12 months. The option runs for a shorter time.', F1], ['times-n', `1/((1+${r})*${m})`, 'You multiplied by the number of months instead of using it as a power.', F1], ['straight', `(1-${r}*${m})`, 'You took the interest off in a straight line.', F1], ['minus-power', `(1-${r})^${m}`, 'You used 1 minus the rate. To bring money back to today you divide by 1 plus the rate.', F1], ['whole', `1/(1+${r}*100)^${m}`, 'You used the rate as a whole number instead of a percentage.', 'Click the cell with the rate, or type it with a % sign.'], ['ten', `1/(1+${r}*10)^${m}`, 'You used a rate that is ten times too big.', 'Click the cell with the rate instead of typing it.'], ['twice', `1/(1+${r})^(2*${m})`, 'You discounted two times.', 'Discount once.'], ['half', `1/(1+${r}/2)^${m}`, 'You used half of the monthly rate.', F1]];
-    const tab = {}, nm = {}, tl = []; for (let i = 1; i <= Math.min(n, 12); i++) { tab['E' + i] = `=${i === 1 ? E : 'E' + (i - 1)}/(1+${r})`; nm['E' + i] = `Exercise price brought back ${i} month${i > 1 ? 's' : ''}`; }
+    const tab = {}, nm = {}, tl = []; for (let i = 2; i <= Math.min(n, 12); i++) { tab['E' + i] = i === 2 ? `=${E}/(1+${r})/(1+${r})` : `=E${i - 1}/(1+${r})`; nm['E' + i] = `Exercise price brought back ${i} month${i > 1 ? 's' : ''}`; }
     return [
       ...D.map(([k, v, why, fix]) => e1('pv-' + k, 'D1', `=${E}*${v}`, why, fix)),
       e1('sum-first', 'D1', `=(${E}+${C})/(1+${r})^${m}`, 'You added the call price to the exercise price before you discounted. The call price already is a price of today, so only the exercise price is discounted.', 'Discount the exercise price alone. Add the call price after that.'),
@@ -1391,7 +1391,7 @@ const more = {
       ...slots('px', 'D2', (v) => `=${E}*${v.d}${v.c}${v.s}`, { d: [`1/(1+${r})^${m}`, ...D], c: priceAlts('call', C, '+', 'call price', F2).concat([['call-disc', `+${C}/(1+${r})^${m}`, 'You discounted the call price. It already is a price of today.', F2]]), s: priceAlts('share', S, '-', 'share price', F2).concat([['share-disc', `-${S}/(1+${r})^${m}`, 'You discounted the share price. It already is a price of today.', F2]]) }),
       e1('put-factor', 'D2', `=${C}+D1/(1+${r})^${m}-${S}`, 'You discounted the exercise price two times.', 'Use the present value of the exercise price as it is.'),
       { alt: { E1: `=(1+${r})^${m}`, D1: `=${E}/E1`, E2: `=D1-${S}`, D2: `=${C}+E2` }, names: { E1: 'Growth factor: (1 + monthly rate) to the power of the number of months', E2: 'Present value of the exercise price minus the share price' }, lib: [e1('g-simple', 'E1', `=1+${r}*${m}`, 'You used simple interest. Interest is also earned on earlier interest, so use a power.', '(1 + monthly rate) to the power of the months.'), e1('g-years', 'E1', `=(1+${r})^(${m}/12)`, 'You turned the months into years, but the rate is per month.', 'Use the number of months as the power.'), e1('g-exp', 'E1', `=EXP(${r}*${m})`, 'You used e to the power. This rate is per month, not continuously compounded.', '(1 + monthly rate) to the power of the months.'), e1('g-times', 'D1', `=${E}*E1`, 'You multiplied by the growth factor. To bring money back to today you divide.', 'Divide by the factor.')] },
-      n >= 2 && n <= 12 && { alt: { ...tab, D1: '=E' + n }, names: nm, lib: tl },
+      n >= 3 && n <= 12 && { alt: { ...tab, D1: '=E' + n }, names: nm, lib: tl },
       { alt: { E1: `=1/(1+${r})^${m}`, D1: `=${E}*E1` }, names: { E1: 'Discount factor: 1 divided by (1 + monthly rate) to the power of the months' }, lib: D.map(([k, v, why, fix]) => e1('f-' + k, 'E1', `=${v}`, why, fix)) },
     ];
   },
@@ -1737,6 +1737,51 @@ const helper = {
   ],
 };
 Object.entries(helper).forEach(([id, h]) => { const f = more2[id]; more2[id] = (ex, d, ref, ...x) => [...(f ? f(ex, d, ref, ...x) : []), ...h(d, ref, ex).filter((e) => ref.cells[e[0]] !== undefined).map(([step, w, why, fix], i) => ({ id: `h9-${step}-${i}`, step, wrong: `=${w}`, why, fix, solo: true, nopair: true }))]; });
+// ---- layouts for students who give a middle step its own cell, so that the mistake is shown in that cell ----
+const more3 = {
+  'intrinsic': (ex, d) => {
+    const S = d.at(/Share price/), Ec = d.at(/Call exercise/), C = d.at(/Call price/), Ep = d.at(/Put exercise/), P = d.at(/Put price/);
+    const F1 = 'Compare the share price with the exercise price of the call, as it is given.', F3 = 'Compare the share price with the exercise price of the put, as it is given.';
+    return [{ alt: { K1: `=${Ec}`, D1: `=MAX(${S}-K1,0)`, K2: `=${Ep}`, D3: `=MAX(K2-${S},0)` }, names: { K1: 'Exercise price of the call, as given', K2: 'Exercise price of the put, as given' }, lib: [
+      f1('k-break-even', 'K1', `=${Ec}+${C}`, 'You added the call price to the exercise price. That gives the break-even price, where a buyer earns the price of the option back. The intrinsic value does not look at what the option cost, only at what using it brings now.', F1),
+      f1('k-minus-price', 'K1', `=${Ec}-${C}`, 'You took the call price off the exercise price. The intrinsic value does not look at what the option cost, only at what using it brings now.', F1),
+      f1('k-plus-put', 'K1', `=${Ec}+${P}`, 'You added the price of the put to the exercise price of the call. The intrinsic value only compares the share price with the exercise price.', F1),
+      f1('k-average', 'K1', `=(${Ec}+${Ep})/2`, 'You took the average of the two exercise prices. Each option has its own exercise price.', F1),
+      f1('k-put-break-even', 'K2', `=${Ep}-${P}`, 'You took the put price off the exercise price. That gives the break-even price, where a buyer earns the price of the option back. The intrinsic value does not look at what the option cost, only at what using it brings now.', F3),
+      f1('k-put-plus', 'K2', `=${Ep}+${P}`, 'You added the put price to the exercise price. The intrinsic value does not look at what the option cost, only at what using it brings now.', F3),
+      f1('k-put-average', 'K2', `=(${Ec}+${Ep})/2`, 'You took the average of the two exercise prices. Each option has its own exercise price.', F3),
+    ] }];
+  },
+  'parity-put': (ex, d) => {
+    const S = d.at(/^Share price/), C = d.at(/^Call price/), r = d.at(/^Risk-free rate/), W = 'Only the exercise price is paid later, so only that is discounted.', F = 'Use the share price as it is given.', G = 'Use the call price as it is given.';
+    return [{ alt: { K1: `=${S}`, K2: `=${C}`, D3: '=K2+D2-K1' }, names: { K1: 'Share price of today, as given', K2: 'Call price of today, as given', D3: 'Put price: call price plus present value of the exercise price, minus the share price' }, lib: [
+      ...todays('ks', 'K1', S, r, 'D1', 'share price', W, F), ...todays('kc', 'K2', C, r, 'D1', 'call price', W, G),
+    ] }];
+  },
+  'parity-solve': (ex, d) => {
+    const g = (re) => d.has(re) && d.at(re), r = d.at(/Risk-free/), C = g(/Call price/), P = g(/Put price/), E = g(/Exercise price/); if (!E || !C || !P) return [];
+    const W = 'Only the exercise price is paid later, so only that is discounted.', F = 'Share price = call price + exercise price times EXP(minus rate times years) minus put price.';
+    return [e1('put-plus', 'D3', `=${C}+D2+${P}`, 'You added the put price. Put-call parity says: call price + discounted exercise price = put price + share price. So the put price goes to the other side with a minus.', F),
+      { alt: { K1: `=${P}`, K2: `=${C}`, D3: '=K2+D2-K1' }, names: { K1: 'Put price of today, as given', K2: 'Call price of today, as given' }, lib: [
+        ...todays('kp', 'K1', P, r, 'D1', 'put price', W, 'Use the put price as it is given.'), ...todays('kc', 'K2', C, r, 'D1', 'call price', W, 'Use the call price as it is given.')] }];
+  },
+  'parity-monthly': (ex, d) => {
+    const S = d.at(/^Share price/), C = d.at(/Call price/), r = d.at(/per month/), m = d.at(/^Months/), W = 'Only the exercise price is paid later, so only that is discounted.';
+    const L = (id, c, x, what) => [f1(id + '-disc', c, `=${x}/(1+${r})^${m}`, `You discounted the ${what}. It already is a price of today. ${W}`, `Use the ${what} as it is given.`), f1(id + '-one', c, `=${x}/(1+${r})`, `You discounted the ${what} for one month. It already is a price of today. ${W}`, `Use the ${what} as it is given.`), f1(id + '-grown', c, `=${x}*(1+${r})^${m}`, `You let the ${what} grow until expiry. All prices are put together as amounts of today.`, `Use the ${what} as it is given.`)];
+    return [{ alt: { K1: `=${S}`, K2: `=${C}`, D2: '=K2+D1-K1' }, names: { K1: 'Share price of today, as given', K2: 'Call price of today, as given' }, lib: [...L('ks', 'K1', S, 'share price'), ...L('kc', 'K2', C, 'call price')] }];
+  },
+};
+// a price of today that the student moved in time
+function todays(id, step, x, r, T, what, W, F) {
+  const w = `You discounted the ${what}.`, y = `It already is a price of today. ${W}`;
+  return [f1(id + '-disc', step, `=${x}*EXP(-${r}*${T})`, `${w} ${y}`, F), f1(id + '-disc-year', step, `=${x}*EXP(-${r})`, `${w} ${y}`, F), f1(id + '-disc-1r', step, `=${x}/(1+${r})`, `${w} ${y}`, F), f1(id + '-disc-1rt', step, `=${x}/(1+${r})^${T}`, `${w} ${y}`, F),
+    f1(id + '-grown', step, `=${x}*EXP(${r}*${T})`, `You let the ${what} grow until expiry. All prices are put together as amounts of today.`, F), f1(id + '-grown-year', step, `=${x}*EXP(${r})`, `You let the ${what} grow for one whole year. All prices are put together as amounts of today.`, F)];
+}
+Object.entries(more3).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...(f ? f(ex, d, ref) : []), ...g(ex, d, ref).filter(Boolean)]; });
 // (the two Black-Scholes models have very long lists: fewer of the made ones with two mistakes)
 const tight = { pairs: 90, chain: 50, mixed: 30, layChain: 12, typedPairs: 30, typedLay: 0 };
-export default extend(lib, more, more2, { 'black-scholes': tight, 'real-option': tight, 'executive-options': { ...tight, pairs: 130, chain: 90 } });
+// put-call parity: the discounted exercise price mostly has its own cell. So a wrong discount and a wrong sign are shown as two
+// mistakes in two cells, not as one text for the last cell
+const TIMEY = /^(sx|px)-.*-(full-year|one-year|one-month)$/;
+{ const f = more['parity-solve']; more['parity-solve'] = (...x) => f(...x).filter((e) => !(e && e.two && TIMEY.test(e.id))); }
+export default extend(lib, more, more2, { 'parity-solve': { chain: 0 }, 'black-scholes': tight, 'real-option': tight, 'executive-options': { ...tight, pairs: 130, chain: 90 } });
