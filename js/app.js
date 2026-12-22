@@ -628,6 +628,7 @@ function renderHome() {
     } catch (_) { toast('Sorry, the download did not work. Try again.'); }
     dlAll.disabled = false;
   };
+  app.querySelectorAll('.review a').forEach((a) => a.addEventListener('click', (ev) => { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); openForReview(a.getAttribute('href')); }));
   wireHomeMotion();
 }
 
@@ -742,6 +743,8 @@ function wireDownload(l) {
 
 // ---------- tests ----------
 function startTest(l, size) {
+  const was = tests[l.id]?.current;
+  if (was && !was.finished && was.items?.some((it) => it.result || hasWork(it)) && !window.confirm(`You have an unfinished test (question ${(+was.i || 0) + 1} of ${was.items.length}). Start a new one? The unfinished test is then deleted.`)) return;
   const ids = l.exercises.filter((e) => !e.oral).map((e) => e.id);
   const types = [];
   while (types.length < size) types.push(...rng(newSeed()).shuffle(ids));
@@ -925,8 +928,11 @@ function renderExercise(l, e) {
   setTitle(e.title);
   const k = key(l, e);
   let st = state[k];
-  if (!st) { st = state[k] = { seed: newSeed() }; save(SKEY, state); }
+  const solvedBefore = reviewHash === location.hash && st?.counted ? st : null;
+  reviewHash = '';
+  if (!st || solvedBefore) { st = state[k] = { seed: newSeed() }; save(SKEY, state); }
   const ex = e.gen(rng(st.seed));
+  if (solvedBefore) toastUndo(ex.quiz ? 'New questions for your review.' : 'New numbers for your review.', k, solvedBefore, lecHref(l, e.id));
   const idx = l.exercises.indexOf(e);
   const nextEx = l.exercises[idx + 1];
   const persist = () => save(SKEY, state);
@@ -958,14 +964,20 @@ function renderExercise(l, e) {
   const goNext = document.getElementById('goNext'), checkBtn = document.getElementById('checkBtn'), solBtn = document.getElementById('solBtn');
   const check = () => {
     const res = q.grade();
+    if (res.every((r) => r.empty && !r.cellErr)) { // nothing to check: this is not a try
+      setFeedback('bad', 'Nothing to check yet', 'Fill in an answer first, then press Check.');
+      app.querySelector('.arow input:not([type=hidden]), .arow textarea')?.focus();
+      return;
+    }
     const allOk = res.every((r) => r.ok);
     const p = progress[k] = progress[k] || { tries: 0, correct: 0, solved: false };
-    p.tries++;
+    const counted = !!st.counted; // these numbers were solved before: checking them again is no new try and no new practice
+    if (!counted || !p.tries) p.tries++;
     if (allOk) {
       let goal = false;
-      if (!st.counted) { p.correct++; st.counted = true; persist(); goal = recordSolve(); }
       const wasLv = mastery(p).lv;
-      p.solved = true; p.last = Date.now();
+      if (!counted) { p.correct++; st.counted = true; persist(); goal = recordSolve(); }
+      p.solved = true; if (!counted || !p.last) p.last = Date.now();
       saveSolvedWork(k, state[k] || st, 'practice');
       const m = mastery(p);
       if (m.lv === 3 && wasLv < 3) setTimeout(() => toast(`${LEAF} <b>Mastered:</b> ${esc(e.title)}`), 400);
@@ -981,6 +993,10 @@ function renderExercise(l, e) {
       app.querySelector('.arow.bad input:not([type=hidden]), .arow.bad textarea')?.focus();
     }
     save(PKEY, progress);
+    // the label and the path above the exercise show the new level at once
+    const now = mastery(p), chip = app.querySelector('.exhead .lvchip'), dot = app.querySelector('.lecpath a.cur');
+    if (chip) { chip.className = `lvchip lv${now.lv}`; chip.textContent = now.name; }
+    if (dot) dot.className = `lv${now.lv} cur`;
   };
   checkBtn.onclick = check;
   // Enter checks; once everything is right, Enter goes on (like the Continue button in learning apps)
@@ -1040,6 +1056,10 @@ function reviewQueue() {
   });
   return out.sort((a, b) => b.w - a.w);
 }
+// Opening an exercise from Review or Surprise me gives new numbers when the old ones were already solved: otherwise the
+// old right answers are still in the boxes and there is nothing to practise.
+let reviewHash = '';
+const openForReview = (href) => { reviewHash = href; if (location.hash === href) { route(); window.scrollTo(0, 0); } else location.hash = href; };
 function surprise() {
   // mixed practice across lectures: prefer review items, then unsolved types, then anything
   const q = reviewQueue();
@@ -1081,7 +1101,7 @@ function openSearch() {
   const items = [
     { t: 'Mock exam', s: 'Finance · a full random exam with a score', href: '#/exam', g: 'Go to' },
     { t: 'Study exam', s: 'Finance · a full exam with hints, formulas, Check and solutions', href: '#/exam/study', g: 'Go to' },
-    ...(course.page ? [] : [{ t: 'Surprise me', s: 'A random exercise, weak spots first', href: null, act: () => { location.hash = surprise(); }, g: 'Go to' }]),
+    ...(course.page ? [] : [{ t: 'Surprise me', s: 'A random exercise, weak spots first', href: null, act: () => openForReview(surprise()), g: 'Go to' }]),
     { t: 'All courses', s: 'The start page: choose a course', href: '#/', g: 'Go to' },
     ...live.map((c) => ({ t: `${courseName(c)} home`, s: 'Your path and today’s goal', href: c.home, g: 'Go to' })),
     // the course you are in comes first
@@ -1160,7 +1180,7 @@ document.addEventListener('keydown', (ev) => {
   if (k === '/') { ev.preventDefault(); openSearch(); }
   else if (k === '?') showShortcuts();
   else if ((k === 'r' || k === 'R') && !course.page && !app.querySelector('#quitBtn, #quitExam')) // not in the middle of a test or an exam
-    loadCourse().then(() => { location.hash = surprise(); }, () => {});
+    loadCourse().then(() => openForReview(surprise()), () => {});
   else if (k === 'd' || k === 'D') document.getElementById('themeBtn')?.click();
   else if (pageKeys[k.toLowerCase()] || pageKeys[k]) { ev.preventDefault(); (pageKeys[k] || pageKeys[k.toLowerCase()])(); }
 });
@@ -1256,6 +1276,7 @@ function crashed(e) {
 }
 function route() { try { drawPage(); } catch (e) { crashed(e); } }
 function drawPage() {
+  if (reviewHash !== location.hash) reviewHash = ''; // the student went somewhere else in the meantime
   document.body.classList.remove('hasbar');
   document.documentElement.classList.remove('workview'); app.style.removeProperty('--workh'); app.style.removeProperty('--lw');
   document.onkeydown = null;
