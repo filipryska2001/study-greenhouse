@@ -25,7 +25,7 @@ export const PARTS = [
   { t: 'NCA and the exam', p: 'The newest method, and the report', u: [13, 14] },
 ];
 export const ITEMS = UNITS.flatMap((u) => u.items.map((it) => Object.assign(it, { u: u.n })));
-export const byId = Object.fromEntries(ITEMS.map((it) => [it.id, it]));
+export const byId = Object.assign(Object.create(null), Object.fromEntries(ITEMS.map((it) => [it.id, it]))); // no built-in names: a saved id like "constructor" is simply unknown
 export const KIND = { mc: 'Quiz', calc: 'Calculation', read: 'Read and judge', order: 'Put in order' };
 export const makeQ = (id, seed) => byId[id].gen(rng(seed));
 
@@ -39,8 +39,8 @@ function read() {
   const seen = {}; for (const u of UNITS) seen[u.n] = (Array.isArray(s.seen?.[u.n]) ? s.seen[u.n] : []).map(Number).filter((i) => i >= 0 && i < u.lesson.length);
   const cards = {}; for (const [k, v] of Object.entries(obj(s.cards))) if (/^\d+-\d+$/.test(k)) cards[k] = { box: Math.min(4, +v.box || 0), last: +v.last || 0 };
   const okList = (l) => (Array.isArray(l) ? l.filter((x) => x && byId[x.id] && +x.seed > 0) : []);
-  const run = s.run && okList(s.run.list).length ? { title: String(s.run.title || 'Practice'), back: /^#\/ima[\w/-]*$/.test(s.run.back) ? s.run.back : '#/ima', list: okList(s.run.list).map((x) => ({ id: x.id, seed: +x.seed, again: x.again ? 1 : 0, r: x.r === 1 || x.r === 0 ? x.r : null })), i: Math.max(0, +s.run.i || 0) } : null;
-  const ex = obj(s.exam), cur = ex.cur && okList(ex.cur.list).length ? { list: okList(ex.cur.list).map((x) => ({ id: x.id, seed: +x.seed, part: +x.part || 0, a: Number.isInteger(x.a) ? x.a : null })), start: +ex.cur.start || Date.now(), min: +ex.cur.min || 60, i: Math.max(0, +ex.cur.i || 0), done: +ex.cur.done || 0 } : null;
+  const run = s.run && okList(s.run.list).length ? { title: String(s.run.title || 'Practice'), back: /^#\/ima[\w/-]*$/.test(s.run.back) ? s.run.back : '#/ima', list: okList(s.run.list).map((x) => ({ id: x.id, seed: +x.seed, again: x.again ? 1 : 0, r: x.r === 1 || x.r === 0 ? x.r : null })), i: Math.max(0, Math.trunc(+s.run.i) || 0) } : null;
+  const ex = obj(s.exam), cur = ex.cur && okList(ex.cur.list).length ? { list: okList(ex.cur.list).map((x) => ({ id: x.id, seed: +x.seed, part: +x.part || 0, a: Number.isInteger(x.a) ? x.a : null })), start: +ex.cur.start || Date.now(), min: +ex.cur.min || 60, i: Math.max(0, Math.trunc(+ex.cur.i) || 0), done: +ex.cur.done || 0 } : null;
   const hist = (Array.isArray(ex.hist) ? ex.hist : []).map((x) => ({ pct: +x.pct || 0, n: +x.n || 0, at: +x.at || 0 }));
   return { items, seen, cards, run, exam: { cur, hist }, credit: +s.credit || 0 };
 }

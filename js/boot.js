@@ -15,16 +15,18 @@ document.documentElement.classList.add('js');
   // "noindex". Google then dropped the home page from search. Never send robots there.
   if (navigator.webdriver || /bot|crawl|spider|slurp|google|bingpreview|lighthouse|headlesschrome/i.test(navigator.userAgent || '')) return;
   try {
-    var has = function () { return ['rfl-progress-v1', 'rfl-state-v1', 'rfl-activity-v1', 'rfl-notes-v1', 'rfl-tests-v1', 'rfl-exam-v1'].some(function (k) { return localStorage.getItem(k); }); };
+    var has = function () { return ['rfl-progress-v1', 'rfl-state-v1', 'rfl-activity-v1', 'rfl-notes-v1', 'rfl-tests-v1', 'rfl-exam-v1', 'rfl-ima-v1'].some(function (k) { return localStorage.getItem(k); }); };
     var m = /^#move=([A-Za-z0-9_-]*)(?:&to=(.*))?$/.exec(location.hash);
-    if (m) {
+    var asked = localStorage.getItem('rfl-moved-in-v1') === 'asked';
+    // only data this browser asked for is used: a crafted link could otherwise fill in someone else's data
+    if (m && asked) {
       localStorage.setItem('rfl-moved-in-v1', 'done');
       if (m[1] && m[1] !== 'none' && !has()) {
         var json = decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))));
         var data = JSON.parse(json);
         Object.keys(data).forEach(function (k) {
           var v = data[k];
-          if (/^rfl-[a-z0-9-]+$/.test(k) && typeof v === 'string' && v.length < 5e6) localStorage.setItem(k, v);
+          if (/^rfl-(progress-v1|state-v1|tests-v1|exam-v1|activity-v1|notes-v1|done-v1|lb-v1|layout-v1|ribbon-v1|scene-v1|theme|motion)$/.test(k) && typeof v === 'string' && v.length < 5e6) localStorage.setItem(k, v);
         });
         sessionStorage.setItem('rfl-moved-toast', '1');
       }
@@ -32,7 +34,9 @@ document.documentElement.classList.add('js');
       history.replaceState(null, '', location.pathname + location.search + (/^#\/[^#]*$/.test(to) ? to : ''));
     } else if (!localStorage.getItem('rfl-moved-in-v1') && !has()) {
       localStorage.setItem('rfl-moved-in-v1', 'asked'); // only ever once, so a failed hop can never loop
-      location.replace(BRIDGE + '?send=1&to=' + encodeURIComponent(location.hash));
+      location.replace(BRIDGE + '?send=1&to=' + encodeURIComponent(m ? (m[2] ? decodeURIComponent(m[2]) : '') : location.hash));
+    } else if (m) {
+      history.replaceState(null, '', location.pathname + location.search + (m[2] && /^#\/[^#]*$/.test(decodeURIComponent(m[2])) ? decodeURIComponent(m[2]) : ''));
     }
   } catch (e) {}
 })();

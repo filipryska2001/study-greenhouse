@@ -53,7 +53,7 @@ function home() {
   const next = UNITS.find((u, i) => st[i].seen < st[i].lessons || st[i].done < st[i].total * 0.6) || UNITS[0], ns = st[next.n - 1];
   const again = ITEMS.filter((it) => due(it.id)).length, best = Math.max(0, ...S.exam.hist.map((x) => x.pct));
   const fresh = !done && !Object.values(S.seen).some((x) => x.length);
-  const cont = S.run ? { href: '#/ima/run', b: S.run.title, s: `Question ${Math.min(S.run.i + 1, S.run.list.length)} of ${S.run.list.length}` }
+  const cont = S.run ? { href: '#/ima/run', b: ctx.esc(S.run.title), s: `Question ${Math.min(S.run.i + 1, S.run.list.length)} of ${S.run.list.length}` }
     : ns.seen < ns.lessons ? { href: `#/ima/u/${next.n}/learn/${firstUnseen(next)}`, b: next.title, s: `Lesson · unit ${next.n}, about ${ns.lessons - ns.seen} short steps left` }
       : { href: `#/ima/u/${next.n}`, b: `Practise: ${next.title}`, s: `Unit ${next.n} · ${ns.done} of ${ns.total} right so far` };
   app.innerHTML = `
