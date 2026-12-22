@@ -43,7 +43,7 @@ function mask(src, answers, data = []) {
   });
   if (!names.size) return html;
   const keys = [...names.keys()].sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  return html.replace(new RegExp(`(?<![\\d.,])(?:${keys.join('|')})(?!\\d|,\\d{3})`, 'g'), (m) => `[your result: ${names.get(m)}]`);
+  return html.replace(new RegExp(`(^|[^\\d.,])(${keys.join('|')})(?!\\d|,\\d{3})`, 'g'), (m, pre, k) => `${pre}[your result: ${names.get(k)}]`);
 }
 function hinted(pr) {
   const H = pr.H; delete pr.H;

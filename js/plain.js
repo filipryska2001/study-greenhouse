@@ -86,7 +86,7 @@ const IMA = [
   ['CR-FDH', 'ceiling regression, free disposal hull: a straight ceiling line', 13],
 ];
 const text = (t) => String(t ?? '').replace(/<(code|svg)[\s\S]*?<\/\1>/g, ' ').replace(/<sub>|<\/sub>/g, '_').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&');
-const rx = (k) => new RegExp(`(?<![A-Za-z0-9&Δ/])${k.replace(/[/]/g, '\\/')}s?(?![A-Za-z0-9&])`);
+const rx = (k) => new RegExp(`(?:^|[^A-Za-z0-9&Δ/])${k.replace(/[/]/g, '\\/')}s?(?![A-Za-z0-9&])`);
 // the short names that stand in a text; skip = text where they were already explained
 export function namesIn(course, t, skip = '') {
   const a = text(t), b = text(skip);
@@ -101,7 +101,7 @@ export const namesHTML = (list) => (list.length ? `<details class="shortn"><summ
 
 // words in a Market Analytics text; before = only words from earlier units (so a question never gives its own answer away)
 export function imaWords(t, { before = 99, skip = '' } = {}) {
-  const find = (k, s) => new RegExp(`(?<![A-Za-z0-9-])${k}${/[a-z]$/.test(k) ? '(s|es)?' : 's?'}(?![A-Za-z0-9-])`, /^[a-z]/.test(k) ? 'i' : '').test(s);
+  const find = (k, s) => new RegExp(`(?:^|[^A-Za-z0-9-])${k}${/[a-z]$/.test(k) ? '(s|es)?' : 's?'}(?![A-Za-z0-9-])`, /^[a-z]/.test(k) ? 'i' : '').test(s);
   const a = text(t), b = text(skip);
   return IMA.filter(([k, , u]) => u < before && find(k, a) && !(b && find(k, b)));
 }

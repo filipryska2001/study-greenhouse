@@ -91,6 +91,7 @@ console.log(`Market Analytics: ${bank.ITEMS.length} question types, ${made} ques
 const must = (from, name, base) => { if (!existsSync(new URL(name, base))) fail(`${from} names a file that does not exist: ${name}`); };
 for (const m of read('index.html').matchAll(/(?:href|src)="(?!https?:|#|data:|mailto:)\/?([^"?#]+)/g)) must('index.html', m[1], root);
 for (const f of readdirSync(new URL('js/', root), { recursive: true })) if (String(f).endsWith('.js')) {
+  if (/\(\?<[!=]/.test(read('js/' + f))) fail(`js/${f} has a lookbehind (?<! or (?<=: Safari before 16.4 refuses the whole file and the course stays empty`);
   for (const m of read('js/' + f).matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)'(\.[^'?]+)/g)) must('js/' + f, m[1], new URL('js/' + f, root));
 }
 

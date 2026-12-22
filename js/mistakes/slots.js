@@ -19,7 +19,9 @@ export function slots(id, step, build, S, pairs = true) {
   return out;
 }
 
-const uses = (cells, from, to, seen = new Set()) => { if (seen.has(to)) return false; seen.add(to); return (String(cells[to] || '').match(/(?<![A-Z$])[A-Z]\d+(?!\d)/g) || []).some((c) => c === from || uses(cells, from, c, seen)); };
+// the cells a formula names. No lookbehind in this code: Safari before 16.4 refuses the whole file.
+const refsIn = (f) => [...String(f || '').matchAll(/(?:^|[^A-Z$])([A-Z]\d+)/g)].map((m) => m[1]);
+const uses = (cells, from, to, seen = new Set()) => { if (seen.has(to)) return false; seen.add(to); return refsIn(cells[to]).some((c) => c === from || uses(cells, from, c, seen)); };
 function chain(lib, ref, max = 900) {
   const out = [], one = lib.filter((e) => e && !e.alt && !e.solo && !e.two && !(e.over && Object.keys(e.over).length > 1));
   for (const b of one) for (const a of one) {
@@ -50,13 +52,13 @@ export function extend(lib, more) {
       const order = (list, cells) => { const g = new Map(); list.forEach((e, i) => { const v = val({ ...cells, ...over(e) }, e.step), k = `${e.step}|${num(v) ? v.toPrecision(10) : i}`, len = Object.values(over(e)).join('').length; if (!g.has(k)) g.set(k, { len, l: [] }); const q = g.get(k); if (!q.l.length) q.len = num(v) && given.has(v.toPrecision(10)) ? 0 : len; q.l.push(e); }); return [...g.values()].sort((a, b) => b.len - a.len).flatMap((q) => q.l); };
       const lay = alts.map((a) => { const cells = { ...a.alt }; Object.keys(ref.cells).forEach((c) => { if (cells[c] === undefined) cells[c] = ref.cells[c]; }); const l = live((a.lib || []).filter(Boolean), cells); return { ...a, lib: [...l, ...live(chain([...l, ...base.filter((e) => !e.two)], { cells, answers: ref.answers }, 700).filter((e) => l.some((x) => e.id.includes(x.id))), cells)] }; });
       // the same sheet with the numbers of the question typed into the formulas
-      const lit = Object.keys(d.raw).filter((c) => /^\s*-?[\d.]+\s*%?\s*$/.test(d.raw[c])), rx = /(?<![A-Z$\d])([A-Z]\d+)(?::([A-Z]\d+))?(?!\d)/g;
-      const type = (f) => String(f).replace(rx, (m, a, b) => { if (b) { if (!lit.includes(a)) return m; const o = []; for (let i = +a.slice(1); i <= +b.slice(1); i++) o.push(d.raw[a[0] + i]); return o.join(','); } return lit.includes(a) ? d.raw[a].trim() : m; });
+      const lit = Object.keys(d.raw).filter((c) => /^\s*-?[\d.]+\s*%?\s*$/.test(d.raw[c])), rx = /(^|[^A-Z$\d])([A-Z]\d+)(?::([A-Z]\d+))?(?!\d)/g;
+      const type = (f) => String(f).replace(rx, (m, pre, a, b) => { if (b) { if (!lit.includes(a)) return m; const o = []; for (let i = +a.slice(1); i <= +b.slice(1); i++) o.push(d.raw[a[0] + i]); return pre + o.join(','); } return lit.includes(a) ? pre + d.raw[a].trim() : m; });
       const tc = (o) => Object.fromEntries(Object.entries(o).map(([c, f]) => [c, type(f)]));
       const tl = (l) => l.map((e) => { const o = { ...e }; if (e.over) o.over = tc(e.over); if (e.wrong) o.wrong = type(e.wrong); return o; });
       const typed = [{ alt: tc(ref.cells), names: {}, lib: tl(base.filter((e) => !e.id.includes('+'))) }, ...lay.map((a) => ({ alt: tc({ ...a.alt, ...Object.fromEntries(Object.entries(ref.cells).filter(([c]) => a.alt[c] === undefined)) }), names: a.names, lib: tl([...a.lib, ...base].filter((e) => !e.id.includes('+'))) }))];
       // an earlier answer worked out with typed numbers, and this step with cells
-      const mixed = [], deps = (c, set = {}) => { if (ref.cells[c] !== undefined && set[c] === undefined) { set[c] = ref.cells[c]; (String(ref.cells[c]).match(/(?<![A-Z$])[A-Z]\d+(?!\d)/g) || []).forEach((x) => deps(x, set)); } return set; };
+      const mixed = [], deps = (c, set = {}) => { if (ref.cells[c] !== undefined && set[c] === undefined) { set[c] = ref.cells[c]; refsIn(ref.cells[c]).forEach((x) => deps(x, set)); } return set; };
       ref.answers.forEach((A) => { const t = tc(deps(A)); base.forEach((e) => { if (e.id.includes('+') || e.step === A || t[e.step] !== undefined || !uses({ ...ref.cells, ...over(e) }, A, e.step)) return; mixed.push({ ...e, id: `${e.id}~${A}`, over: { ...t, ...over(e) } }); }); });
       return [...order([...base, ...mixed], ref.cells), ...lay.map((a) => ({ ...a, lib: order(a.lib, { ...ref.cells, ...a.alt }) })), ...typed.map((a) => ({ ...a, lib: order(a.lib, { ...ref.cells, ...a.alt }) }))];
     };
