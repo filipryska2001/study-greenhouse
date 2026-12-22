@@ -15,6 +15,7 @@
 import { SheetModel } from '../sheet.js';
 import { n, s, p, esc } from '../core.js';
 import { solveSheet } from '../solver.js';
+import { layouts } from '../refs/helper.js';
 
 export const K = (k, v) => ({ k, v });
 export const S = (key, name, f, text = '', fmt = 'num') => ({ key, name, f, text, fmt });
@@ -86,7 +87,8 @@ export function build(def, r) {
     const mistakes = overs.map((o) => ({ value: wrongValue(base, o, c), msg: `${o.why} ${o.fix}` })).filter((m) => typeof m.value === 'number' && isFinite(m.value));
     return { label: a.label, value: v, kind: a.kind || 'num', dp: a.dp, mistakes: [...(a.mistakes || []), ...mistakes], hints: [first ? e.how : a.how || `You are one step further now. The idea of the whole exercise: ${e.how}`, a.vars || e.vars, h3], cell: c };
   });
-  const ex = { text: e.text, how: e.how, vars: e.vars, data, answers, steps, solver: !!best, model: base, ref: { cells, names, answers: answers.map((a) => a.cell || ''), lib: overs.map((o) => seen(o, base)).map((o) => ({ id: o.id, step: o.step, wrong: o.over[o.step], ...(Object.keys(o.over).length > 1 ? { over: o.over } : {}), why: o.why, fix: o.fix })) } };
+  const ex = { text: e.text, how: e.how, vars: e.vars, data, answers, steps, solver: !!best, model: base, ref: { cells, names, answers: answers.map((a) => a.cell || ''), lib: overs.map((o) => seen(o, base)).map((o) => ({ id: o.id, step: o.step, wrong: o.over[o.step], ...(Object.keys(o.over).length > 1 ? { over: o.over } : {}), why: o.why, fix: o.fix })).concat(e.more ? e.more(at, (f) => '=' + fill(f)) : []) } };
+  layouts(ex.ref); // e.more: extra library entries and other good ways to build the sheet (see refs/helper.js)
   if (best) ex.why = planCheck(ex, best, e, base, at, overs);
   ex.at = at;
   return ex;

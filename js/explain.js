@@ -6,7 +6,7 @@ import { SheetModel, parse, FUNC_HELP } from './sheet.js';
 import { esc, close, parseAnswer, candidates } from './core.js';
 import { makeCx, findFixes, ast as astOf, ser as serOf, nf, tidy, chainOf } from './diagnose.js';
 import { alignFix, sev, dirtAfter, stepPath, stepNamesOf, numText } from './align.js';
-import { helper } from './refs/helper.js';
+import { helper, layouts } from './refs/helper.js';
 import { libMatch, mapFormula } from './libcheck.js';
 import { rootCause, sturdy, moveUp, steps2 } from './rootcause.js';
 import { sumDiff, partText, ideaText } from './reasons.js';
@@ -19,7 +19,30 @@ export async function loadRef(lec, id, ex, dir = '') {
   try { const m = await (dir ? import(`./${dir}refs/l${lec}.js`) : import(`./refs/l${lec}.js`)); const f = m.default[id]; ref = f ? f(ex, helper(ex)) : null; } catch (_) { return null; }
   // the library of typical mistakes for this exercise (js/mistakes/l<n>.js), if there is one
   if (ref) try { const m = await (dir ? import(`./${dir}mistakes/l${lec}.js`) : import(`./mistakes/l${lec}.js`)); const f = m.default[id]; ref.lib = f ? f(ex, helper(ex), ref) || [] : []; } catch (_) { ref.lib = []; }
+  if (ref) layouts(ref);
   return ref;
+}
+
+const sameV = (u, v) => typeof u === 'number' && typeof v === 'number' && Math.abs(u - v) <= 1e-7 * Math.max(1e-6, Math.abs(v));
+// which of the good ways did the student follow? First the one whose known mistakes explain the whole answer. Then the
+// one where the smallest change of the student's own formulas makes the answer right.
+function pickLayout(raw, data, ref, ai, ansRef) {
+  if (!ref || !ref.alts || !ref.alts.length || !ansRef) return ref;
+  const all = [ref, ...ref.alts], hits = all.map((r) => { try { const m = libMatch({ raw, data, ref: r, ai, ansRef }); return m && m.full ? m : null; } catch (_) { return null; } });
+  const S = new SheetModel(raw), val = (c) => { try { return S.value(c); } catch (_) { return NaN; } }, mine = chainOf(raw, ansRef).filter((c) => data[c] === undefined);
+  const known = all.map((r) => { const M = new SheetModel({ ...data, ...r.cells }), vs = chainOf({ ...data, ...r.cells }, r.answers[ai]).map((c) => { try { return M.value(c); } catch (_) { return NaN; } }); return mine.filter((c) => vs.some((v) => sameV(val(c), v))).length; });
+  const full = all.map((_, i) => i).filter((i) => hits[i]);
+  // the known mistake that sits earliest in the student's sheet
+  if (full.length) { const up = (i) => chainOf(raw, hits[i].hits[0].cell).length; full.sort((x, y) => up(x) - up(y) || known[y] - known[x] || x - y); return all[full[0]]; }
+  let best = null;
+  all.forEach((r, i) => {
+    let rc = null; try { rc = rootCause({ raw, data, ref: r, ai, ansRef, budgetMs: 200 }); } catch (_) { rc = null; }
+    if (!rc) return;
+    const list = rc.group ? rc.fixes.slice(0, 1) : rc.fixes, cost = list.reduce((t, f) => t + steps2(String(raw[f.cell]), f.raw).d, 0) + 2 * (list.length - 1);
+    if (!best || cost < best.cost - 1e-9) best = { r, cost };
+  });
+  if (best) return best.r;
+  return all[known.indexOf(Math.max(...known))];
 }
 
 const FIN = ['PV', 'FV', 'PMT', 'NPER', 'RATE', 'NPV', 'IRR', 'EFFECT', 'NOMINAL'];
@@ -167,6 +190,10 @@ function errNotes(cell, model, cells) {
 // ---- main ----
 // ex: generated exercise, ai: index of the answer, model: the student's SheetModel, typed: text in the answer box, dataRaw: the given cells
 export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
+  if (refSheet && refSheet.alts && refSheet.alts.length && globalThis.__XP_ALT !== 0) {
+    const cell = String(typed || '').replace(/[=$\s]/g, '').toUpperCase();
+    try { refSheet = pickLayout({ ...model.raw }, dataRaw, refSheet, ai, /^[A-Z]\d{1,3}$/.test(cell) ? cell : null); } catch (er) { if (globalThis.__XP_DEBUG) throw er; }
+  }
   const a = ex.answers[ai], out = [];
   const given = new SheetModel(dataRaw), givenVals = new Set(Object.values(dataRaw).map(String));
   // numbers the student typed in themselves count as given when they equal a number from the question (6% and 0.06 are the same)
