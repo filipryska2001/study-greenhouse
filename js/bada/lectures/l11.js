@@ -422,7 +422,7 @@ const value = {
       data: [['m (1,000 buyers)', K('m', m)], ['p', K('P', P)], ['q', K('Q', Q)], ['Margin per unit', K('k', k)], ['Interest rate', K('i', i)], ['Launch cost (1,000 DKK)', K('I', inv)], ['Year', 'Total before'], ...Array.from({ length: T }, (_, j) => [K(`y.${j + 1}`, j + 1), ...(j ? [''] : [K('z0', 0)])])],
       along: 'y',
       steps: [
-        ...Array.from({ length: T }, (_, j) => j + 1).flatMap((t) => [S(`n${t}`, `New buyers in year ${t}`, t === 1 ? '{P}*{m}' : `({P}+{Q}*{N${t - 1}}/{m})*({m}-{N${t - 1}})`, t === 1 ? 'nobody has it yet, so only the innovators buy: p times m' : `the Bass formula. N is the total after year ${t - 1}`, 'n2'), ...(t < T ? [S(`N${t}`, `Total after year ${t}`, t === 1 ? '{n1}' : `{N${t - 1}}+{n${t}}`, 'old total plus the new buyers', 'n2')] : [])]),
+        ...Array.from({ length: T }, (_, j) => j + 1).flatMap((t) => [S(`n${t}`, `New buyers in year ${t}`, t === 1 ? '{P}*{m}' : `({P}+{Q}*{N${t - 1}}/{m})*({m}-{N${t - 1}})`, t === 1 ? 'nobody has it yet, so only the innovators buy: p times m' : `the Bass formula. N is the total after year ${t - 1}`, 'num'), ...(t < T ? [S(`N${t}`, `Total after year ${t}`, t === 1 ? '{n1}' : `{N${t - 1}}+{n${t}}`, 'old total plus the new buyers', 'num')] : [])]),
         S('pv', 'Present value of the margins', `{k}*(${[1, 2, 3, 4, 5].map((t) => `{n${t}}/(1+{i})^${t}`).join('+')})`, 'for each year: buyers times margin, divided by (1 + rate) to the power of the year. Then add the five years. The buyers are in thousands, so the result is in 1,000 DKK', 'n2'), S('npv', 'NPV', '{pv}-{I}', 'present value of the margins minus the launch cost', 'n2'),
       ],
       more: (at, fill) => { // another layout: margin and present value of each year in their own columns
