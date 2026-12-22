@@ -148,7 +148,7 @@ export function renderExam(app, opts) {
         const id = `${pi}-${qi}-${ai}`;
         return `<div class="arow" data-a="${id}">
           <label for="x${id}">${esc(a.label)}</label>
-          <div class="ainput"><input id="x${id}" data-id="${id}" class="num" inputmode="decimal" autocomplete="off" placeholder="${a.kind === 'pct' ? 'e.g. 7.12%' : 'number or cell, e.g. C5'}" value="${esc(cur.inputs[id] ?? '')}" ${done ? 'readonly' : ''}>
+          <div class="ainput"><input id="x${id}" data-id="${id}" class="num" autocomplete="off" placeholder="${a.kind === 'pct' ? 'e.g. 7.12%' : 'number or cell, e.g. C5'}" value="${esc(cur.inputs[id] ?? '')}" ${done ? 'readonly' : ''}>
           ${done ? '' : `<button class="btn small ghost cellbtn" data-id="${id}" title="Use the selected spreadsheet cell">← cell</button>`}</div>
           <div class="fb"></div></div>`;
       }).join('')}${hintsHTML(id2)}</div>`;

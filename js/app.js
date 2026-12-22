@@ -273,7 +273,7 @@ function questionHTML(ex, inputs, extra = '') {
               <input type="hidden" id="ans${i}" value="${esc(inputs?.[i] ?? '')}">` : a.kind === 'talk' ? `<label for="ans${i}">${esc(a.label)}</label>
               <textarea id="ans${i}" rows="4" maxlength="4000" placeholder="In your own words">${esc(inputs?.[i] ?? '')}</textarea>` : `<label for="ans${i}">${esc(a.label)}</label>
               <div class="ainput">
-                <input id="ans${i}" inputmode="decimal" autocomplete="off" placeholder="${a.kind === 'pct' ? 'e.g. 7.12%' : 'number or cell, e.g. C5'}" value="${esc(inputs?.[i] ?? '')}">
+                <input id="ans${i}" autocomplete="off" placeholder="${a.kind === 'pct' ? 'e.g. 7.12%' : 'number or cell, e.g. C5'}" value="${esc(inputs?.[i] ?? '')}">
                 <button class="btn small ghost cellbtn" data-i="${i}" title="Use the selected spreadsheet cell">← cell</button>
               </div>`}
               <div class="fb" id="fb${i}"></div>
