@@ -6,8 +6,10 @@ import { rng, newSeed, parseAnswer, close as closeTo, candidates, fmtAnswer, esc
 import { COURSES, courseById, placeOf } from './courses.js';
 let course = COURSES[0], LECTURES = [], SheetModel, SheetView;
 const loaded = {}, loading = {}; // course id -> its lectures (or its own page module)
-const loadCourse = (c = course) => (loading[c.id] ||= (c.page ? c.page()
-  : Promise.all([import('./sheet.js'), ...Array.from({ length: c.lectures }, (_, i) => c.file(i + 1))])
+// a file that got lost on a bad connection is asked for again, up to three times
+const again = (get, left = 3) => get().catch((e) => { if (!left) throw e; return new Promise((r) => setTimeout(r, 700)).then(() => again(get, left - 1)); });
+const loadCourse = (c = course) => (loading[c.id] ||= (c.page ? again(() => c.page())
+  : Promise.all([again(() => import('./sheet.js')), ...Array.from({ length: c.lectures }, (_, i) => again(() => c.file(i + 1)))])
     .then(([sheet, ...ls]) => { ({ SheetModel, SheetView } = sheet); return ls.map((m) => Object.assign(m.default, { course: c })); }))
   .then((x) => { loaded[c.id] = x; if (c === course) useCourse(c); return x; })
   .catch((e) => { delete loading[c.id]; throw e; }));
@@ -22,7 +24,8 @@ const recapName = (l) => (l.lesson ? 'Lesson' : 'Formulas'), recapHead = (l) => 
 // so the first page has less to download. lazy() keeps one copy of each, and warmUp() fetches them in the background later.
 const LAZY = { exam: () => import('./exam.js'), explain: () => import('./explain.js'), export: () => import('./export.js'), xlsximport: () => import('./xlsximport.js') };
 const lazyDone = {};
-const lazy = (k) => (lazyDone[k] ||= LAZY[k]().catch((e) => { delete lazyDone[k]; throw e; }));
+const lazy = (k) => (lazyDone[k] ||= again(LAZY[k], 1).catch((e) => { delete lazyDone[k]; throw e; }));
+import { loadObj, saveObj, savedText, stopSaving, onSaveProblem } from './save.js';
 import { SITE } from './site.js';
 import { namesIn, namesHTML, lessonNames, askText, withNotes, noteHTML, hintNotes } from './plain.js';
 import { mountGreenhouse, syncCritters, animalAt, playWithAnimal, animalsMoving } from './greenhouse.js';
@@ -35,8 +38,8 @@ const TEST_SIZES = [3, 5, 10];
 
 // ---------- storage ----------
 const PKEY = 'rfl-progress-v1', SKEY = 'rfl-state-v1', TKEY = 'rfl-tests-v1';
-const load = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+const load = loadObj, save = saveObj;
+onSaveProblem(() => setTimeout(() => toast('<b>This browser is not saving your work.</b> Its storage is full or blocked. Open Settings and press Save backup before you close this page.', 15000)));
 let progress = load(PKEY);
 let state = load(SKEY);
 let tests = load(TKEY); // { [lectureId]: { current, best: {3: pct, 5: pct, 10: pct}, history } }
@@ -53,6 +56,18 @@ function saveSolvedWork(k, st, from) {
   } catch (_) { /* storage full: the download then uses the latest attempt */ }
 }
 const key = (l, e) => `${l.id}/${e.id}`;
+// Two tabs: every tab holds a copy of all saved work and writes the whole copy back. So when another tab saves something, take
+// it over at once, or this tab would later wipe it. Only the exercise or test on the screen keeps the work of this tab.
+let openKey = null, openTest = null; // what is on the screen: key in `state`, lecture id in `tests`
+window.addEventListener('storage', (ev) => {
+  const take = (mine, id) => { const all = load(ev.key); if (id && mine[id]) all[id] = mine[id]; return all; };
+  if (ev.key === PKEY) progress = load(PKEY);
+  else if (ev.key === SKEY) state = take(state, openKey);
+  else if (ev.key === TKEY) tests = take(tests, openTest);
+  else if (ev.key === NKEY) notes = load(NKEY);
+  else if (ev.key === DKEY) doneWork = load(DKEY);
+  else if (ev.key === AKEY) { activity = readActivity(); updateTopbar(); }
+});
 
 function lectureStats(l) {
   if (!l.exercises) return null;
@@ -62,11 +77,15 @@ function lectureStats(l) {
 
 // ---------- daily activity: streak, daily goal, "continue where you left off" ----------
 const AKEY = 'rfl-activity-v1';
-let activity = load(AKEY); // { days: { 'YYYY-MM-DD': solvedCount }, last: { hash, title, sub }, goal }
-activity.days = activity.days && typeof activity.days === 'object' ? activity.days : {};
-// saved data can come from a backup file, so it is checked before it is shown
-if (![1, 3, 5, 10].includes(activity.goal)) delete activity.goal;
-for (const d of Object.keys(activity.days)) activity.days[d] = +activity.days[d] || 0;
+let activity = readActivity(); // { days: { 'YYYY-MM-DD': solvedCount }, last: { hash, title, sub }, goal }
+function readActivity() {
+  const a = load(AKEY);
+  a.days = a.days && typeof a.days === 'object' ? a.days : {};
+  // saved data can come from a backup file, so it is checked before it is shown
+  if (![1, 3, 5, 10].includes(a.goal)) delete a.goal;
+  for (const d of Object.keys(a.days)) a.days[d] = +a.days[d] || 0;
+  return a;
+}
 const GOAL = () => activity.goal || 3;
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const todayCount = () => activity.days[dayKey()] || 0;
@@ -215,6 +234,13 @@ function gradeOne(a, parsed) {
   if (!parsed || parsed.error) return { ok: false, empty: true, cellErr: !!parsed?.cellErr, msg: parsed?.error || 'Enter a number (or a cell reference like C5).' };
   const cands = candidates(parsed, a.kind);
   const close = (u, c, k) => closeTo(u, c, k, a.dp);
+  // The tolerance is there for rounding. The result of a known wrong method can land inside it (a semi-annual bond priced
+  // with yearly coupons is often only 0.03% off). So an answer that hits a known mistake to the shown decimals, and does
+  // not hit the right value, is a mistake.
+  const exact = (u, v) => Math.abs(u - v) <= (a.dp ? 0.6 * 10 ** -a.dp : a.kind === 'pct' ? 0.000051 : a.kind === 'money' ? 0.0051 : 0.00051);
+  const right = (u) => exact(u, a.value) || (a.kind !== 'pct' && Math.abs(u - +(+a.value).toFixed(2)) < 1e-9);
+  const known = !cands.some(right) && (a.mistakes || []).find((m) => isFinite(m.value) && cands.some((c) => exact(c, m.value) && Math.abs(c - m.value) < Math.abs(c - a.value)));
+  if (known) return { ok: false, msg: known.msg };
   if (cands.some((c) => close(c, a.value, a.kind))) return { ok: true, msg: `Correct: ${fmtAnswer(a.value, a.kind)}` };
   const mistake = (a.mistakes || []).find((m) => isFinite(m.value) && !close(m.value, a.value, a.kind) && cands.some((c) => close(c, m.value, a.kind)));
   if (mistake) return { ok: false, msg: mistake.msg };
@@ -263,7 +289,7 @@ function questionHTML(ex, inputs, extra = '') {
               <input type="hidden" id="ans${i}" value="${esc(inputs?.[i] ?? '')}">` : a.kind === 'talk' ? `<label for="ans${i}">${esc(a.label)}</label>
               <textarea id="ans${i}" rows="4" maxlength="4000" placeholder="In your own words">${esc(inputs?.[i] ?? '')}</textarea>` : `<label for="ans${i}">${esc(a.label)}</label>
               <div class="ainput">
-                <input id="ans${i}" inputmode="decimal" autocomplete="off" placeholder="${a.kind === 'pct' ? 'e.g. 7.12%' : 'number or cell, e.g. C5'}" value="${esc(inputs?.[i] ?? '')}">
+                <input id="ans${i}" autocomplete="off" placeholder="${a.kind === 'pct' ? 'e.g. 7.12%' : 'number or cell, e.g. C5'}" value="${esc(inputs?.[i] ?? '')}">
                 <button class="btn small ghost cellbtn" data-i="${i}" title="Use the selected spreadsheet cell">← cell</button>
               </div>`}
               <div class="fb" id="fb${i}"></div>
@@ -618,6 +644,7 @@ function renderHome() {
     } catch (_) { toast('Sorry, the download did not work. Try again.'); }
     dlAll.disabled = false;
   };
+  app.querySelectorAll('.review a').forEach((a) => a.addEventListener('click', (ev) => { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); openForReview(a.getAttribute('href')); }));
   wireHomeMotion();
 }
 
@@ -732,6 +759,8 @@ function wireDownload(l) {
 
 // ---------- tests ----------
 function startTest(l, size) {
+  const was = tests[l.id]?.current;
+  if (was && !was.finished && was.items?.some((it) => it.result || hasWork(it)) && !window.confirm(`You have an unfinished test (question ${(+was.i || 0) + 1} of ${was.items.length}). Start a new one? The unfinished test is then deleted.`)) return;
   const ids = l.exercises.filter((e) => !e.oral).map((e) => e.id);
   const types = [];
   while (types.length < size) types.push(...rng(newSeed()).shuffle(ids));
@@ -749,6 +778,7 @@ function renderTest(l) {
   if (!t) { location.hash = `${lecHref(l)}`; return; }
   if (t.finished) return renderTestResult(l, t);
   const item = t.items[t.i];
+  openTest = l.id;
   const e = l.exercises.find((x) => x.id === item.id);
   const ex = e.gen(rng(item.seed));
   const persist = () => save(TKEY, tests);
@@ -895,14 +925,15 @@ function notesHTML(k) {
 function wireNotes(k) {
   const ta = document.getElementById('noteText'), stEl = document.getElementById('noteState');
   if (!ta) return;
-  let timer;
+  let timer, was = notes[k]?.t || '';
+  const say = () => { stEl.textContent = was ? 'Saved' : 'Only you can see these'; };
   const store = () => {
     clearTimeout(timer);
     if (!ta.isConnected) return; // this exercise is no longer on screen: an old copy must not overwrite newer notes
     const t = ta.value.replace(/\s+$/, '');
+    if (t === was) return say(); // nothing new: do not write an old text over a newer one
     if (t) notes[k] = { t, at: Date.now() }; else delete notes[k];
-    save(NKEY, notes);
-    stEl.textContent = t ? 'Saved' : 'Only you can see these';
+    if (save(NKEY, notes)) { was = t; say(); } else stEl.textContent = 'Not saved';
   };
   ta.addEventListener('input', () => { stEl.textContent = 'Saving…'; clearTimeout(timer); timer = setTimeout(store, 400); });
   ta.addEventListener('blur', store);
@@ -914,8 +945,11 @@ function renderExercise(l, e) {
   setTitle(e.title);
   const k = key(l, e);
   let st = state[k];
-  if (!st) { st = state[k] = { seed: newSeed() }; save(SKEY, state); }
+  const solvedBefore = reviewHash === location.hash && st?.counted ? st : null;
+  reviewHash = ''; openKey = k;
+  if (!st || solvedBefore) { st = state[k] = { seed: newSeed() }; save(SKEY, state); }
   const ex = e.gen(rng(st.seed));
+  if (solvedBefore) toastUndo(ex.quiz ? 'New questions for your review.' : 'New numbers for your review.', k, solvedBefore, lecHref(l, e.id));
   const idx = l.exercises.indexOf(e);
   const nextEx = l.exercises[idx + 1];
   const persist = () => save(SKEY, state);
@@ -947,14 +981,20 @@ function renderExercise(l, e) {
   const goNext = document.getElementById('goNext'), checkBtn = document.getElementById('checkBtn'), solBtn = document.getElementById('solBtn');
   const check = () => {
     const res = q.grade();
+    if (res.every((r) => r.empty && !r.cellErr)) { // nothing to check: this is not a try
+      setFeedback('bad', 'Nothing to check yet', 'Fill in an answer first, then press Check.');
+      app.querySelector('.arow input:not([type=hidden]), .arow textarea')?.focus();
+      return;
+    }
     const allOk = res.every((r) => r.ok);
     const p = progress[k] = progress[k] || { tries: 0, correct: 0, solved: false };
-    p.tries++;
+    const counted = !!st.counted; // these numbers were solved before: checking them again is no new try and no new practice
+    if (!counted || !p.tries) p.tries++;
     if (allOk) {
       let goal = false;
-      if (!st.counted) { p.correct++; st.counted = true; persist(); goal = recordSolve(); }
       const wasLv = mastery(p).lv;
-      p.solved = true; p.last = Date.now();
+      if (!counted) { p.correct++; st.counted = true; persist(); goal = recordSolve(); }
+      p.solved = true; if (!counted || !p.last) p.last = Date.now();
       saveSolvedWork(k, state[k] || st, 'practice');
       const m = mastery(p);
       if (m.lv === 3 && wasLv < 3) setTimeout(() => toast(`${LEAF} <b>Mastered:</b> ${esc(e.title)}`), 400);
@@ -970,6 +1010,10 @@ function renderExercise(l, e) {
       app.querySelector('.arow.bad input:not([type=hidden]), .arow.bad textarea')?.focus();
     }
     save(PKEY, progress);
+    // the label and the path above the exercise show the new level at once
+    const now = mastery(p), chip = app.querySelector('.exhead .lvchip'), dot = app.querySelector('.lecpath a.cur');
+    if (chip) { chip.className = `lvchip lv${now.lv}`; chip.textContent = now.name; }
+    if (dot) dot.className = `lv${now.lv} cur`;
   };
   checkBtn.onclick = check;
   // Enter checks; once everything is right, Enter goes on (like the Continue button in learning apps)
@@ -983,7 +1027,11 @@ function renderExercise(l, e) {
     const sol = document.getElementById('solution');
     sol.classList.remove('hidden'); sol.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  const newNumbers = () => { state[k] = { seed: newSeed() }; persist(); renderExercise(l, e); window.scrollTo(0, 0); };
+  const newNumbers = () => {
+    const old = state[k];
+    state[k] = { seed: newSeed() }; persist(); renderExercise(l, e); window.scrollTo(0, 0);
+    if (hasWork(old)) toastUndo(ex.quiz ? 'New questions.' : 'New numbers.', k, old, lecHref(l, e.id));
+  };
   document.getElementById('newBtn').onclick = newNumbers;
   document.getElementById('reportBtn').onclick = () => openReport(`${reportCourse(l)}${unit(l)} ${l.n} · ${e.title} (${e.id})`, st.seed);
   wireNotes(k);
@@ -1025,6 +1073,10 @@ function reviewQueue() {
   });
   return out.sort((a, b) => b.w - a.w);
 }
+// Opening an exercise from Review or Surprise me gives new numbers when the old ones were already solved: otherwise the
+// old right answers are still in the boxes and there is nothing to practise.
+let reviewHash = '';
+const openForReview = (href) => { reviewHash = href; if (location.hash === href) { route(); window.scrollTo(0, 0); } else location.hash = href; };
 function surprise() {
   // mixed practice across lectures: prefer review items, then unsolved types, then anything
   const q = reviewQueue();
@@ -1041,7 +1093,20 @@ function toast(html, ms = 3200) {
   const t = document.createElement('div');
   t.className = 'toast'; t.innerHTML = html;
   box.appendChild(t);
-  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ms);
+  const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 300); };
+  setTimeout(close, ms);
+  return { el: t, close };
+}
+// "New numbers" replaces the whole exercise: for some seconds the student can go back to the old one
+const hasWork = (st) => !!st && (Object.values(st.inputs || {}).some((v) => String(v ?? '').trim()) || Object.keys(st.sheet || {}).length > 0);
+let undoToast = null;
+function toastUndo(text, k, old, href) {
+  undoToast?.close();
+  const t = undoToast = toast(`${text} `, 10000), b = document.createElement('button');
+  b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'Undo';
+  b.style.cssText = 'color:inherit;font-weight:700;padding:0 4px;text-decoration-color:currentColor;pointer-events:auto'; // toasts let clicks through, this button must not
+  b.onclick = () => { t.close(); undoToast = null; state[k] = old; save(SKEY, state); if (location.hash === href) { route(); window.scrollTo(0, 0); } else location.hash = href; };
+  t.el.appendChild(b);
 }
 
 // ----- search palette (Ctrl+K or /) -----
@@ -1053,7 +1118,7 @@ function openSearch() {
   const items = [
     { t: 'Mock exam', s: 'Finance · a full random exam with a score', href: '#/exam', g: 'Go to' },
     { t: 'Study exam', s: 'Finance · a full exam with hints, formulas, Check and solutions', href: '#/exam/study', g: 'Go to' },
-    ...(course.page ? [] : [{ t: 'Surprise me', s: 'A random exercise, weak spots first', href: null, act: () => { location.hash = surprise(); }, g: 'Go to' }]),
+    ...(course.page ? [] : [{ t: 'Surprise me', s: 'A random exercise, weak spots first', href: null, act: () => openForReview(surprise()), g: 'Go to' }]),
     { t: 'All courses', s: 'The start page: choose a course', href: '#/', g: 'Go to' },
     ...live.map((c) => ({ t: `${courseName(c)} home`, s: 'Your path and today’s goal', href: c.home, g: 'Go to' })),
     // the course you are in comes first
@@ -1131,7 +1196,8 @@ document.addEventListener('keydown', (ev) => {
   const k = ev.key;
   if (k === '/') { ev.preventDefault(); openSearch(); }
   else if (k === '?') showShortcuts();
-  else if ((k === 'r' || k === 'R') && !course.page) loadCourse().then(() => { location.hash = surprise(); }, () => {});
+  else if ((k === 'r' || k === 'R') && !course.page && !app.querySelector('#quitBtn, #quitExam')) // not in the middle of a test or an exam
+    loadCourse().then(() => openForReview(surprise()), () => {});
   else if (k === 'd' || k === 'D') document.getElementById('themeBtn')?.click();
   else if (pageKeys[k.toLowerCase()] || pageKeys[k]) { ev.preventDefault(); (pageKeys[k] || pageKeys[k.toLowerCase()])(); }
 });
@@ -1176,12 +1242,13 @@ function openSettings() {
     else if (b.dataset.x === 'lbremove') return;
     else if (b.dataset.x === 'theme') document.getElementById('themeBtn')?.click();
     else if (b.dataset.x === 'export') {
-      const data = { app: 'study-greenhouse', version: 1, saved: new Date().toISOString(), data: Object.fromEntries(STORE_KEYS.map((k) => [k, localStorage.getItem(k)])) };
+      const data = { app: 'study-greenhouse', version: 1, saved: new Date().toISOString(), data: Object.fromEntries(STORE_KEYS.map((k) => [k, savedText(k)])) };
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
       a.download = `study-greenhouse-backup-${dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } else if (b.dataset.x === 'reset') {
       if (!window.confirm('Delete all your progress, notes, tests, exams and streak in this browser? This cannot be undone. Save a backup first if you might want it back.')) return;
+      stopSaving();
       STORE_KEYS.filter((k) => k !== 'rfl-theme' && k !== 'rfl-lb-v1').forEach((k) => localStorage.removeItem(k));
       try { indexedDB.deleteDatabase('rfl-pics'); } catch (_) {} // pictures on the sheets
       location.hash = '#/'; setTimeout(() => location.reload(), 150);
@@ -1197,9 +1264,10 @@ function openSettings() {
       const okValue = (k, v) => typeof v === 'string' && v.length < 5e6 && (k === 'rfl-theme' ? ['light', 'dark'].includes(v) : (() => { const o = JSON.parse(v); return o && typeof o === 'object' && !Array.isArray(o); })());
       const entries = Object.entries(j.data).filter(([k]) => STORE_KEYS.includes(k));
       entries.forEach(([k, v]) => { if (v != null && !okValue(k, v)) throw new Error('bad value'); });
+      stopSaving(); // the open page must not write its old work over the backup
       entries.forEach(([k, v]) => { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); });
       location.reload();
-    } catch (_) { window.alert('That file is not a backup from this site.'); }
+    } catch (_) { stopSaving(false); window.alert('That file is not a backup from this site.'); }
   };
   wireLbSettings(d, { rerender: openSettings, toast, after: () => { if (/^#\/leaderboard/.test(location.hash)) route(); } });
   if (!d.open) d.showModal();
@@ -1218,7 +1286,17 @@ function tabOf(hash) {
   if (p === 'leaderboard' || p === 'privacy') return p;
   return at?.course.exam && (hash === at.course.exam || hash.startsWith(at.course.exam + '/')) ? 'exam' : 'learn';
 }
-function route() {
+// An error while drawing a page is a mistake in the site or in the saved data, not in the internet: say so, with a way out.
+function crashed(e) {
+  console.error(e);
+  const inCourse = placeOf(location.hash) && location.hash !== course.home;
+  app.innerHTML = `<p>Sorry, this page could not open. Reload the page to try again.</p><p><a class="btn ghost" href="${inCourse ? course.home : '#/'}">Back to ${inCourse ? esc(courseName()) : 'the start page'}</a></p>`;
+}
+const LATER = 'later'; // drawPage() returns this when the page itself comes a moment later, after its files
+function route() { try { return drawPage(); } catch (e) { crashed(e); } }
+function drawPage() {
+  if (reviewHash !== location.hash) reviewHash = ''; // the student went somewhere else in the meantime
+  openKey = openTest = null;
   document.body.classList.remove('hasbar');
   document.documentElement.classList.remove('workview'); app.style.removeProperty('--workh'); app.style.removeProperty('--lw');
   document.onkeydown = null;
@@ -1244,15 +1322,12 @@ function route() {
     // the course is still on its way (first visit straight into it): draw the page as soon as it arrives
     const want = location.hash;
     const slow = setTimeout(() => { if (!loaded[at.course.id] && location.hash === want) app.innerHTML = '<p class="muted">Loading the course…</p>'; }, 500);
-    loadCourse(at.course).then(() => { clearTimeout(slow); if (location.hash === want) { route(); moveNavPill(false); } })
-      .catch(() => { clearTimeout(slow); if (location.hash === want) app.innerHTML = '<p>Sorry, the course could not load. Check your internet and reload the page.</p>'; });
-    return;
+    loadCourse(at.course).then(() => { clearTimeout(slow); if (location.hash === want) { if (route() !== LATER) toSpot(); moveNavPill(false); } },
+      () => { clearTimeout(slow); if (location.hash === want) app.innerHTML = '<p>Sorry, the course could not load. Check your internet and reload the page.</p>'; });
+    return LATER;
   }
-  if (at?.page === 'own') {
-    // a course with its own pages draws everything under its home address
-    try { return loaded[at.course.id].render(app, at.rest, courseCtx(at.course)); }
-    catch (e) { console.error(e); app.innerHTML = '<p>Sorry, this page could not open. Reload the page to try again.</p>'; return; }
-  }
+  // a course with its own pages draws everything under its home address
+  if (at?.page === 'own') return loaded[at.course.id].render(app, at.rest, courseCtx(at.course));
   if (at?.page === 'lecture') {
     const l = LECTURES.find((x) => String(x.n) === at.rest[0] && x.exercises), sub = at.rest[1];
     if (l) {
@@ -1267,8 +1342,9 @@ function route() {
     const study = at.rest[0] === 'study';
     if (!lazyDone.exam) app.innerHTML = `<p>Loading the ${study ? 'study' : 'mock'} exam…</p>`;
     const recaps = Object.fromEntries(LECTURES.map((l) => [l.n, l.recap]));
-    return lazy('exam').then(({ renderExam }) => { if (location.hash === want) renderExam(app, { gradeOne, setTitle, study, recaps, notesHTML, wireNotes }); })
-      .catch(() => { app.innerHTML = '<p>Sorry, the mock exam could not load. Check your internet and reload the page.</p>'; });
+    lazy('exam').then(({ renderExam }) => { if (location.hash === want) try { renderExam(app, { gradeOne, setTitle, study, recaps, notesHTML, wireNotes }); toSpot(); } catch (e) { crashed(e); } },
+      () => { if (location.hash === want) app.innerHTML = '<p>Sorry, the mock exam could not load. Check your internet and reload the page.</p>'; });
+    return LATER;
   }
   if (parts[0] === 'leaderboard') return renderLeaderboard(app, { setTitle, toast, openSettings });
   if (parts[0] === 'privacy') return renderPrivacy(app, { setTitle });
@@ -1362,6 +1438,21 @@ function moveNavPill(animate = true) {
   if (!animate) { pill.offsetWidth; pill.style.transition = ''; }
 }
 let lastHash = location.hash;
+// Back and Forward return to the place on the page where you were. Every page in the history gets a number (history.state.n),
+// and the scroll position is remembered per number, also over a reload. Links still open a page at its top.
+const spots = (() => { try { return JSON.parse(sessionStorage.getItem('rfl-spots')) || {}; } catch (_) { return {}; } })();
+let spot = +history.state?.n || 0, spotMax = Math.max(spot, ...Object.keys(spots).map(Number)), goingBack = false, wantY = 0;
+try { wantY = +spots[spot] || 0; if (!history.state) { spot = ++spotMax; wantY = 0; } history.scrollRestoration = 'manual'; history.replaceState({ n: spot }, ''); } catch (_) {}
+const keepSpot = () => { if (!wantY) spots[spot] = Math.round(window.scrollY); };
+window.addEventListener('popstate', () => { // comes before hashchange (the old page is still there), for links as well as for Back and Forward
+  keepSpot();
+  const n = history.state?.n;
+  if (n === undefined) { spot = ++spotMax; goingBack = false; delete spots[spot]; history.replaceState({ n: spot }, ''); }
+  else { spot = n; goingBack = true; }
+});
+window.addEventListener('pagehide', () => { keepSpot(); try { sessionStorage.setItem('rfl-spots', JSON.stringify(spots)); } catch (_) {} });
+// after a page is drawn: go to the remembered place. The mock exam and a course that is still loading are drawn a moment later.
+function toSpot() { const y = wantY; wantY = 0; window.scrollTo(0, y); }
 function navigate() {
   // a click into the course before its files have arrived: wait for them, then slide to the page as usual
   if (!ready(location.hash)) { const want = location.hash; loadCourse(placeOf(want).course).then(() => { if (location.hash === want) navigate(); }, () => { if (location.hash === want) route(); }); return; }
@@ -1369,7 +1460,7 @@ function navigate() {
   lastHash = location.hash;
   const dir = b.tab !== a.tab ? (TAB_ORDER[b.tab] > TAB_ORDER[a.tab] ? 'fwd' : 'back') : b.depth > a.depth ? 'fwd' : b.depth < a.depth ? 'back' : 'same';
   document.documentElement.dataset.dir = dir;
-  const run = () => { route(); window.scrollTo(0, 0); moveNavPill(true); };
+  const run = () => { wantY = goingBack ? spots[spot] || 0 : 0; goingBack = false; if (route() === LATER) window.scrollTo(0, 0); else toSpot(); moveNavPill(true); };
   if (reduceMotion()) return run();
   // Only the page content animates. The background, top bar and bottom bar stay still.
   // (document.startViewTransition snapshots the whole window, which made the background and top bar blink on every click.)
@@ -1406,7 +1497,7 @@ const sceneQ = new URLSearchParams(location.search).get('scene');
 // tabs and links start in the course used last
 if (activity.last) { const c = placeOf(activity.last.hash)?.course; if (c) useCourse(c); }
 // The page itself is drawn first; the greenhouse follows one frame later, so the text shows a bit sooner.
-route();
+if (route() !== LATER) toSpot();
 moveNavPill(false);
 requestAnimationFrame(() => { try { mountGreenhouse(document.getElementById('greenhouse'), sceneQ === null ? undefined : +sceneQ); } catch (e) { console.warn(e); } });
 // When the browser is idle, fetch the parts that load on demand, so they open at once later and also work offline.
@@ -1432,3 +1523,4 @@ if ('requestIdleCallback' in window) requestIdleCallback(warmUp, { timeout: 2000
 lbFlush(); // send points that were saved while offline
 // js/boot.js brought the progress over from the old address: say so once.
 try { if (sessionStorage.getItem('rfl-moved-toast')) { sessionStorage.removeItem('rfl-moved-toast'); setTimeout(() => toast(`${LEAF} Welcome to the new address! Your progress came with you.`, 5000), 600); } } catch (_) {}
+window.APPOK = true; // the site has started (js/boot.js looks at this)
