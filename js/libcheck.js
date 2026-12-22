@@ -6,6 +6,7 @@
 // question numbers are moved a little, so a number that is equal by chance does not count.
 import { SheetModel } from './sheet.js';
 import { chainOf, ast, ser, tidy } from './diagnose.js';
+import { wide, steps2 } from './rootcause.js';
 
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const same = (u, v, rel = 1e-9) => isNum(u) && isNum(v) && Math.abs(u - v) <= rel * Math.max(1e-6, Math.abs(v));
@@ -55,6 +56,8 @@ export function libMatch({ raw, data, ref, ai, ansRef }) {
     // the wrong number is also the RIGHT number of another step: the student's cell for that step shows it too, so
     // only a cell that builds on another such cell (a copy one step too far) or the answer cell itself is the mistake
     let c = cs[0];
+    // MAX or MIN over a row of tries: a cell in that row shows the right number, so the picking cell itself is wrong
+    if (c !== ansRef && cs.includes(ansRef) && e.step === rAns) { const t = ast(String(raw[ansRef])); if (t && t.k === 'fn' && /^(MAX|MIN)$/.test(t.name) && t.args.some((q) => q.k === 'range' && inside(q, c) && mine.some((x) => inside(q, x) && same(sv[x], cv)))) c = ansRef; }
     if (rightVal(wv, pds.map((pd) => val({ ...base, ...pd, ...over }, e.step)))) {
       const down = cs.filter((q) => cs.some((o) => o !== q && chainOf(raw, q).includes(o)));
       if (down.length) c = down[down.length - 1]; else if (cs.includes(ansRef) && e.step === rAns) c = ansRef; else return null;
@@ -71,7 +74,7 @@ export function libMatch({ raw, data, ref, ai, ansRef }) {
   const one = cand.filter((h) => fullOf([h]));
   if (one.length) {
     if (one.length > 1) { const w2 = [moved(data, 53, 1), moved(data, 41, 2)], a2 = w2.map((pd) => val({ ...raw, ...pd }, ansRef)), firm = one.filter((h) => fullOf([h], w2, a2)); if (firm.length) return { hits: [firm[0]], full: true, firm: true }; }
-    return { hits: [one[0]], full: true };
+    { const w2 = [moved(data, 53, 1), moved(data, 41, 2)]; return { hits: [one[0]], full: true, firm: fullOf([one[0]], w2, w2.map((pd) => val({ ...raw, ...pd }, ansRef))) }; }
   }
   // the first mistake found on every step, from the first step to the last; later ones also on top of the earlier ones
   const greedy = (skip) => {
@@ -98,18 +101,41 @@ export function libMatch({ raw, data, ref, ai, ansRef }) {
 // the model formula of a step, written with the student's own cells where they show the same step, else worked
 // out from the question's numbers
 const inside = (n, R) => { const a = String(n.a || '').replace(/\$/g, ''), b = String(n.b || '').replace(/\$/g, ''); if (!a || !b) return false; const c = R.charCodeAt(0), r = +R.slice(1); return c >= Math.min(a.charCodeAt(0), b.charCodeAt(0)) && c <= Math.max(a.charCodeAt(0), b.charCodeAt(0)) && r >= Math.min(+a.slice(1), +b.slice(1)) && r <= Math.max(+a.slice(1), +b.slice(1)); };
-export function mapFormula(ref, data, raw, step, avoid) {
+const zeros = (d) => Object.fromEntries(Object.entries(d).map(([c, r], i) => [c, String(r).trim() === '0' ? String(0.037 + 0.011 * i) : r]));
+// a formula that compares or subtracts a part with itself (G7=G7, B3-B3)
+const selfie = (f) => { let bad = false; (function walk(q) { if (!q) return; if (q.k === 'bin' && '=<>=-/'.includes(q.op) && q.l.k !== 'num' && ser(q.l) === ser(q.r)) bad = true; [q.l, q.r, q.e, ...(q.args || [])].forEach(walk); })(ast(f)); return bad; };
+export function mapFormula(ref, data, raw, step, avoid, plain = false) {
+  if (plain) return mapTry(ref, data, raw, step, avoid, new Set(Object.keys(raw)));
+  const f = mapTry(ref, data, raw, step, avoid, new Set()); if (!f || !selfie(f)) return f;
+  const shy = new Set((f.replace(/\$/g, '').match(/[A-Z]\d{1,3}(?![\d(])/g) || []).filter((c) => data[c] === undefined)), g = mapTry(ref, data, raw, step, avoid, shy);
+  return g && !selfie(g) ? g : f;
+}
+function mapTry(ref, data, raw, step, avoid, shy) {
   try {
     const base = { ...data, ...ref.cells }, M = new SheetModel(base), S = new SheetModel(raw);
     const cand = Object.keys(raw).filter((c) => data[c] === undefined && String(raw[c])[0] === '=' && (!avoid || (c !== avoid && !chainOf(raw, c).includes(avoid))));
     const svals = Object.fromEntries(cand.map((c) => [c, (() => { try { return S.value(c); } catch (_) { return NaN; } })()]));
     // two steps can show the same number by chance (bought back = left, one payment a year): the cell must also follow
     // the step when the question numbers move
-    const pds = [moved(data, 7), moved(data, 29), moved(data, 53, 1), moved(data, 41, 2)], MP = pds.map((pd) => new SheetModel({ ...base, ...pd })), SP = pds.map((pd) => new SheetModel({ ...raw, ...pd }));
+    const pds = [moved(data, 7), moved(data, 29), moved(data, 53, 1), moved(data, 41, 2), zeros(moved(data, 19)), wide(data, 101 * 7919), wide(data, 307 * 7919)], MP = pds.map((pd) => new SheetModel({ ...base, ...pd })), SP = pds.map((pd) => new SheetModel({ ...raw, ...pd }));
     const at = (X, c) => { try { return X.value(c); } catch (_) { return NaN; } };
     // (a sheet written out for 7 years cannot follow when the 7 moves: then the first three tests must do)
     const follows = (q, R, k) => same(svals[q], at(M, R)) && MP.slice(0, k).every((m, i) => { const v = at(m, R); return !isNum(v) || same(at(SP[i], q), v, 1e-7); });
-    const find = (R) => cand.find((q) => follows(q, R, 4)) || cand.find((q) => follows(q, R, 3));
+    const uses = (r, c) => chainOf(r, c).filter((x) => data[x] !== undefined && isNum(at(M, x))).sort().join();
+    // best: a cell that is built from the same numbers of the question and follows the step in every test. A cell that only
+    // shows the same number (two stands with the same rent, minus 0, the largest of a row) is not the step
+    // the student typed a number of the question into the formula (2 half-years a year), or left out a number that is 0
+    const typedIn = (q, R) => {
+      const has = new Set(chainOf(raw, q)), want = new Set(chainOf(base, R)), num = (x) => data[x] !== undefined && isNum(at(M, x)), miss = [...want].filter((x) => num(x) && !has.has(x)), more = [...has].filter((x) => num(x) && !want.has(x)); if (!miss.length && !more.length) return false;
+      const few = (v) => Number.isInteger(v) && Math.abs(v) <= 60 && v !== 0; if (at(M, R) === 0 || !more.every((x) => few(at(M, x)))) return false; // 7 years written out as 7 steps
+      const lits = [...has].filter((x) => data[x] === undefined).concat(q).flatMap((x) => String(raw[x]).match(/(?<![A-Z$\d.])\d+(\.\d+)?%?/g) || []).map((t) => (t.endsWith('%') ? parseFloat(t) / 100 : +t));
+      if (!miss.every((x) => { const v = at(M, x); return v === 0 || few(v) || lits.some((w) => same(w, v)); })) return false;
+      const keep = Object.fromEntries([...miss, ...more].map((x) => [x, data[x]]));
+      return [0, 1, 5, 6].every((i) => { const v = val({ ...base, ...pds[i], ...keep }, R); return !isNum(v) || same(val({ ...raw, ...pds[i], ...keep }, q), v, 1e-7); });
+    };
+    // the student's cell also uses a number that is 0 (nobody has it yet in year 0): that is the same step
+    const extra0 = (q, R) => { const has = new Set(chainOf(base, R)), more = chainOf(raw, q).filter((x) => data[x] !== undefined && isNum(at(M, x)) && !has.has(x)); return at(M, R) !== 0 && more.some((x) => at(M, x) === 0) && MP.every((m, i) => { const v = at(m, R); return i === 4 || !isNum(v) || same(at(SP[i], q), v, 1e-7); }); };
+    const own = {}, find = (R) => { if (own[R] !== undefined) return own[R]; const u = uses(base, R), eq = cand.filter((q) => same(svals[q], at(M, R)) && !shy.has(q)); if (eq.length > 1) eq.sort((x, y) => steps2(String(raw[x]), String(ref.cells[R])).d - steps2(String(raw[y]), String(ref.cells[R])).d); const deps = eq.filter((q) => uses(raw, q) === u); return (own[R] = deps.find((q) => follows(q, R, 7)) || deps.find((q) => follows(q, R, 5)) || eq.find((q) => follows(q, R, 7)) || eq.find((q) => extra0(q, R)) || deps.find((q) => follows(q, R, 3)) || eq.find((q) => typedIn(q, R)) || eq.find((q) => !Object.values(data).some((z) => String(z).trim() === '0') && follows(q, R, 4) && at(M, R) !== 0) || null); };
     const nxt = (c, dc, dr) => String.fromCharCode(c.charCodeAt(0) + dc) + (+c.slice(1) + dr);
     // a range of model cells: the student's own row or column that shows the same steps, else (in a SUM) every part
     // written out. Model cells that are just 0 are left out of a sum.
@@ -119,7 +145,7 @@ export function mapFormula(ref, data, raw, step, avoid) {
       const own = (c) => ref.cells[c] !== undefined && data[c] === undefined;
       const parts = fn === 'SUM' ? list.filter((c) => !(own(c) && /^=0$/.test(String(ref.cells[c]).replace(/\s/g, '')))) : list;
       if (!parts.length || !parts.every(own)) throw 0;
-      for (const k of [4, 3]) for (const q of cand) for (const [c2, r2] of [[dc, dr], [1 - dc, 1 - dr]]) {
+      for (const k of [7, 5, 3]) for (const q of cand.filter((x) => !shy.has(x))) for (const [c2, r2] of [[dc, dr], [1 - dc, 1 - dr]]) {
         if (parts.length > 1 && parts.every((R, i) => { const x = nxt(q, c2 * i, r2 * i); return cand.includes(x) && follows(x, R, k); })) return { ...n, a: q, b: nxt(q, c2 * (parts.length - 1), r2 * (parts.length - 1)) };
       }
       if (fn !== 'SUM') throw 0;
@@ -132,7 +158,7 @@ export function mapFormula(ref, data, raw, step, avoid) {
       const f = '=' + ser(n); if (!/[A-Z]\d/.test(f)) return null;
       const w = [base, ...pds.map((pd) => ({ ...base, ...pd }))].map((b, i) => [val({ ...b, Z199: f }, 'Z199'), i ? SP[i - 1] : S]);
       if (!isNum(w[0][0]) || [n.l, n.r].some((x) => same(val({ ...base, Z199: '=' + ser(x) }, 'Z199'), w[0][0]))) return null; // minus 0, times 1: keep the part
-      return cand.find((q) => w.every(([v, X]) => !isNum(v) || same(at(X, q), v, 1e-7))) || null;
+      return cand.find((q) => !shy.has(q) && w.every(([v, X]) => !isNum(v) || same(at(X, q), v, 1e-7))) || null;
     };
     const go = (n, d, top) => {
       if (d > 8) throw 0;
@@ -147,7 +173,59 @@ export function mapFormula(ref, data, raw, step, avoid) {
       return n;
     };
     const t = ast(String(ref.cells[step])); if (!t) return null;
-    const f = tidy('=' + ser(go(t, 0, true)));
+    let f = tidy('=' + ser(go(t, 0, true)));
+    // B9, C9, C10, C11, C12: the one cell outside the column takes the cell above C9 when that shows the same step
+    const used = [...new Set((f.replace(/\$/g, '').match(/[A-Z]\d{1,3}(?![\d(])/g) || []).filter((c) => data[c] === undefined))], odd = used[0], more = used.slice(1);
+    if (more.length > 2 && !f.includes('$') && more.every((c, i) => c === nxt(more[0], 0, i)) && odd[0] !== more[0][0]) { const up = nxt(more[0], 0, -1); if (cand.includes(up) && same(svals[up], svals[odd]) && SP.every((m, i) => { const v = at(m, odd); return i === 4 || !isNum(v) || same(at(m, up), v, 1e-7); })) f = f.replace(new RegExp(`(?<![A-Z])${odd}(?!\\d)`, 'g'), up); }
     return f.length <= 140 ? f : null;
   } catch (_) { return null; }
+}
+
+// Some layouts of the model solution (and their known mistakes) hold the numbers of the question typed out (=2%+1.5*(9.5%-2%)).
+// Read them as the cells of the question: then the fix points to cells, and the tests with other numbers work too.
+// A number counts only when one cell of the question holds it, or when the first layout uses only one of these cells for the
+// same step. Small whole numbers (years, 12 months) stay. Returns a new solution sheet, worked out once.
+const linked = new WeakMap();
+export function linkNumbers(ref, data) {
+  if (!ref) return ref; if (linked.has(ref)) return linked.get(ref);
+  let out = ref;
+  try {
+    const D = new SheetModel(data), vals = Object.keys(data).map((c) => [c, D.value(c)]).filter(([, v]) => isNum(v)), tight = (u, v) => Math.abs(u - v) <= 1e-12 * Math.max(1e-6, Math.abs(v)), base0 = { ...data, ...ref.cells };
+    const MM = new SheetModel(base0), M0 = Object.keys(ref.cells).map((c) => { try { return [c, MM.value(c)]; } catch (_) { return [c, NaN]; } });
+    const num = (t) => (t.endsWith('%') ? parseFloat(t) / 100 : +t);
+    const link = (f, want) => {
+      if (typeof f !== 'string' || f[0] !== '=' || f.includes('"')) return f;
+      const cellOf = (v, near) => {
+        if ([0, 1, 2, 12, 100, 365].includes(Math.abs(v))) return null; const small = Number.isInteger(v) && Math.abs(v) <= 12; if (small && near) return null;
+        let m = vals.filter(([, w]) => tight(w, v)).map((x) => x[0]); if (small) m = m.filter((c) => c[0] !== 'A');
+        if (m.length > 1 && isNum(want)) { const used = new Set(M0.filter(([, w]) => same(w, want)).flatMap(([c]) => (String(ref.cells[c]).replace(/\$/g, '').match(/[A-Z]\d+/g) || []))); const k = m.filter((c) => used.has(c)); if (k.length === 1) m = k; }
+        return m.length === 1 ? m[0] : null;
+      };
+      const g = f.replace(/(^=|[(,*/+\-<>=])\s*-(\d+(?:\.\d+)?%?)(?![\d.]*[(^:])/g, (m, p, t) => { const c = cellOf(-num(t)); return c && !cellOf(num(t)) ? `${p}${c}` : m; });
+      return g.replace(/(?<![A-Z$\d.:])\d+(?:\.\d+)?%?(?!\()/g, (t, at0) => cellOf(num(t), /\d\s*\*\s*$/.test(g.slice(0, at0)) || /^\s*\*\s*\d/.test(g.slice(at0 + t.length))) || t);
+    };
+    const one = (r) => {
+      const M = new SheetModel({ ...data, ...r.cells }), at0 = (c) => { try { return M.value(c); } catch (_) { return NaN; } }, cells = { ...r.cells }; let n = 0;
+      Object.keys(cells).forEach((c) => { const f = link(cells[c], at0(c)); if (f !== cells[c]) { cells[c] = f; n++; } }); // the same numbers, so the same results
+      const lib = !Array.isArray(r.lib) ? r.lib : r.lib.map((e) => {
+        if (!e) return e;
+        const ok = (o, c) => link(o[c], at0(c));
+        if (e.over && typeof e.over === 'object') { const o2 = Object.fromEntries(Object.keys(e.over).map((c) => [c, ok(e.over, c)])); if (Object.keys(o2).some((c) => o2[c] !== e.over[c])) { n++; return { ...e, over: o2 }; } return e; }
+        if (typeof e.wrong !== 'string') return e; const w = ok({ [e.step]: e.wrong }, e.step); if (w !== e.wrong) { n++; return { ...e, wrong: w }; } return e;
+      });
+      return n ? { ...r, cells, lib } : r;
+    };
+    const top = one(ref), alts = (ref.alts || []).map(one);
+    if (top !== ref || alts.some((x, k) => x !== ref.alts[k])) out = { ...top, alts: ref.alts ? alts : undefined };
+  } catch (_) { out = ref; }
+  linked.set(ref, out); return out;
+}
+
+// one shown formula: the typed numbers that stand in exactly one cell of the question, and that the student did not type there
+export function linkFormula(f, data, old = '', cell = '') {
+  try {
+    if (f.includes('"')) return f; const D = new SheetModel(data), vals = Object.keys(data).filter((c) => c[0] !== 'A').map((c) => [c, D.value(c)]).filter(([, v]) => isNum(v));
+    const g = f.replace(/(?<![A-Z$\d.:])\d+(?:\.\d+)?%?(?!\()/g, (t) => { const v = t.endsWith('%') ? parseFloat(t) / 100 : +t; if (Number.isInteger(v) && v <= 12 || [100, 365].includes(v) || old.includes(t)) return t; const m = vals.filter(([, w]) => Math.abs(w - v) <= 1e-12 * Math.max(1e-6, Math.abs(v))); return m.length === 1 && m[0][0] !== cell ? m[0][0] : t; });
+    return g;
+  } catch (_) { return f; }
 }

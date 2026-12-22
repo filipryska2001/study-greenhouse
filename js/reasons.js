@@ -46,7 +46,7 @@ export function sumDiff(o, n, { say, esc }) {
 }
 
 // one part x of the student's formula that must be y
-export function partText(x, y, { say, val, nf, esc, known }) {
+export function partText(x, y, { say, val, nf, esc, known, inExp }) {
   const code = (q) => (q.k === 'ref' ? say(key(q)) : `<code>${esc(ser(q))}</code>`), c1 = (q) => `<code>${esc(ser(q))}</code>`;
   // the typed number is a rounded copy of another step: not a rounding slip, but the wrong step
   const k = known && isN(lit(x)) && !near(lit(x), val(y)) ? known(lit(x), val(y)) : ''; if (k) return `<b>Wrong number.</b> You typed ${nf(lit(x))}. That is ${k}. This place needs ${code(y)}${y.k !== 'ref' && isN(val(y)) ? `, that is ${nf(val(y))}` : ''}.`;
@@ -67,7 +67,7 @@ export function partText(x, y, { say, val, nf, esc, known }) {
   if (y.k === 'bin' && (y.op === '+' || y.op === '*') && key(y.r) === key(x)) return `<b>A piece is missing.</b> You still need to ${W[y.op](code(y.l))}: ${c1(y)}.`;
   if (x.k === 'bin' && W[x.op] && key(x.l) === key(y)) return `<b>One piece too many.</b> In ${c1(x)} you also ${W[x.op](code(x.r))}. That does not belong here. Use only ${code(y)}.`;
   if (x.k === 'ref' && y.k === 'ref') return `<b>Wrong cell.</b> You used ${say(key(x))}. This place needs ${say(key(y))}.`;
-  if ((y.k === 'neg' && key(y.e) === key(x)) || (x.k === 'neg' && key(x.e) === key(y))) return `<b>Plus and minus.</b> You wrote ${c1(x)}. It must be ${c1(y)}. Excel needs a minus in front of money you pay and no minus in front of money you get.`;
+  if ((y.k === 'neg' && key(y.e) === key(x)) || (x.k === 'neg' && key(x.e) === key(y))) return `<b>Plus and minus.</b> You wrote ${c1(x)}. It must be ${c1(y)}.${inExp ? (y.k === 'neg' ? ' With the minus, EXP brings money back to today. Without it, the money grows forward in time.' : ' Without the minus, EXP lets the money grow. With the minus, it goes back in time.') : ' Excel needs a minus in front of money you pay and no minus in front of money you get.'}`;
   return sumDiff(x, y, { say, esc });
 }
 
@@ -99,4 +99,14 @@ export function guessLine(o, n, typed) {
   const f = has(n, (q) => q.k === 'fn' && q.name === 'IRR') ? 'IRR' : has(n, (q) => q.k === 'fn' && q.name === 'RATE') ? 'RATE' : '';
   if (!f && !has(n, (q) => q.k === 'bin' && q.op === '^')) return '';
   return `<b>A straight line between two guesses.</b> You tried two rates and drew a straight line between them. But the value does not change in a straight line when the rate changes, it follows a curve. So your number is close, but not exact. ${f ? `${f} finds the exact rate.` : 'Work the rate out with a root: ^(1/years).'}`;
+}
+
+// well-known wrong ideas, seen in the two formulas
+export function bigIdea(o, n) {
+  const fn = (...f) => (q) => q.k === 'fn' && f.includes(q.name), sq = (q) => q.k === 'bin' && q.op === '^' && q.r.k === 'num' && q.r.v === 2;
+  if (has(o, fn('ABS')) && !has(o, sq) && has(n, sq)) return '<b>Not squared.</b> You used ABS: the plain size of each distance from the average. The variance and the standard deviation work with the square of each distance (distance^2). A big distance then counts more than a small one.';
+  const inner = (q) => sq(q) && q.l.k === 'bin' && q.l.op === '*' && [q.l.l, q.l.r].some((x) => x.k === 'bin' && '+-'.includes(x.op)), outer = (q) => q.k === 'bin' && q.op === '*' && [q.l, q.r].some((x) => sq(x) && x.l.k === 'bin' && '+-'.includes(x.l.op));
+  if (has(o, inner) && !has(n, inner) && has(n, outer)) return '<b>The chance is inside the square.</b> You multiplied by the chance first and squared it all. So the chance is squared too. Square only the distance from the average. Then multiply by the chance.';
+  if (has(o, fn('AVERAGE')) && !has(n, fn('AVERAGE')) && has(n, fn('SUMPRODUCT'))) return '<b>Plain average.</b> AVERAGE counts every number the same. But here the numbers do not count the same. Multiply each number by its weight (its chance or its size) and add them up.';
+  return '';
 }

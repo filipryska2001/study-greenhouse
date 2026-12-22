@@ -12,7 +12,7 @@ const same = (u, v) => isNum(u) && isNum(v) && Math.abs(u - v) <= 1e-7 * Math.ma
 const at = (S, c) => { try { return S.value(c); } catch (_) { return NaN; } };
 const lit = (v) => (Number.isInteger(v) ? String(v) : String(+v.toPrecision(15)));
 
-function moved(data, seed, ints) {
+export function moved(data, seed, ints) {
   let k = seed; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647), pd = {};
   Object.keys(data).forEach((c) => {
     const r = String(data[c]), pct = /%\s*$/.test(r), v = parseFloat(r.replace('%', ''));
@@ -24,7 +24,7 @@ function moved(data, seed, ints) {
 }
 // the question's numbers moved a lot, up or down: a yes/no cell (1 or 0) then really changes, so only the right test
 // gives the same row of answers
-function wide(data, seed) {
+export function wide(data, seed) {
   let k = seed; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647), pd = {}; rnd(); rnd();
   Object.keys(data).forEach((c) => {
     const r = String(data[c]), pct = /%\s*$/.test(r), v = parseFloat(r.replace('%', ''));
@@ -221,12 +221,14 @@ export function copySlip({ raw, data, ref, ai, ansRef }) {
       const blank = lock.every((t) => t.includes(':') || !isNum(at(S0, now(t, run[1])))); if (ops < 2 && !blank) continue;
       const A = new SheetModel({ ...raw, ...set }), bad = run.slice(1).filter((q) => !same(at(S0, q), at(A, q)));
       if (!run.slice(1).some((q) => chain.includes(q))) continue;
-      const out = { from: s, cells: run.slice(1), bad, set, first: f, locked: lock.map((t) => ({ was: t.replace(/\$/g, ''), stay: stay(t), now: now(t, bad[0] || run[1]) })), dir: dr ? 'down' : 'to the right' };
+      const out = { from: s, cells: run.slice(1), bad, set, first: f, locked: lock.map((t) => ({ was: t.replace(/\$/g, ''), stay: stay(t), now: now(t, bad[0] || run[1]) })), dir: dr ? 'down' : 'to the right', blank };
       if (bad.length && same(at(A, ansRef), goal)) { if (sturdy({ raw, data, ref, ai, ansRef, set }) !== false && worlds.every((w) => { const g = at(w.M, want); return !isNum(g) || same(at(new SheetModel({ ...raw, ...set, ...w.d }), ansRef), g); })) return { ...out, full: true }; }
       if (lock.length === 1) { const k = out.locked[0].stay; if (!same0.has(k)) same0.set(k, []); same0.get(k).push(out); }
       if (!bad.length) continue;
       // not the whole story, but now every copied cell shows a step of the model
       const fits = (over, q) => steps.some((R) => worlds.every((w) => same(at(new SheetModel({ ...raw, ...over, ...w.d }), q), at(w.M, R)) && at(w.M, R) !== 0));
+      // the year number next to each row has to move along
+      if (lock.some((t) => /^\$?A\$?\d+$/.test(t) && run.every((q) => { const x = now(t, q); return data[x] !== undefined && isNum(at(S0, x)); }))) continue;
       if (!half && !run.every((q) => [0, 1].includes(at(A, q))) && run.every((q) => fits(set, q)) && bad.every((q) => !fits({}, q))) half = { ...out, full: false };
     }
   }
@@ -301,4 +303,30 @@ export function moveUp({ raw, data, ref, ai, ansRef, cell, good, isStep }) {
   if (!best) return null;
   const m = new SheetModel({ ...data, ...ref.cells }), v = at(new SheetModel({ ...raw, [best.cell]: best.raw }), best.cell); // which model step is that?
   return { ...best, step: Object.keys(ref.cells).find((c) => isNum(at(m, c)) && same(at(m, c), v)) || null };
+}
+
+// $ signs for a formula that is filled down (or to the right). list = [[cell, formula], ...], every formula written for its own
+// cell. A part that is the same in every row gets $ signs, a part that moves along stays as it is.
+// Returns the formulas with $, or null when the rows do not follow one pattern (then it cannot be filled).
+const REFS = /\$?[A-Z]\$?\d{1,3}(?![\d(])/g;
+export function lockRows(list) {
+  if (list.length < 2) return null;
+  const [c0, f0] = list[0], p0 = String(f0).split(REFS), r0 = String(f0).match(REFS) || [], bare = (x) => x.replace(/\$/g, ''); if (!r0.length) return null;
+  const kind = r0.map(() => null);
+  for (const [c, f] of list.slice(1)) {
+    const p = String(f).split(REFS), r = String(f).match(REFS) || [], dc = c.charCodeAt(0) - c0.charCodeAt(0), dr = +c.slice(1) - +c0.slice(1);
+    if (r.length !== r0.length || p.some((x, i) => x.replace(/\s/g, '') !== p0[i].replace(/\s/g, ''))) return null;
+    for (let i = 0; i < r.length; i++) {
+      const a = bare(r0[i]), b = bare(r[i]), k = a === b ? 'stay' : b === shift(a, dc, dr) ? 'move' : null;
+      if (!k || (kind[i] && kind[i] !== k)) return null; kind[i] = k;
+    }
+  }
+  const put = (f) => { let i = -1; return String(f).replace(REFS, (x) => { i++; const b = bare(x); return kind[i] === 'stay' ? `$${b[0]}$${b.slice(1)}` : b; }); };
+  return Object.fromEntries(list.map(([c, f]) => [c, put(f)]));
+}
+// the cells right above, below, left or right of a cell that hold the same formula (filled down or to the right)
+export function rowMates(raw, data, cell) {
+  const near = (c, dc, dr) => String.fromCharCode(c.charCodeAt(0) + dc) + (+c.slice(1) + dr), isF = (c) => data[c] === undefined && String(raw[c] ?? '')[0] === '=' && /[A-Z]\$?\d/.test(raw[c]);
+  for (const [dc, dr] of [[0, 1], [1, 0]]) { const out = []; for (const s of [-1, 1]) for (let c = near(cell, dc * s, dr * s); isF(c) && c[0] >= 'A' && +c.slice(1) > 0 && shape(raw[c], c) === shape(raw[cell], cell); c = near(c, dc * s, dr * s)) out.push(c); if (out.length) return out; }
+  return [];
 }

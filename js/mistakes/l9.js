@@ -1,7 +1,7 @@
 // Typical mistakes for lecture 9 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l9.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
-import { slots, extend } from './slots.js';
+import { slots, extend, typos } from './slots.js';
 
 const lib = {
   'intrinsic': function lib(ex, d, ref) {
@@ -1168,6 +1168,9 @@ const discs = (r, T, m, per = 12) => [
   ['one-year', `1/(1+${r})`, 'You discounted for one whole year with 1 plus the rate. The time is not one year, and the rate is continuously compounded.', DF],
   m && per === 12 && ['one-month', `EXP(-${r}/12)`, 'You discounted for one month only.', DF],
   ['time-turned', `EXP(-${r}/${T})`, 'You turned the time upside down. The rate must be multiplied by the years, and the years are months divided by 12.', DF],
+  m && per === 12 && ['dec-time', `EXP(-${r}*${m}/10)`, 'You wrote the months behind a decimal point, as if a year had 10 months. A year has 12 months.', 'Divide the months by 12.'],
+  m && per === 12 && ['month-years', `1/(1+${r}/12)^${T}`, 'You used a rate per month together with a time in years. Rate and time must use the same unit.', DF],
+  m && ['time-twice', `EXP(-${r}*${T}*${T})`, 'The part of the year counts twice in your formula: once in the rate and once in the time. The rate in the question is for a whole year.', DF],
   ['ten', `10^(-${r}*${T})`, 'You used 10 to the power instead of e to the power. Continuous compounding uses the number e, which is EXP in the sheet.', DF],
   ['twice', `EXP(-2*${r}*${T})`, 'You discounted two times.', 'Discount the exercise price only once.'],
   ['straight', `(1-${r}*${T})`, 'You took the interest off in a straight line. The rate is continuously compounded, so the factor is e to the power of minus rate times years.', DF],
@@ -1307,7 +1310,7 @@ const more = {
         names: { E1: 'Standard deviation: the number given in the question', E2: 'Natural log of share price divided by exercise price', E3: 'Rate part of d1: (rate plus half the variance) times years', E4: 'Standard deviation for the whole time: standard deviation times the square root of the years', E5: 'Value today of the exercise price', E6: 'First part of the call: share price times N(d1)', E7: 'Second part of the call: value today of the exercise price times N(d2)' },
         lib: [...sigs.map(([n, v, why, fix]) => e1('s-' + n, 'E1', `=${v}`, why, fix)), e1('ln-turned', 'E2', `=LN(${E}/${S})`, 'You divided the exercise price by the share price. It must be the other way round.', 'LN(share price / exercise price).'), e1('ln-10', 'E2', `=LOG10(${S}/${E})`, 'You used LOG with base 10. The formula needs the natural logarithm.', 'Use LN.'),
           e1('dr-no-half', 'E3', `=(${r}+E1^2)*D1`, 'You did not divide the variance by 2.', 'Rate + sigma^2 / 2.'), e1('dr-no-sq', 'E3', `=(${r}+E1/2)*D1`, 'You did not square the standard deviation.', 'Rate + sigma^2 / 2.'), e1('dr-minus', 'E3', `=(${r}-E1^2/2)*D1`, 'You subtracted half the variance. In d1 it is added.', 'Rate + sigma^2 / 2.'), e1('dr-no-t', 'E3', `=${r}+E1^2/2`, 'You forgot to multiply by the years.', 'Multiply the bracket by the years.'),
-          e1('st-no-root', 'E4', '=E1*D1', 'You multiplied by the years. It must be the square root of the years.', 'Sigma times SQRT(years).'), e1('st-raw', 'E4', `=E1*SQRT(${m})`, `You used the ${days ? 'days' : 'months'} under the square root. The time must be in years.`, 'Sigma times SQRT(years).'), e1('st-out', 'E4', '=E1', 'You left out the square root of the years.', 'Sigma times SQRT(years).'), e1('st-in', 'E4', '=SQRT(E1*D1)', 'You put the standard deviation inside the square root.', 'Sigma times SQRT(years).'),
+          { ...e1('st-no-root-all', 'E4', '=E1*D1', 'You multiplied the standard deviation by the years. It must be the square root of the years, because risk grows more slowly than time.', 'Sigma times SQRT(years).'), over: { E4: '=E1*D1', D2: `=(E2+${r}*D1+E4^2/2)/E4`, D3: '=D2-E4' } }, e1('st-no-root', 'E4', '=E1*D1', 'You multiplied by the years. It must be the square root of the years.', 'Sigma times SQRT(years).'), e1('st-raw', 'E4', `=E1*SQRT(${m})`, `You used the ${days ? 'days' : 'months'} under the square root. The time must be in years.`, 'Sigma times SQRT(years).'), e1('st-out', 'E4', '=E1', 'You left out the square root of the years.', 'Sigma times SQRT(years).'), e1('st-in', 'E4', '=SQRT(E1*D1)', 'You put the standard deviation inside the square root.', 'Sigma times SQRT(years).'),
           e1('part-e', 'E7', `=${E}*D5`, 'You did not discount the exercise price.', 'Use the value today of the exercise price.')] },
       { alt: { E1: '=1-D4', E2: '=1-D5', D8: `=${E}*D6*E2-${S}*E1` }, names: { E1: 'N(-d1): 1 minus N(d1)', E2: 'N(-d2): 1 minus N(d2)' },
         lib: [e1('pt-turned', 'D8', `=${S}*E1-${E}*D6*E2`, 'You turned the two parts round. In a put the exercise price is received and the share is given away.', 'Discounted exercise price times N(-d2), minus share price times N(-d1).'), e1('pt-nodisc', 'D8', `=${E}*E2-${S}*E1`, 'You did not discount the exercise price.', DF), e1('pt-swap', 'D8', `=${E}*D6*E1-${S}*E2`, 'You swapped N(-d1) and N(-d2).', 'N(-d2) goes with the exercise price, N(-d1) with the share price.')] },
@@ -1340,7 +1343,7 @@ const more = {
       e1('total-share', 'D8', `=(D7+${S})*${N}`, 'You added the share price to the option value.', FT),
       { alt: { E1: `=(${r}+D1^2/2)*${T}`, E2: `=D1*SQRT(${T})`, D2: `=(LN(${S}/${E})+E1)/E2`, D3: '=D2-E2', E3: `=${E}*D6`, E4: `=${S}*D4`, E5: '=E3*D5', D7: '=E4-E5' }, names: { E1: 'Rate part of d1: (rate plus half the variance) times years', E2: 'Standard deviation for all the years: standard deviation times the square root of the years', E3: 'Value today of the exercise price', E4: 'First part: share price times N(d1)', E5: 'Second part: value today of the exercise price times N(d2)' },
         lib: [e1('dr-no-half', 'E1', `=(${r}+D1^2)*${T}`, 'You did not divide the variance by 2.', 'Rate + variance / 2.'), e1('dr-sq', 'E1', `=(${r}+${v}^2/2)*${T}`, 'You squared the variance. It already is the standard deviation squared.', 'Rate + variance / 2.'), e1('dr-sd', 'E1', `=(${r}+D1/2)*${T}`, 'You used half of the standard deviation. It must be half of the variance.', 'Rate + variance / 2.'), e1('dr-minus', 'E1', `=(${r}-D1^2/2)*${T}`, 'You subtracted half the variance. In d1 it is added.', 'Rate + variance / 2.'), e1('dr-no-t', 'E1', `=${r}+D1^2/2`, 'You forgot to multiply by the years.', 'Multiply the bracket by the years.'),
-          e1('st-no-root', 'E2', `=D1*${T}`, 'You multiplied by the years. It must be the square root of the years.', 'Sigma times SQRT(years).'), e1('st-var', 'E2', `=${v}*SQRT(${T})`, 'You used the variance. It must be the standard deviation.', 'Sigma times SQRT(years).'), e1('st-out', 'E2', '=D1', 'You left out the square root of the years.', 'Sigma times SQRT(years).')] },
+          { ...e1('st-no-root-all', 'E2', `=D1*${T}`, 'You multiplied the standard deviation by the years. It must be the square root of the years, because risk grows more slowly than time.', 'Sigma times SQRT(years).'), over: { E2: `=D1*${T}`, D2: `=(LN(${S}/${E})+${r}*${T}+E2^2/2)/E2`, D3: '=D2-E2' } }, e1('st-no-root', 'E2', `=D1*${T}`, 'You multiplied by the years. It must be the square root of the years.', 'Sigma times SQRT(years).'), e1('st-var', 'E2', `=${v}*SQRT(${T})`, 'You used the variance. It must be the standard deviation.', 'Sigma times SQRT(years).'), e1('st-out', 'E2', '=D1', 'You left out the square root of the years.', 'Sigma times SQRT(years).')] },
     ];
   },
   'intrinsic': (ex, d) => {
@@ -1470,4 +1473,254 @@ const more = {
     ];
   },
 };
-export default extend(lib, more);
+// ---- round 2: words read wrongly, home-made shortcuts, digits swapped (these come before the ones above) ----
+const f1 = (...a) => ({ ...e1(...a), first: true, solo: true });
+// one cell of the question replaced by something else in every step that uses it; the first step is the one that is shown
+const swapAll = (ref, c, id, w, why, fix) => {
+  const rx = new RegExp(`(?<![A-Z$\\d])${c}(?!\\d)`, 'g'), st = Object.keys(ref.cells).filter((k) => String(ref.cells[k]).search(rx) >= 0);
+  return st.length ? [{ id, step: st[0], solo: true, first: true, over: Object.fromEntries(st.map((k) => [k, String(ref.cells[k]).replace(rx, `(${w})`)])), why, fix }] : [];
+};
+const RATE = 'Use the yearly rate as it is given, together with the time in years.';
+const badRates = (ref, r, T) => [
+  ...swapAll(ref, r, 'rate-month', `${r}/12`, 'You divided the yearly rate by 12 to get a rate per month, but the time in your formula is in years. Rate and time must use the same unit.', RATE),
+  ...swapAll(ref, r, 'rate-ln', `LN(1+${r})`, 'You changed the rate with LN first. That is only needed for a normal yearly rate. The rate in the question already is continuously compounded.', RATE),
+  ...swapAll(ref, r, 'rate-exp', `EXP(${r})-1`, 'You changed the rate into a normal yearly rate first. The formula needs the continuously compounded rate, and that is what the question gives.', RATE),
+  ...swapAll(ref, r, 'rate-tenth', `${r}/10`, 'Your rate is ten times too small. The decimal point or the % sign went wrong.', 'Click the cell with the rate instead of typing it.'),
+];
+// one step that has the whole present value inside
+const badTimes = (step, f) => [
+  e1(`${step}-m-less`, step, f('-1'), 'You counted one month too few. The time runs from today to the end of the option.', 'Use all the months of the question, divided by 12.'),
+  e1(`${step}-m-more`, step, f('+1'), 'You counted one month too many. The time runs from today to the end of the option.', 'Use all the months of the question, divided by 12.'),
+];
+const more2 = {
+  'arbitrage': (ex, d, ref) => {
+    const S = d.at(/Share price/), C = d.at(/Call price/), Pm = d.at(/Put price in the market/), E = d.at(/Exercise price/), r = d.at(/Risk-free rate/), m = d.at(/Months to expiry/);
+    const F = 'Put = call price + exercise price times EXP(minus rate times years) minus share price.', FA = 'Take the difference between the put price in the market and the put price from parity.';
+    return [
+      ...typos(d, ref, [[S, 'the share price'], [C, 'the call price'], [Pm, 'the market price of the put'], [E, 'the exercise price']]), ...badRates(ref, r, 'D1'),
+      ...badTimes('D2', (k) => `=${E}*EXP(-${r}*(${m}${k})/12)`),
+      f1('solved-for-call', 'D3', `=${S}+${Pm}-D2`, 'You worked out the fair price of the call, with the market price of the put in it. The question asks for the fair price of the PUT, so the call price goes in and the put comes out.', F),
+      f1('solved-for-call-raw', 'D3', `=${S}+${Pm}-${E}`, 'You worked out the price of the call, not of the put, and did not discount the exercise price. The question asks for the fair price of the PUT.', F),
+      e1('market-average', 'D3', `=(${C}+${Pm})/2`, 'You took the average of the call and the put price. The fair put comes from put-call parity, not from an average.', F),
+      e1('fair-intrinsic', 'D3', `=MAX(${E}-${S},0)`, 'You only looked at what the put is worth if it is used now. The fair price also contains time value.', F),
+      e1('fair-pv-intrinsic', 'D3', `=MAX(D2-${S},0)`, 'You left the call price out. The fair put price comes from all parts of put-call parity.', F),
+      e1('fair-grown', 'D3', `=(${C}+D2-${S})*EXP(${r}*D1)`, 'You moved the put price to the end of the option. All prices here are prices of today.', F),
+      e1('fair-minus-strike-gap', 'D3', `=${C}-(${S}-${E})`, 'You left out the interest. The exercise price is paid later, so its value today is smaller.', F),
+      e1('profit-intrinsic', 'D4', `=ABS(${Pm}-MAX(${E}-${S},0))`, 'You compared the market price with what the put is worth if it is used now. Compare it with the fair price from put-call parity.', FA),
+      e1('profit-ratio', 'D4', `=${Pm}/D3`, 'You divided the two put prices. The profit is an amount of money, so it is the gap between them.', FA),
+      e1('profit-pct-market', 'D4', `=ABS(${Pm}-D3)/${Pm}`, 'You gave the profit in percent. The question asks for an amount of money per share.', FA),
+      e1('profit-plus-call', 'D4', `=ABS(${Pm}-D3)+${C}`, 'You added the call price to the gap. The call is already inside the fair put price.', FA),
+      e1('profit-market', 'D4', `=${Pm}`, 'You gave the whole market price of the put. The other part of the trade costs money too, so only the gap to the fair price is profit.', FA),
+      e1('profit-strike', 'D4', `=${E}-${S}`, 'You gave the gap between exercise price and share price. The profit is the gap between the market price of the put and its fair price.', FA),
+      e1('profit-grown', 'D4', `=ABS(${Pm}-D3)*EXP(${r}*D1)`, 'You let the profit grow until the end of the option. It is earned today, at once.', FA),
+      e1('profit-twice', 'D4', `=2*ABS(${Pm}-D3)`, 'You counted the gap twice, once for buying and once for selling. The two sides together earn the gap one time.', FA),
+    ];
+  },
+  'binomial': (ex, d, ref) => {
+    const S = d.at(/^Share price today$/), U = d.at(/^High price$/), L = d.at(/^Low price$/), p = d.at(/^Probability of high price$/), r = d.at(/^Risk-free rate$/), E = d.at(/^Exercise price$/);
+    const FD = '(High payoff minus low payoff) / (high price minus low price).', FL = '(Delta times low price minus low payoff) / (1 + rate).', FC = 'Delta times share price today minus the loan.', FH = 'High price minus exercise price, never below 0.', FW = 'Low price minus exercise price, never below 0.';
+    const n = (re) => numOf(ex, re), lowZero = n(/^Low price$/) <= n(/^Exercise price$/), out = n(/^Share price today$/) <= n(/^Exercise price$/);
+    return [
+      ...typos(d, ref, [[S, 'the share price today'], [U, 'the high price'], [L, 'the low price'], [E, 'the exercise price']]),
+      lowZero && { patch: 'loan-high-price', why: 'You used the high share price, but not the payoff that belongs to it. In the high case the call must be paid out first, and only what is left can pay back the loan. Price and payoff must come from the same case.', fix: FL },
+      out && { patch: 'call-floor', why: 'Your call is worth nothing. But in the high case it pays money, so it must be worth something today. A MAX around the formula can also hide a negative number that comes from an earlier mistake.', fix: FC },
+      out && f1('call-nothing', 'D5', '=0', 'Your call is worth nothing. But in the high case it pays money, so it must be worth something today. A MAX around the formula can also hide a negative number that comes from an earlier mistake.', FC),
+      !out && f1('call-now', 'D5', `=${S}-${E}`, 'You only looked at what the call is worth if it is used now. The share price can still change, so the call is worth something else.', FC),
+      { alt: { E1: `=${U}`, D1: `=MAX(E1-${E},0)` }, names: { E1: 'Share price in the high case' }, lib: [e1('hi-average-first', 'E1', `=${p}*${U}+(1-${p})*${L}`, 'You first worked out the expected share price and then one payoff from it. The call has two payoffs, one for the high price and one for the low price. Each is worked out on its own, without the probability.', 'Use the high price here, and work out the payoff at the low price in its own step.')] },
+      f1('hi-simple-average', 'D1', `=MAX((${U}+${L})/2-${E},0)`, 'You first took the average of the two share prices and then one payoff from it. The call has two payoffs, one for each price.', FH),
+      { id: 'payoff-is-price', step: 'D1', first: true, solo: true, over: { D1: `=${U}`, D2: `=${L}` }, why: 'You used the share prices themselves as payoffs. Using the call means paying the exercise price, so it must be subtracted, and the payoff is never below 0.', fix: FH },
+      e1('hi-share-price', 'D1', `=${U}`, 'You used the high share price itself as the payoff. Using the call means paying the exercise price.', FH),
+      e1('hi-prob', 'D1', `=${p}*(${U}-${E})`, 'You multiplied the payoff by its probability. The payoff in the high case is the full gap, whatever the chance.', FH),
+      e1('hi-disc', 'D1', `=(${U}-${E})/(1+${r})`, 'You discounted the payoff. Delta uses the payoffs of next year as they are. Only the loan is brought back to today.', FH),
+      e1('hi-gain-today', 'D1', `=${U}-${S}`, 'You compared the high price with the share price today. The payoff compares it with the exercise price.', FH),
+      e1('lo-share-price', 'D2', `=${L}`, 'You used the low share price itself as the payoff. Using the call means paying the exercise price.', FW),
+      lowZero && e1('lo-abs', 'D2', `=${E}-${L}`, 'You gave the low case the size of the gap. That is the payoff of a put. A call is not used when the share price is below the exercise price.', FW),
+      e1('delta-over-strike', 'D3', `=(D1-D2)/${E}`, 'You divided by the exercise price. Delta uses the gap between the high and the low share price.', FD),
+      e1('delta-over-high', 'D3', `=(D1-D2)/${U}`, 'You divided by the high price alone. Delta uses the gap between the high and the low share price.', FD),
+      e1('delta-half', 'D3', `=(D1-D2)/2/(${U}-${L})`, 'You also divided by 2, as for an average. Delta is one gap divided by the other.', FD),
+      e1('delta-one-year', 'D3', `=(D1-D2)/(${U}-${L})/(1+${r})`, 'You discounted delta. It is a number of shares, not an amount of money.', FD),
+      e1('delta-prob-times', 'D3', `=${p}*(D1-D2)/(${U}-${L})`, 'You multiplied delta by the probability. The number of shares does not depend on the chances.', FD),
+      e1('loan-strike', 'D4', `=${E}/(1+${r})`, 'You used the whole exercise price as the loan. The loan is what the shares can pay back in the low case.', FL),
+      e1('loan-delta-strike', 'D4', `=D3*${E}/(1+${r})`, 'You used the exercise price for the loan. The loan is what the shares can pay back in the low case, so the low price is used.', FL),
+      e1('loan-interest', 'D4', `=D3*${L}*${r}`, 'You gave the interest on the amount. The loan is the amount itself, brought back to today.', FL),
+      e1('call-one-minus', 'D5', `=D3*(${S}-D4)`, 'You multiplied the loan by delta too. Delta is the number of shares, and the loan already belongs to that number.', FC),
+      e1('call-exp-minus-strike', 'D5', `=${p}*${U}+(1-${p})*${L}-${E}`, 'You used the expected share price minus the exercise price. The value of the call comes from the copy with shares and a loan.', FC),
+      e1('call-over', 'D5', `=(D3*${S}-D4)/(1+${r})`, 'You discounted the result once more. The shares and the loan already are amounts of today.', FC),
+      e1('call-strike-loan', 'D5', `=D3*${S}-${E}/(1+${r})`, 'You subtracted the whole exercise price instead of the loan. The copy is delta shares minus the loan.', FC),
+    ].filter(Boolean);
+  },
+  'black-scholes': (ex, d, ref) => {
+    const S = d.at(/Share price/), E = d.at(/Exercise price/), r = d.at(/Risk-free rate/), sg = d.at(/Standard deviation/);
+    const FT = 'Sigma times SQRT(years).', FP = 'Put = call + exercise price times EXP(minus rate times years) minus share price.', FC = 'Share price times N(d1), minus the discounted exercise price times N(d2).';
+    return [
+      ...typos(d, ref, [[S, 'the share price'], [E, 'the exercise price'], [sg, 'the standard deviation']]), ...badRates(ref, r, 'D1'),
+      { id: 'all-no-root', step: 'D2', first: true, solo: true, over: { D2: `=(LN(${S}/${E})+${r}*D1+(${sg}*D1)^2/2)/(${sg}*D1)`, D3: `=D2-${sg}*D1` }, why: 'You multiplied the standard deviation by the years, and used that in all parts of d1 and d2. Risk grows more slowly than time, so the standard deviation goes with the square root of the years.', fix: `${FT} Use it in d1 and in d2.` },
+      ...swapAll(ref, sg, 'sig-is-rate', r, 'You used the risk-free rate as the standard deviation. The standard deviation says how much the share price moves.', 'Use the standard deviation of the question.'),
+      ...swapAll(ref, sg, 'sig-month', `${sg}/12`, 'You divided the standard deviation by 12. It belongs to one year, and the time in years is already in the formula.', 'Use the yearly standard deviation as it is given.'),
+      ...swapAll(ref, sg, 'sig-month-root', `${sg}/SQRT(12)`, 'You changed the standard deviation to one month, but the time in the formula is in years. The two must use the same unit.', 'Use the yearly standard deviation as it is given.'),
+      e1('n1-one-minus', 'D4', '=1-NORMSDIST(D2)', 'You took N(d1) off 1. That gives the area to the right, which belongs to a put.', 'Use NORMSDIST(d1).'),
+      e1('n2-one-minus', 'D5', '=1-NORMSDIST(D3)', 'You took N(d2) off 1. That gives the area to the right, which belongs to a put.', 'Use NORMSDIST(d2).'),
+      e1('n2-from-n1', 'D5', `=D4-${sg}*SQRT(D1)`, 'You subtracted the standard deviation part from N(d1). It must be subtracted from d1, and only then you take N of the result.', 'First d2 = d1 minus sigma times SQRT(years), then NORMSDIST(d2).'),
+      e1('call-disc-all', 'D7', `=(${S}*D4-${E}*D5)*D6`, 'You discounted both parts. The share price already is a price of today. Only the exercise price is paid later.', FC),
+      e1('call-now', 'D7', `=MAX(${S}-${E},0)`, 'You only looked at what the call is worth if it is used now. The price can still move, so the call is worth more.', FC),
+      e1('put-minus-call', 'D8', `=${E}*D6-${S}-D7`, 'You subtracted the call. In put-call parity the call value is added.', FP),
+      e1('put-strike-gap', 'D8', `=D7+${E}-${S}`, 'You did not discount the exercise price in put-call parity. It is paid at the end, so it is worth less today.', FP),
+      e1('put-now', 'D8', `=MAX(${E}-${S},0)`, 'You only looked at what the put is worth if it is used now. The price can still move, so the put is worth something else.', FP),
+    ];
+  },
+  'executive-options': (ex, d, ref) => {
+    const S = d.at(/Share price/), E = d.at(/Exercise price/), T = d.at(/Years/), r = d.at(/Risk-free/), v = d.at(/Variance/), N = d.at(/Number of options/);
+    const FT = 'Value of one option times the number of options.', F = 'Share price times N(d1), minus the discounted exercise price times N(d2).';
+    return [
+      ...typos(d, ref, [[S, 'the share price'], [E, 'the exercise price']]), ...badRates(ref, r, T).filter((e) => e.id !== 'rate-month'),
+      ...swapAll(ref, r, 'rate-over-years', `${r}/${T}`, 'You divided the rate by the number of years, as if it was for all the years together. The rate is for ONE year.', 'Use the yearly rate as it is given. The formula multiplies it by the years.'),
+      ...swapAll(ref, r, 'rate-times-years', `${r}*${T}`, 'You multiplied the rate by the years first, and the formula does it again. So the time counts twice.', 'Use the yearly rate as it is given. The formula multiplies it by the years.'),
+      ...swapAll(ref, r, 'rate-is-var', v, 'You used the variance as the interest rate. The variance says how much the share price moves.', 'Use the risk-free rate of the question.'),
+      { id: 'all-no-root', step: 'D2', first: true, solo: true, over: { D2: `=(LN(${S}/${E})+${r}*${T}+(D1*${T})^2/2)/(D1*${T})`, D3: `=D2-D1*${T}` }, why: 'You multiplied the standard deviation by the years, and used that in all parts of d1 and d2. Risk grows more slowly than time, so the standard deviation goes with the square root of the years.', fix: 'Sigma times SQRT(years). Use it in d1 and in d2.' },
+      e1('n1-one-minus', 'D4', '=1-NORMSDIST(D2)', 'You took N(d1) off 1. That gives the area to the right, which belongs to a put.', 'Use NORMSDIST(d1).'),
+      e1('n2-one-minus', 'D5', '=1-NORMSDIST(D3)', 'You took N(d2) off 1. That gives the area to the right, which belongs to a put.', 'Use NORMSDIST(d2).'),
+      e1('one-put', 'D7', `=${E}*D6*(1-D5)-${S}*(1-D4)`, 'You used the formula for a put. The CEO gets the right to BUY shares, so each option is a call.', F),
+      e1('one-disc-all', 'D7', `=(${S}*D4-${E}*D5)*D6`, 'You discounted both parts. The share price already is a price of today. Only the exercise price is paid later.', F),
+      e1('one-pv-gap', 'D7', `=${S}-${E}*D6`, 'You left out N(d1) and N(d2). It is not sure that the options will be used, so both parts need their probability.', F),
+      e1('total-shares', 'D8', `=${S}*${N}`, 'You gave the value of the shares themselves. The CEO gets the right to buy them, which is worth less than the shares.', FT),
+      e1('total-prob', 'D8', `=D7*${N}*D5`, 'You multiplied by the chance that the options are used. That chance is already inside the option value.', FT),
+      e1('total-year', 'D8', `=D7*${N}*D1`, 'You multiplied the total by the standard deviation. The risk is already inside the option value.', FT),
+    ];
+  },
+  'intrinsic': (ex, d, ref) => {
+    const S = d.at(/Share price/), Ec = d.at(/Call exercise/), C = d.at(/Call price/), Ep = d.at(/Put exercise/), P = d.at(/Put price/);
+    const F1 = 'MAX(share price minus call exercise price, 0).', F2 = 'Call price minus the intrinsic value of the call.', F3 = 'MAX(put exercise price minus share price, 0).', F4 = 'Put price minus the intrinsic value of the put.';
+    const pi = numOf(ex, /Put exercise/) > numOf(ex, /Share price/), dist = 'You measured the distance between the share price and the break-even price. The option price does not belong in the intrinsic value. It only compares the share price with the exercise price, and it is never below zero.';
+    return [
+      ...typos(d, ref, [[S, 'the share price'], [Ec, 'the call exercise price'], [C, 'the call price'], [Ep, 'the put exercise price'], [P, 'the put price']]),
+      pi && { patch: 'put-call-rule', why: 'Your put intrinsic value is zero, but the put exercise price is above the share price, so the put is worth using now. Check two things: the exercise price must come first inside MAX, and every cell must point to the right number (a copied formula can move to other cells).', fix: F3 },
+      pi && { patch: 'p-zero', why: 'Your put intrinsic value is zero, but the put exercise price is above the share price, so the put is worth using now. Check two things: the exercise price must come first inside MAX, and every cell must point to the right number (a copied formula can move to other cells).', fix: F3 },
+      f1('c-to-break-even', 'D1', `=${Ec}+${C}-${S}`, dist, F1), f1('p-to-break-even', 'D3', `=${S}-(${Ep}-${P})`, dist, F3),
+      e1('c-break-even', 'D1', `=${Ec}+${C}`, 'You gave the break-even price of the call. The intrinsic value is what the option is worth if it is used now.', F1),
+      e1('p-break-even', 'D3', `=${Ep}-${P}`, 'You gave the break-even price of the put. The intrinsic value is what the option is worth if it is used now.', F3),
+      e1('c-pct', 'D1', `=(${S}-${Ec})/${Ec}`, 'You gave the gap in percent of the exercise price. The intrinsic value is an amount of money.', F1),
+      e1('p-pct', 'D3', `=(${Ep}-${S})/${Ep}`, 'You gave the gap in percent of the exercise price. The intrinsic value is an amount of money.', F3),
+      e1('c-strikes', 'D1', `=ABS(${Ec}-${Ep})`, 'You compared the two exercise prices with each other. Each one is compared with the share price.', F1),
+      e1('p-share', 'D3', `=${S}`, 'You gave the share price itself. The intrinsic value of a put is what you gain by selling at the exercise price instead.', F3),
+      e1('p-year', 'D3', `=MAX(${Ep}-${S},0)*6/12`, 'You multiplied by the part of the year. The intrinsic value is what the option is worth if it is used now, so time plays no role.', F3),
+      e1('ctv-is-price', 'D2', `=${C}`, 'You gave the whole call price as time value. That is only right when the call is not worth using now. Here a part of the price is intrinsic value.', F2),
+      e1('ctv-price-gap', 'D2', `=${C}-${P}`, 'You compared the call price with the put price. The time value of the call only needs the call price and its own intrinsic value.', F2),
+      e1('ctv-put-int', 'D2', `=${C}-D3`, 'You took off the intrinsic value of the put. The call has its own intrinsic value.', F2),
+      e1('ctv-div', 'D2', `=D1/${C}`, 'You divided. The time value is an amount: what is left of the price after the intrinsic value.', F2),
+      e1('ptv-is-price', 'D4', `=${P}`, 'You gave the whole put price as time value. A part of the price is intrinsic value, because the put is worth using now.', F4),
+      e1('ptv-call-int', 'D4', `=${P}-D1`, 'You took off the intrinsic value of the call. The put has its own intrinsic value.', F4),
+      e1('ptv-sum', 'D4', `=${P}+D3`, 'You added the intrinsic value. The price already contains it, so it must be taken off.', F4),
+      e1('ptv-div', 'D4', `=D3/${P}`, 'You divided. The time value is an amount: what is left of the price after the intrinsic value.', F4),
+    ].filter(Boolean);
+  },
+  'parity-monthly': (ex, d, ref) => {
+    const S = d.at(/^Share price/), E = d.at(/Exercise price/), C = d.at(/Call price/), r = d.at(/per month/), m = d.at(/^Months/);
+    const F1 = 'Exercise price divided by (1 + monthly rate) to the power of the number of months.', F2 = 'Call price plus present value of the exercise price minus share price.';
+    return [
+      ...typos(d, ref, [[S, 'the share price'], [E, 'the exercise price'], [C, 'the call price']]),
+      e1('pv-share', 'D1', `=${S}/(1+${r})^${m}`, 'You discounted the share price. The share price already is a price of today. The exercise price is the one that is paid later.', F1),
+      e1('pv-share-grown', 'D1', `=${S}*(1+${r})^${m}`, 'You let the share price grow. The question asks for the value today of the exercise price.', F1),
+      e1('pv-rate-off', 'D1', `=${E}*(1-${r})^${m}`, 'You took the rate off every month. Going back in time means dividing by (1 + rate), which is not the same.', F1),
+      e1('pv-line', 'D1', `=${E}*(1-${r}*${m})`, 'You took the interest off in a straight line. Going back in time means dividing by (1 + rate) once for every month.', F1),
+      e1('pv-annuity', 'D1', `=PV(${r},${m},-${E})`, 'You used the exercise price as a payment every month. It is paid only once, at the end.', 'In PV the exercise price is the final amount: PV(rate, months, 0, minus exercise price).'),
+      e1('pv-per-month', 'D1', `=${E}/(1+${r})/${m}`, 'You divided by the number of months. The number of months is the power, not something to divide by.', F1),
+      e1('pv-times-months', 'D1', `=${E}/((1+${r})*${m})`, 'You multiplied by the number of months. It must be the power: the exercise price is brought back month by month.', F1),
+      e1('put-solved-call', 'D2', `=${C}+${S}-D1`, 'You solved put-call parity for the call, with the call price in the place of the put. Here the call is known and the put is wanted, so the exercise price is added and the share price is subtracted.', F2),
+      e1('put-now', 'D2', `=MAX(${E}-${S},0)`, 'You only looked at what the put is worth if it is used now. The price can still move, so the put is worth something else.', F2),
+      e1('put-pv-now', 'D2', `=MAX(D1-${S},0)`, 'You left the call price out of put-call parity.', F2),
+      e1('put-half-gap', 'D2', `=(${C}+D1-${S})/(1+${r})^${m}`, 'You discounted the result once more. After the exercise price is discounted, all prices are prices of today.', F2),
+      e1('put-grown', 'D2', `=(${C}+D1-${S})*(1+${r})^${m}`, 'You moved the put price to the end of the option. The question asks for the price today.', F2),
+      e1('put-share-less', 'D2', `=${S}-${C}`, 'You took the call price off the share price. The exercise price is missing.', F2),
+      e1('put-ratio', 'D2', `=${C}*D1/${S}`, 'You scaled the call price. There is no such rule. Put-call parity adds and subtracts the prices.', F2),
+    ];
+  },
+  'parity-put': (ex, d, ref) => {
+    const S = d.at(/^Share price/), E = d.at(/^Exercise price/), C = d.at(/^Call price/), r = d.at(/^Risk-free rate/), m = d.at(/^Months to expiry/);
+    const F = 'Put = call price + exercise price times EXP(minus rate times years) minus share price.', solved = 'You solved put-call parity for the call, with the call price in the place of the put. Here the call is known and the put is wanted. ABS only hides a minus sign, it does not repair the formula.';
+    const rt2 = 'The part of the year counts twice in your formula: once in the rate and once in the time. The rate in the question is for a whole year.', noC = 'The call price is missing in your put price. An earlier step, the value today of the exercise price, goes wrong too:';
+    return [
+      ...typos(d, ref, [[S, 'the share price'], [E, 'the exercise price'], [C, 'the call price']]), ...badRates(ref, r, 'D1'),
+      ...badTimes('D2', (k) => `=${E}*EXP(-${r}*(${m}${k})/12)`),
+      f1('pv-time-twice', 'D2', `=${E}*EXP(-${r}*D1*D1)`, rt2, RATE),
+      { id: 'pv-time-twice-no-call', step: 'D2', first: true, solo: true, over: { D2: `=${E}*EXP(-${r}*D1*D1)`, D3: `=D2-${S}` }, why: `There are two mistakes here. One: ${rt2[0].toLowerCase()}${rt2.slice(1)} Two: the call price is missing in your put price.`, fix: `${RATE} ${F}` },
+      f1('solved-call', 'D3', `=${S}+${C}-D2`, 'You solved put-call parity for the call, with the call price in the place of the put. Here the call is known and the put is wanted, so the exercise price is added and the share price is subtracted.', F),
+      f1('solved-call-abs', 'D3', `=ABS(D2-${S}-${C})`, solved, F),
+      e1('pv-share', 'D2', `=${S}*EXP(-${r}*D1)`, 'You discounted the share price. It already is a price of today. The exercise price is the one that is paid later.', 'Discount the exercise price.'),
+      e1('pv-interest', 'D2', `=${E}-${E}*EXP(-${r}*D1)`, 'You gave the interest part. The step needs the value today itself.', 'Exercise price times EXP(minus rate times years).'),
+      e1('pv-annuity', 'D2', `=PV(${r}/12,${m},-${E})`, 'You used the exercise price as a payment every month. It is paid only once, at the end.', 'Exercise price times EXP(minus rate times years).'),
+      e1('put-again-disc', 'D3', `=(${C}+D2-${S})*EXP(-${r}*D1)`, 'You discounted the result once more. After the exercise price is discounted, all prices are prices of today.', F),
+      e1('put-grown', 'D3', `=(${C}+D2-${S})*EXP(${r}*D1)`, 'You moved the put price to the end of the option. The question asks for the price today.', F),
+      e1('put-half', 'D3', `=(${C}+D2-${S})/2`, 'You divided the result by 2. Put-call parity gives the full price of the put.', F),
+      e1('put-ratio', 'D3', `=${C}*D2/${S}`, 'You scaled the call price. There is no such rule. Put-call parity adds and subtracts the prices.', F),
+      e1('put-share-call', 'D3', `=${S}-${C}`, 'You took the call price off the share price. The exercise price is missing.', F),
+      e1('put-is-call', 'D3', `=${C}`, 'You gave the put the same price as the call. They only have the same price when the share price equals the value today of the exercise price.', F),
+    ];
+  },
+  'parity-solve': (ex, d, ref) => {
+    const r = d.at(/Risk-free/), m = d.at(/Months to expiry/), g = (re) => d.has(re) && d.at(re), S = g(/Share price/), C = g(/Call price/), P = g(/Put price/), E = g(/Exercise price/);
+    const T = [[S, 'the share price'], [E, 'the exercise price'], [C, 'the call price'], [P, 'the put price']].filter((x) => x[0]);
+    const base = [...typos(d, ref, T), ...badRates(ref, r, 'D1')];
+    const known = 'The three known prices are put together with the wrong signs.';
+    if (!E) {
+      const F = 'Exercise price = (share price + put price minus call price) times EXP(rate times years).';
+      return [...base, ...badTimes('D3', (k) => `=D2*EXP(${r}*(${m}${k})/12)`),
+        e1('g-dec-time', 'D3', `=D2*EXP(${r}*${m}/10)`, 'You wrote the months behind a decimal point, as if a year had 10 months. A year has 12 months.', 'Divide the months by 12.'),
+        e1('g-month-rate', 'D3', `=D2*(1+${r}/12)^D1`, 'You used a rate per month together with a time in years. Rate and time must use the same unit.', F),
+        e1('g-time-twice', 'D3', `=D2*EXP(${r}*D1*D1)`, 'The part of the year counts twice in your formula: once in the rate and once in the time.', RATE),
+        e1('all-sum', 'D2', `=${S}+${P}+${C}`, 'You added all three prices. The call price must be subtracted.', F),
+        e1('e-gap', 'D3', `=${S}-(${P}-${C})*EXP(${r}*D1)`, 'You turned the options round and let only them grow. The share price plus the put price minus the call price is moved forward as one amount.', F),
+        e1('e-is-share', 'D3', `=${S}`, 'You gave the share price as the exercise price. That is a guess. The prices of the call and the put tell the real exercise price.', F),
+        e1('e-is-grown-share', 'D3', `=${S}*EXP(${r}*D1)`, 'You only let the share price grow. The call and the put price are missing.', F),
+        e1('e-average', 'D2', `=${S}+(${P}-${C})/2`, 'You took only half of the gap between the option prices. The whole gap belongs in put-call parity.', F)];
+    }
+    const call = !C, F = call ? 'Call = share price + put price minus exercise price times EXP(minus rate times years).' : 'Share price = call price + exercise price times EXP(minus rate times years) minus put price.';
+    return [...base, ...badTimes('D2', (k) => `=${E}*EXP(-${r}*(${m}${k})/12)`),
+      e1('pv-interest', 'D2', `=${E}-${E}*EXP(-${r}*D1)`, 'You gave the interest part. The step needs the value today itself.', 'Exercise price times EXP(minus rate times years).'),
+      e1('pv-annuity', 'D2', `=PV(${r}/12,${m},-${E})`, 'You used the exercise price as a payment every month. It is paid only once, at the end.', 'Exercise price times EXP(minus rate times years).'),
+      ...(call ? [
+        f1('solved-put', 'D3', `=${P}+D2-${S}`, 'You solved put-call parity for the put, with the put price in the place of the call. Here the put is known and the call is wanted, so the share price is added and the exercise price is subtracted.', F),
+        e1('call-is-put', 'D3', `=${P}`, 'You gave the call the same price as the put. They only have the same price when the share price equals the value today of the exercise price.', F),
+        e1('call-gap-pv', 'D3', `=MAX(${S}-D2,0)`, 'You left out the put price.', F),
+        e1('call-half', 'D3', `=(${S}+${P}-D2)/2`, 'You divided the result by 2. Put-call parity gives the full price of the call.', F),
+        e1('call-grown', 'D3', `=(${S}+${P}-D2)*EXP(${r}*D1)`, 'You moved the call price to the end of the option. The question asks for the price today.', F),
+        e1('call-share-put', 'D3', `=${S}-${P}`, 'You took the put price off the share price. The exercise price is missing.', F),
+      ] : [
+        e1('share-is-strike', 'D3', `=${E}`, 'You gave the exercise price as the share price. The prices of the call and the put tell the real share price.', F),
+        e1('share-sum', 'D3', `=${C}+D2+${P}`, `${known} The put price must be subtracted.`, F),
+        e1('share-minus-all', 'D3', `=D2-${C}-${P}`, `${known} The call price must be added.`, F),
+        e1('share-grown', 'D3', `=(${C}+D2-${P})*EXP(${r}*D1)`, 'You moved the share price to the end of the option. The question asks for the price today.', F),
+        e1('share-call-only', 'D3', `=${C}+D2`, 'You left out the put price.', F),
+        e1('share-half', 'D3', `=D2+(${C}-${P})/2`, 'You took only half of the gap between the option prices. The whole gap belongs in put-call parity.', F),
+      ])];
+  },
+  'real-option': (ex, d, ref) => {
+    const S = d.at(/Value today/), E = d.at(/Purchase price/), T = d.at(/^Years$/), g = d.at(/Average yearly growth/), sg = d.at(/Standard deviation/), r = d.at(/Risk-free rate/), ST = d.at(/expiry/);
+    const F = 'Value today times N(d1), minus the discounted purchase price times N(d2).', FP = 'MAX(value at expiry minus purchase price, 0), minus the option price.', FM = 'MAX(value at expiry minus purchase price, 0).';
+    const inn = numOf(ex, /expiry/) > numOf(ex, /Purchase price/), zero = 'Your result is zero, so the price paid for the option is not counted. The option is not used here, but the money paid for it is lost. Only the payoff stops at zero. The result itself can be negative.', zeroFix = 'Take the option price off after the MAX: MAX(value at expiry minus purchase price, 0) minus option price.';
+    return [
+      ...(inn ? [] : ['profit-no-price', 'profit-zero', 'profit-floor', 'pay-all-floor'].map((id) => ({ patch: id, why: zero, fix: zeroFix }))),
+      ...typos(d, ref, [[S, 'the value today'], [E, 'the purchase price'], [ST, 'the value at expiry']]), ...badRates(ref, r, T).filter((e) => e.id !== 'rate-month'),
+      ...swapAll(ref, r, 'rate-over-years', `${r}/${T}`, 'You divided the rate by the number of years, as if it was for all the years together. The rate is for ONE year.', 'Use the yearly rate as it is given. The formula multiplies it by the years.'),
+      ...swapAll(ref, r, 'rate-times-years', `${r}*${T}`, 'You multiplied the rate by the years first, and the formula does it again. So the time counts twice.', 'Use the yearly rate as it is given. The formula multiplies it by the years.'),
+      ...swapAll(ref, r, 'rate-minus-growth', `${g}-${r}`, 'You used the gap between the growth and the risk-free rate. The option formula only needs the risk-free rate.', 'Use the risk-free rate of the question.'),
+      ...swapAll(ref, sg, 'sig-is-rate', r, 'You used the risk-free rate as the standard deviation. The standard deviation says how much the value moves.', 'Use the standard deviation of the question.'),
+      ...swapAll(ref, sg, 'sig-over-years', `${sg}/${T}`, 'You divided the standard deviation by the years. It already belongs to one year.', 'Use the standard deviation as it is given.'),
+      e1('n1-one-minus', 'D3', '=1-NORMSDIST(D1)', 'You took N(d1) off 1. That gives the area to the right, which belongs to a put.', 'Use NORMSDIST(d1).'),
+      e1('n2-one-minus', 'D4', '=1-NORMSDIST(D2)', 'You took N(d2) off 1. That gives the area to the right, which belongs to a put.', 'Use NORMSDIST(d2).'),
+      e1('val-put', 'D6', `=${E}*D5*(1-D4)-${S}*(1-D3)`, 'You used the formula for the right to SELL. Here the firm gets the right to BUY, which is a call.', F),
+      e1('val-disc-all', 'D6', `=(${S}*D3-${E}*D4)*D5`, 'You discounted both parts. The value today already is an amount of today. Only the purchase price is paid later.', F),
+      e1('val-is-share', 'D6', `=${S}*D3`, 'You gave only the first part of the formula. The purchase price must be paid too, so its part is subtracted.', F),
+      e1('val-times-d2', 'D6', `=(${S}-${E}*D5)*D4`, 'You multiplied the whole gap by N(d2). Each part has its own probability: N(d1) for the value today and N(d2) for the purchase price.', F),
+      e1('pay-forecast', 'D7', `=MAX(${S}*(1+${g})^${T}-${E},0)`, 'You worked out the value at expiry from the average growth. The question gives the real value at expiry.', FM),
+      e1('pay-disc', 'D7', `=MAX(${ST}-${E},0)*D5`, 'You discounted the payoff. The question asks for the simple difference, without interest.', FM),
+      e1('pay-disc-strike', 'D7', `=MAX(${ST}-${E}*D5,0)`, 'You discounted the purchase price. At expiry it is paid at once, in full.', FM),
+      e1('pay-ratio', 'D8', `=D7/D6`, 'You divided the payoff by the option price. The question asks for an amount: payoff minus the price paid.', FP),
+      e1('pay-npv', 'D8', `=${ST}-${E}-${S}`, 'You subtracted the value today. The firm never paid that amount. It paid the option price, and later the purchase price if it buys.', FP),
+      e1('pay-sum', 'D8', `=D7+D6`, 'You added the option price. The firm paid it, so it makes the result smaller.', FP),
+      e1('pay-all-floor', 'D8', `=MAX(${ST}-${E}-D6,0)`, 'You put the option price inside the MAX, so a loss can never show. The option price was paid in every case.', FP),
+    ];
+  },
+};
+// (the two Black-Scholes models have very long lists: fewer of the made ones with two mistakes)
+const tight = { pairs: 90, chain: 50, mixed: 30, layChain: 12, typedPairs: 30, typedLay: 0 };
+export default extend(lib, more, more2, { 'black-scholes': tight, 'real-option': tight, 'executive-options': { ...tight, pairs: 130, chain: 90 } });

@@ -3,6 +3,42 @@ import { n, s, p, ps } from '../../core.js';
 import { K, S, B, choose, pick, quiz, topic, chart, firm } from '../kit.js';
 
 const sales = (P, Q, m, T) => { const out = []; let N = 0; for (let t = 1; t <= T; t++) { const x = (P + (Q * N) / m) * (m - N); N += x; out.push([t, x]); } return out; };
+// The Bass column of a real year table (new buyers in one column, totals in another), with the mistakes seen in all rows.
+// b(t) = cell with the total before year t, x(t) = new buyers of year t, y(t) = the year; w = [m, p, q] with $ signs.
+const bassCol = (id, T, b, x, [m, P, Q], total, y) => {
+  const ts = Array.from({ length: T }, (_, i) => i + 1), all = (f, a = 1) => Object.fromEntries(ts.filter((t) => t >= a).map((t) => [x(t), `=${f(b(t), t)}`]));
+  const E = (k, over, why, fix) => ({ id: `${id}-${k}`, step: x(over[x(2)] ? 2 : 3), over, why, fix: over[x(2)] ? `${fix} In year 2 this N is just the buyers of year 1.` : fix });
+  const share = 'Use N ÷ m there, with N = the total of all years before.', two = 'Use the total of all years before in both places.', model = 'Use the Bass formula in every year: p plus q times the share who have it, times the people who are left.';
+  return [
+    E('m', all((N) => `(${P}+${Q}*${N}/${m})*${m}`), 'You multiplied by the whole market. People who already bought one do not buy again.', 'Multiply by m − N, not by m.'),
+    E('br', all((N) => `(${P}+${Q}*${N}/${m})*${m}-${N}`), 'The brackets are in the wrong place. You multiplied by the whole market first and took off the old buyers afterwards.', 'Put m − N in brackets, then multiply.'),
+    E('share', all((N) => `(${P}+${Q}*${N})*(${m}-${N})`), 'You forgot to divide N by m.', 'q works on the share of people who have it: N ÷ m.'),
+    E('p', all((N) => `${P}*(${m}-${N})`), 'You left out the imitators.', 'Add q × N ÷ m to p.'),
+    E('q', all((N) => `${Q}*${N}/${m}*(${m}-${N})`, 2), 'You left out the innovators. Some people buy without hearing about it from others.', 'Add p to q × N ÷ m.'),
+    E('pq', all((N) => `(${P}+${Q})*(${m}-${N})`), 'You let q work with full strength from the start. Word of mouth depends on how many people already have the product.', 'Multiply q by the share N ÷ m first.'),
+    E('br2', all((N) => `${P}+${Q}*${N}/${m}*(${m}-${N})`), 'Brackets. Only the word-of-mouth part was multiplied by the people who are left, not p.', 'Put p + q × N ÷ m in brackets, then multiply by m − N.'),
+    E('sum', all((N) => `${P}*${m}+${Q}*${N}`), 'You did not take off the people who already have one. So both groups of buyers are too large.', 'Multiply p + q × N ÷ m by m − N.'),
+    E('left', all((N) => `(${P}+${Q}*${N}/(${m}-${N}))*(${m}-${N})`), 'You divided N by the people who are left. The share of owners is measured against the whole market.', 'Divide N by m.'),
+    E('swap', all((N) => `(${Q}+${P}*${N}/${m})*(${m}-${N})`), 'You swapped p and q. p stands alone, because innovators buy without looking at others. q belongs to the people who copy the owners.', 'Write p first, then q times N ÷ m.'),
+    E('mult', all((N) => `${P}*${Q}*${N}/${m}*(${m}-${N})`, 2), 'You multiplied p by the word-of-mouth part. Innovators and imitators are two groups of buyers, so their chances are added.', 'Put a plus between p and q × N ÷ m.'),
+    E('minus', all((N) => `(${P}-${Q}*${N}/${m})*(${m}-${N})`), 'You subtracted the word-of-mouth part. Owners who talk about the product bring more buyers, not fewer.', 'Add q × N ÷ m to p.'),
+    E('plus', all((N) => `(${P}+${Q}*${N}/${m})*(${m}+${N})`), 'You added the old buyers to the market. They already have the product, so they are out of it.', 'Multiply by m − N.'),
+    E('rest', all((N) => `(${P}+${Q}*(${m}-${N})/${m})*(${m}-${N})`), 'You let the people without the product do the talking. Word of mouth comes from the people who already have it.', share),
+    E('same', all(() => `${P}*${m}`), 'Your number is p times m, as if nobody had the product yet. That fits only year 1.', 'N must hold everybody who bought before this year. Check the column with the totals too.'),
+    E('y0', all((N, t) => `(${P}+${Q}*${t - 1}/${m})*(${m}-${N})`), 'You put a year number into the word-of-mouth part. What counts is how many people already have the product.', share),
+    E('y1', all((N, t) => `(${P}+${Q}*${y(t)}/${m})*(${m}-${N})`), 'You put a year number into the word-of-mouth part. What counts is how many people already have the product.', share),
+    E('yq', all((N, t) => `(${P}+${Q}*${y(t)})*(${m}-${N})`), 'You multiplied q by the year number. Word of mouth does not grow with the calendar, it grows with the number of owners.', share),
+    E('new', all((N, t) => `(${P}+${Q}*${x(t - 1)}/${m})*(${m}-${x(t - 1)})`, 3), 'You used only the new buyers of the year before as N. But the buyers of the earlier years have the product too.', 'N is the total of all years before. Correct the later years in the same way.'),
+    E('new1', all((N, t) => `(${P}+${Q}*${x(t - 1)}/${m})*(${m}-${N})`, 3), 'In the word-of-mouth part you used only the new buyers of the year before. Everybody who has the product tells others about it.', two),
+    E('new2', all((N, t) => `(${P}+${Q}*${N}/${m})*(${m}-${x(t - 1)})`, 3), 'In the last bracket you took off only the buyers of the year before. Everybody who already bought one is out of the market.', two),
+    E('late', all((N, t) => `(${P}+${Q}*${b(t - 1)}/${m})*(${m}-${b(t - 1)})`, 3), 'Your total before the year is one year too old. The buyers of the last year already have the product too.', 'Use the total up to the end of the year before.'),
+    E('grow', all((N, t) => `${x(t - 1)}*${x(2)}/${x(1)}`, 3), 'After year 2 you repeated the growth from year 1 to year 2. In the Bass model this growth gets smaller, because fewer and fewer people are left to buy.', model),
+    E('line', all((N, t) => `${x(t - 1)}+(${x(2)}-${x(1)})`, 3), 'After year 2 you added the same increase every year, like a straight line. In the Bass model the sales follow a curve, because owners bring new buyers and fewer people are left.', model),
+    E('stay', all(() => `${x(2)}`, 3), 'You kept the number of year 2 for all later years. But every year there are more owners who talk and fewer people who are left.', model),
+    ...total,
+  ];
+};
+
 const curve = sales(0.03, 0.4, 100, 15);
 const recap = `
 <h3>How does a new product spread?</h3>
@@ -58,7 +94,6 @@ const PROD = ['a home battery', 'an air fryer', 'smart glasses', 'a cargo bike',
 const par = (r) => ({ P: r.step(0.008, 0.035, 0.001), Q: r.step(0.28, 0.55, 0.01), m: r.step(40, 400, 10) * 1000 });
 
 // for the slips: the same wrong Bass formula in every year from year 2 on; f gets the total before the year
-const yrs = (T, f) => Object.fromEntries(Array.from({ length: T - 1 }, (_, i) => [`n${i + 2}`, f(`{N${i + 1}}`, i + 2)]));
 const first = {
   id: 'bass-table', title: 'Forecast the first four years', ch: 'The model',
   gen(r) {
@@ -73,7 +108,17 @@ const first = {
         S(`N${t}`, `Total after year ${t}`, t === 1 ? '{n1}' : `{N${t - 1}}+{n${t}}`, 'old total plus the new buyers', 'n2')]),
       more: (at, fill) => { // another layout: innovators and imitators in their own columns
         const ts = [1, 2, 3, 4], N = (t) => (t === 1 ? '{N.0}' : `{N${t - 1}}`), col = (C, f, a = 1) => Object.fromEntries(ts.filter((t) => t >= a).map((t) => [`${C}${t}`, fill(f(N(t), t))]));
-        return [{ alt: { ...col('F', (x) => `{P}*({m}-${x})`), ...col('G', (x) => `{Q}*${x}/{m}*({m}-${x})`), ...Object.fromEntries(ts.map((t) => [at[`n${t}`], `=F${t}+G${t}`])) },
+        const tab = { b: (t) => `C${t + 4}`, x: (t) => `B${t + 5}`, y: (t) => `A${t + 5}` }, w = ['$B$1', '$B$2', '$B$3'];
+        const tot = (f, a = 1) => Object.fromEntries(ts.filter((t) => t >= a).map((t) => [`C${t + 5}`, `=${f(t + 5)}`]));
+        return [{ alt: Object.fromEntries(ts.flatMap((t) => [[`B${t + 5}`, `=($B$2+$B$3*C${t + 4}/$B$1)*($B$1-C${t + 4})`], [`C${t + 5}`, `=C${t + 4}+B${t + 5}`]])), answers: ['B6', 'B7', 'B9', 'C9'], // the year table on the sheet
+          names: Object.fromEntries(ts.flatMap((t) => [[`B${t + 5}`, `New buyers in year ${t}`], [`C${t + 5}`, `Total after year ${t}`]])),
+          lib: bassCol('tab', 4, tab.b, tab.x, w, [
+            { id: 'tab-Tnew', step: 'C7', over: tot((r) => `B${r}`), why: 'Your total holds only the new buyers of one year. The buyers of the earlier years still count.', fix: 'New total = old total plus the new buyers of the year. Correct the later rows in the same way.' },
+            { id: 'tab-Tlate', step: 'C7', over: tot((r) => `C${r - 1}+B${r - 1}`), why: 'You added the new buyers of the year before, so your totals are one year behind.', fix: 'Add the new buyers of the same row to the old total.' },
+            { id: 'tab-Tleft', step: 'C7', over: tot((r) => (r === 6 ? '$B$1-B6' : `C${r - 1}-B${r}`)), why: 'This column counts the people who are left. The formula needs the people who already bought.', fix: 'Start at 0 and add the new buyers of each year.' },
+            { id: 'tab-Tskip', step: 'C9', over: { C9: '=SUM(B7:B9)' }, why: 'You left out the buyers of year 1.', fix: 'Add the new buyers of all four years.' },
+            { id: 'tab-Tline', step: 'C9', over: { B8: '=B7+(B7-B6)', B9: '=B8+(B7-B6)', C9: '=SUM(B7:B9)' }, why: 'After year 2 you drew a straight line, and your total leaves out year 1. In the Bass model the sales follow a curve.', fix: 'Use the Bass formula in every year. Then add the new buyers of all four years.' },
+          ], tab.y) }, { alt: { ...col('F', (x) => `{P}*({m}-${x})`), ...col('G', (x) => `{Q}*${x}/{m}*({m}-${x})`), ...Object.fromEntries(ts.map((t) => [at[`n${t}`], `=F${t}+G${t}`])) },
           names: Object.fromEntries(ts.flatMap((t) => [[`F${t}`, `Innovators in year ${t}: p times the people who are left`], [`G${t}`, `Imitators in year ${t}: q times the share who have it, times the people who are left`]])),
           lib: [
             { id: 'G-m', step: 'G2', over: col('G', (x) => `{Q}*${x}`), why: 'The imitators come only from the people who are left. You did not take off those who already bought one.', fix: 'Multiply q × N ÷ m by m − N.' },
@@ -83,20 +128,6 @@ const first = {
       },
       answers: [{ label: 'New buyers in year 1', of: 'n1' }, { label: 'New buyers in year 2', of: 'n2', how: 'Now N is the number of buyers from year 1. They tell others about it, so q starts to work.' }, { label: 'New buyers in year 4', of: 'n4', how: 'Do year 3 first. In every year, use the total of all years before.' }, { label: 'Total buyers after four years', of: 'N4', how: 'Add the new buyers of all four years.' }],
       slips: [
-        { at: 'n2', id: 'all-y', over: yrs(4, (N, t) => `({P}+{Q}*{y.${t - 1}}/{m})*({m}-${N})`), why: 'You put a year number into the word-of-mouth part. What counts is how many people already have the product.', fix: 'Use N ÷ m there, with N = the total of all years before.' },
-        { at: 'n2', id: 'all-y1', over: yrs(4, (N, t) => `({P}+{Q}*{y.${t}}/{m})*({m}-${N})`), why: 'You put a year number into the word-of-mouth part. What counts is how many people already have the product.', fix: 'Use N ÷ m there, with N = the total of all years before.' },
-        { at: 'n2', id: 'all-m', over: yrs(4, (N) => `({P}+{Q}*${N}/{m})*{m}`), why: 'You multiplied by the whole market. People who already bought one do not buy again.', fix: 'Multiply by m − N, not by m.' },
-        { at: 'n2', id: 'all-br', over: yrs(4, (N) => `({P}+{Q}*${N}/{m})*{m}-${N}`), why: 'The brackets are in the wrong place. You multiplied by the whole market first and took off the old buyers afterwards.', fix: 'Put m − N in brackets, then multiply.' },
-        { at: 'n2', id: 'all-share', over: yrs(4, (N) => `({P}+{Q}*${N})*({m}-${N})`), why: 'You forgot to divide N by m.', fix: 'q works on the share of people who have it: N ÷ m.' },
-        { at: 'n2', id: 'all-p', over: yrs(4, (N) => `{P}*({m}-${N})`), why: 'You left out the imitators.', fix: 'Add q × N ÷ m to p.' },
-        { at: 'n2', id: 'all-q', over: yrs(4, (N) => `{Q}*${N}/{m}*({m}-${N})`), why: 'You left out the innovators. Some people buy without hearing about it from others.', fix: 'Add p to q × N ÷ m.' },
-        { at: 'n2', id: 'all-pq', over: yrs(4, (N) => `({P}+{Q})*({m}-${N})`), why: 'You let q work with full strength from the start. Word of mouth depends on how many people already have the product.', fix: 'Multiply q by the share N ÷ m first.' },
-        { at: 'n2', id: 'all-br2', over: yrs(4, (N) => `{P}+{Q}*${N}/{m}*({m}-${N})`), why: 'Brackets. Only the word-of-mouth part was multiplied by the people who are left, not p.', fix: 'Put p + q × N ÷ m in brackets, then multiply by m − N.' },
-        { at: 'n2', id: 'all-sum', over: yrs(4, (N) => `{P}*{m}+{Q}*${N}`), why: 'You did not take off the people who already have one. So both groups of buyers are too large.', fix: 'Multiply p + q × N ÷ m by m − N.' },
-        { at: 'n2', id: 'all-left', over: yrs(4, (N) => `({P}+{Q}*${N}/({m}-${N}))*({m}-${N})`), why: 'You divided N by the people who are left. The share of owners is measured against the whole market.', fix: 'Divide N by m.' },
-        { at: 'n3', id: 'all-new', over: { n3: '({P}+{Q}*{n2}/{m})*({m}-{n2})', n4: '({P}+{Q}*{n3}/{m})*({m}-{n3})' }, why: 'You used only the new buyers of the year before as N. But the buyers of the earlier years have the product too.', fix: 'N is the total of all years before.' },
-        { at: 'n3', id: 'all-new1', over: { n3: '({P}+{Q}*{n2}/{m})*({m}-{N2})', n4: '({P}+{Q}*{n3}/{m})*({m}-{N3})' }, why: 'In the word-of-mouth part you used only the new buyers of the year before. Everybody who has the product tells others about it.', fix: 'Use the total of all years before in both places.' },
-        { at: 'n3', id: 'all-new2', over: { n3: '({P}+{Q}*{N2}/{m})*({m}-{n2})', n4: '({P}+{Q}*{N3}/{m})*({m}-{n3})' }, why: 'In the last bracket you took off only the buyers of the year before. Everybody who already bought one is out of the market.', fix: 'Use the total of all years before in both places.' },
         { at: 'n1', wrong: '({P}+{Q})*{m}', why: 'You used q in year 1. But nobody has the product yet, so nobody can tell others about it.', fix: 'In year 1 only p counts: p × m.' },
         { at: 'n1', wrong: '{Q}*{m}', why: 'You used q in year 1. But nobody has the product yet, so nobody can tell others about it.', fix: 'In year 1 only p counts: p × m.' },
         { at: 'n4', wrong: '({P}+{Q}*{N2}/{m})*({m}-{N2})', why: 'This is the number for year 3. You used the total after year 2.', fix: 'For year 4 use the total after year 3.' },
@@ -183,10 +214,24 @@ const peak = {
         { at: 'h', wrong: '{m}*({P}+{Q})/(4*{Q})', why: 'You forgot the square.', fix: 'Use (p + q)².' },
         { at: 'h', wrong: '{m}*({P}+{Q})^2/4*{Q}', why: 'You divided by 4 and then multiplied by q.', fix: 'Put brackets around the bottom: / (4*q).' },
         { at: 't2', wrong: 'LN({Q}/{P2})/({P}+{Q})', why: 'You changed p in only one place.', fix: 'p appears twice. Use the new p in both.' },
-        { at: 't2', wrong: '{t}/2', why: 'This is half of the first peak time. But a doubled p does not mean half the time.', fix: 'Double only p and use the formula again.' },
+        { at: 't2', wrong: '{t}/2', why: 'This is exactly half of the first peak time. You would get it if both p and q were doubled. But the ads double only p.', fix: 'Double only p, keep q, and use the peak-time formula again.' },
         { at: 't', wrong: 'LN({Q}/{P})', why: 'You forgot to divide by p + q.', fix: 'Peak time = ln(q ÷ p) ÷ (p + q).' },
         { at: 'h', wrong: '({P}+{Q})^2/(4*{Q})', why: 'You forgot the market size. This is only the share of the market that buys in the peak year.', fix: 'Multiply by m.' },
         { at: 't2', wrong: 'LN({Q}/{P2})', why: 'You forgot to divide by p + q.', fix: 'Peak time = ln(q ÷ p) ÷ (p + q).' },
+        { at: 't', wrong: 'LN({Q}/{P})/({P}*{Q})', why: 'You multiplied p and q below the line. They must be added.', fix: 'Peak time = ln(q ÷ p) ÷ (p + q).' },
+        { at: 't', wrong: '1/({P}+{Q})', why: 'You left out the logarithm on top.', fix: 'Peak time = ln(q ÷ p) ÷ (p + q).' },
+        { at: 't', wrong: 'LN({Q}/{P})/2', why: 'You divided by 2. The peak time depends on how strong ads and word of mouth are together.', fix: 'Peak time = ln(q ÷ p) ÷ (p + q).' },
+        { at: 't', wrong: '({Q}-{P})/({P}+{Q})', why: 'You subtracted p from q. The peak time needs the logarithm of q ÷ p.', fix: 'Peak time = ln(q ÷ p) ÷ (p + q).' },
+        { at: 't', wrong: 'LN({Q}+{P})/({P}+{Q})', why: 'You added p and q inside the logarithm. It must be the ratio.', fix: 'Peak time = ln(q ÷ p) ÷ (p + q).' },
+        { at: 'h', wrong: '{m}*({P}+{Q}/2)/2', why: 'You used the Bass formula when half of the market has the product. The peak comes a bit earlier than that.', fix: 'Peak sales = m × (p + q)² ÷ (4 × q).' },
+        { at: 'h', wrong: '{m}/2', why: 'This is half of the market. It is about how many people have the product near the peak, not how many buy in that one year.', fix: 'Peak sales = m × (p + q)² ÷ (4 × q).' },
+        { at: 'h', wrong: '{m}*{P}', why: 'These are the buyers of year 1. The peak comes later and is higher.', fix: 'Peak sales = m × (p + q)² ÷ (4 × q).' },
+        { at: 'h', wrong: '{m}*({P}+{Q})^2*4*{Q}', why: 'You multiplied by 4 × q. It stands below the line.', fix: 'Peak sales = m × (p + q)² ÷ (4 × q).' },
+        { at: 'h', wrong: '({m}*({P}+{Q}))^2/(4*{Q})', why: 'You squared the market size too. Only p + q is squared.', fix: 'Peak sales = m × (p + q)² ÷ (4 × q).' },
+        { at: 't2', wrong: '{t}-2', why: 'You took 2 years off the old peak time. Double ads do not shorten the time by a fixed number.', fix: 'p stands in the formula twice. Double p and use the peak-time formula again.' },
+        { at: 't2', wrong: 'LN(2*{Q}/{P2})/({P2}+2*{Q})', why: 'This is exactly half of the first peak time. You would get it if both p and q were doubled. But the ads double only p.', fix: 'Double only p, keep q, and use the peak-time formula again.' },
+        { at: 't2', wrong: '{t}*({P}+{Q})/({P2}+{Q})', why: 'You changed p only below the line. It also stands inside the logarithm.', fix: 'p stands in the formula twice. Double p and use the peak-time formula again.' },
+        { at: 't2', wrong: 'LN({Q}/({P}+2))/({P}+2+{Q})', why: 'You added 2 to p. Double means times 2.', fix: 'Multiply p by 2.' },
       ],
       check: (v) => v('t') > 2,
       meaning: (v) => `The sales are highest after about ${s(v('t'), 1)} years, with ${n(v('h'), 0)} a year. The factory can make ${n(cap, 0)} a year, so it is ${cap >= v('h') ? 'large enough' : 'too small. The firm must build stock early or find a partner'}. Doubling p brings the peak forward by about ${s(v('t') - v('t2'), 1)} ${s(v('t') - v('t2'), 1) === '1' ? 'year' : 'years'}. The market size m stays the same: the ads make people buy earlier, but not more people buy in the end. (In a table by years, the peak comes a little later than in the formula, but it is nearly as high.)`,
@@ -241,6 +286,22 @@ const fitB = {
         { at: 'fc', wrong: '{x.2}*{Nt}/{x.3}*({x.3}-{Nt})', why: 'You left out p, the people who buy without hearing about it from others.', fix: 'Add p to q × N ÷ m.' },
         { at: 'fc', wrong: '{s.9}+({s.9}-{s.8})', why: 'You continued the last step in a straight line. In the Bass model the sales do not grow by the same amount each year.', fix: 'Use the Bass formula with the total of all nine years.' },
         { at: 'fc', wrong: '{s.9}*{s.9}/{s.8}', why: 'You repeated the last growth rate. In the Bass model the growth changes from year to year.', fix: 'Use the Bass formula with the total of all nine years.' },
+        { at: 'fc', wrong: 'AVERAGE({s.7}:{s.9})', why: 'You took the average sales of the last three years. An average only looks back. The model looks at how many people are left to buy and how many talk about the product.', fix: 'Use the Bass formula with the total of all nine years.' },
+        { at: 'fc', wrong: 'AVERAGE({s.8}:{s.9})', why: 'You took the average sales of the last two years. An average only looks back. The model looks at how many people are left to buy and how many talk about the product.', fix: 'Use the Bass formula with the total of all nine years.' },
+        { at: 'fc', wrong: '{s.9}', why: 'You used the sales of year 9 once more. But after year 9 there are more owners and fewer people who are left, so the number changes.', fix: 'Use the Bass formula with the total of all nine years.' },
+        { at: 'fc', wrong: '{F.9}', why: 'This is the model value of year 9. For year 10 the buyers of year 9 must be in the total too.', fix: 'Use the Bass formula with the total of all nine years.' },
+        { at: 'fc', wrong: '{F.9}+({F.9}-{F.8})', why: 'You continued the last step of the model in a straight line. The model does not change by the same amount each year.', fix: 'Use the Bass formula with the total of all nine years.' },
+        { at: 'fc', wrong: '{F.9}*{F.9}/{F.8}', why: 'You repeated the last growth rate of the model. In the Bass model the growth changes from year to year.', fix: 'Use the Bass formula with the total of all nine years.' },
+        { at: 'fc', wrong: '{s.9}+({s.9}-{s.1})/8', why: 'You added the average change per year. That is a straight line, but new products follow a curve.', fix: 'Use the Bass formula with the total of all nine years.' },
+        { at: 'fc', wrong: '({x.2}+{x.1}*{Nt}/{x.3})*({x.3}-{Nt})', why: 'You swapped p and q. p stands alone, and q is multiplied by the share of people who have the product.', fix: 'Write p first, then q × N ÷ m.' },
+        { at: 'fc', wrong: '({x.1}+{x.2})*({x.3}-{Nt})', why: 'You let q work with full strength. Word of mouth depends on the share of people who already have the product.', fix: 'Multiply q by N ÷ m first.' },
+        { at: 'fc', wrong: '{x.1}+{x.2}*{Nt}/{x.3}*({x.3}-{Nt})', why: 'Brackets. Only the word-of-mouth part was multiplied by the people who are left, not p.', fix: 'Put p + q × N ÷ m in brackets, then multiply by m − N.' },
+        { at: 'fc', wrong: '{x.1}*{x.3}', why: 'This is the number for year 1, when nobody has the product yet.', fix: 'Use the Bass formula with the total of all nine years.' },
+        { at: 'fc', wrong: '{x.1}+{x.2}*{Nt}/{x.3}', why: 'This is only the chance that one person buys. It is not yet a number of buyers.', fix: 'Multiply it by the people who are left: m − N.' },
+        { at: 'fc', wrong: '{Nt}+({x.1}+{x.2}*{Nt}/{x.3})*({x.3}-{Nt})', why: 'This is the total after year 10. The question asks for the new sales of year 10 only.', fix: 'Leave out the sales of the years before.' },
+        { at: 'F', wrong: (i) => `({$x.2}+{$x.1}*{N.${i}}/{$x.3})*({$x.3}-{N.${i}})`, why: 'You swapped p and q in the formula. p stands alone, and q is multiplied by the share of people who have the product.', fix: 'Write p first, then q × N ÷ m.' },
+        { at: 'F', wrong: (i) => `({$x.1}+{$x.2})*({$x.3}-{N.${i}})`, why: 'You let q work with full strength from the start. Word of mouth depends on the share of people who already have the product.', fix: 'Multiply q by N ÷ m first.' },
+        { at: 'F', wrong: (i) => `{$x.1}+{$x.2}*{N.${i}}/{$x.3}*({$x.3}-{N.${i}})`, why: 'Brackets. Only the word-of-mouth part was multiplied by the people who are left, not p.', fix: 'Put p + q × N ÷ m in brackets, then multiply by m − N.' },
         { at: 'fc', wrong: 'AVERAGE({s})', why: 'This is the average of the nine years.', fix: 'Use the Bass formula with the total of all nine years.' },
         { at: 'fc', wrong: '({x.1}+{x.2}*{N.9}/{x.3})*({x.3}-{N.9})', why: 'You used the total before year 9. That gives year 9 again.', fix: 'Add the sales of year 9 too.' },
         { at: 'fc', wrong: '{x.3}-{Nt}', why: 'These are all people who are left. They do not all buy in the next year.', fix: 'Multiply by p + q × N ÷ m.' },
@@ -312,6 +373,14 @@ const next = {
         { at: 'c', wrong: '({P}+{Q}*{N}/{m})*({M}-{N})', why: 'You changed m in only one place.', fix: 'm appears twice in the formula.' },
         { at: 'c', wrong: '{a}*{M}/{m}', why: 'You made the forecast larger by the same share as the market.', fix: 'The share of owners gets smaller in a larger market, so word of mouth is weaker. Use the formula again.' },
         { at: 'b', wrong: '2*{a}', why: 'You doubled the forecast of next year.', fix: 'Use the Bass formula again with the new total.' },
+        { at: 'a', wrong: '({P}-{Q}*{N}/{m})*({m}-{N})', why: 'You subtracted the word-of-mouth part. Owners who talk about the product bring more buyers, not fewer.', fix: 'Add q × N ÷ m to p.' },
+        { at: 'a', wrong: '({P}+{Q}*({m}-{N})/{m})*({m}-{N})', why: 'You let the people without the product do the talking. Word of mouth comes from the people who already have it.', fix: 'Use N ÷ m in the first bracket.' },
+        { at: 'a', wrong: '{P}*{m}', why: 'This is the number for year 1, when nobody has the product yet.', fix: 'Use the whole Bass formula with N = the buyers so far.' },
+        { at: 'a', wrong: '{P}+{Q}*{N}/{m}', why: 'This is only the chance that one person buys. It is not yet a number of buyers.', fix: 'Multiply it by the people who are left: m − N.' },
+        { at: 'a', wrong: '{P}*{Q}*{N}/{m}*({m}-{N})', why: 'You multiplied p by the word-of-mouth part. Innovators and imitators are two groups of buyers, so their chances are added.', fix: 'Put a plus between p and q × N ÷ m.' },
+        { at: 'a', wrong: '({P}+{Q}*{N}/{m})*({m}+{N})', why: 'You added the old buyers to the market. They already have the product, so they are out of it.', fix: 'Multiply by m − N.' },
+        { at: 'b', wrong: '{a}', why: 'You used the number of next year once more. But then more people have the product and fewer are left.', fix: 'Use the Bass formula again with the new total.' },
+        { at: 'b', wrong: '{a}+({a}-{N})', why: 'You continued in a straight line. The buyers so far come from several years, so this difference is not a yearly step.', fix: 'Use the Bass formula again with the new total.' },
       ],
       meaning: (v) => `The firm can expect ${n(v('a'), 0)} new buyers next year and ${n(v('b'), 0)} in the year after. If the boss is right about the larger market, next year brings ${n(v('c'), 0)}. So a market that is 40% larger changes next year’s forecast by only ${p(Math.abs(v('c') / v('a') - 1), 0)}. The size of the market matters most in the later years, because in a small market there is soon nobody left to buy. If word of mouth gets stronger, q goes up, and the sales grow faster.`,
     };
@@ -334,7 +403,28 @@ const value = {
       ],
       more: (at, fill) => { // another layout: margin and present value of each year in their own columns
         const ts = [1, 2, 3, 4, 5], col = (C, f) => Object.fromEntries(ts.map((t) => [`${C}${t}`, fill(f(t))]));
-        return [{ alt: { ...col('H', (t) => `{n${t}}*{k}`), ...col('I', (t) => `H${t}/(1+{i})^{y.${t}}`), [at.pv]: '=SUM(I1:I5)' },
+        const R = (t) => t + 7, on = (C, f) => Object.fromEntries(ts.map((t) => [`${C}${R(t)}`, `=${f(R(t), t)}`]));
+        const later = 'Use only the new buyers of each year.', own = 'Divide each year by (1 + rate) to the power of its own year.';
+        return [{ alt: { ...Object.fromEntries(ts.slice(1).map((t) => [`B${R(t)}`, `=B${R(t) - 1}+C${R(t) - 1}`])), ...on('C', (r) => `($B$2+$B$3*B${r}/$B$1)*($B$1-B${r})`), ...on('D', (r) => `C${r}*$B$4`), ...on('E', (r) => `D${r}/(1+$B$5)^A${r}`), G1: '=SUM(E8:E12)', G2: '=G1-B6' }, answers: ['C12', 'G1', 'G2', ''], // the year table on the sheet
+          names: Object.fromEntries(ts.flatMap((t) => [...(t > 1 ? [[`B${R(t)}`, `Total before year ${t}`]] : []), [`C${R(t)}`, `New buyers in year ${t}`], [`D${R(t)}`, `Margin of year ${t}: new buyers times margin per unit`], [`E${R(t)}`, `Present value of year ${t}: margin divided by (1 + rate) to the power of the year`]]).concat([['G1', 'Present value of the margins: the five present values added'], ['G2', 'NPV: present value of the margins minus the launch cost']])),
+          lib: [
+            { id: 'tab-Tnew', step: 'B10', over: Object.fromEntries([2, 3, 4, 5].map((t) => [`B${R(t)}`, `=C${R(t) - 1}`])), why: 'Your total before the year holds only the new buyers of the last year. The buyers of the earlier years have the product too.', fix: 'New total = old total plus the new buyers of the last year. Correct the later rows in the same way.' },
+            ...bassCol('tab', 5, (t) => `B${R(t)}`, (t) => `C${R(t)}`, ['$B$1', '$B$2', '$B$3'], [], (t) => `A${R(t)}`),
+            { id: 'tab-Dall', step: 'D11', over: on('D', (r) => `(B${r}+C${r})*$B$4`), why: 'You took the margin on all owners so far. Then the early buyers pay again in every year.', fix: later },
+            { id: 'tab-Dold', step: 'D11', over: on('D', (r) => `B${r}*$B$4`), why: 'You took the margin on the people who bought in earlier years. They have already paid.', fix: later },
+            { id: 'tab-Dcost', step: 'D11', over: on('D', (r) => `C${r}*$B$4-$B$6/5`), why: 'You spread the launch cost over the five years. But it is paid once, today, and it is subtracted only in the NPV.', fix: 'Margin of the year = new buyers times margin per unit. Nothing more.' },
+            { id: 'tab-Dcost1', step: 'D8', over: { D8: '=C8*$B$4-$B$6' }, why: 'You took the launch cost off the money of year 1. But it is paid today, and it is subtracted only in the NPV.', fix: 'Margin of the year = new buyers times margin per unit. Nothing more.' },
+            { id: 'tab-Eearly', step: 'E11', over: on('E', (r) => `D${r}/(1+$B$5)^(A${r}-1)`), why: 'You moved each year back one year too little. The first money comes at the end of year 1, not today.', fix: 'Use the year itself as the power.' },
+            { id: 'tab-Elate', step: 'E11', over: on('E', (r) => `D${r}/(1+$B$5)^(A${r}+1)`), why: 'You moved each year back one year too far.', fix: 'Use the year itself as the power.' },
+            { id: 'tab-Eonce', step: 'E11', over: on('E', (r) => `D${r}/(1+$B$5)`), why: 'You divided every year only once by (1 + rate). Money of a later year must be moved back more years.', fix: own },
+            { id: 'tab-Esub', step: 'E11', over: on('E', (r) => `D${r}*(1-$B$5)^A${r}`), why: 'You took the rate off as a percentage each year. Moving money back means dividing by 1 + rate.', fix: own },
+            { id: 'tab-Erate', step: 'E11', over: on('E', (r) => `D${r}/$B$5^A${r}`), why: 'You divided by the rate alone. After one year the money has grown to 1 + rate, so the 1 belongs in the bracket.', fix: own },
+            { id: 'tab-Esimple', step: 'E11', over: on('E', (r) => `D${r}/(1+$B$5*A${r})`), why: 'You used simple interest. The money also earns interest on interest.', fix: own },
+            { id: 'tab-Emargin', step: 'E11', over: on('E', (r) => `C${r}/(1+$B$5)^A${r}`), why: 'You moved the buyers back to today, not the money. The margin per unit is missing.', fix: 'Multiply the new buyers by the margin first.' },
+            { id: 'tab-NPVsum', step: 'G2', wrong: '=SUM(D8:D12)-B6', why: 'You used the margins without moving them back to today.', fix: 'Use the present value of the margins.' },
+            { id: 'tab-NPV2', step: 'G2', wrong: '=NPV(B5,E8:E12)-B6', why: 'You moved the money back to today twice. Your column already holds present values.', fix: 'Add the column and subtract the launch cost.' },
+            { id: 'tab-PV2', step: 'G1', wrong: '=NPV(B5,E8:E12)', why: 'You moved the money back to today twice. Your column already holds present values.', fix: 'Just add the column.' },
+          ] }, { alt: { ...col('H', (t) => `{n${t}}*{k}`), ...col('I', (t) => `H${t}/(1+{i})^{y.${t}}`), [at.pv]: '=SUM(I1:I5)' },
           names: Object.fromEntries(ts.flatMap((t) => [[`H${t}`, `Margin of year ${t}: new buyers times margin per unit`], [`I${t}`, `Present value of year ${t}: margin divided by (1 + rate) to the power of the year`]])),
           lib: [
             { id: 'I-once', step: 'I2', over: col('I', (t) => `H${t}/(1+{i})`), why: 'You divided every year only once by (1 + rate). Money of a later year must be moved back more years.', fix: 'Divide each year by (1 + rate) to the power of its own year.' },
@@ -348,18 +438,6 @@ const value = {
       answers: [{ label: 'New buyers in year 5 (1,000)', of: 'n5', dp: 3 }, { label: 'Present value of the margins (1,000 DKK)', of: 'pv', kind: 'money', how: 'For each year: buyers × margin ÷ (1 + rate)^year. Add the five years.' }, { label: 'NPV (1,000 DKK)', of: 'npv', kind: 'money', how: 'Present value minus the launch cost.' },
         { kind: 'choice', make: (v) => { const y = v('npv') > 0; return choose('Launch, if only these five years count?', [['Yes', y ? 'The NPV is positive.' : 'The NPV is negative: the first five years do not pay back the launch.'], ['No', y ? 'The NPV is positive, so the launch pays off.' : 'The NPV is negative. But look at the years after that before you say a final no.']], y ? 0 : 1, { how: 'Look at the sign of the NPV. Above 0: the launch brings more than it costs. Below 0: it brings less.' }); } }],
       slips: [
-        { at: 'n2', id: 'all-m', over: yrs(5, (N) => `({P}+{Q}*${N}/{m})*{m}`), why: 'You multiplied by the whole market. People who already bought one do not buy again.', fix: 'Multiply by m − N, not by m.' },
-        { at: 'n2', id: 'all-br', over: yrs(5, (N) => `({P}+{Q}*${N}/{m})*{m}-${N}`), why: 'The brackets are in the wrong place. You multiplied by the whole market first and took off the old buyers afterwards.', fix: 'Put m − N in brackets, then multiply.' },
-        { at: 'n2', id: 'all-share', over: yrs(5, (N) => `({P}+{Q}*${N})*({m}-${N})`), why: 'You forgot to divide N by m.', fix: 'q works on the share of people who have it: N ÷ m.' },
-        { at: 'n2', id: 'all-p', over: yrs(5, (N) => `{P}*({m}-${N})`), why: 'You left out the imitators.', fix: 'Add q × N ÷ m to p.' },
-        { at: 'n2', id: 'all-q', over: yrs(5, (N) => `{Q}*${N}/{m}*({m}-${N})`), why: 'You left out the innovators. Some people buy without hearing about it from others.', fix: 'Add p to q × N ÷ m.' },
-        { at: 'n2', id: 'all-pq', over: yrs(5, (N) => `({P}+{Q})*({m}-${N})`), why: 'You let q work with full strength from the start. Word of mouth depends on how many people already have the product.', fix: 'Multiply q by the share N ÷ m first.' },
-        { at: 'n2', id: 'all-br2', over: yrs(5, (N) => `{P}+{Q}*${N}/{m}*({m}-${N})`), why: 'Brackets. Only the word-of-mouth part was multiplied by the people who are left, not p.', fix: 'Put p + q × N ÷ m in brackets, then multiply by m − N.' },
-        { at: 'n2', id: 'all-sum', over: yrs(5, (N) => `{P}*{m}+{Q}*${N}`), why: 'You did not take off the people who already have one. So both groups of buyers are too large.', fix: 'Multiply p + q × N ÷ m by m − N.' },
-        { at: 'n2', id: 'all-left', over: yrs(5, (N) => `({P}+{Q}*${N}/({m}-${N}))*({m}-${N})`), why: 'You divided N by the people who are left. The share of owners is measured against the whole market.', fix: 'Divide N by m.' },
-        { at: 'n3', id: 'all-new', over: { n3: '({P}+{Q}*{n2}/{m})*({m}-{n2})', n4: '({P}+{Q}*{n3}/{m})*({m}-{n3})', n5: '({P}+{Q}*{n4}/{m})*({m}-{n4})' }, why: 'You used only the new buyers of the year before as N. But the buyers of the earlier years have the product too.', fix: 'N is the total of all years before.' },
-        { at: 'n3', id: 'all-new1', over: { n3: '({P}+{Q}*{n2}/{m})*({m}-{N2})', n4: '({P}+{Q}*{n3}/{m})*({m}-{N3})', n5: '({P}+{Q}*{n4}/{m})*({m}-{N4})' }, why: 'In the word-of-mouth part you used only the new buyers of the year before. Everybody who has the product tells others about it.', fix: 'Use the total of all years before in both places.' },
-        { at: 'n3', id: 'all-new2', over: { n3: '({P}+{Q}*{N2}/{m})*({m}-{n2})', n4: '({P}+{Q}*{N3}/{m})*({m}-{n3})', n5: '({P}+{Q}*{N4}/{m})*({m}-{n4})' }, why: 'In the last bracket you took off only the buyers of the year before. Everybody who already bought one is out of the market.', fix: 'Use the total of all years before in both places.' },
         { at: 'n1', wrong: '({P}+{Q})*{m}', why: 'You used q in year 1. But nobody has the product yet, so nobody can tell others about it.', fix: 'In year 1 only p counts: p × m.' },
         { at: 'n1', wrong: '{Q}*{m}', why: 'You used q in year 1. But nobody has the product yet, so nobody can tell others about it.', fix: 'In year 1 only p counts: p × m.' },
         { at: 'n5', wrong: '({P}+{Q}*{N3}/{m})*({m}-{N3})', why: 'This is the number for year 4. You used the total after year 3.', fix: 'For year 5 use the total after year 4.' },
