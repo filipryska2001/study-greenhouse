@@ -585,6 +585,25 @@ function shiftFormula(raw, dc, dr) {
   });
 }
 
+// Dragging the fill handle over 1, 2 goes on with 3, 4, ... and "Year 1" with "Year 2".
+// Takes the cells of one row or column and returns i -> what cell number i gets (0 = the first cell taken), or null when they are only copied.
+export function series(cells) {
+  const even = (v) => { const st = v[1] - v[0]; return v.every((x, i) => i === 0 || Math.abs(x - v[i - 1] - st) <= 1e-9 * Math.max(1, Math.abs(st))) ? st : null; };
+  const raws = cells.map((x) => String(x).trim()), lits = raws.map((x) => (x && x[0] !== '=' ? parseLiteral(x) : ''));
+  if (lits.every((x) => typeof x === 'number')) {
+    if (raws.length < 2) return null; // one number is copied, like in Excel
+    const pct = raws.every((x) => x.endsWith('%')), v = pct ? lits.map((x) => x * 100) : lits;
+    if (!pct && raws.some((x) => /[^\d\s.,+\-−–e]/i.test(x))) return null; // a mix with % or kr
+    const st = even(v);
+    return st === null ? null : (i) => String(+(v[0] + st * i).toPrecision(12)) + (pct ? '%' : '');
+  }
+  // words that end in a whole number, all with the same words in front
+  const m = raws.map((x) => x.match(/^(\D*[A-Za-zÀ-ž]\D*?)(\d{1,6})$/));
+  if (m.some((x) => !x || x[1] !== m[0][1] || /[-−–.,/]$/.test(x[1]))) return null;
+  const v = m.map((x) => +x[2]), st = v.length > 1 ? even(v) : 1, w = m[0][2][0] === '0' ? m[0][2].length : 0;
+  return st === null ? null : (i) => m[0][1] + String(Math.abs(v[0] + st * i)).padStart(w, '0');
+}
+
 // ---------- UI ----------
 export class SheetView {
   // opts.sizes = { cols: {0: px}, rows: {0: px} } and opts.onSizes(sizes): column widths and row heights, remembered by the page
@@ -1038,22 +1057,26 @@ export class SheetView {
       this.fillH.removeEventListener('pointermove', move);
       document.documentElement.classList.remove('filldrag');
       this.fillBox.classList.add('hidden');
-      this.fill(src, target);
+      this.fill(src, target, true);
     };
     this.fillH.addEventListener('pointermove', move);
     this.fillH.addEventListener('pointerup', up, { once: true });
     this.fillH.addEventListener('pointercancel', up, { once: true });
   }
-  fill(src, t) {
+  // count = go on with a series (the fill handle); without it the cells are only copied (Ctrl+D, Ctrl+R)
+  fill(src, t, count = false) {
     if (t.c1 === src.c1 && t.c2 === src.c2 && t.r1 === src.r1 && t.r2 === src.r2) return;
     if (this.activeInput() === this.inputs[this.sel]) this.commit(this.sel);
     const h = src.r2 - src.r1 + 1, w = src.c2 - src.c1 + 1;
     const mod = (a, n) => ((a % n) + n) % n;
+    const down = t.r1 !== src.r1 || t.r2 !== src.r2, lanes = {};
+    if (count) for (let k = down ? src.c1 : src.r1; k <= (down ? src.c2 : src.r2); k++) lanes[k] = series(Array.from({ length: down ? h : w }, (_, i) => this.model.get(down ? refName(k, src.r1 + i) : refName(src.c1 + i, k))));
     for (let r = t.r1; r <= t.r2; r++) for (let c = t.c1; c <= t.c2; c++) {
       if (r >= src.r1 && r <= src.r2 && c >= src.c1 && c <= src.c2) continue;
       const sr = src.r1 + mod(r - src.r1, h), sc = src.c1 + mod(c - src.c1, w);
       const raw = this.model.get(refName(sc, sr));
-      this.model.set(refName(c, r), raw.startsWith('=') ? shiftFormula(raw, c - sc, r - sr) : raw);
+      const next = lanes[down ? c : r];
+      this.model.set(refName(c, r), next ? next(down ? r - src.r1 : c - src.c1) : raw.startsWith('=') ? shiftFormula(raw, c - sc, r - sr) : raw);
       const f = this.fmt[refName(sc, sr)];
       if (f) this.fmt[refName(c, r)] = { ...f }; else delete this.fmt[refName(c, r)];
     }
@@ -1110,7 +1133,7 @@ export class SheetView {
     const text = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
     const own = this.clip && this.clip.text === text && (this.clip.live || !this.clip.cut);
     const multi = /[\t\n]/.test(text.replace(/\r?\n$/, ''));
-    if (!own && !multi) { if (this.range) this.clearRange(); return; } // one value: normal paste into the cell
+    if (!own && !multi && !(this.range && text && !this.inEdit && !this.dirty)) { if (this.range) this.clearRange(); return; } // one value: normal paste into the cell
     e.preventDefault();
     this.pasteText(text);
   }
@@ -1119,30 +1142,30 @@ export class SheetView {
   pasteText(text) {
     const own = this.clip && this.clip.text === text && (this.clip.live || !this.clip.cut);
     const [c0, r0] = this.range ? [this.range.c1, this.range.r1] : splitRef(this.sel);
+    const lines = own ? null : text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map((line) => line.split('\t'));
+    // the size of the copied block; like Excel it is repeated when the selection is a whole number of these blocks
+    const bw = own ? this.clip.g.c2 - this.clip.g.c1 + 1 : Math.max(...lines.map((l) => l.length)), bh = own ? this.clip.g.r2 - this.clip.g.r1 + 1 : lines.length;
+    const { nx, ny } = this.pasteTimes(bw, bh, own && this.clip.cut);
     let w = 0, h = 0;
     if (own) {
       const dc = c0 - this.clip.c, dr = r0 - this.clip.r, cut = this.clip.cut;
-      const placed = new Set();
       if (cut) this.clip.raw.forEach(([ref]) => { this.model.set(ref, ''); delete this.fmt[ref]; }); // a cut moves the cells
-      this.clip.raw.forEach(([ref, raw, f]) => {
-        const [c, r] = splitRef(ref), nc = c + dc, nr = r + dr;
+      for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) this.clip.raw.forEach(([ref, raw, f]) => {
+        const [c, r] = splitRef(ref), mc = dc + x * bw, mr = dr + y * bh, nc = c + mc, nr = r + mr;
         if (nc >= COLS.length || nr >= ROWS) return;
         // copied formulas move their references along; moved (cut) formulas keep them, like in Excel
-        this.model.set(refName(nc, nr), raw.startsWith('=') && !cut ? shiftFormula(raw, dc, dr) : raw);
-        placed.add(refName(nc, nr));
+        this.model.set(refName(nc, nr), raw.startsWith('=') && !cut ? shiftFormula(raw, mc, mr) : raw);
         if (f) this.fmt[refName(nc, nr)] = { ...f }; else delete this.fmt[refName(nc, nr)];
         w = Math.max(w, nc - c0); h = Math.max(h, nr - r0);
       });
       if (cut) { this.clip = null; this.clearAnts(); }
     } else {
-      text.replace(/\r/g, '').replace(/\n$/, '').split('\n').forEach((line, i) => {
-        line.split('\t').forEach((cell, j) => {
-          const nc = c0 + j, nr = r0 + i;
-          if (nc >= COLS.length || nr >= ROWS) return;
-          this.model.set(refName(nc, nr), cell.trim());
-          w = Math.max(w, j); h = Math.max(h, i);
-        });
-      });
+      for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) lines.forEach((cells, i) => cells.forEach((cell, j) => {
+        const nc = c0 + x * bw + j, nr = r0 + y * bh + i;
+        if (nc >= COLS.length || nr >= ROWS) return;
+        this.model.set(refName(nc, nr), cell.trim());
+        w = Math.max(w, nc - c0); h = Math.max(h, nr - r0);
+      }));
     }
     this.ensure(Math.min(COLS.length - 1, c0 + w), Math.min(ROWS - 1, r0 + h)); // a big paste makes the sheet bigger, like Excel
     this.onChange(this.model.raw);
@@ -1156,6 +1179,13 @@ export class SheetView {
       const td = this.inputs[refName(c, r)]?.parentElement; if (!td) continue;
       td.classList.remove('pasted'); void td.offsetWidth; td.classList.add('pasted'); setTimeout(() => td.classList.remove('pasted'), 800);
     }
+  }
+
+  // how many times a copied block of w x h cells fits in the selection (1 when it does not fit exactly, for a cut, or when the whole sheet is selected)
+  pasteTimes(w, h, cut) {
+    const g = this.range; if (!g || cut || (this.fullRows() && this.fullCols())) return { nx: 1, ny: 1 };
+    const nx = (g.c2 - g.c1 + 1) / w, ny = (g.r2 - g.r1 + 1) / h;
+    return Number.isInteger(nx) && Number.isInteger(ny) ? { nx, ny } : { nx: 1, ny: 1 };
   }
 
   dragTo(ref) {
