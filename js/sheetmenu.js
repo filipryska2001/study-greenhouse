@@ -107,6 +107,7 @@ export function wireContextMenu(view) {
       const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
       close();
       run(b.dataset.act);
+      if (b.dataset.act !== 'keys') view.refocus(); // the menu took the focus: give it back, or the next letter you type is a page shortcut
     });
     menu.addEventListener('keydown', (e) => {
       const its = [...menu.querySelectorAll('.ci:not([disabled])')], i = its.indexOf(document.activeElement);

@@ -1,5 +1,6 @@
 // A small spreadsheet: values, formulas (=...), cell references, ranges and Excel-style functions.
 import * as F from './fin.js';
+import { plainNumber } from './core.js';
 import { buildRibbon } from './ribbon.js';
 import { wireContextMenu } from './sheetmenu.js';
 import { wirePics, cleanPics } from './sheetpics.js';
@@ -11,6 +12,7 @@ const COLS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const REF_COLORS = ['#2f6fb5', '#c2473a', '#7a4fb0', '#2f7a55', '#c2742c', '#b03a7c', '#1f8a8a'];
 const ROWS = 200;
 const START_C = 8, START_R = 30;
+const COL_A = 170, SHEET_MIN = 820; // px: column A and the narrowest sheet, as in style.css (table.grid)
 
 class SheetError extends Error {
   constructor(code) { super(code); this.code = code; }
@@ -48,10 +50,32 @@ function tokenize(src) {
   return toks;
 }
 
+// Danish/European decimal commas in a formula, turned into dots.
+// =PV(0,05;10;-100): with ; as the separator, every comma between digits is a decimal comma.
+// =B1*0,05 or =(1+0,05)^2: outside a function a comma can only be a decimal comma. "1,234" is left alone there: it may mean 1234.
+export function decimalDots(src) {
+  if (src.includes(';')) return src.replace(/(\d),(\d)/g, '$1.$2');
+  if (!/\d,\d/.test(src)) return src;
+  const open = []; // for every open bracket: does it belong to a function?
+  let out = '', quoted = false;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === '"') quoted = !quoted;
+    else if (quoted) { /* text in quotes stays as it is */ }
+    else if (c === '(') open.push(/[A-Za-z0-9_.]\s*$/.test(src.slice(0, i)));
+    else if (c === ')') open.pop();
+    else if (c === ',' && !open[open.length - 1]) {
+      const before = (src.slice(0, i).match(/(?:^|[^A-Za-z0-9_.,$])(\d+)$/) || [])[1], after = (src.slice(i + 1).match(/^\d+(?![\d.,]*[,.]\d)/) || [])[0];
+      if (before && after && (+before === 0 || after.length !== 3 || before.length > 3 || src[i + 4] === '%')) { out += '.'; continue; }
+    }
+    out += c;
+  }
+  return out;
+}
+
 // ---------- parser (recursive descent, Excel precedence) ----------
 export function parse(src) {
-  // Danish/European style =PV(0,05;10;-100): with ; as the separator, a comma between digits is a decimal comma
-  if (src.includes(';')) src = src.replace(/(\d),(\d)/g, '$1.$2');
+  src = decimalDots(src);
   const toks = tokenize(src);
   let p = 0;
   const peek = () => toks[p];
@@ -169,7 +193,7 @@ const FUNCS = {
   LOG: (a) => { const x = num(a[0]); const b = opt(a[1], 10); if (x <= 0) err('#NUM!'); return Math.log(x) / Math.log(b); },
   LOG10: (a) => Math.log10(num(a[0])),
   POWER: (a) => chk(Math.pow(num(a[0]), num(a[1]))),
-  ROUND: (a) => { const d = opt(a[1], 0); const f = Math.pow(10, d); return Math.round(num(a[0]) * f) / f; },
+  ROUND: (a) => { const f = Math.pow(10, opt(a[1], 0)), x = num(a[0]); return (Math.sign(x) * Math.round(+(Math.abs(x) * f).toPrecision(15))) / f; }, // 15 digits, like Excel: 1.005 gives 1.01 and -2.5 gives -3
   IF: (a) => { const v = num(a[0]) ? a[1] : a[2]; return typeof v === 'string' && v !== '' ? v : num(a[0]) ? opt(a[1], 1) : opt(a[2], 0); },
   VAR: (a) => variance(flat(a), 1), 'VAR.S': (a) => variance(flat(a), 1), 'VAR.P': (a) => variance(flat(a), 0), VARP: (a) => variance(flat(a), 0),
   STDEV: (a) => Math.sqrt(variance(flat(a), 1)), 'STDEV.S': (a) => Math.sqrt(variance(flat(a), 1)), 'STDEV.P': (a) => Math.sqrt(variance(flat(a), 0)),
@@ -182,7 +206,7 @@ const FUNCS = {
   IRR: (a) => { const v = flat([a[0]]); if (!v.some((x) => x > 0) || !v.some((x) => x < 0)) err('#NUM!'); return chk(F.irr(v, opt(a[1], 0.1))); }, // like Excel: needs money in and money out
   EFFECT: (a) => { const n = num(a[0]), m = Math.trunc(num(a[1])); return Math.pow(1 + n / m, m) - 1; },
   NOMINAL: (a) => { const e = num(a[0]), m = Math.trunc(num(a[1])); return m * (Math.pow(1 + e, 1 / m) - 1); },
-  'NORM.S.DIST': (a) => F.normsdist(num(a[0])),
+  'NORM.S.DIST': (a) => { const z = num(a[0]); return opt(a[1], 1) ? F.normsdist(z) : Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI); },
   NORMSDIST: (a) => F.normsdist(num(a[0])),
   // ---- statistics, simulation and models (Business Analytics) ----
   SUMPRODUCT: (a) => { const v = a.map((x) => (Array.isArray(x) ? x : [x])); if (v.some((x) => x.length !== v[0].length)) err('#VALUE!'); return v[0].reduce((s, _, i) => s + v.reduce((q, x) => q * (typeof x[i] === 'number' ? x[i] : 0), 1), 0); },
@@ -318,13 +342,14 @@ export const FUNC_HELP = {
   MAX: ['number1, [number2], ...', 'Largest value'],
   COUNT: ['value1, [value2], ...', 'Counts numbers'],
   IF: ['test, value_if_true, value_if_false', 'Chooses a value based on a test'],
+  IFERROR: ['value, value_if_error', 'Shows something else when the value is an error'],
   'VAR.S': ['number1, [number2], ...', 'Sample variance'],
   'VAR.P': ['number1, [number2], ...', 'Population variance'],
   VAR: ['number1, [number2], ...', 'Sample variance'],
   'STDEV.S': ['number1, [number2], ...', 'Sample standard deviation'],
   'STDEV.P': ['number1, [number2], ...', 'Population standard deviation'],
   STDEV: ['number1, [number2], ...', 'Sample standard deviation'],
-  'NORM.S.DIST': ['z, [cumulative]', 'Standard normal cumulative distribution N(z)'],
+  'NORM.S.DIST': ['z, [cumulative]', 'Standard normal distribution N(z) (cumulative = 1: chance of z or less)'],
   NORMSDIST: ['z', 'Standard normal cumulative distribution N(z)'],
   SUMPRODUCT: ['array1, [array2], ...', 'Multiplies the lists cell by cell, then adds up'],
   SUMSQ: ['number1, [number2], ...', 'Adds up the squares'],
@@ -453,6 +478,15 @@ export class SheetModel {
         break;
       }
       case 'fn': {
+        // like Excel, IF works out only the side it needs, so =IF(B2=0,0,B1/B2) has no error when B2 is 0
+        if (n.name === 'IF' && n.args.length > 1) {
+          const test = this.evalAst(n.args[0], stack);
+          if (!(Array.isArray(test) && test.length > 1)) {
+            const at = num(test) ? 1 : 2, side = n.args[at] && this.evalAst(n.args[at], stack);
+            return FUNCS.IF(at === 1 ? [1, side] : [0, undefined, side]);
+          }
+        }
+        if (n.name === 'IFERROR') return this.ifError(n.args, stack);
         const f = FUNCS[n.name];
         if (!f) err('#NAME?');
         const args = n.args.map((a) => this.evalAst(a, stack));
@@ -465,10 +499,24 @@ export class SheetModel {
     }
     err('#ERROR!');
   }
+  // =IFERROR(B1/B2,0): the second part when the first one is an error. A circle of cells stays an error,
+  // and so does a calculation with a whole block (Excel would check it cell by cell).
+  ifError([value, other], stack) {
+    if (!value) err('#ERROR!');
+    let v;
+    try { v = this.evalAst(value, stack); if (typeof v === 'number' && !isFinite(v)) err('#NUM!'); return v ?? 0; }
+    catch (e) {
+      if (!(e instanceof SheetError) || e.code === '#CIRC!' || isBlock(value)) throw e;
+      return (other && this.evalAst(other, stack)) ?? 0;
+    }
+  }
 }
+// does this part of a formula work cell by cell on a block, as in B2:B5/C2:C5?
+const isBlock = (n) => !!n && (n.k === 'range' || (n.k === 'bin' && (isBlock(n.l) || isBlock(n.r))) || (n.k === 'neg' && isBlock(n.e)) || (n.k === 'fn' && EACH.has(n.name) && n.args.some(isBlock)));
 
 export function parseLiteral(raw) {
-  let s = String(raw).trim().replace(/[\s,](?=\d{3}\b)/g, '');
+  let s = plainNumber(raw).replace(/\s+%$/, '%');
+  if (!/^[-+]?(0+,\d+%?|\d{1,3},\d{3}%)$/.test(s)) s = s.replace(/[\s,](?=\d{3}\b)/g, ''); // thousands: 1,234 or 1 234 (but 0,125 and 7,125% are decimals)
   if (/^[-+]?\d+,\d+%?$/.test(s)) s = s.replace(',', '.'); // decimal comma: 7,5% or 0,05
   if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?%$/i.test(s)) return parseFloat(s) / 100;
   if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return parseFloat(s);
@@ -479,6 +527,7 @@ export function formatCell(v, raw) {
   if (v === '' || v === undefined) return '';
   if (v && v.error) return v.error;
   if (typeof v === 'string') return v;
+  if (typeof raw === 'string' && raw[0] !== '=' && /kr|dkk|eur|[€£$]/i.test(raw)) return raw.trim(); // "500 kr" counts as 500 and keeps its unit on screen
   if (typeof raw === 'string' && /%\s*$/.test(raw) && raw[0] !== '=') return +(v * 100).toFixed(6) + '%';
   const a = Math.abs(v);
   if (a >= 1000) return Number.isInteger(v) ? v.toLocaleString('en-US') : v.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
@@ -545,6 +594,25 @@ function shiftFormula(raw, dc, dr) {
   });
 }
 
+// Dragging the fill handle over 1, 2 goes on with 3, 4, ... and "Year 1" with "Year 2".
+// Takes the cells of one row or column and returns i -> what cell number i gets (0 = the first cell taken), or null when they are only copied.
+export function series(cells) {
+  const even = (v) => { const st = v[1] - v[0]; return v.every((x, i) => i === 0 || Math.abs(x - v[i - 1] - st) <= 1e-9 * Math.max(1, Math.abs(st))) ? st : null; };
+  const raws = cells.map((x) => String(x).trim()), lits = raws.map((x) => (x && x[0] !== '=' ? parseLiteral(x) : ''));
+  if (lits.every((x) => typeof x === 'number')) {
+    if (raws.length < 2) return null; // one number is copied, like in Excel
+    const pct = raws.every((x) => x.endsWith('%')), v = pct ? lits.map((x) => x * 100) : lits;
+    if (!pct && raws.some((x) => /[^\d\s.,+\-−–e]/i.test(x))) return null; // a mix with % or kr
+    const st = even(v);
+    return st === null ? null : (i) => String(+(v[0] + st * i).toPrecision(12)) + (pct ? '%' : '');
+  }
+  // words that end in a whole number, all with the same words in front
+  const m = raws.map((x) => x.match(/^(\D*[A-Za-zÀ-ž]\D*?)(\d{1,6})$/));
+  if (m.some((x) => !x || x[1] !== m[0][1] || /[-−–.,/]$/.test(x[1]))) return null;
+  const v = m.map((x) => +x[2]), st = v.length > 1 ? even(v) : 1, w = m[0][2][0] === '0' ? m[0][2].length : 0;
+  return st === null ? null : (i) => m[0][1] + String(Math.abs(v[0] + st * i)).padStart(w, '0');
+}
+
 // ---------- UI ----------
 export class SheetView {
   // opts.sizes = { cols: {0: px}, rows: {0: px} } and opts.onSizes(sizes): column widths and row heights, remembered by the page
@@ -554,6 +622,7 @@ export class SheetView {
     this.saveRaw = saveRaw;
     this.onChange = (raw) => { saveRaw(raw); this.record(); };
     this.sel = 'A1'; this.inputs = {};
+    this.need = {}; this.fit = {}; this.fitMin = 0; // column widths for long numbers, see fitNumbers()
     this.sizes = { cols: { ...(opts.sizes?.cols || {}) }, rows: { ...(opts.sizes?.rows || {}) } };
     this.onSizes = opts.onSizes || (() => {});
     // cell formats from the ribbon: { B2: { b, i, u, al, nf, dp, sym, fill, color, bt, bb, bl, br } }
@@ -629,7 +698,7 @@ export class SheetView {
     // Excel's moving dashed border around copied cells, and the fill handle (the small square at the corner of the selection)
     this.ants = document.createElement('div'); this.ants.className = 'ants hidden'; this.ants.setAttribute('aria-hidden', 'true');
     this.fillBox = document.createElement('div'); this.fillBox.className = 'fillbox hidden'; this.fillBox.setAttribute('aria-hidden', 'true');
-    this.fillH = document.createElement('div'); this.fillH.className = 'fillh'; this.fillH.title = 'Drag to fill the next cells (formulas move along)';
+    this.fillH = document.createElement('div'); this.fillH.className = 'fillh'; this.fillH.title = 'Drag to fill the next cells: formulas move along, and 1, 2 goes on with 3, 4';
     this.fillH.setAttribute('aria-hidden', 'true');
     this.fillH.addEventListener('pointerdown', (e) => this.fillStart(e));
     wrap.append(this.ants, this.fillBox, this.fillH);
@@ -639,7 +708,8 @@ export class SheetView {
     wireInk(this);
     this.wireDrop();
     this.applySizes();
-    new ResizeObserver(() => this.placeOverlays()).observe(table);
+    new ResizeObserver(() => { this.placeOverlays(); requestAnimationFrame(() => { if (this.el.isConnected) this.fitNumbers(); }); }).observe(table);
+    document.fonts?.ready.then(() => { if (this.el.isConnected) { this.measureNumbers(); this.fitNumbers(); } }); // measured again with the real font
     // like the status bar in Excel: sum, average and count of the selected cells
     const foot = document.createElement('div');
     foot.className = 'sheetfoot';
@@ -919,16 +989,17 @@ export class SheetView {
   // column widths and row heights
   applySizes() {
     const custom = Object.keys(this.sizes.cols).length > 0;
-    const def = (ci) => (ci === 0 ? 170 : null);
+    const def = (ci) => (ci === 0 ? Math.max(COL_A, this.fit[0] || 0) : this.fit[ci]);
+    const ownW = (ci) => Math.max(this.sizes.cols[ci] ?? this.defaultColW(ci), this.need[ci] || 0);
     this.colEls.forEach((col, i) => {
       if (i === 0) { col.style.width = '38px'; return; }
-      const w = this.sizes.cols[i - 1] ?? (custom ? this.defaultColW(i - 1) : def(i - 1));
+      const w = custom ? ownW(i - 1) : def(i - 1);
       col.style.width = w ? `${w}px` : '';
     });
     if (custom) {
-      let total = 38; for (let ci = 0; ci < this.nc; ci++) total += this.sizes.cols[ci] ?? this.defaultColW(ci);
+      let total = 38; for (let ci = 0; ci < this.nc; ci++) total += ownW(ci);
       this.table.style.width = `${total}px`; this.table.style.minWidth = '0';
-    } else { this.table.style.width = ''; this.table.style.minWidth = ''; }
+    } else { this.table.style.width = ''; this.table.style.minWidth = this.fitMin ? `${this.fitMin}px` : ''; }
     this.rowEls.forEach((tr, r) => {
       const h = this.sizes.rows[r];
       tr.style.height = h ? `${h}px` : '';
@@ -936,7 +1007,7 @@ export class SheetView {
     });
     this.placeOverlays();
   }
-  defaultColW(ci) { return this.baseW?.[ci] ?? (ci === 0 ? 170 : 96); }
+  defaultColW(ci) { return this.baseW?.[ci] ?? (ci === 0 ? COL_A : 96); }
   // the widths the columns have right now, before the first one gets a custom size
   freezeWidths() {
     if (this.baseW) return;
@@ -950,7 +1021,7 @@ export class SheetView {
     const x0 = e.clientX, y0 = e.clientY;
     const w0 = kind === 'col' ? (this.sizes.cols[i] ?? this.table.rows[0].cells[i + 1].offsetWidth) : (this.sizes.rows[i] ?? this.rowEls[i].offsetHeight);
     const move = (ev) => {
-      if (kind === 'col') this.sizes.cols[i] = Math.round(Math.max(28, Math.min(900, w0 + ev.clientX - x0)));
+      if (kind === 'col') this.sizes.cols[i] = Math.round(Math.max(28, this.need[i] || 0, Math.min(900, w0 + ev.clientX - x0)));
       else this.sizes.rows[i] = Math.round(Math.max(18, Math.min(300, w0 + ev.clientY - y0)));
       this.applySizes();
     };
@@ -1001,22 +1072,26 @@ export class SheetView {
       this.fillH.removeEventListener('pointermove', move);
       document.documentElement.classList.remove('filldrag');
       this.fillBox.classList.add('hidden');
-      this.fill(src, target);
+      this.fill(src, target, true);
     };
     this.fillH.addEventListener('pointermove', move);
     this.fillH.addEventListener('pointerup', up, { once: true });
     this.fillH.addEventListener('pointercancel', up, { once: true });
   }
-  fill(src, t) {
+  // count = go on with a series (the fill handle); without it the cells are only copied (Ctrl+D, Ctrl+R)
+  fill(src, t, count = false) {
     if (t.c1 === src.c1 && t.c2 === src.c2 && t.r1 === src.r1 && t.r2 === src.r2) return;
     if (this.activeInput() === this.inputs[this.sel]) this.commit(this.sel);
     const h = src.r2 - src.r1 + 1, w = src.c2 - src.c1 + 1;
     const mod = (a, n) => ((a % n) + n) % n;
+    const down = t.r1 !== src.r1 || t.r2 !== src.r2, lanes = {};
+    if (count) for (let k = down ? src.c1 : src.r1; k <= (down ? src.c2 : src.r2); k++) lanes[k] = series(Array.from({ length: down ? h : w }, (_, i) => this.model.get(down ? refName(k, src.r1 + i) : refName(src.c1 + i, k))));
     for (let r = t.r1; r <= t.r2; r++) for (let c = t.c1; c <= t.c2; c++) {
       if (r >= src.r1 && r <= src.r2 && c >= src.c1 && c <= src.c2) continue;
       const sr = src.r1 + mod(r - src.r1, h), sc = src.c1 + mod(c - src.c1, w);
       const raw = this.model.get(refName(sc, sr));
-      this.model.set(refName(c, r), raw.startsWith('=') ? shiftFormula(raw, c - sc, r - sr) : raw);
+      const next = lanes[down ? c : r];
+      this.model.set(refName(c, r), next ? next(down ? r - src.r1 : c - src.c1) : raw.startsWith('=') ? shiftFormula(raw, c - sc, r - sr) : raw);
       const f = this.fmt[refName(sc, sr)];
       if (f) this.fmt[refName(c, r)] = { ...f }; else delete this.fmt[refName(c, r)];
     }
@@ -1073,7 +1148,7 @@ export class SheetView {
     const text = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
     const own = this.clip && this.clip.text === text && (this.clip.live || !this.clip.cut);
     const multi = /[\t\n]/.test(text.replace(/\r?\n$/, ''));
-    if (!own && !multi) { if (this.range) this.clearRange(); return; } // one value: normal paste into the cell
+    if (!own && !multi && !(this.range && text && !this.inEdit && !this.dirty)) { if (this.range) this.clearRange(); return; } // one value: normal paste into the cell
     e.preventDefault();
     this.pasteText(text);
   }
@@ -1082,30 +1157,30 @@ export class SheetView {
   pasteText(text) {
     const own = this.clip && this.clip.text === text && (this.clip.live || !this.clip.cut);
     const [c0, r0] = this.range ? [this.range.c1, this.range.r1] : splitRef(this.sel);
+    const lines = own ? null : text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map((line) => line.split('\t'));
+    // the size of the copied block; like Excel it is repeated when the selection is a whole number of these blocks
+    const bw = own ? this.clip.g.c2 - this.clip.g.c1 + 1 : Math.max(...lines.map((l) => l.length)), bh = own ? this.clip.g.r2 - this.clip.g.r1 + 1 : lines.length;
+    const { nx, ny } = this.pasteTimes(bw, bh, own && this.clip.cut);
     let w = 0, h = 0;
     if (own) {
       const dc = c0 - this.clip.c, dr = r0 - this.clip.r, cut = this.clip.cut;
-      const placed = new Set();
       if (cut) this.clip.raw.forEach(([ref]) => { this.model.set(ref, ''); delete this.fmt[ref]; }); // a cut moves the cells
-      this.clip.raw.forEach(([ref, raw, f]) => {
-        const [c, r] = splitRef(ref), nc = c + dc, nr = r + dr;
+      for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) this.clip.raw.forEach(([ref, raw, f]) => {
+        const [c, r] = splitRef(ref), mc = dc + x * bw, mr = dr + y * bh, nc = c + mc, nr = r + mr;
         if (nc >= COLS.length || nr >= ROWS) return;
         // copied formulas move their references along; moved (cut) formulas keep them, like in Excel
-        this.model.set(refName(nc, nr), raw.startsWith('=') && !cut ? shiftFormula(raw, dc, dr) : raw);
-        placed.add(refName(nc, nr));
+        this.model.set(refName(nc, nr), raw.startsWith('=') && !cut ? shiftFormula(raw, mc, mr) : raw);
         if (f) this.fmt[refName(nc, nr)] = { ...f }; else delete this.fmt[refName(nc, nr)];
         w = Math.max(w, nc - c0); h = Math.max(h, nr - r0);
       });
       if (cut) { this.clip = null; this.clearAnts(); }
     } else {
-      text.replace(/\r/g, '').replace(/\n$/, '').split('\n').forEach((line, i) => {
-        line.split('\t').forEach((cell, j) => {
-          const nc = c0 + j, nr = r0 + i;
-          if (nc >= COLS.length || nr >= ROWS) return;
-          this.model.set(refName(nc, nr), cell.trim());
-          w = Math.max(w, j); h = Math.max(h, i);
-        });
-      });
+      for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) lines.forEach((cells, i) => cells.forEach((cell, j) => {
+        const nc = c0 + x * bw + j, nr = r0 + y * bh + i;
+        if (nc >= COLS.length || nr >= ROWS) return;
+        this.model.set(refName(nc, nr), cell.trim());
+        w = Math.max(w, nc - c0); h = Math.max(h, nr - r0);
+      }));
     }
     this.ensure(Math.min(COLS.length - 1, c0 + w), Math.min(ROWS - 1, r0 + h)); // a big paste makes the sheet bigger, like Excel
     this.onChange(this.model.raw);
@@ -1119,6 +1194,13 @@ export class SheetView {
       const td = this.inputs[refName(c, r)]?.parentElement; if (!td) continue;
       td.classList.remove('pasted'); void td.offsetWidth; td.classList.add('pasted'); setTimeout(() => td.classList.remove('pasted'), 800);
     }
+  }
+
+  // how many times a copied block of w x h cells fits in the selection (1 when it does not fit exactly, for a cut, or when the whole sheet is selected)
+  pasteTimes(w, h, cut) {
+    const g = this.range; if (!g || cut || (this.fullRows() && this.fullCols())) return { nx: 1, ny: 1 };
+    const nx = (g.c2 - g.c1 + 1) / w, ny = (g.r2 - g.r1 + 1) / h;
+    return Number.isInteger(nx) && Number.isInteger(ny) ? { nx, ny } : { nx: 1, ny: 1 };
   }
 
   dragTo(ref) {
@@ -1420,6 +1502,48 @@ export class SheetView {
       td.classList.toggle('error', !!(v && v.error));
     }
     this.paintAll();
+    this.measureNumbers();
+    this.fitNumbers();
+  }
+
+  // ---------- a number is never shown with digits cut off: like in Excel, its column grows ----------
+  // the width every column needs for its numbers; it stays that wide until the sheet is empty again, so the columns do not jump
+  measureNumbers() {
+    if (!Object.keys(this.model.raw).length) { this.need = {}; return; }
+    if (this.showF) return;
+    const ctx = (this.measure ||= document.createElement('canvas').getContext('2d')), fonts = {};
+    for (const ref in this.model.raw) {
+      const inp = this.inputs[ref], f = this.fmt[ref] || {}; if (!inp) continue;
+      const text = inp.value, td = inp.parentElement;
+      if (!td.classList.contains('num') || td.classList.contains('editing') || f.wrap || this.mergeAt(ref)) continue;
+      const k = `${!!f.b}|${f.fs}|${f.font}`;
+      if (!fonts[k]) { const cs = getComputedStyle(inp); fonts[k] = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; }
+      ctx.font = fonts[k];
+      const w = Math.ceil(ctx.measureText(text).width * 1.04) + 18, ci = splitRef(ref)[0]; // 18 = the space left and right of the text
+      if (w > (this.need[ci] || 0)) this.need[ci] = w;
+    }
+  }
+  // shares the width of the sheet: columns with a long number get what they need, the others share the rest (never less than on a small screen)
+  fitNumbers() {
+    const own = Object.keys(this.sizes.cols).length > 0, full = this.wrap.clientWidth, fit = {};
+    let min = 0;
+    if (!own && full && !this.showF) {
+      const W = Math.max(full, SHEET_MIN), least = Math.min(96, (W - 38 - COL_A) / (this.nc - 1));
+      for (;;) {
+        let fixed = 38 + Math.max(COL_A, fit[0] || 0), flex = 0;
+        for (let ci = 1; ci < this.nc; ci++) if (fit[ci]) fixed += fit[ci]; else flex++;
+        const share = flex ? Math.max(least, (W - fixed) / flex) : 0;
+        min = fixed + share * flex;
+        const more = Object.keys(this.need).filter((ci) => +ci < this.nc && !fit[ci] && this.need[ci] > (+ci === 0 ? COL_A : share));
+        if (!more.length) break;
+        more.forEach((ci) => { fit[ci] = this.need[ci]; });
+      }
+      if (min <= W + 1) min = 0;
+    }
+    const now = JSON.stringify([own ? this.need : fit, Math.ceil(min)]);
+    if (now === this.fitted) return;
+    this.fitted = now; this.fit = fit; this.fitMin = Math.ceil(min);
+    this.applySizes();
   }
 
   // ---------- formats on screen ----------
@@ -1603,7 +1727,7 @@ export class SheetView {
     Object.entries(this.sizes[key]).forEach(([i, v]) => { let j = +i; if (n > 0) { if (j >= at) j += n; } else { if (j >= at - n) j += n; else if (j >= at) return; } if (j < max) sz[j] = v; });
     this.sizes[key] = sz;
     this.model.raw = raw; this.model.cache = {}; this.fmt = fmt;
-    this.clip = null; this.clearAnts();
+    this.clip = null; this.clearAnts(); this.need = {};
     if (n > 0) { if (axis === 'row') this.addRows(n, true); else this.addCols(n, true); this.sizes[axis === 'row' ? 'nr' : 'nc'] = axis === 'row' ? this.nr : this.nc; }
     this.onChange(this.model.raw); this.onFmt(); this.onSizes(this.sizes);
     this.editing = null;
@@ -1764,7 +1888,7 @@ export class SheetView {
     let c = data.maxC, r = data.maxR;
     Object.keys(this.fmt).forEach((ref) => { const [cc, rr] = splitRef(ref); c = Math.max(c, cc); r = Math.max(r, rr); });
     this.merges.forEach((g) => { c = Math.max(c, g.c2); r = Math.max(r, g.r2); });
-    this.clip = null; this.clearAnts(); this.clearRange();
+    this.clip = null; this.clearAnts(); this.clearRange(); this.need = {};
     this.ensure(c, r);
     this.sizes.nc = this.nc; this.sizes.nr = this.nr;
     this.onChange(this.model.raw); this.onFmt(); this.onSizes(this.sizes);

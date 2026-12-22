@@ -19,30 +19,46 @@ export const newSeed = () => Math.floor(Math.random() * 2147483647) + 1;
 
 // 130.625 is often stored as 130.62499999999997. This tiny push makes such ties round up, as Excel does.
 const tie = (x) => x * (1 + 1e-12);
+// a tiny negative number rounds to "-0.00": show 0.00
+const noMinusZero = (t) => (/^-[0.]+$/.test(t) ? t.slice(1) : t);
 // money / plain numbers with thousand separators
 export function n(x, d = 2) {
   if (!isFinite(x)) return String(x);
-  return tie(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  return noMinusZero(tie(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
 }
 // short numbers: drop trailing zeros
 export function s(x, d = 4) {
   if (!isFinite(x)) return String(x);
-  return (+tie(x).toFixed(d)).toLocaleString('en-US', { maximumFractionDigits: d });
+  return noMinusZero((+tie(x).toFixed(d)).toLocaleString('en-US', { maximumFractionDigits: d }));
 }
 // percentage from a decimal
-export function p(x, d = 2) { return tie(x * 100).toFixed(d) + '%'; }
+export function p(x, d = 2) { return noMinusZero(tie(x * 100).toFixed(d)) + '%'; }
 // "a" or "an" in front of a number: an 8% coupon, an 18-year bond, a 7% coupon
 export const an = (x) => (/^(8|11(?!\d)|18(?!\d))/.test(String(x)) ? 'an ' : 'a ') + x;
 // percentage in short form (8%, 6.5%)
 export function ps(x) { return +(x * 100).toFixed(4) + '%'; }
 
+// Other ways to write a number, made plain: "−45" (long minus), "500 kr", "€ 20", and with Danish dots "1.234,56" or "1.234.567".
+// A single "1.234" stays 1.234, because it can be meant in two ways.
+const UNIT = 'kr\\.?|dkk|eur|[€£$]';
+const UNIT_FRONT = new RegExp(`^([-+]?)\\s*(?:${UNIT})\\s*(?=[-+]?[\\d.,])`, 'i'), UNIT_END = new RegExp(`([\\d.,])\\s*(?:${UNIT})$`, 'i');
+// Returns the text unchanged when it is something else.
+export function plainNumber(str) {
+  const t0 = String(str).trim().replace(/^[−–](?=\s*\D{0,4}[\d.,])/, '-');
+  let t = t0.replace(UNIT_FRONT, '$1').replace(UNIT_END, '$1');
+  if (t !== t0 && /^[-+]?[1-9]\d{0,2}\.\d{3}$/.test(t)) return t0; // "1.234 kr" may well be 1234: do not guess
+  if (/^[-+]?[1-9]\d{0,2}(\.\d{3})+,\d+\s*%?$/.test(t) || /^[-+]?[1-9]\d{0,2}(\.\d{3}){2,}\s*%?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+  return t.replace(/^([-+]?),(?=\d+\s*%?$)/, '$10.'); // ",5"
+}
+
 // Parse what the student typed: "1,234.5", "7.12%", "-45", "0.0712"
 export function parseAnswer(str) {
   if (str == null) return null;
-  let t = String(str).trim().replace(/\s/g, '').replace(/[€£$]/g, '');
+  let t = plainNumber(String(str).replace(/\s/g, '')).replace(/[€£$]/g, '');
   if (!t) return null;
   let pct = false, alt;
   if (t.endsWith('%')) { pct = true; t = t.slice(0, -1); }
+  if (/^[-+]?0+,\d+$/.test(t)) t = t.replace(',', '.'); // "0,125" can only be a decimal comma
   // "2,325" can be two thousand (comma groups) or 2.325 (decimal comma): keep both readings
   if (/^-?\d{1,3},\d{3}$/.test(t)) alt = parseFloat(t.replace(',', '.'));
   if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');
