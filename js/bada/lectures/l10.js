@@ -139,6 +139,9 @@ const pure = {
   id: 'bundle-pure', title: 'Separate prices or one package?', ch: 'Bundling',
   gen(r) {
     const f = firm(r), N = 5, tot = r.step(120, 200, 10), A = Array.from({ length: N }, () => r.step(20, tot - 40, 5)), C = A.map((x) => Math.max(10, tot - x + r.step(-20, 20, 5)));
+    // in about one case of three the package is NOT better: some customers want only one app, and few people want both
+    const rev = (v) => Math.max(...v.map((x) => x * v.filter((y) => y >= x).length)), apart = r.chance(0.35);
+    for (let k = 0; apart && k < 200 && rev(A) + rev(C) - rev(A.map((x, i) => x + C[i])) <= 10; k++) for (let i = 0; i < N; i++) { A[i] = r.step(20, 120, 5); C[i] = r.step(20, 120, 5); }
     return {
       text: `<p>${f} sells two apps, Photo and Video. Extra downloads cost nothing. Five typical customers would pay at most:</p>${table(['Customer', 'Photo', 'Video'], A.map((x, i) => [i + 1, x, C[i]]))}<p>With one price for each app: what is the highest revenue from Photo, and from Video? If the firm sells <b>only the package</b> of both: what is the highest revenue?</p>`,
       how: 'The best price is always equal to one of the reservation prices. (A bit higher would lose a customer, a bit lower would give money away.) So try each number in the list as the price, and count how many customers would pay it.',
@@ -327,7 +330,7 @@ const protect = {
             { id: 'h2dist', step: 'H2', wrong: '=NORM.S.DIST(H1,TRUE)', why: 'NORM.S.DIST turns a z-value into a chance. Here you have the chance and need the z-value.', fix: 'Use NORM.S.INV.' },
           ] },
       ],
-      answers: [{ label: 'Low price ÷ high price', of: 'k', dp: 3 }, { label: 'Rooms to protect', of: 'P', dp: 0.5, how: 'Business demand should be above this number with a chance of low ÷ high. So the chance to be below it is 1 − low ÷ high. Put this into NORM.INV.' }, { label: 'Rooms for tourists', of: 'T', dp: 0.5, how: 'All rooms minus the protected ones.' }],
+      answers: [{ label: 'Low price ÷ high price (3 decimals)', of: 'k', dp: 3 }, { label: 'Rooms to protect', of: 'P', dp: 0.5, how: 'Business demand should be above this number with a chance of low ÷ high. So the chance to be below it is 1 − low ÷ high. Put this into NORM.INV.' }, { label: 'Rooms for tourists', of: 'T', dp: 0.5, how: 'All rooms minus the protected ones.' }],
       check: (v) => Math.abs(v('k') - 0.5) > 0.03 && Math.abs(v('y') % 1 - 0.5) > 0.05 && v('P') > 3 && v('T') > 5,
       slips: [
         { at: 'k', wrong: '({hi}-{lo})/{hi}', why: 'You divided the difference of the two prices by the high price. That is 1 minus the ratio.', fix: 'Divide the low price itself by the high price.' },
@@ -400,7 +403,7 @@ const over = {
             { id: 'h2dist', step: 'H2', wrong: fill('NORM.S.DIST({k},TRUE)'), why: 'NORM.S.DIST turns a z-value into a chance. Here you have the chance and need the z-value.', fix: 'Use NORM.S.INV.' },
           ] },
       ],
-      answers: [{ label: 'Critical ratio', of: 'k', dp: 3 }, { label: 'Extra tickets (whole number)', of: 'e', how: 'Each extra ticket needs one person who does not come. Too few no-shows means that somebody is left behind. The critical ratio is the chance of this that you accept. NORM.INV gives the number of no-shows that belongs to this chance: put in the ratio, the mean and the standard deviation. Then round down.' }, { label: 'Tickets to sell in total', of: 'T', dp: 0.5, how: 'Seats plus extra tickets.' }],
+      answers: [{ label: 'Critical ratio (3 decimals)', of: 'k', dp: 3 }, { label: 'Extra tickets (whole number)', of: 'e', how: 'Each extra ticket needs one person who does not come. Too few no-shows means that somebody is left behind. The critical ratio is the chance of this that you accept. NORM.INV gives the number of no-shows that belongs to this chance: put in the ratio, the mean and the standard deviation. Then round down.' }, { label: 'Tickets to sell in total', of: 'T', dp: 0.5, how: 'Seats plus extra tickets.' }],
       slips: [
         { at: 'k', wrong: '{b}/{t}', why: 'You divided the two costs the wrong way round, and you did not add them.', fix: 'Divide the cost of an empty seat by both costs added.' },
         { at: 'k', wrong: '{t}/({b}-{t})', why: 'You subtracted the two costs below the line.', fix: 'Add them: empty ÷ (empty + left behind).' },
