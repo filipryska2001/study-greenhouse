@@ -69,10 +69,11 @@ export function wireContextMenu(view) {
   let menu = null;
   const close = () => { if (menu) { menu.remove(); menu = null; } };
   const onDocDown = (e) => { if (menu && !menu.contains(e.target)) close(); };
-  document.addEventListener('mousedown', onDocDown, true);
-  document.addEventListener('wheel', (e) => { if (menu && !menu.contains(e.target)) close(); }, { capture: true, passive: true });
-  window.addEventListener('resize', close);
-  window.addEventListener('blur', close);
+  const signal = view.gone?.signal; // stops listening when this sheet has left the page
+  document.addEventListener('mousedown', onDocDown, { capture: true, signal });
+  document.addEventListener('wheel', (e) => { if (menu && !menu.contains(e.target)) close(); }, { capture: true, passive: true, signal });
+  window.addEventListener('resize', close, { signal });
+  window.addEventListener('blur', close, { signal });
 
   // which cells the menu works on; what = 'cell' | 'row' | 'col'
   const build = (what, only) => {

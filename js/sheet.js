@@ -615,6 +615,7 @@ export function series(cells) {
 
 // ---------- UI ----------
 export class SheetView {
+  static live = []; // the sheets that still listen to the whole page
   // opts.sizes = { cols: {0: px}, rows: {0: px} } and opts.onSizes(sizes): column widths and row heights, remembered by the page
   constructor(container, model, onChange, opts = {}) {
     this.el = container; this.model = model;
@@ -639,6 +640,10 @@ export class SheetView {
     this.hist = [this.snapshot()]; this.histAt = 0;
     this.showF = false;
     this.useRibbon = opts.ribbon !== false;
+    // listeners on the whole page end when this sheet leaves the page (checked when the next sheet is made)
+    this.gone = new AbortController();
+    SheetView.live = SheetView.live.filter((v) => v.el.isConnected || (v.gone.abort('gone'), v.pop?.remove(), false));
+    SheetView.live.push(this);
     this.build();
   }
 
@@ -665,7 +670,8 @@ export class SheetView {
     this.fbar.addEventListener('scroll', syncScroll(this.fbar, this.mirrorF));
     this.fbar.addEventListener('focus', () => { this.startEdit(); this.highlight(); });
     this.onUp = () => { this.dragging = false; this.selDragging = false; document.removeEventListener('mousemove', this.onEdge); clearInterval(this.edgeT); this.edgeT = 0; document.documentElement.classList.remove('sheetdrag'); };
-    document.addEventListener('mouseup', this.onUp);
+    document.addEventListener('mouseup', this.onUp, { signal: this.gone.signal });
+    this.gone.signal.addEventListener('abort', this.onUp); // a drag that was still going on ends too
     this.onEdge = (e) => { this.edgeXY = [e.clientX, e.clientY]; if (!this.edgeT) this.edgeT = setInterval(() => this.edgeScroll(), 50); };
     this.fref = bar.querySelector('.fref');
 
@@ -739,8 +745,8 @@ export class SheetView {
       if (!this.el.isConnected) { this.pop.remove(); window.removeEventListener('scroll', follow, true); window.removeEventListener('resize', follow); return; }
       if (!this.pop.classList.contains('hidden') && this.sugInput && document.activeElement === this.sugInput) this.suggest(this.sugInput);
     };
-    window.addEventListener('scroll', follow, { capture: true, passive: true });
-    window.addEventListener('resize', follow);
+    window.addEventListener('scroll', follow, { capture: true, passive: true, signal: this.gone.signal });
+    window.addEventListener('resize', follow, { signal: this.gone.signal });
     this.sugIdx = 0; this.sugList = [];
 
     this.fbar.addEventListener('input', () => { this.point = null; this.inEdit = true; this.inputs[this.sel].value = this.fbar.value; this.suggest(this.fbar); this.highlight(); });

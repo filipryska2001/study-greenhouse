@@ -157,7 +157,7 @@ export function buildRibbon(view, FUNC_HELP) {
     if (over > 0 && box) box.scrollBy({ top: over, behavior: 'instant' });
     menu.onclick = (e) => { const it = e.target.closest('[data-v]'); if (!it) return; closeMenu(); onPick(it.dataset.v); };
   };
-  document.addEventListener('mousedown', (e) => { if (!rb.isConnected) return; if (!rb.contains(e.target)) closeMenu(); });
+  document.addEventListener('mousedown', (e) => { if (!rb.isConnected) return; if (!rb.contains(e.target)) closeMenu(); }, { signal: view.gone?.signal });
 
   const palette = (key) => `<div class="pal">${COLORS.map((c) => `<button type="button" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div><button type="button" class="mi" data-v="">${key === 'fill' ? 'No fill' : 'Automatic'}</button>`;
   const fnList = (names) => names.filter((n) => FUNC_HELP[n]).map((n) => `<button type="button" class="mi fn" data-v="${n}"><b>${n}</b><span>${FUNC_HELP[n][1]}</span></button>`).join('');

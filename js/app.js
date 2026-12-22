@@ -939,7 +939,9 @@ function wireNotes(k) {
   };
   ta.addEventListener('input', () => { stEl.textContent = 'Saving…'; clearTimeout(timer); timer = setTimeout(store, 400); });
   ta.addEventListener('blur', store);
+  wireNotes.off?.(); // the notes of the page before: stop listening, or that whole page stays in memory
   window.addEventListener('pagehide', store, { once: true });
+  wireNotes.off = () => window.removeEventListener('pagehide', store);
 }
 
 // ---------- single exercise practice ----------
