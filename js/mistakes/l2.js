@@ -2464,10 +2464,18 @@ const slip9 = (ref, d, list, max = 350) => {
     const v = parseFloat(d.raw[c]), no = (x) => +x.toPrecision(10), says = `The question says ${v}%.`, fix = 'Click the cell with the percent instead of typing it.';
     const lits = [[`(${v})`, `Without the percent sign, Excel reads ${v} as ${no(v * 100)}%. ${says}`], [`(${no(v / 10)})`, `Excel reads the number ${no(v / 10)} as ${no(v * 10)}%. ${says}`], [`(${no(v / 10)}%)`, `Your percent is ten times too small: ${no(v / 10)}%. The decimal point is in the wrong place. ${says}`],
       ...[...new Set([Math.floor(v), Math.ceil(v)])].filter((x) => x > 0 && x !== v).map((x) => [`(${x}%)`, `You typed the rounded number ${x}% by hand. ${says} A small difference in a percent moves the result a lot.`])];
-    lits.forEach(([t, say], i) => {
+    // the words must fit what stands in the cell: 1.45 for 1.045, or a rate per month typed by hand
+    const rates = [v * 100, v * 10, v / 10, ...lits.slice(3).map(([t]) => parseFloat(t.slice(1)))].map(no), per = new RegExp(`^=${c}/([A-Z]\\d+|\\d+)$`), one = new RegExp(`(^|[^\\d.])1\\+${c}(?![\\d/*])`);
+    const word = (f, i, say) => {
+      const x = rates[i], m = per.exec(f), far = i > 2 ? 'A small difference in a percent moves the result a lot.' : 'The decimal point is in the wrong place.';
+      if (m) { const k = /^\d/.test(m[1]) ? +m[1] : parseFloat(d.raw[m[1]]); if (!(k > 1)) return say; const r4 = (y) => +(y / k).toPrecision(4); return `You typed the rate of one period by hand. Your ${r4(x)}% per period belongs to ${x}% per year. The question says ${v}% per year, and that is ${r4(v)}% per period. ${far}`; }
+      if (one.test(f) && i !== 0) return `1 plus ${v}% is ${no(1 + v / 100)}. Your number ${no(1 + x / 100)} stands for 1 plus ${x}%, and that is another rate. ${far}`;
+      return say;
+    };
+    lits.forEach(([t, say0], i) => {
       const put = (f) => f.replace(rx(c), (m, a) => a + t);
-      Object.keys(cells).forEach((s) => { if (has(String(cells[s]), c)) out.push({ id: `slip-${c}-${i}`, step: s, wrong: put(String(cells[s])), own: 1, why: say, fix }); });
-      all.forEach(([e, f]) => { const g = /[A-Z]\d+:/.test(f) ? f : deep(f); [f, ...(g !== f && g.length < 300 && !g.includes('()') && has(g, c) ? [g] : [])].forEach((h, j) => { if (has(h, c)) pairs.push({ id: `${e.id}+slip-${c}-${i}${j ? 'a' : ''}`, step: e.step, wrong: '=' + put(h), own: 1, two: true, why: `There are two mistakes. One: ${low(e.why)} Two: ${low(say)}`, fix: `${e.fix || ''} ${fix}`.trim() }); }); });
+      Object.keys(cells).forEach((s) => { if (has(String(cells[s]), c)) out.push({ id: `slip-${c}-${i}`, step: s, wrong: put(String(cells[s])), own: 1, why: word(String(cells[s]), i, say0), fix }); });
+      all.forEach(([e, f]) => { const say = word(String(cells[e.step]), i, say0); const g = /[A-Z]\d+:/.test(f) ? f : deep(f); [f, ...(g !== f && g.length < 300 && !g.includes('()') && has(g, c) ? [g] : [])].forEach((h, j) => { if (has(h, c)) pairs.push({ id: `${e.id}+slip-${c}-${i}${j ? 'a' : ''}`, step: e.step, wrong: '=' + put(h), own: 1, two: true, why: `There are two mistakes. One: ${low(e.why)} Two: ${low(say)}`, fix: `${e.fix || ''} ${fix}`.trim() }); }); });
     });
   });
   const M = new SheetModel({ ...d.raw, ...cells }), at = (m, c) => { try { return m.value(c); } catch (_) { return NaN; } }, live = (e) => { const w = at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step), v = at(M, e.step); return typeof w === 'number' && isFinite(w) && Math.abs(w - v) > 1e-7 * Math.max(1e-6, Math.abs(v)); };
@@ -2621,4 +2629,79 @@ const ELEVEN = {
     return [e11('one-year-interest', 'D4', `=${B}*${r}*${y}`, 'You took the interest on the whole loan for every year. But the loan gets smaller every month, so the interest gets smaller too.', 'Total interest = monthly payment × number of payments − amount borrowed.')];
   },
 };
-export default last(Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)])), ELEVEN);
+// ---- round 11, second part: mistakes in helper cells ----
+// the rate of one month typed by hand and rounded (0.65% for 0.6458%)
+const round11 = (step, d, c, k) => {
+  const v = parseFloat(d.raw[c]), m = /^\d+$/.test(k) ? +k : parseFloat(d.raw[k]); if (!(v > 0) || !(m > 1)) return []; const x = v / m, r4 = (y) => +y.toFixed(4);
+  return [...new Set([1, 2, 3].map((n) => +x.toFixed(n)))].filter((y) => y > 0 && Math.abs(y - x) > 1e-9).map((y) => e11(`round-${step}-${y}`, step, `=${y}%`, `You typed a rounded rate by hand: ${y}% per month. The exact rate is ${v}% / ${m} = ${r4(x)}...%. The rate is used again for every month, so a small difference grows.`, 'Divide the cell with the yearly rate. Do not type the result.'));
+};
+const TWELVE = {
+  // <12>
+  'savings': (ex, d, ref) => {
+    const C = d.at(/Yearly deposit/), r = d.at(/Return on the account/), n = d.at(/Number of years/), A = ref.answers[0];
+    const one = e11('one-deposit-only~', A, `=${C}*(1+${r})^${n}`, 'You let ONE single deposit grow for all the years. But the same amount is paid in every year, so all the other deposits are missing.', A === 'D1' ? 'Use FV(return, years, −deposit).' : 'Use FV(return, years, −deposit) × (1 + return).');
+    // a table with one row for every year
+    const N = parseFloat(d.raw[n]), start = A !== 'D1', row = (k) => `F${50 + k}`; if (!(N >= 3 && N <= 12)) return [one];
+    const T = {}, plain = {}, late = {}, nm = {}, F = start ? 'Every year: (balance of the year before + deposit) × (1 + return).' : 'Every year: balance of the year before × (1 + return) + deposit.';
+    for (let k = 1; k <= N; k++) { const b = k > 1 ? row(k - 1) : ''; T[row(k)] = start ? (b ? `=(${b}+${C})*(1+${r})` : `=${C}*(1+${r})`) : (b ? `=${b}*(1+${r})+${C}` : `=${C}`); nm[row(k)] = `Balance at the end of year ${k}, with all the deposits so far`; if (b) { plain[row(k)] = `=${b}*(1+${r})`; late[row(k)] = start ? `=${b}*(1+${r})+${C}` : `=(${b}+${C})*(1+${r})`; } }
+    return [one, { alt: { ...T, D1: start ? `=${row(N)}/(1+${r})` : `=${row(N)}`, ...(start ? { D2: `=${row(N)}` } : {}) }, names: nm, lib: [
+      e11('table-no-deposit', row(N), plain, 'In your table only the FIRST deposit grows. But the same amount is paid in every year, so every row needs a new deposit.', F),
+      e11('table-no-interest', row(N), Object.fromEntries(Object.keys(plain).map((c) => [c, `=F${+c.slice(1) - 1}+${C}`])), 'In your table you only add the deposits. The money that is already in the account also earns a return every year.', F)] }];
+  },
+  'loan-pmt': (ex, d) => [...round11('D1', d, d.at(/yearly rate/), d.at(/per year/))],
+  'fee-loan': (ex, d) => [...round11('D3', d, d.at(/yearly rate/), '12')],
+  'ear': (ex, d, ref) => ['A', 'B'].flatMap((b, i) => {
+    const q = d.at(new RegExp(`Bank ${b} quoted`)), n = d.at(new RegExp(`Bank ${b} compounding`)), m = parseFloat(d.raw[n]), D = ref.answers[i]; if (!(m > 1) || !D) return []; const E = `E5${i + 1}`, F = 'Rate of one period = quoted rate / times per year.', FE = 'Effective rate = (1 + rate of one period)^(times per year) − 1.';
+    return [{ alt: { [E]: `=${q}/${n}`, ...ref.cells, [D]: `=(1+${E})^${n}-1` }, names: { [E]: `Rate of one period at Bank ${b}: the quoted yearly rate divided by the times per year that interest is added` }, lib: [
+      e11(`own-${b}-full`, E, `=${q}`, 'This is the rate of the whole YEAR. Interest is added several times a year, and each time the bank pays only its part of the yearly rate. So divide by the times per year.', F),
+      ...[12, 4, 2, 365, 52].filter((x) => x !== m).map((x) => e11(`own-${b}-by-${x}`, E, `=${q}/${x}`, `You divided by ${x}. This bank adds interest ${m} times a year, so the yearly rate is split into ${m} parts.`, F)),
+      e11(`own-${b}-times`, E, `=${q}*${n}`, 'You multiplied by the times per year. One period is only a part of the year, so its rate is SMALLER than the yearly rate. Divide.', F), e11(`own-${b}-turned`, E, `=${n}/${q}`, 'The division is the wrong way round. The quoted rate goes on top.', F),
+      e11(`own-${b}-root`, E, `=(1+${q})^(1/${n})-1`, 'You took a root, as if the quoted rate were already the effective rate. A quoted rate is simply split: divide it by the times per year.', F),
+      e11(`own-${b}-back-up`, D, `=${E}*${n}`, 'You multiplied the rate of one period by the times per year. That only brings back the quoted rate. The interest of one period also earns interest in the next periods, so you need a power.', FE),
+      e11(`own-${b}-no-minus`, D, `=(1+${E})^${n}`, 'You did not take off the 1. The number still has the money itself in it, not only the interest.', FE), e11(`own-${b}-once`, D, `=${E}`, 'This is the rate of ONE period. The question asks for the whole year.', FE), e11(`own-${b}-power-years`, D, `=(1+${E})^1-1`, 'You let the money grow for one period only. A year has several periods: use the times per year as the power.', FE),
+    ] }];
+  }),
+  'growing': (ex, d, ref) => {
+    const G = '=1.7390851332'; if (d.has(/Contract years/)) {
+      const P = d.at(/First-year payment/), g = d.at(/Yearly increase/), r = d.at(/Discount rate/), n = d.at(/Contract years/), FR = 'Yearly ratio = (1 + increase) / (1 + discount rate).', FS = 'Use discount rate − yearly increase.', FP = 'Part that counts = 1 − ratio^years.';
+      return [{ alt: { D1: G, D2: G, D3: G, E51: `=${r}-${g}`, E52: `=(1+${g})/(1+${r})`, E53: `=1-E52^${n}`, D4: `=${P}/E51*E53` }, names: { E51: 'The discount rate minus the yearly increase', E52: 'Yearly ratio: (1 + increase) divided by (1 + discount rate)', E53: 'Part of the endless row of payments that belongs to the contract: 1 minus (the yearly ratio to the power of the years)' }, lib: [
+        e11('gap-added', 'E51', `=${r}+${g}`, 'You added the growth to the discount rate. Growth makes the payments worth more, so it is subtracted.', FS), e11('gap-turned', 'E51', `=${g}-${r}`, 'You subtracted the wrong way round. Start from the discount rate and take the increase off.', FS), e11('gap-no-growth', 'E51', `=${r}`, 'You left the increase out. The payments rise every year, so the increase is taken off the discount rate.', FS),
+        e11('ratio-turned', 'E52', `=(1+${r})/(1+${g})`, 'The ratio is upside down. The payment grows by (1 + increase), so that stands on top. Going back to today divides by (1 + discount rate), so that stands below.', FR), e11('ratio-no-ones', 'E52', `=${g}/${r}`, 'You divided the two percents. The ratio needs the growth of a whole year: 1 plus the increase, divided by 1 plus the discount rate.', FR), e11('ratio-only-back', 'E52', `=1/(1+${r})`, 'You left out the increase on top. The payment grows every year, so (1 + increase) stands on top.', FR),
+        e11('part-times', 'E53', `=1-E52*${n}`, 'You multiplied the ratio by the years. The same ratio counts again every year, so the years must be a power (^).', FP), e11('part-no-one', 'E53', `=E52^${n}`, 'You did not subtract it from 1. This part belongs to the years AFTER the contract, and it must be taken off.', FP), e11('part-turned', 'E53', `=E52^${n}-1`, 'You subtracted the wrong way round. It is 1 minus the ratio to the power of the years.', FP),
+      ] }];
+    }
+    const P = d.at(/Rent just paid/), g = d.at(/rent increase/), r = d.at(/Discount rate/), old = 'You used the rent that was just paid. It is already received. The formula needs the NEXT rent, which is one increase bigger.';
+    return [{ fine: 1, alt: { E51: `=${r}-${g}`, ...ref.cells, D2: '=D1/E51' }, names: { E51: 'The discount rate minus the yearly increase' }, lib: [
+      e11('old-rent-kept', 'D1', `=${P}`, old, 'Next year\'s rent = rent just paid × (1 + increase).'),
+      ...[['plus', `=${r}+${g}`, 'You added the increase to the discount rate. Rising rents are worth MORE, so the increase must be taken off.'], ['only', `=${r}`, 'You used the whole discount rate. The rent rises, so the increase must be taken off the discount rate.'], ['turned', `=${g}-${r}`, 'You subtracted the two rates the wrong way round. Start from the discount rate.']].map(([i, f, t]) => e11(`gap-alone-${i}`, 'E51', f, t, 'Use discount rate − yearly increase.'))] }];
+  },
+  'changing-rate': (ex, d) => {
+    const n1 = d.at(/[Yy]ears, first/), n2 = d.at(/[Yy]ears, second/), F = 'Number of payments in the second period = years of the second period × 12.';
+    return [e11('count2-whole-lease', 'D3', `=(${n1}+${n2})*12`, 'You counted the months of the whole lease. This block holds only the rents of the SECOND period. The first rents are already in block 1.', F), e11('count2-first', 'D3', `=${n1}*12`, 'You used the years of the FIRST period. This block holds the rents of the second period.', F),
+      ...round11('D2', d, d.at(/rate, first/), '12'), ...round11('D4', d, d.at(/rate, second/), '12')];
+  },
+  'missing-cf': (ex, d) => {
+    const r = d.at(/Discount rate/), v = d.at(/Value today/), at = (k) => { const x = new RegExp(`Payment year ${k}`); return d.has(x) ? d.at(x) : ''; }, ys = [1, 2, 3, 4].map((k) => [k, at(k)]), k0 = (ys.find(([, c]) => !c) || [3])[0], kn = ys.filter(([k]) => k !== k0), S = kn.map(([, c]) => c).join('+'), left = 4 - k0;
+    const sum = 'You added the known payments first and moved the whole sum back 4 years. But each payment comes in another year. So each one must be moved back by its OWN number of years before you add them.', out = [];
+    if (left) out.push(
+      e11('forward-4', 'D3', `=D2*(1+${r})^4`, `You moved the missing amount forward 4 years. The missing payment comes in year ${k0}, so it is only ${k0} year${k0 > 1 ? 's' : ''}.`, `Multiply by (1 + rate)^${k0}.`),
+      e11('sum-back-4', 'D1', `=(${S})/(1+${r})^4`, sum, 'Divide every known payment by (1 + rate)^(its own year) and add the results.'));
+    if (left) out.push(e11('year4-minus-plain', 'D3', `=${v}*(1+${r})^4-(${S})`, two('You took off the known payments as if all of them came in year 4. But each payment comes in its own year, so each one must be moved by its own number of years.', `You worked out what is missing in year 4. The missing payment comes in year ${k0}.`), `Take the value today of every known payment off the value today. Then let the rest grow for ${k0} year${k0 > 1 ? 's' : ''}: multiply by (1 + rate)^${k0}.`));
+    return out;
+  },
+  // </12>
+};
+Object.entries(TWELVE).forEach(([id, f]) => { const g = ELEVEN[id]; ELEVEN[id] = (ex, d, ref) => [...f(ex, d, ref), ...(g ? g(ex, d, ref) : [])].filter(Boolean); });
+// A text about two mistakes in one cell is only right when the student did both in one cell. The same holds for a mistake of an
+// earlier step that is looked for in a later cell (up: 1). So these texts stand in ONE layout, the one with the most helper steps
+// (fine: 1), next to the texts for each single mistake. Then two mistakes in two cells are named in their own cells.
+// (libcheck.js reads an id with a + as such a text)
+const apart = (lib) => Object.fromEntries(Object.entries(lib).map(([id, f]) => [id, (ex, d, ref) => {
+  const up = (e) => ((e.up || /two slips/i.test(String(e.why))) && !/\+/.test(String(e.id)) ? { ...e, id: `${e.id}+` } : e), gone = (e, x) => { const c = String(x.wrong || '').slice(1), G = '=1.7390851332'; return (x.up && x.id === 'pmt-sign') || (e.alt && e.alt[x.step] === G && e.alt[c] === G); },
+    L = f(ex, d, ref).filter((e) => e.alt || !gone({}, e)).map((e) => (e.alt ? { ...e, ...(id === 'missing-cf' && e.alt.D1 === '=1.7390851332' && e.alt.D2 === e.alt.D1 ? { alt: { ...e.alt, D2: '=2.2360679775' } } : {}), lib: (e.lib || []).filter((x) => !gone(e, x)).map(up) } : up(e))), isPair = (e) => !e.alt && (/\+/.test(String(e.id)) || /two mistakes|two things|an earlier step/i.test(String(e.why))), p = L.filter(isPair); if (!p.length) return L;
+  const key = (e) => JSON.stringify([e.step, e.wrong, e.over]), had = new Set(p.map(key)), rest = L.filter((e) => !isPair(e)).map((e) => (e.alt ? { ...e, lib: e.lib.filter((x) => !isPair(x) || !had.has(key(x))) } : e));
+  const i = rest.findIndex((e) => e.alt && e.fine), at = rest.findIndex((e) => e.alt);
+  if (i >= 0) return rest.map((e, j) => (j === i ? { ...e, lib: [...e.lib, ...p] } : e));
+  const fine = { alt: { ...ref.cells }, names: {}, lib: p }; return at < 0 ? [...rest, fine] : [...rest.slice(0, at), fine, ...rest.slice(at)];
+}]));
+export default apart(last(Object.fromEntries(Object.keys(LIB).map((id) => [id, all(id)])), ELEVEN));

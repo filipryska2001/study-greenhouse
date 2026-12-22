@@ -212,6 +212,7 @@ const breakEven = {
           { alt: { M1: fill('{p}*{q}'), M2: fill('{v}*{q}'), M3: fill('{f}+M2'), [at.prof]: '=M1-M3' },
             names: { M1: 'Revenue of the plan: price times planned tickets', M2: 'Materials for all guests: materials per guest times planned tickets', M3: 'Total cost of the plan: hall and teacher plus materials', [at.prof]: 'Profit of the plan: revenue minus total cost' },
             lib: [
+              { id: 'cost-be', step: 'M3', wrong: fill('{f}+{v}*{be}'), why: 'You counted the materials for the break-even tickets only. But the profit is about the plan, and in the plan more guests come.', fix: 'Multiply the materials per guest by the planned tickets. Then add the hall and teacher.' },
               { id: 'one-guest', step: 'M3', wrong: fill('{f}+{v}'), why: 'You counted the materials for one guest only.', fix: 'Multiply the materials by the planned tickets, then add the hall and teacher.' },
               { id: 'mat-be', step: 'M2', wrong: fill('{v}*{be}'), why: 'You used the break-even tickets for the materials.', fix: 'The plan has more guests. Use the planned tickets.' },
               { id: 'rev-be', step: 'M1', wrong: fill('{p}*{be}'), why: 'You used the break-even tickets for the revenue.', fix: 'Use the planned tickets.' } ] },
@@ -430,7 +431,7 @@ const discount = {
         { id: 'p2-step', at: 'p2', wrong: 'VLOOKUP({big},{t.1}:{c.3},1)', why: 'You read the first column of the table, the order size. The prices stand in the second column.', fix: 'In VLOOKUP the last number must be 2.' },
         { id: 'save-extra', at: 'save', wrong: '{k1}-{k2}+({big}-{q})*{p2}', why: 'You added a value for the extra boxes. The question compares only what the firm pays.', fix: 'Take the first cost minus the second cost.' },
         // more (round 8)
-        { id: 'k2-n1', at: 'k2', wrong: '{c.2}*{big}', why: 'You used the price of the middle row for the bigger order. But “order size from” means that the lowest price starts exactly at this number of boxes.', fix: 'Use the price of the last row for the bigger order.' },
+        { id: 'k2-n1', at: 'k2', wrong: '{c.2}*{big}', why: 'You used the price of the middle row for the bigger order. But “order size from” means that the lowest price starts exactly at this number of boxes.', fix: 'Use the price of the last row for the bigger order. If this price has a cell of its own, correct it there too.' },
         { id: 'k2-n2', at: 'k2', wrong: '{c.1}*{big}', why: 'You used the first price of the table for the bigger order. But this order is large enough for the lowest price.', fix: 'Use the price of the last row.' },
         { id: 'k2-n3', at: 'k2', wrong: '{c.1}*({t.2}-1)+{c.2}*({t.3}-{t.2})+{c.3}', why: 'You gave each part of the order its own price, like tax bands. Here one price counts for all boxes in the order.', fix: 'Multiply all boxes by the price of the last row.' },
         { id: 'k2-n4', at: 'k2', wrong: '{c.1}*{t.2}+{c.2}*({t.3}-{t.2})', why: 'You gave each part of the order its own price, like tax bands. Here one price counts for all boxes in the order.', fix: 'Multiply all boxes by the price of the last row.' },

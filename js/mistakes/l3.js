@@ -2384,7 +2384,7 @@ const place = {
   'rate-risk': { drop: 'r-gap-year' },
   'two-stage': { alt: 'div-no-first-growth no-dividends div-year-early next-from-d0 div-year-late pt-discounted pt-one-discount gordon-from-d0 pt-d1 cum-dividend pt-forward', drop: 'now-by-g1 now-gordon-d1-slow now-annuity now-annuity-raw' },
   ytm: { alt: 'c-is-rate', drop: 'paid-average c-plus-gain rate-pay-face rate-get-price paid-face zero-coupon-ytm' },
-  zeros: { top: 's-one-half', alt: 'q-amount face-as-price r-year', drop: 'n-minus n-plus p1-forward-x repay-is-amount' },
+  zeros: { top: 's-one-half', alt: 'q-amount face-as-price r-year', drop: 'n-minus n-plus p1-forward-x repay-is-amount no-tax' },
 };
 
 // ==== round 2: more mistakes and layouts: (ex, d, ref, all the lists above, the "more" list) => list
@@ -3058,10 +3058,18 @@ const slip9 = (ref, d, list, max = 350) => {
     const v = parseFloat(d.raw[c]), no = (x) => +x.toPrecision(10), says = `The question says ${v}%.`, fix = 'Click the cell with the percent instead of typing it.';
     const lits = [[`(${v})`, `Without the percent sign, Excel reads ${v} as ${no(v * 100)}%. ${says}`], [`(${no(v / 10)})`, `Excel reads the number ${no(v / 10)} as ${no(v * 10)}%. ${says}`], [`(${no(v / 10)}%)`, `Your percent is ten times too small: ${no(v / 10)}%. The decimal point is in the wrong place. ${says}`],
       ...[...new Set([Math.floor(v), Math.ceil(v)])].filter((x) => x > 0 && x !== v).map((x) => [`(${x}%)`, `You typed the rounded number ${x}% by hand. ${says} A small difference in a percent moves the result a lot.`])];
-    lits.forEach(([t, say], i) => {
+    // the words must fit what stands in the cell: 1.45 for 1.045, or a rate per month typed by hand
+    const rates = [v * 100, v * 10, v / 10, ...lits.slice(3).map(([t]) => parseFloat(t.slice(1)))].map(no), per = new RegExp(`^=${c}/([A-Z]\\d+|\\d+)$`), one = new RegExp(`(^|[^\\d.])1\\+${c}(?![\\d/*])`);
+    const word = (f, i, say) => {
+      const x = rates[i], m = per.exec(f), far = i > 2 ? 'A small difference in a percent moves the result a lot.' : 'The decimal point is in the wrong place.';
+      if (m) { const k = /^\d/.test(m[1]) ? +m[1] : parseFloat(d.raw[m[1]]); if (!(k > 1)) return say; const r4 = (y) => +(y / k).toPrecision(4); return `You typed the rate of one period by hand. Your ${r4(x)}% per period belongs to ${x}% per year. The question says ${v}% per year, and that is ${r4(v)}% per period. ${far}`; }
+      if (one.test(f) && i !== 0) return `1 plus ${v}% is ${no(1 + v / 100)}. Your number ${no(1 + x / 100)} stands for 1 plus ${x}%, and that is another rate. ${far}`;
+      return say;
+    };
+    lits.forEach(([t, say0], i) => {
       const put = (f) => f.replace(rx(c), (m, a) => a + t);
-      Object.keys(cells).forEach((s) => { if (has(String(cells[s]), c)) out.push({ id: `slip-${c}-${i}`, step: s, wrong: put(String(cells[s])), own: 1, why: say, fix }); });
-      all.forEach(([e, f]) => { const g = /[A-Z]\d+:/.test(f) ? f : deep(f); [f, ...(g !== f && g.length < 300 && !g.includes('()') && has(g, c) ? [g] : [])].forEach((h, j) => { if (has(h, c)) pairs.push({ id: `${e.id}+slip-${c}-${i}${j ? 'a' : ''}`, step: e.step, wrong: '=' + put(h), own: 1, two: true, why: `There are two mistakes. One: ${low(e.why)} Two: ${low(say)}`, fix: `${e.fix || ''} ${fix}`.trim() }); }); });
+      Object.keys(cells).forEach((s) => { if (has(String(cells[s]), c)) out.push({ id: `slip-${c}-${i}`, step: s, wrong: put(String(cells[s])), own: 1, why: word(String(cells[s]), i, say0), fix }); });
+      all.forEach(([e, f]) => { const say = word(String(cells[e.step]), i, say0); const g = /[A-Z]\d+:/.test(f) ? f : deep(f); [f, ...(g !== f && g.length < 300 && !g.includes('()') && has(g, c) ? [g] : [])].forEach((h, j) => { if (has(h, c)) pairs.push({ id: `${e.id}+slip-${c}-${i}${j ? 'a' : ''}`, step: e.step, wrong: '=' + put(h), own: 1, two: true, why: `There are two mistakes. One: ${low(e.why)} Two: ${low(say)}`, fix: `${e.fix || ''} ${fix}`.trim() }); }); });
     });
   });
   const M = new SheetModel({ ...d.raw, ...cells }), at = (m, c) => { try { return m.value(c); } catch (_) { return NaN; } }, live = (e) => { const w = at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step), v = at(M, e.step); return typeof w === 'number' && isFinite(w) && Math.abs(w - v) > 1e-7 * Math.max(1e-6, Math.abs(v)); };
@@ -3181,4 +3189,50 @@ const ELEVEN = {
     return [e11('d0-no-g', 'D1', `=${P}*${r}`, 'You took the whole required return. A part of it comes from the growth of the price. Only the rest is paid as a dividend, so take the growth off first.', F1), e11('d0-only-g', 'D1', `=${P}*${g}`, 'You took the growth. That is how much the price rises. The dividend is the OTHER part of the return: required return − growth.', F1), e11('d0-plus', 'D1', `=${P}*(${r}+${g})`, 'You added the growth. The required return already has the growth in it, so it must be taken off to find the dividend.', F1), e11('d0-divided', 'D1', `=${P}/(${r}-${g})`, 'You divided by (return − growth). That is how you go from the dividend to the price. Now you go the other way, so multiply.', F1), e11('d0-forward', 'D2', `=D1*(1+${g})`, 'You multiplied by (1 + growth), so you went one more year forward. The dividend just paid is one year EARLIER, so divide.', F), e11('d0-minus-g', 'D2', `=D1*(1-${g})`, 'You took the growth off as a percent of the bigger dividend. To go back one year you must divide by (1 + growth).', F), e11('d0-back-r', 'D2', `=D1/(1+${r})`, 'You went back one year with the required return. The dividend grows with the GROWTH, so divide by (1 + growth).', F), e11('d0-back-two', 'D2', `=D1/(1+${g})^2`, 'You went back two years. The dividend just paid is only one year before next year\'s dividend.', F)];
   },
 };
-export default last(Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const N8 = eight[id] ? eight[id](ex, d, ref) : [], new8 = new Set(N8.filter((e) => !e.alt).map((e) => e.id)), N6 = [...N8, ...(seven[id] ? seven[id](ex, d, ref) : []), ...(six[id] ? six[id](ex, d, ref) : [])], L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = stack10(ref, d, trim(join(L, [...M, ...X], place[id] && { ...place[id], cells: ref.cells }), L)); const list8 = [...N6.filter((e) => !e.alt), ...all, ...typed(all, d, ref, L), ...N6.filter((e) => e.alt), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, [...N6, ...all])].filter((e) => e.alt || N8.includes(e) || !new8.has(e.id)); const list9 = text8(N8, list8).flatMap((e) => clean7([e])).map((e) => (id === 'rate-risk' ? solo9(e) : e)); return [...twinLive(ref, d, list9), ...twin10(ref, d, list9), ...slip9(ref, d, list9)]; }])), ELEVEN);
+// ---- round 11, second part: mistakes in helper cells ----
+const TWELVE = {
+  // <12>
+  'rate-risk': (ex, d) => {
+    const y0 = d.at(/^Old yield/), y = d.at(/^New yield/), f = d.at(/^Face value/), num = (c) => parseFloat(d.raw[c]), gap = +Math.abs(num(y0) - num(y)).toPrecision(6), up = num(y) > num(y0), F = 'New yield per half-year = new yearly yield / 2.', w = `You used only the CHANGE of the yield. That is how far the yield ${up ? 'went up' : 'went down'}. The bond must be priced with the whole NEW yield, half of it for each half-year.`, w2 = 'You used only the CHANGE of the yield, and you did not divide by 2. The bond must be priced with the whole NEW yield, half of it for each half-year.';
+    const newP = 'You divided the change by the NEW price. A change is always measured against the price at the start. Both bonds started at the face value.', FC = 'Price change = new price / face value − 1.', gaps = [`(${y0}-${y})`, `(${y}-${y0})`, `(${gap}%)`];
+    return [...gaps.flatMap((g, i) => [e11(`half-gap-${i}`, 'D1', `=${g}/2`, w, F), e11(`full-gap-${i}`, 'D1', `=${g}`, w2, F)]),
+      ...[['D6', 'D5'], ['D8', 'D7']].flatMap(([k, p]) => [e11(`${k}-over-new`, k, `=(${p}-${f})/${p}`, newP, FC), e11(`${k}-turned`, k, `=${f}/${p}-1`, 'The fraction is upside down. The new price goes on top, and the price at the start (the face value) below.', FC), e11(`${k}-start-minus-new`, k, `=(${f}-${p})/${f}`, 'You subtracted the wrong way round, so the sign is wrong. A change is always new minus old.', FC), e11(`${k}-in-kroner`, k, `=${p}-${f}`, 'This is the change in money. The question asks for percent, so divide by the price at the start.', FC)])];
+  },
+  'zeros': (ex, d, ref) => (/^=D4\*D7\*/.test(String(ref.cells.D8)) ? [{ alt: { D1: ref.cells.D1, D2: ref.cells.D2, D3: ref.cells.D3, D4: ref.cells.D4, D5: ref.cells.D5, D6: ref.cells.D6, D7: ref.cells.D7, E51: '=D4*D7', D8: `=E51*${d.at(/Tax rate/)}` }, names: { E51: 'Interest of year 1 on all zeros together' }, lib: [e11('no-tax', 'D8', '=E51', 'This is the full interest. The firm only saves the TAX on that interest, so multiply by the tax rate.', 'Tax saving = interest of year 1 × tax rate.')] }] : []),
+  'fisher': (ex, d) => {
+    const R = d.at(/Return on investments/), i = d.at(/Inflation/), F = 'Real rate = (1 + return) / (1 + inflation) − 1.', FI = 'Growth of prices = 1 + inflation.', FR = 'Growth of the investment = 1 + return.';
+    return [{ alt: { E51: `=1+${R}`, E52: `=1+${i}`, D1: '=E51/E52-1' }, names: { E51: 'Growth factor of the investment: 1 plus the return', E52: 'Growth factor of prices: 1 plus the inflation' }, lib: [
+      e11('prices-minus', 'E52', `=1-${i}`, 'You subtracted the inflation from 1. Inflation means that prices RISE. After one year they are 1 PLUS the inflation times as high.', FI), e11('prices-no-one', 'E52', `=${i}`, 'You used the inflation without the 1. The division needs how many times as high the prices are after one year: 1 + inflation.', FI), e11('prices-return', 'E52', `=1+${R}`, 'You used the return on the investment. This cell is about the prices, so it needs the inflation.', FI),
+      e11('growth-minus', 'E51', `=1-${R}`, 'You subtracted the return from 1. The investment GROWS: after one year you have 1 PLUS the return.', FR), e11('growth-no-one', 'E51', `=${R}`, 'You used the return without the 1. The division needs how many times bigger the money is after one year: 1 + return.', FR),
+      e11('real-turned', 'D1', '=E52/E51-1', 'The fraction is upside down. The growth of the investment goes on top and the growth of prices below.', F), e11('real-times', 'D1', '=E51*E52-1', 'You multiplied by the growth of prices. Inflation eats up a part of your return, so divide.', F),
+      e11('real-minus', 'D1', '=E51-E52', 'You subtracted the inflation from the return. That is only close to the real rate. The exact way is to DIVIDE the two growth factors and take 1 off.', F), e11('real-no-minus', 'D1', '=E51/E52', 'You did not take off the 1. The number still has the money itself in it, not only the return.', F),
+    ] }];
+  },
+  'gordon': (ex, d, ref) => {
+    const D = d.at(/just paid/), g = d.at(/growth/), r = d.at(/[Rr]equired return/), k = d.at(/[Yy]ears ahead/), F = 'Dividend of the year after = dividend just paid × (1 + growth)^(years + 1).';
+    return [{ alt: { E51: `=${D}*(1+${g})^(${k}+1)`, ...ref.cells, D5: `=E51/(${r}-${g})` }, names: { E51: 'The first dividend AFTER the later date: the dividend just paid, grown one year longer than the years ahead' }, lib: [
+      e11('later-div-same-year', 'E51', `=${D}*(1+${g})^${k}`, 'This is the dividend of that same year. A price is always worked out from the NEXT dividend, one year later. So the dividend must grow one year more.', F),
+      e11('later-div-two', 'E51', `=${D}*(1+${g})^(${k}+2)`, 'You let the dividend grow one year too long. The price needs the first dividend AFTER that date, so only one year more than the years ahead.', F),
+      e11('later-div-simple', 'E51', `=${D}*(1+${g}*(${k}+1))`, 'You used rate × years. The dividend grows on top of the earlier growth, so the years belong in a power.', F),
+      e11('later-div-first', 'E51', `=${D}*(1+${g})`, 'This is the dividend of NEXT year. It gives the price of today. For the later price you need a later dividend.', F),
+    ] }];
+  },
+  'changing-r': (ex, d, ref) => {
+    const D0 = d.at(/just paid/), g = d.at(/[Gg]rowth/);
+    return [2, 3, 4, 5, 6, 7].filter((k) => new RegExp(`^=D${k - 1}\\*\\(1\\+`).test(String(ref.cells[`D${k}`]))).flatMap((k) => { const F = `Dividend in year ${k} = dividend in year ${k - 1} × (1 + growth).`; return [e11(`copy-year-${k}`, `D${k}`, `=D${k - 1}`, `This is the dividend of year ${k - 1} again. The dividend grows every year, so year ${k} is one step of growth bigger.`, F), e11(`plain-growth-${k}`, `D${k}`, `=D${k - 1}+${g}`, 'You added the percent as if it were money. The growth is a part of the dividend, so multiply by (1 + growth).', F), e11(`shrink-${k}`, `D${k}`, `=D${k - 1}/(1+${g})`, 'You divided by (1 + growth), so the dividend gets smaller. It grows every year, so multiply.', F)]; }).concat([e11('year-1-shrink', 'D1', `=${D0}/(1+${g})`, 'You divided by (1 + growth), so the dividend gets smaller. It grows every year, so multiply.', 'Dividend in year 1 = dividend just paid × (1 + growth).')]);
+  },
+  // </12>
+};
+Object.entries(TWELVE).forEach(([id, f]) => { const g = ELEVEN[id]; ELEVEN[id] = (ex, d, ref) => [...f(ex, d, ref), ...(g ? g(ex, d, ref) : [])].filter(Boolean); });
+// A text about two mistakes in one cell is only right when the student did both in one cell. The same holds for a mistake of an
+// earlier step that is looked for in a later cell (up: 1). So these texts stand in ONE layout, the one with the most helper steps
+// (fine: 1), next to the texts for each single mistake. Then two mistakes in two cells are named in their own cells.
+// (libcheck.js reads an id with a + as such a text)
+const apart = (lib) => Object.fromEntries(Object.entries(lib).map(([id, f]) => [id, id === 'ytm' ? f : (ex, d, ref) => {
+  const up = (e) => ((e.up || /two slips/i.test(String(e.why))) && !/\+/.test(String(e.id)) ? { ...e, id: `${e.id}+` } : e), L = f(ex, d, ref).map((e) => (e.alt ? { ...e, lib: (e.lib || []).map(up) } : up(e))), isPair = (e) => !e.alt && (/\+/.test(String(e.id)) || /two mistakes|two things|an earlier step/i.test(String(e.why))), p = L.filter(isPair); if (!p.length) return L;
+  const key = (e) => JSON.stringify([e.step, e.wrong, e.over]), had = new Set(p.map(key)), rest = L.filter((e) => !isPair(e)).map((e) => (e.alt ? { ...e, lib: e.lib.filter((x) => !isPair(x) || !had.has(key(x))) } : e));
+  const i = rest.findIndex((e) => e.alt && e.fine), at = rest.findIndex((e) => e.alt);
+  if (i >= 0) return rest.map((e, j) => (j === i ? { ...e, lib: [...e.lib, ...p] } : e));
+  const fine = { alt: { ...ref.cells }, names: {}, lib: p }; return at < 0 ? [...rest, fine] : [...rest.slice(0, at), fine, ...rest.slice(at)];
+}]));
+export default apart(last(Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const N8 = eight[id] ? eight[id](ex, d, ref) : [], new8 = new Set(N8.filter((e) => !e.alt).map((e) => e.id)), N6 = [...N8, ...(seven[id] ? seven[id](ex, d, ref) : []), ...(six[id] ? six[id](ex, d, ref) : [])], L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = stack10(ref, d, trim(join(L, [...M, ...X], place[id] && { ...place[id], cells: ref.cells }), L)); const list8 = [...N6.filter((e) => !e.alt), ...all, ...typed(all, d, ref, L), ...N6.filter((e) => e.alt), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, [...N6, ...all])].filter((e) => e.alt || N8.includes(e) || !new8.has(e.id)); const list9 = text8(N8, list8).flatMap((e) => clean7([e])).map((e) => (id === 'rate-risk' ? solo9(e) : e)); return [...twinLive(ref, d, list9), ...twin10(ref, d, list9), ...slip9(ref, d, list9)]; }])), ELEVEN));

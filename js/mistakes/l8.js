@@ -1106,7 +1106,7 @@ const more5 = {
     return [
       f1('p-market', 'D1', `=${a}`, `Here the firm ${act}s at the market price, as if it had no option. But it owns a ${put ? 'put' : 'call'}: the right to ${act} at the strike price. The ${bad} market price is ${wor} the strike price, so the firm uses this right and trades at the strike price.`, F),
       { ...f1('p-worse-both', 'D1', '', w, fw), wrong: undefined, over: { D1: pick(a, 1), D3: pick(b, 1) } },
-      { ...f1('p-worse-b', 'D3', '', w, fw), wrong: undefined, over: { D1: pick(a, 1), D3: pick(b, 1) } },
+      { ...f1('p-worse-b', 'D3', '', `Here the firm ${act}s at the strike price, although the market price is ${bet}. An option is a right, not a duty. At the ${good} market price the firm does not use it and trades in the market.`, F), wrong: undefined, over: { D1: pick(a, 1), D3: pick(b, 1) } },
       f1('p-strike-b', 'D3', `=${k}`, `Here the firm ${act}s at the strike price, although the market price is ${bet}. An option is a right, not a duty. At the ${good} market price the firm does not use it and trades in the market.`, F),
       f1('p-gain', 'D1', `=${gapA}`, 'This is only the gap between the strike price and the market price, so what the option brings in. This step needs the price at which the firm trades one unit.', F),
       f1('p-gain-b', 'D3', `=${gapB}`, 'This is only the gap between the strike price and the market price. This step needs the price at which the firm trades one unit.', F),
@@ -1166,7 +1166,7 @@ const more5 = {
       P(step, `${s}-half`, `(${p}-${K})/2`, 'You took only half of the gap because there are two options. Each option is for the full quantity, and one of them pays the whole gap.', F0)];
     return [
       P('G1', 'lo-call-only', 'D1', no, 'Count the sold put with a minus: minus MAX(strike price minus low price, 0). The bought call brings 0 here, so nothing changes when it stays in your formula.'), ...both('G1', lo, hi, 'lo', L),
-      P('G2', 'hi-put-only', 'D5', 'You counted only the sold put, and it is not used at the high price. The firm also BOUGHT a call. Above the strike price it uses the call and gains the gap.', H), ...both('G2', hi, lo, 'hi', H),
+      P('G2', 'hi-put-only', 'D5', 'Your options bring nothing at the high price. The sold put is not used there, that is right. But the firm also BOUGHT a call. Above the strike price it uses the call and gains the gap: high price minus strike price.', H), ...both('G2', hi, lo, 'hi', H),
       ...['low-nothing', 'low-put-missing', 'lx-no-put', 'low-put-other-price'].map((id) => ({ patch: id, why: no, fix: 'Count the sold put with a minus: minus MAX(strike price minus low price, 0). Then multiply by the quantity.' })),
       f1('high-divided', 'D6', `=${q}/(D4+D5)`, 'You divided the quantity by the payoff for one unit. Every unit brings the same payoff, so you multiply.', 'Payoff for one unit times the quantity.'),
       f1('low-divided', 'D3', `=${q}/(D1+D2)`, 'You divided the quantity by the payoff for one unit. Every unit has the same payoff, so you multiply.', 'Payoff for one unit times the quantity.'),
@@ -1231,9 +1231,42 @@ const NINE = {
 };
 // ==== round 11 (see last.js) ====
 const ELEVEN = {
+  // every day in a row of its own: the slip is in the column of changes
+  'futures': (ex, d, ref) => {
+    const c = d.at(/^Contracts/), z = d.at(/^Contract size/), P = [d.at(/^Price at start/), d.at(/^Day 1/), d.at(/^Day 2/), d.at(/^Day 3/)], sell = String(ref.cells.D1).startsWith(`=(${P[1]}-`), g = (i, j, t) => ((sell ? !t : t) ? `=${P[i]}-${P[j]}` : `=${P[j]}-${P[i]}`), who = sell ? 'seller gains when the price FALLS' : 'buyer gains when the price RISES', F = `A ${who}: ${sell ? 'price of the day before − price of the day' : 'price of the day − price of the day before'}.`;
+    return [{ alt: { E1: g(0, 1), E2: g(1, 2), E3: g(2, 3), D1: `=E2*${z}*${c}`, D2: `=(E1+E2+E3)*${z}*${c}` }, names: { E1: 'Price change of day 1, with a plus when it is a gain', E2: 'Price change of day 2, with a plus when it is a gain', E3: 'Price change of day 3, with a plus when it is a gain' }, lib: [
+      e11('rows-from-start', 'E3', { E2: g(0, 2), E3: g(0, 3) }, 'You compared every day with the price at the START. When you add the days, the first changes are then counted again and again. Each day only brings the change since the day before.', F),
+      e11('rows-turned', 'E3', { E1: g(0, 1, 1), E2: g(1, 2, 1), E3: g(2, 3, 1) }, `All your price changes have the wrong sign. A ${who}. So you subtracted the two prices the wrong way round.`, F),
+      e11('row3-from-start', 'E3', g(0, 3), 'You compared day 3 with the price at the START. When you add the days, the changes of day 1 and day 2 are then counted twice. Each day only brings the change since the day before.', F),
+    ] }];
+  },
+  'hedge-with-options': (ex, d) => {
+    const k = d.at(/Strike price/), pr = d.at(/Premium per unit/), lo = d.at(/Low price/), hi = d.at(/High price/), put = /put options/.test(ex.text), a = put ? lo : hi, b = put ? hi : lo, act = put ? 'sell' : 'buy', sg = put ? '-' : '+', n = '=1.7390851332', F = put ? 'Take the larger of the strike price and the market price.' : 'Take the smaller of the strike price and the market price.';
+    const pay = (x, w) => (put !== !!w ? `=MAX(${k}-${x},0)` : `=MAX(${x}-${k},0)`), FP = put ? 'What the put brings = MAX(strike price − market price, 0).' : 'What the call brings = MAX(market price − strike price, 0).';
+    const turned = `You turned the two prices round. This is what a ${put ? 'call' : 'put'} brings. The firm owns a ${put ? 'put: the right to SELL at the strike price. It brings money when the market price is BELOW the strike price' : 'call: the right to BUY at the strike price. It brings money when the market price is ABOVE the strike price'}.`;
+    return [
+      { alt: { D1: n, D2: `=${put ? 'MAX' : 'MIN'}(${a},${k})${sg}${pr}` }, names: {}, lib: [e11('own-b-strike', 'D3', `=${k}`, `Here the firm ${act}s at the strike price, although the market price is ${put ? 'higher' : 'lower'}. An option is a right, not a duty. In this case the firm does not use the ${put ? 'put' : 'call'} and trades at the market price.`, F)] },
+      { alt: { E1: pay(a), D2: `=${a}${put ? '+' : '-'}E1${sg}${pr}`, E2: pay(b), D4: `=${b}${put ? '+' : '-'}E2${sg}${pr}` }, names: { E1: `What the ${put ? 'put' : 'call'} brings for one unit at the ${put ? 'low' : 'high'} price`, E2: `What the ${put ? 'put' : 'call'} brings for one unit at the ${put ? 'high' : 'low'} price` }, lib: [e11('own-pay-turned', 'E1', pay(a, 1), turned, FP), e11('own-pay-turned-b', 'E2', pay(b, 1), turned, FP)] },
+      e11('gap-on-top-b', 'D4', `=D3${sg}${pr}${put ? `-(${b}-${k})` : `+(${k}-${b})`}`, `One part is too much: the gap between the strike price and the market price. In this case the firm does not use the ${put ? 'put' : 'call'}, so the strike price plays no role. The firm trades at the market price and has only paid the premium.`, `Net price = market price ${put ? '−' : '+'} premium.`, { after: 1 }),
+    ];
+  },
+  'swap': (ex, d) => {
+    const fee = d.at(/^Bank fee/), F = 'Saving for each firm = half of the total gain − half of the bank fee.';
+    return [{ alt: { E1: '=D3/2', E2: `=${fee}/2`, D4: '=E1-E2' }, names: { E1: 'Half of the total gain', E2: 'Half of the bank fee: the part that each firm pays' }, lib: [
+      e11('own-fee-whole', 'E2', `=${fee}`, 'You let EACH firm pay the whole bank fee. Then the bank gets its fee twice. The two firms share the fee, so each pays half of it.', F),
+      e11('own-gain-whole', 'E1', '=D3', 'You gave the whole gain to EACH firm. The two firms share the gain, so each gets half of it.', F),
+    ] }];
+  },
   'synthetic-forward': (ex, d) => {
+    const K1 = d.at(/^Strike price/), Lo = d.at(/^Low price/), Hi = d.at(/^High price/), FU = 'Put that the firm SOLD: −MAX(strike price − market price, 0).', FL = 'Call that the firm BOUGHT: MAX(market price − strike price, 0).';
+    const parts = [
+      e11('own-put-plus', 'D2', `=MAX(${K1}-${Lo},0)`, 'This is what the BUYER of the put gets. The firm SOLD the put, so the firm must pay this money. It needs a minus.', FU),
+      e11('own-put-hi-turned', 'D5', `=-MAX(${Hi}-${K1},0)`, 'You turned the two prices of the put round. A put is the right to sell at the strike price. Nobody uses it when the market price is higher. So at the high price the firm pays nothing on the put.', FU),
+      e11('own-call-lo-turned', 'D1', `=MAX(${K1}-${Lo},0)`, 'You turned the two prices of the call round. A call is the right to buy at the strike price. Nobody uses it when the market price is lower. So at the low price the call brings nothing.', FL),
+      e11('own-call-minus', 'D4', `=-MAX(${Hi}-${K1},0)`, 'You put a minus in front of the call. The firm BOUGHT the call, so it GETS this money.', FL),
+    ];
     const lo = d.at(/^Low price/), hi = d.at(/^High price/), F = 'Cost per unit = market price − what the options pay per unit.', w = 'You added what the options pay to the market price. Money that you GET makes the cost lower, so it is taken off. When the options cost you money, their number is below zero, and taking it off makes the cost higher.';
-    return [e11('cost-plus-low', 'D7', `=${lo}+G1`, w, F), e11('cost-plus-high', 'D7', `=${hi}+G2`, w, F)];
+    return [...parts, e11('cost-plus-low', 'D7', `=${lo}+G1`, w, F), e11('cost-plus-high', 'D7', `=${hi}+G2`, w, F)];
   },
 };
 export default last(NINE_IN(NINE, extend(lib, more, more2)), ELEVEN);

@@ -718,7 +718,7 @@ const lib = {
         { id: 'value-is-ni', step: 'D2', wrong: '=D1',
           why: 'You gave one year\'s net income as the firm value. The firm earns it every year for ever, so the value is the net income divided by the return.',
           fix: 'Divide the net income by the required return.' },
-        { id: 'ebit-over-r', step: 'D2', wrong: `=${ebit}/${ru}`,
+        { id: 'ebit-over-r~', step: 'D2', wrong: `=${ebit}/${ru}`,
           why: 'You divided the EBIT by the return. The shareholders only get the profit after tax, so the value uses the net income.',
           fix: 'Divide the net income, not EBIT, by the required return.' },
         { id: 'divide-by-tax', step: 'D2', wrong: '=D1/' + t,
@@ -898,7 +898,7 @@ const lib = {
       { id: 'saving-no-tax', step: 'D2', wrong: '=D1',
         why: 'You took the whole interest as the tax saving. Interest lowers taxable profit, so the tax saved is only the tax rate times the interest.',
         fix: 'Yearly tax saving = interest × tax rate.' },
-      { id: 'saving-on-debt', step: 'D2', wrong: `=${D}*${t}`,
+      { id: 'saving-on-debt', step: 'D2', wrong: `=${D}*${t}`, ...(Math.abs(nr(d, /^Debt/) * nr(d, /^Tax rate/) - nr(d, /^EBIT/)) < 1e-9 ? { raw: `=${D}*${d.at(/^Interest rate/)}*${t}` } : {}),
         why: 'You took the tax rate times the whole debt. The debt itself is not a cost; only the INTEREST paid on it is taken off profit before tax.',
         fix: 'Yearly tax saving = debt × interest rate × tax rate.' },
       { id: 'saving-after-tax-int', step: 'D2', wrong: `=D1*(1-${t})`,
@@ -1088,7 +1088,7 @@ const more = {
       e1('be-is-eps', 'D6', '=D4/D2', 'You found the earnings per share at the break-even point, not the EBIT.', 'Multiply this EPS by all the shares outstanding to get the EBIT.'),
       e1('be-over-left', 'D6', `=D4*${N}/D3`, 'You divided by the shares that are left. When you solve for the EBIT, you divide by the difference between the two numbers of shares, which is the shares bought back.', 'Divide interest times all shares by the shares bought back.'),
       e1('be-over-all', 'D6', '=D4*D3/' + N, 'You multiplied the interest by the share of stock that is left. This is not the point where the two EPS are equal.', 'Break-even EBIT = interest times all shares, divided by the shares bought back.'),
-      e1('be-over-sum', 'D6', `=D4*${N}/(${N}+D3)`, 'You added the two numbers of shares. When you solve for the EBIT, the two numbers are subtracted.', 'Divide by (shares outstanding minus shares left).'),
+      e1('be-over-sum', 'D6', `=D4*${N}/(${N}+D3)`, 'You added the two plans together at the bottom. Break-even means that the two plans are equal, so the bottom is the DIFFERENCE between them: the shares that are bought back.', 'Divide by (shares outstanding minus shares left).'),
       e1('be-debt-top', 'D6', `=${B}*${N}/D2`, 'You used the whole loan instead of the yearly interest.', 'Break-even EBIT = interest times all shares, divided by the shares bought back.'),
       e1('be-average', 'D6', '=(D1+D5)/2', 'You took the average of the two EPS. The question asks for an EBIT, the profit at which both plans give the same EPS.', 'Break-even EBIT = interest times all shares, divided by the shares bought back.'),
       e1('be-expected-minus', 'D6', `=${E}-D4`, 'You took the interest off the expected EBIT. That is the profit left for the shareholders, not the EBIT where both plans give the same EPS.', 'Break-even EBIT = interest times all shares, divided by the shares bought back.'),
@@ -1326,7 +1326,7 @@ const more = {
       e1('cash-ebit', 'D5', `=${eb}`, 'You gave the EBIT itself. The firm must first pay tax.', FC),
       e1('cash-ebit-minus-int', 'D5', `=${eb}-D1`, 'You stopped at the profit before tax. Tax must be taken off, and the interest goes to the lenders.', FC),
       { alt: { E1: `=${eb}*${t}`, E2: `=${eb}-D1`, E3: `=E2*${t}`, D2: '=E1-E3', D4: '=E2-E3', D5: '=D4+D1' }, names: { E1: 'Tax without debt: EBIT times the tax rate', E2: 'Profit before tax: EBIT minus the interest', E3: 'Tax with debt: profit before tax times the tax rate' },
-        lib: [e1('turned', 'D2', '=E3-E1', 'You took the tax without debt off the tax with debt, so the saving is negative.', 'Tax without debt minus tax with debt.'), e1('only-one', 'D2', '=E3', 'You gave the tax the firm pays with the debt. The saving is the difference from the tax without debt.', 'Tax without debt minus tax with debt.')] },
+        lib: [e1('turned', 'D2', '=E3-E1', 'Your saving has a minus sign. Interest makes the profit smaller, so the firm pays LESS tax with the debt. The saving is the tax without debt minus the tax with debt.', 'Tax without debt minus tax with debt.'), e1('only-one', 'D2', '=E3', 'You gave the tax the firm pays with the debt. The saving is the difference from the tax without debt.', 'Tax without debt minus tax with debt.')] },
       { alt: { E1: `=${eb}*(1-${t})`, D5: '=E1+D2' }, names: { E1: 'Profit after tax without debt: EBIT times (1 minus the tax rate)', D5: 'Cash to shareholders and lenders: the EBIT after tax plus the tax the interest saves. This gives the same as net income plus interest' },
         lib: [e1('add-pv', 'D5', '=E1+D3', 'You added the value today of all tax savings. The question asks for the cash of one year.', 'Add the tax saving of one year.')] },
     ];
@@ -1788,7 +1788,7 @@ const one6 = (id, step, wrong, why, fix) => ({ id, step, wrong, why, fix, first:
 const KEPT = { E12: 'Share of the profit that is left after tax: 1 minus the tax rate' }, FK = 'Use 1 − tax rate.';
 // a cell of its own for 1 minus the tax rate
 const kept6 = (ref, steps, first) => {
-  const t = (/1-([A-Z]\d+)/.exec(ref.cells[first]) || [])[1]; if (!t) return [];
+  const t = (/\(1-([A-Z]\d+)\)/.exec(ref.cells[first]) || [])[1]; if (!t) return [];
   return [{ alt: { E12: `=1-${t}`, ...Object.fromEntries(steps.map((c) => [c, ref.cells[c].split(`(1-${t})`).join('E12')])) }, names: KEPT, lib: [
     one6('own-kept-is-tax', 'E12', `=${t}`, 'You used the tax rate itself. That is the share that goes to the STATE. What is left is the rest: 1 minus the tax rate.', FK),
     one6('own-kept-plus', 'E12', `=1+${t}`, 'You used 1 PLUS the tax rate. The tax is taken off, so it is 1 minus the tax rate.', FK),
@@ -1869,7 +1869,7 @@ const more7 = {
       const r = m[1], t = (/1-([A-Z]\d+)/.exec(ref.cells.D1) || [])[1]; if (!t) return []; const F = 'Firm value = net income / required return.';
       return [
         one6('return-less-tax', 'D2', `=D1/(${r}-${t})`, 'You took the tax rate off the required return. The tax is already taken off in the net income. And the required return is a percent of the money that the owners put in, not of the profit.', F),
-        ...patch7(['ebit-over-r'], 'Your number is the value of the whole EBIT, as if the firm paid no tax. The shareholders only get the profit after tax. The tax must be taken off once: in the profit, and not in the required return.', 'Firm value = net income / required return, both as they are.'),
+        ...patch7(['ebit-over-r~'], 'Your number is the value of the whole EBIT, as if the firm paid no tax. The shareholders only get the profit after tax. The tax must be taken off once: in the profit, and not in the required return.', 'Firm value = net income / required return, both as they are.'),
         ...patch7(['grown-year'], 'Your number is too big by exactly one year of profit. The first profit comes in ONE year, not today. Net income divided by the return already counts all the years, also the first one.', 'Firm value = net income / required return, and nothing more.'),
       ];
     }
@@ -2047,4 +2047,74 @@ const ratioCell = (d, l) => {
     if (alt.D1 && !/[A-Z]/.test(alt.D1)) alt.D1 = `=1/(1+${a})`; if (alt.D2 && !/[A-Z]/.test(alt.D2)) alt.D2 = `=${a}/(1+${a})`;
     if (alt.D5 && !alt.D5.includes(a)) alt.D5 = /^=1\*/.test(flat(alt.D5)) ? String(alt.D5).replace('1', a) : `=${a}*(1-${d.at(/^Tax rate$/)})`; return { ...e, alt }; });
 };
-export default Object.fromEntries(Object.entries(list8).map(([id, f]) => [id, (ex, d, ref) => { const n9 = nine[id] ? nine[id](ex, d, ref) : [], ids = new Set(n9.map((e) => e.id)), l = stack10(ref, d, [...n9, ...f(ex, d, ref).filter((e) => !ids.has(e.id))]); const all = [...l, ...(head8[id] ? head8[id](ex, d, ref) : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, l), ...twin10(ref, d, l), ...slip9(ref, d, l)]; return id === 'mm2-tax' ? ratioCell(d, all) : all; }]));
+// ==== round 11: more slips in the helper cells of the student (a cell of its own for the interest, for one part of a formula, for a tax in money)
+const L11 = (alt, names, lib) => ({ alt, names, lib: lib.filter(Boolean) });
+const eleven = {
+  'break-even-ebit': (ex, d) => {
+    const N = d.at(/Shares outstanding/), S = d.at(/Share price/), B = d.at(/New debt/), r = d.at(/Interest rate/), E = d.at(/Expected EBIT/), FI = 'Interest for one year = new debt × interest rate.', FE = '(Expected EBIT − interest) / shares that are left.';
+    return [
+      e1('int-month', 'D4', `=${B}*${r}/12`, 'You worked out the interest of ONE month. The EBIT is the profit of a whole year, so the interest must be for a whole year too. The interest rate already is per year.', FI),
+      e1('int-on-shares', 'D4', `=${N}*${S}*${r}`, 'You took the interest on the value of all the shares. Shares cost no interest. The firm pays interest only on the money it borrows.', FI),
+      e1('int-on-left', 'D4', `=(${N}*${S}-${B})*${r}`, 'You took the interest on the value of the shares that are left. Shares cost no interest. The firm pays interest only on the money it borrows.', FI),
+      L11({ E1: `=${E}-D4`, D5: '=E1/D3' }, { E1: 'Profit after interest: expected EBIT minus the yearly interest' }, [
+        e1('own-rate-as-tax', 'E1', `=${E}*(1-${r})`, 'You took the interest rate off the EBIT, as if it was a tax. Interest is a percentage of the borrowed money, not of the profit.', 'Profit after interest = expected EBIT − new debt × interest rate.'),
+        e1('own-interest-added', 'E1', `=${E}+D4`, 'You added the interest. The firm must PAY it, so it makes the profit smaller.', 'Profit after interest = expected EBIT − interest.'),
+        e1('own-debt-off', 'E1', `=${E}-${B}`, 'You took off the whole debt. In one year the firm only pays the interest on it.', 'Profit after interest = expected EBIT − new debt × interest rate.'),
+      ]),
+      L11({ E4: `=1/${N}`, E5: '=1/D3', E6: '=E5-E4', D6: '=D4*E5/E6' }, { E4: 'EPS that each krone of EBIT gives with no debt: 1 divided by the shares outstanding', E5: 'EPS that each krone of EBIT gives with the debt plan: 1 divided by the shares left', E6: 'Difference: 1 divided by the shares left, minus 1 divided by the shares outstanding' }, [
+        e1('own-inverse-sum', 'E6', '=E5+E4', 'You look for the EBIT where both plans give the same EPS. Then you compare the two plans, so you need the DIFFERENCE between them, not the sum.', '1 / shares left − 1 / shares outstanding.'),
+      ]),
+    ];
+  },
+  'homemade': (ex, d) => {
+    const E = d.at(/Equity of levered/), D = d.at(/Debt of levered/), X = d.at(/holding/), r = d.at(/[Ii]nterest|[Bb]orrowing rate/), I = d.at(/^EBIT/), F = 'Return = (EBIT − interest) / equity of the levered firm.';
+    return [L11({ E22: `=D1/${E}`, D3: '=E22', D2: `=E22*${X}` }, { E22: 'Return for each krone of shares: net income divided by the equity of the levered firm' }, [
+      e1('own-return-no-interest', 'E22', `=${I}/${E}`, 'You divided the whole EBIT by the equity. But the levered firm first pays interest on its debt. Only what is left belongs to the shareholders.', F),
+      e1('own-return-all', 'E22', `=D1/(${E}+${D})`, 'You divided by the value of the whole firm. The net income belongs to the shareholders only, so divide it by the equity.', F),
+      e1('own-return-plus', 'E22', `=(${I}+${r}*${D})/${E}`, 'You added the interest. The firm must PAY it, so it is taken off the EBIT.', F),
+    ])];
+  },
+  'mm2-no-tax': (ex, d) => {
+    const a = d.at(/Debt share now/), b = d.at(/Debt share later/), F = 'Debt-to-equity = debt share / (1 − debt share).';
+    const plus = 'You divided by 1 PLUS the debt share. The debt share is a part of the whole firm, so the part that is equity is 1 MINUS the debt share.';
+    return [e1('own-de-plus-later', 'D2', `=${b}/(1+${b})`, plus, F), e1('own-de-plus-now', 'D1', `=${a}/(1+${a})`, plus, F)];
+  },
+  'unlevered-value': (ex, d) => {
+    if (!d.has(/^EBIT/)) return [];
+    const B = d.at(/^EBIT/), t = d.at(/^Tax rate/), r = d.at(/^Required return/), F = 'Firm value = net income / required return.', tw = `${B}*${t}`;
+    return [L11({ E14: `=${B}/${r}*${t}`, D2: `=${B}/${r}-E14` }, { E14: 'Value today of all the tax: the value before tax times the tax rate' }, [
+      e1('own-tax-one-year', 'E14', `=${tw}`, 'This is the tax of ONE year only. The firm pays this tax every year for ever. The value before tax counts all years, so the tax must count all years too.', 'Tax of all years, valued today = value before tax × tax rate.'),
+      e1('own-value-tax-added', 'D2', `=${B}/${r}+E14`, 'You added the tax. The firm must pay it, so it makes the value smaller.', 'Firm value = value before tax − value of the tax.'),
+    ]),
+    // the tax in money stands in a cell of its own and is right: only the last cell forgets it
+    L11({ E15: `=${tw}`, D1: `=${B}-E15`, D2: `=D1/${r}` }, { E15: 'Tax in money: EBIT times the tax rate' }, [
+      e1('ebit-over-r~own', 'D2', `=${B}/${r}`, 'You divided the EBIT by the required return. The EBIT is the profit BEFORE tax. The shareholders only get the net income, the profit after tax.', F),
+      e1('tax-over-r~own', 'D2', `=E15/${r}`, 'You valued the TAX. That money goes to the state. The shareholders get the net income, the profit after tax.', F),
+    ])];
+  },
+  'tax-shield': (ex, d) => {
+    const B = d.at(/^EBIT/), t = d.at(/^Tax rate/);
+    return [L11({ E31: `=${B}*${t}`, E32: `=${B}-D1`, E33: `=E32*${t}`, D2: '=E31-E33' }, { E31: 'Tax without debt: EBIT times the tax rate', E32: 'Profit before tax: EBIT minus the interest', E33: 'Tax with debt: profit before tax times the tax rate' }, [
+      e1('own-interest-on-top', 'E32', `=${B}+D1`, 'You added the interest to the EBIT. Interest is a cost for the firm, so it makes the profit SMALLER. That is why the firm pays less tax.', 'Profit before tax = EBIT − interest.'),
+      e1('own-debt-off', 'E32', `=${B}-${d.at(/^Debt/)}`, 'You took off the whole debt. Only the interest is a cost of the year.', 'Profit before tax = EBIT − interest.'),
+    ])];
+  },
+  'recapitalisation': (ex, d, ref) => {
+    const B = d.at(/^New debt/), t = d.at(/^Tax rate/), rd = d.at(/^Interest rate/), ru = d.at(/^Required return/), n = '=1.7390851332', w = 'You divided by the OLD value of the firm, the one with no debt. After the borrowing the firm is worth more, because the debt saves tax. Equity and debt together are this new value, so only then the two weights add up to 1.';
+    return [
+      { id: 'weights-old-value', step: 'D7', over: { D6: '=D4/D2', D7: `=${B}/D2` }, why: w, fix: 'Weights: equity / value with debt, and debt / value with debt.' },
+      e1('weight-e-old', 'D6', '=D4/D2', w, 'Equity weight = equity / value with debt.'), e1('weight-d-old', 'D7', `=${B}/D2`, w, 'Debt weight = debt / value with debt.'),
+      L11({ D6: n, D7: n, E44: `=${B}/D4`, D5: `=${ru}+(${ru}-${rd})*E44*(1-${t})`, D8: `=D4/D3*D5+${B}/D3*${rd}*(1-${t})` }, { E44: 'Debt-equity ratio after the buy-back: new debt divided by the equity' }, [
+        e1('own-de-is-dv', 'E44', `=${B}/D3`, 'You divided the debt by the value of the whole firm. The cost of equity needs debt compared with EQUITY.', 'Debt-equity ratio = new debt / equity after the buy-back.'),
+        e1('own-de-vu', 'E44', `=${B}/D2`, 'You divided the debt by the old value of the firm. The cost of equity needs debt compared with the EQUITY after the buy-back.', 'Debt-equity ratio = new debt / equity after the buy-back.'),
+      ]),
+    ];
+  },
+  'mm2-tax': (ex, d) => {
+    const kd = d.at(/cost of debt/), a = d.at(/^Debt-equity ratio$/), F = '(Cost of equity + cost of debt × ratio after tax) / (1 + ratio after tax).', w = 'You divided by 1 MINUS the ratio. The bottom counts all the money in the firm for each krone of equity: 1 krone of equity PLUS the debt.';
+    return [e1('own-ru-minus', 'D6', `=(D4+${kd}*D5)/(1-D5)`, w, F), e1('own-ru-minus-top', 'D6', `=(D4-${kd}*D5)/(1+D5)`, 'You subtracted the debt part in the top. The firm as a whole pays the shareholders AND the lenders, so the two parts are added.', F), e1('own-ru-minus-raw', 'D6', `=(D4+${kd}*${a})/(1-${a})`, `${w} And the ratio must be taken after tax: ratio × (1 − tax rate).`, F)];
+  },
+};
+const live11 = (ref, d) => (e) => { const at = (c) => { try { return new SheetModel({ ...d.raw, ...ref.cells, ...c }).value(e.step); } catch (_) { return NaN; } }; if (e.alt) return true; const u = at(e.over || { [e.step]: e.wrong }), v = at({}); return ref.cells[e.step] !== undefined && isFinite(u) && Math.abs(u - v) > 1e-7 * Math.max(1e-6, Math.abs(v)); };
+const base11 = Object.fromEntries(Object.entries(list8).map(([id, f]) => [id, (ex, d, ref) => { const n9 = nine[id] ? nine[id](ex, d, ref) : [], ids = new Set(n9.map((e) => e.id)), l = stack10(ref, d, [...n9, ...f(ex, d, ref).filter((e) => !ids.has(e.id))]); const all = [...l, ...(head8[id] ? head8[id](ex, d, ref) : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, l), ...twin10(ref, d, l), ...slip9(ref, d, l)]; return id === 'mm2-tax' ? ratioCell(d, all) : all; }]));
+export default Object.fromEntries(Object.entries(base11).map(([id, f]) => [id, !eleven[id] ? f : (ex, d, ref) => { const l = f(ex, d, ref); let n = []; try { n = eleven[id](ex, d, ref).filter(Boolean).filter(live11(ref, d)); } catch (x) { if (globalThis.__XP_STRICT) throw x; n = []; } return [...n.filter((e) => !e.alt), ...l, ...n.filter((e) => e.alt)]; }]));

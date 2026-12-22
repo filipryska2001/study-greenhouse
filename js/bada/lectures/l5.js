@@ -430,6 +430,9 @@ const ci = {
               { id: 'e-double', step: 'P2', wrong: fill('2*{E}'), why: 'You doubled the wanted margin to get the full width. But the formula needs one side only.', fix: 'Use the wanted margin as it is.' } ] },
           { alt: { M1: fill('{s}/SQRT({n})'), [at.m]: '=1.96*M1' }, names: { M1: 'Standard error: standard deviation divided by the root of the number of runs' },
             lib: [
+              { id: 'se-rootsd', step: 'M1', wrong: fill('SQRT({s})'), why: 'You took the root of the standard deviation. But the root belongs to the number of runs.', fix: 'Divide the standard deviation by the square root of the number of runs.' },
+              { id: 'se-rootall', step: 'M1', wrong: fill('SQRT({s}/{n})'), why: 'You took the root of the whole fraction. Only the number of runs stands under the root.', fix: 'Divide the standard deviation by the square root of the number of runs.' },
+              { id: 'se-times', step: 'M1', wrong: fill('{s}*SQRT({n})'), why: 'You multiplied by the root of the number of runs. But with more runs the average becomes more exact, so this number must get smaller.', fix: 'Divide the standard deviation by the square root of the number of runs.' },
               { id: 'se-n', step: 'M1', wrong: fill('{s}/{n}'), why: 'You divided by the number of runs without a root.', fix: 'Divide by the square root of the number of runs.' },
               { id: 'se-root2', step: 'M1', wrong: fill('SQRT({s}/{n})'), why: 'You took the root of the standard deviation too.', fix: 'The root belongs only to the number of runs.' },
               { id: 'se-mult', step: 'M1', wrong: fill('{s}*SQRT({n})'), why: 'You multiplied by the root of the runs.', fix: 'Divide by it.' } ] },
@@ -542,6 +545,8 @@ const flaw = {
       check: (v) => v('gap') > 100 && v('av') > 0,
       answers: [{ label: 'Profit the owner expects', of: 'own', kind: 'money' }, { label: 'True average profit', of: 'av', kind: 'money', how: 'Work out the profit for each day in its own row. Use MIN(demand, limit) for the boxes sold. Then average the profits.' }, { label: 'How much too high is the owner’s number?', of: 'gap', kind: 'money', how: 'Compare the two profits.' }],
       more: (at, fill) => { // other layouts (round 7)
+        // a day with more demand than the limit: there a wrong number of boxes sold is not the right number of another day
+        const hi = 'M' + (x.findIndex((v) => v > cap) + 6);
         const R = [1, 2, 3, 4, 5, 6, 7, 8], put = (c, f) => Object.fromEntries(R.map((i) => [`${c}${i + 5}`, f(i)])), day = (w) => (i) => `${w}, day ${i}`;
         const g = (f) => Object.fromEntries(R.map((i) => [at[`g.${i}`], f(i)]));
         return [
@@ -552,9 +557,10 @@ const flaw = {
               lib: [
                 { id: 'own-nof' + j, step: at.own, wrong: fill(`${m}*${sold}`), why: 'You forgot the cost of the kitchen.', fix: 'Subtract the kitchen cost of one day.' },
                 { id: 'own-onlyp' + j, step: at.own, wrong: fill(`{p}*${sold}-${k}`), why: 'You used the full price for every box. But each box also costs money to make.', fix: 'Multiply the price minus the cost per box by the boxes sold.' },
-                { id: 'y-max' + j, step: 'M6', over: put('M', (i) => fill(`MAX({d.${i}},{$k})`)), why: 'You took the larger of demand and kitchen limit as the boxes sold. But the kitchen cannot sell more than it makes, and not more than people ask for.', fix: 'Take the smaller of the two on every day: MIN(demand, limit).' },
+                { id: 'own-onlypt' + j, step: at.own, wrong: fill(`${pr}*${sold}-${k}`), why: 'You used the full price for every box. But each box also costs money to make.', fix: 'Multiply the price minus the cost per box by the boxes sold.' },
+                { id: 'y-max' + j, step: hi, over: put('M', (i) => fill(`MAX({d.${i}},{$k})`)), why: 'You took the larger of demand and kitchen limit as the boxes sold. But the kitchen cannot sell more than it makes, and not more than people ask for.', fix: 'Take the smaller of the two on every day: MIN(demand, limit).' },
                 { id: 'y-nodollar' + j, step: 'M7', over: put('M', (i) => fill(`MIN({d.${i}},B${i})`)), why: 'The first day is right, but the kitchen limit has no $ signs. So when you filled the formula down, the limit moved one cell down in every row.', fix: 'Lock the kitchen limit with $ signs in the first row and fill the formula down again.' },
-                { id: 'y-dem' + j, step: 'M6', over: put('M', (i) => fill(`{d.${i}}+0`)), why: 'You sold all the demand, also above the kitchen limit.', fix: 'Use MIN(demand, limit) on every day.' } ] }; }),
+                { id: 'y-dem' + j, step: hi, over: put('M', (i) => fill(`{d.${i}}+0`)), why: 'You sold all the demand, also above the kitchen limit.', fix: 'Use MIN(demand, limit) on every day.' } ] }; }),
 
           // round 5
           { alt: { P1: fill('MIN({ad},{k})'), [at.own]: fill('({p}-{c})*P1-{f}') }, names: { P1: 'Boxes the owner expects to sell: the smaller of average demand and kitchen limit' },
@@ -563,9 +569,9 @@ const flaw = {
               { id: 'own-lim', step: 'P1', wrong: fill('MAX({ad},{k})'), why: 'You took the larger of average demand and kitchen limit. But the kitchen cannot sell more than it makes.', fix: 'Take the smaller of the two.' } ] },
           { alt: { ...put('M', (i) => fill(`MIN({d.${i}},{$k})`)), ...g((i) => fill(`({$p}-{$c})*M${i + 5}-{$f}`)) }, names: put('M', day('Boxes sold: the smaller of demand and limit')),
             lib: [
-              { id: 'sold-max', step: 'M6', over: put('M', (i) => fill(`MAX({d.${i}},{$k})`)), why: 'You took the larger of demand and kitchen limit as the boxes sold. But the kitchen cannot sell more than it makes, and not more than people ask for.', fix: 'Take the smaller of the two on every day: MIN(demand, limit).' },
+              { id: 'sold-max', step: hi, over: put('M', (i) => fill(`MAX({d.${i}},{$k})`)), why: 'You took the larger of demand and kitchen limit as the boxes sold. But the kitchen cannot sell more than it makes, and not more than people ask for.', fix: 'Take the smaller of the two on every day: MIN(demand, limit).' },
               { id: 'sold-lim', step: 'M6', over: put('M', () => fill('{$k}+0')), why: 'You sold the full limit on every day.', fix: 'On a quiet day you only sell what people ask for: use MIN.' },
-              { id: 'sold-dem', step: 'M6', over: put('M', (i) => fill(`{d.${i}}+0`)), why: 'You sold all the demand, also above the kitchen limit.', fix: 'Use MIN(demand, limit).' } ] },
+              { id: 'sold-dem', step: hi, over: put('M', (i) => fill(`{d.${i}}+0`)), why: 'You sold all the demand, also above the kitchen limit.', fix: 'Use MIN(demand, limit).' } ] },
           { alt: { ...put('M', (i) => fill(`MIN({d.${i}},{$k})`)), O1: '=AVERAGE(M6:M13)', [at.av]: fill('({p}-{c})*O1-{f}') }, names: { ...put('M', day('Boxes sold: the smaller of demand and limit')), O1: 'Average number of boxes sold' },
             lib: [
               { id: 'o-sum', step: 'O1', wrong: '=SUM(M6:M13)', why: 'You added the boxes of all days, but the kitchen cost is for one day.', fix: 'Use the average number of boxes sold.' },
@@ -576,6 +582,8 @@ const flaw = {
               { id: 'days-f8', step: at.av, wrong: fill('AVERAGE(M6:M13)-{f}/8'), why: 'You subtracted only one eighth of the kitchen cost, as if it paid for all 8 days. But the kitchen costs this amount on every single day.', fix: 'Subtract the full kitchen cost of one day from the average.' } ] },
           { alt: { N1: fill('{p}-{c}'), [at.own]: fill('N1*MIN({ad},{k})-{f}'), ...g((i) => fill(`$N$1*MIN({d.${i}},{$k})-{$f}`)) }, names: { N1: 'What one box earns: price minus cost' },
             lib: [
+              { id: 'n-plus', step: 'N1', wrong: fill('{p}+{c}'), why: 'You added the cost of a box to its price. But the cost is money that goes out.', fix: 'Take price minus cost.' },
+              { id: 'n-cost', step: 'N1', wrong: fill('{c}+0'), why: 'This is only what a box costs. You need what a box earns.', fix: 'Take price minus cost.' },
               { id: 'n-price', step: 'N1', wrong: fill('{p}+0'), why: 'You forgot what the boxes cost to make.', fix: 'Take price minus cost.' },
               { id: 'n-sign', step: 'N1', wrong: fill('{c}-{p}'), why: 'You subtracted the wrong way round.', fix: 'Take price minus cost.' } ] },
         ];

@@ -103,6 +103,7 @@ const emv = {
       more: (at, fill) => { // other layouts (round 7)
         const alt = {}, names = {}, lib = [], cs = ['M', 'N', 'O'], w = ['low demand', 'medium demand', 'high demand'];
         nm.forEach((x, i) => { cs.forEach((c, j) => { alt[c + (i + 3)] = fill(`{pr.${j + 1}}*{${'abc'[i]}.${j + 1}}`); names[c + (i + 3)] = `${x}, ${w[j]}: probability times payoff`; }); alt[at[`e${i + 1}`]] = `=SUM(M${i + 3}:O${i + 3})`;
+          cs.forEach((c, j) => { const p = `{pr.${j + 1}}`, q = `{${'abc'[i]}.${j + 1}}`; [['plus', `${p}+${q}`, `You added the probability to the payoff. But the probability says how much this payoff counts, so the two must be multiplied.`, 'Multiply the probability by the payoff.'], ['div', `${q}/${p}`, `You divided the payoff by its probability. Then a payoff that is not likely counts more, not less.`, 'Multiply the probability by the payoff.'], ['nop', `${q}+0`, `This is only the payoff with ${w[j]}. Its probability is missing, so it counts as if it were sure.`, 'Multiply the payoff by the probability above it.']].forEach(([id, f, why, fix]) => lib.push({ id: `cell-${id}${j}${i + 1}`, step: c + (i + 3), wrong: fill(f), why, fix })); });
           lib.push({ id: `avg-prod${i + 1}`, step: at[`e${i + 1}`], wrong: `=AVERAGE(M${i + 3}:O${i + 3})`, why: 'You took the average of the three products. The probabilities already make the average.', fix: 'Add the three products.' },
             ...cs.map((c, j) => ({ id: `only${j}${i + 1}`, step: at[`e${i + 1}`], wrong: `=${c}${i + 3}`, why: `Your number is only the part with ${w[j]}: this payoff times its probability. The other two cases can happen too, so they belong in the average.`, fix: 'Add all three parts: each payoff times its probability.' }))); });
         return [{ alt, names, lib }];
@@ -149,6 +150,7 @@ const criteria = {
           { alt: { M1: fill('MAX({x1})'), M2: fill('MAX({x2})'), M3: fill('MAX({x3})'), [at.maximax]: '=MAX(M1:M3)' },
             names: { M1: 'Best case, festival: the largest payoff in the row', M2: 'Best case, garden café: the largest payoff in the row', M3: 'Best case, food truck: the largest payoff in the row' },
             lib: [
+              ...[[1, 'the festival'], [2, 'the garden café'], [3, 'the food truck']].map(([i, w]) => ({ id: `best-is-worst${i}`, step: `M${i}`, wrong: fill(`MIN({x${i}})`), why: `This is the payoff of ${w} in bad weather, the worst one. But the hopeful friend looks at the best case.`, fix: 'Take the largest payoff in the row, with MAX.' })),
               { id: 'min-of-best', step: at.maximin, wrong: '=MIN(M1:M3)', why: 'You took the smallest of the best cases.', fix: 'Maximin is the other way round: take the largest of the worst cases.' },
               { id: 'max-of-best', step: at.maximin, wrong: '=MAX(M1:M3)', why: 'You took the largest of the best cases. That is maximax.', fix: 'Take the largest of the worst cases.' },
               { id: 'avg-best', step: at.maximax, wrong: '=AVERAGE(M1:M3)', why: 'You took the average of the best cases.', fix: 'Take the largest of them.' } ] },
@@ -166,6 +168,9 @@ const criteria = {
       },
       slips: [
         // round 5
+        // round 11
+        { id: 'e-swapall', at: 'e1', over: { e1: '{pr.2}*{x1.1}+{pr.1}*{x1.2}', e2: '{pr.2}*{x2.1}+{pr.1}*{x2.2}', e3: '{pr.2}*{x3.1}+{pr.1}*{x3.2}' }, why: 'You swapped the two chances: bad weather got the chance of good weather, and the other way round.', fix: 'Multiply each payoff by the chance of its own weather, in all three rows.' },
+        ...[[1, 'the festival'], [2, 'the garden café']].map(([i, w]) => ({ id: `m${i}-max`, at: `m${i}`, wrong: `MAX({x${i}})`, why: `You took the best payoff of ${w}. But this cell is about the worst case.`, fix: 'Take the smallest payoff in the row, with MIN.' })),
         { id: 'e2-swap', at: 'e2', wrong: '{pr.2}*{x2.1}+{pr.1}*{x2.2}', why: 'You swapped the two chances: bad weather got the chance of good weather.', fix: 'Use the chance that stands above each payoff.' },
         { id: 'e2-bad', at: 'e2', wrong: '{pr.1}*{x2.1}', why: 'You counted only the bad weather.', fix: 'Add good weather too: its chance times its payoff.' },
         { id: 'e2-half', at: 'e2', wrong: 'SUMPRODUCT({pr},{x2})/2', why: 'You divided by 2. The chances already make the average.', fix: 'Leave the division out.' },
@@ -268,6 +273,12 @@ const tree1 = {
               { id: 'avg-products', step: at.emv, wrong: `=AVERAGE(M${y}:M${y + 2})`, why: 'You took the average of the three products. The chances already make the average.', fix: 'Add them.' },
               { id: 'best-product', step: at.emv, wrong: `=MAX(M${y}:M${y + 2})`, why: 'You took only the largest product.', fix: 'Add all three.' },
               ...[[0, 1, 'high and medium'], [0, 2, 'high and low'], [1, 2, 'medium and low']].map(([i, j, t]) => ({ id: `prod-swap${i}${j}`, step: 'M' + (y + j), over: { ['M' + (y + i)]: fill(`{pr.${j + 1}}*{end.${i + 1}}`), ['M' + (y + j)]: fill(`{pr.${i + 1}}*{end.${j + 1}}`) }, why: `You swapped the chances of ${t} sales.`, fix: 'Multiply each end by the chance in its own row.' })) ] },
+          // round 11: income times chance in its own column, the launch cost once at the end
+          { alt: { ...Object.fromEntries(rows.map((i) => ['M' + (y + i), fill(`{pr.${i + 1}}*{x.${i + 1}}`)])), [at.emv]: fill(`SUM(M${y}:M${y + 2})-{c}`) },
+            names: { ...Object.fromEntries(rows.map((i) => ['M' + (y + i), `Chance times income, row ${i + 1}`])), [at.emv]: 'EMV of launching: the three parts added up, minus the launch cost' },
+            lib: [
+              { id: 'parts-nocost', step: at.emv, wrong: `=SUM(M${y}:M${y + 2})`, why: 'Your three parts are made from the income. The launch cost is not taken off anywhere, so this is the average income, not what launching earns.', fix: 'Subtract the launch cost once from the sum. It is paid whatever the sales are.' },
+              { id: 'parts-cost3', step: at.emv, wrong: fill(`SUM(M${y}:M${y + 2})-3*{c}`), why: 'You took off the launch cost three times. But the firm launches only once.', fix: 'Subtract the launch cost once from the sum.' } ] },
           { alt: { ...Object.fromEntries(rows.map((i) => ['P' + (y + i), fill(`{pr.${i + 1}}`)])), [at.emv]: fill(`SUMPRODUCT(P${y}:P${y + 2},{end})`) },
             names: Object.fromEntries(rows.map((i) => ['P' + (y + i), `Chance of the branch in row ${i + 1}: from the table`])),
             lib: [
@@ -297,7 +308,7 @@ const tree1 = {
         { id: 'end-nodollar', at: 'end.2', wrong: '{x.2}-{pat}', why: 'In the medium branch you took off the patent money instead of the launch cost. This happens when you copy the formula of the first branch down without $ signs: the cell of the launch cost moves one row down.', fix: 'Subtract the launch cost in every branch. $ signs keep its cell in place when you copy.' },
         { id: 'end-abs', at: 'end.3', wrong: '{c}-{x.3}', why: 'You turned the subtraction round in the bad branch, so a loss looks like a gain.', fix: 'Take income minus launch cost in every branch, also when the result is negative.' },
         { id: 'end-ispat', at: 'end.3', wrong: '{pat}+0', why: 'You gave the patent money as the end of the worst launch branch. But the firm gets the patent money only when it does not launch, so it is no launch branch at all. The worst launch branch is the one with low sales.', fix: 'Take the income with low sales minus the launch cost. The result may be negative.' },
-        { id: 'end-low', at: 'end.3', wrong: '{x.3}', why: 'You did not take the launch cost off in the branch with low sales. It is paid there too.', fix: 'Subtract the launch cost in all three branches.' },
+        { id: 'end-low', at: 'end.3', wrong: '{x.3}', why: 'In the branch with low sales the launch cost is not taken off. But it is paid there too. This also happens when you copy the formula of the first branch down without $ signs: then the cell of the launch cost moves down, to a cell without a number.', fix: 'Subtract the launch cost in all three branches. Write its cell with $ signs before you copy, and check the branch with medium sales too.' },
         { id: 'end-lowpat', at: 'end.3', wrong: '{x.3}-{c}+{pat}', why: 'You added the patent money to the bad branch. But after a launch you cannot sell the patent any more here.', fix: 'The patent is the other choice. Leave it out of the launch branches.' },
         { id: 'end-withpat', at: 'end', wrong: (i) => `{x.${i}}-{$c}+{$pat}`, why: 'You added the patent money to the launch branches. But the firm gets it only when it does not launch.', fix: 'Take only income minus launch cost. Compare with the patent at the end.' },
         ...[[ph, pm, 1, 2, 3, 'high and medium'], [ph, pl, 1, 3, 2, 'high and low'], [pm, pl, 2, 3, 1, 'medium and low']].flatMap(([u, w, i, j, k, t]) => (u === w ? [] : [
@@ -513,6 +524,14 @@ const flip = {
         { kind: 'choice', make: (v) => { const a = v('e1') > safe, b = v('e2') > safe, i = a && b ? 0 : a !== b ? 1 : 2; const no = 'Compare both guesses with the break-even chance.'; return choose('What do you tell the boss?', [['Make the app: it is better with both guesses', i === 0 ? 'Both guesses are above the break-even chance.' : no], ['It depends on the guess, so check that number well', i === 1 ? 'One guess is above the break-even chance and the other is below.' : no], ['Take the safe job: it is better with both guesses', i === 2 ? 'Both guesses are below the break-even chance.' : no]], i, { how: 'Is each guess above or below the break-even chance? Above: the app is better. Below: the safe job is better.' }); } }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          // round 11: the results of the app in cells of their own
+          { alt: { K1: fill('{w}+0'), K2: fill('{l}+0'), [at.e1]: fill('{p}*K1-(1-{p})*K2'), [at.e2]: fill('{q}*K1-(1-{q})*K2') },
+            names: { K1: 'What the app earns if it works: the gain from the question', K2: 'What the app loses if it fails: the loss from the question' },
+            lib: [
+              { id: 'gain-lesssafe', step: 'K1', wrong: fill('{w}-{s}'), why: 'You took the money of the safe job off the gain. But the EMV of the app asks only what the app itself earns on average. The safe job is the other choice.', fix: 'Use the full gain. Compare the EMV with the safe job after that.' },
+              { id: 'gain-lessloss', step: 'K1', wrong: fill('{w}-{l}'), why: 'You took the loss off the gain. But only one of the two can happen: the app works, or it fails.', fix: 'Use the full gain for the case that the app works.' },
+              { id: 'loss-plussafe', step: 'K2', wrong: fill('{l}+{s}'), why: 'You added the money of the safe job to the loss. But the EMV of the app asks only what the app itself earns on average. The safe job is the other choice.', fix: 'Use only the loss. Compare the EMV with the safe job after that.' },
+              { id: 'loss-lesssafe', step: 'K2', wrong: fill('{l}-{s}'), why: 'You took the money of the safe job off the loss. But when the firm makes the app, it does not get this money.', fix: 'Use the full loss for the case that the app fails.' } ] },
           { alt: { M1: fill('{w}-{s}'), M2: fill('{l}+{s}'), M3: '=M1+M2', [at.flip]: '=M2/M3' },
             names: { M1: 'What the firm gains compared with the safe job if the app works: gain minus safe money', M2: 'What the firm misses compared with the safe job if the app fails: loss plus safe money', M3: 'Distance between working and failing: the two differences added', [at.flip]: 'Break-even chance: what you miss if it fails, divided by both differences added' },
             lib: [

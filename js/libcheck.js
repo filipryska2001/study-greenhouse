@@ -33,7 +33,7 @@ const mainOf = new WeakMap(); // layout -> the first layout of the exercise
 const wrongV = new WeakMap(); // the wrong numbers of a library, worked out once
 
 // the library entries for one answer that the student's sheet shows, in the order of the solution's steps
-export function libMatch({ raw, data, ref, ai, ansRef }) {
+export function libMatch({ raw, data, ref, ai, ansRef, ban = null }) {
   if (!ref || !Array.isArray(ref.lib) || !ref.lib.length || !ref.answers || !ref.answers[ai]) return null;
   if (Object.keys(data).some((c) => String(raw[c] ?? '') !== String(data[c]))) return null; // data moved: no fair test
   const base = { ...data, ...ref.cells }, rAns = ref.answers[ai];
@@ -48,7 +48,7 @@ export function libMatch({ raw, data, ref, ai, ansRef }) {
   const MP = pds.map((pd) => new SheetModel({ ...base, ...pd }));
   const rightVal = (v, vp) => order.some((R) => { try { return same(M.value(R), v) && MP.every((m, i) => same(m.value(R), vp[i], 1e-7)); } catch (_) { return false; } });
   const overOf = (e) => (e.over && typeof e.over === 'object' ? e.over : { [e.step]: e.wrong });
-  const entries = ref.lib.filter((e) => e && deps.has(e.step) && (typeof e.wrong === 'string' || (e.over && typeof e.over[e.step] === 'string'))).sort((x, y) => order.indexOf(x.step) - order.indexOf(y.step));
+  const entries = ref.lib.filter((e) => e && !(ban && ban.has(e.id)) && deps.has(e.step) && (typeof e.wrong === 'string' || (e.over && typeof e.over[e.step] === 'string'))).sort((x, y) => order.indexOf(x.step) - order.indexOf(y.step));
   const t0 = clock(), cv0 = {}, right0 = (R) => (cv0[R] === undefined ? (cv0[R] = M.value(R)) : cv0[R]);
   const vals = Object.values(sv).filter(isNum), ansV = val(raw, ansRef), ansP = pds.map((pd) => val({ ...raw, ...pd }, ansRef));
   if (!wrongV.has(ref.lib)) wrongV.set(ref.lib, new Map());
