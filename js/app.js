@@ -1099,7 +1099,7 @@ function renderExercise(l, e) {
   };
   const newNumbers = () => {
     const old = state[k];
-    state[k] = freshWork(k); persist(); renderExercise(l, e); window.scrollTo(0, 0);
+    state[k] = freshWork(k); persist(); renderExercise(l, e); window.scrollTo(0, 0); focusTitle();
     if (hasWork(old)) toastUndo(ex.quiz ? 'New questions.' : 'New numbers.', k, old, lecHref(l, e.id));
   };
   document.getElementById('newBtn').onclick = newNumbers;
