@@ -1549,7 +1549,7 @@ const more2 = {
       e1('re-tax-on-equity', 'D4', `=(${W}-D2*D3)/(D1*(1-${t}))`, 'You also divided by (1 minus the tax rate). Only interest lowers the tax bill. The return of the shareholders is not touched by it.', FE),
       e1('re-wacc-taxed', 'D4', `=(${W}*(1-${t})-D2*D3)/D1`, 'You took tax off the WACC. The WACC already is an after-tax number.', FE),
       e1('re-debt-minus-share', 'D4', `=${W}/D1`, 'You divided the WACC by the equity share, as if the debt cost nothing. First take off the part that goes to the lenders.', FE),
-      e1('ru-simple-de', 'D6', `=D4/(1+${de})`, 'You divided the cost of equity by 1 plus the ratio. That treats the debt as free money and leaves out the tax.', FU),
+      e1('ru-simple-de', 'D6', `=D4/(1+${de})`, 'Your number is only the equity part of the WACC: the cost of equity times the equity share. That treats the debt as free money and leaves out the tax.', FU),
       e1('ru-like-beta', 'D6', '=D4/(1+D5)', 'You used the formula for taking debt out of a beta. For a return the cost of debt must be added on top first, because lenders also want a return.', FU),
       e1('ru-minus-kd', 'D6', `=D4-${rd}*${de}`, 'You subtracted the cost of debt times the ratio. The debt effect is a gap between two returns, and it must be solved for with the whole formula.', FU),
       e1('ru-pre-tax-weights', 'D6', `=D1*D4+D2*${rd}`, 'You took the average of the two costs with the cost of debt before tax. That would be right in a world without taxes. With taxes a part of the debt is paid by the tax office, so the debt weighs less.', FU),
@@ -1961,6 +1961,25 @@ const head8 = {
     return Object.keys(o).length ? [{ alt: { ...ref.cells, ...o }, names: {}, lib: [] }] : [];
   },
 };
+// ==== round 10: two percents of the question are the same number (coupon 3.5% and new yield 3.5%). A typed 3.5% then belongs to no
+// certain cell, so the app leaves the whole formula as typed. The model once more, with exactly these formulas typed.
+const twin10 = (ref, d, list) => {
+  const nos = Object.keys(d.raw).filter((c) => /^\s*-?[\d.]+\s*%?\s*$/.test(String(d.raw[c]))), v = (c) => String(d.raw[c]).replace(/\s/g, ''), tw = nos.filter((c) => /%$/.test(v(c)) && nos.some((x) => x !== c && v(x) === v(c))); if (!tw.length) return [];
+  const has = (f) => (String(f).match(/[A-Z]\d+/g) || []).some((x) => tw.includes(x)), put = (f, on) => String(f).replace(/([A-Z]\d+)(:[A-Z]\d+)?(?![\d(])/g, (x, a, b) => (b || ref.cells[a] !== undefined || !on.includes(a) ? x : `(${v(a)})`));
+  const main = list.filter((e) => e && !e.alt && !e.two && !e.typo && !e.up && ref.cells[e.step] !== undefined && !/[+~]|-typed|-half$/.test(String(e.id))).slice(0, 260);
+  return [nos, tw].map((on) => { const one = (o) => Object.fromEntries(Object.entries(o).map(([c, f]) => [c, has(f) ? put(f, on) : f])); return { alt: one(ref.cells), names: {}, lib: main.map((e) => { const o = one(e.over || { [e.step]: e.wrong }); return { ...e, own: 1, ...(e.over ? { over: o } : { wrong: o[e.step] }) }; }) }; }).filter((a, i, l) => !i || JSON.stringify(a.alt) !== JSON.stringify(l[0].alt));
+};
+// A mistake in a late step, written with the earlier steps (D1) where it holds one of them word for word. The number is the
+// same, and now it is also found on top of another mistake in that earlier step.
+const stack10 = (ref, d, list) => {
+  const C = ref.cells, w2 = Object.fromEntries(Object.entries(d.raw).map(([c, t], i) => { const m = /^\s*(-?[\d.]+)\s*(%?)\s*$/.exec(t); return [c, m ? `${+(m[1] * (1 + 0.0137 * (i + 1))).toPrecision(12)}${m[2]}` : t]; })), at = (raw, f, c) => { try { return new SheetModel({ ...raw, ...C, [c]: f }).value(c); } catch (_) { return NaN; } };
+  const body = Object.fromEntries(Object.keys(C).map((c) => [c, String(C[c]).slice(1)]).filter(([, b]) => /[-+*/^(]/.test(b) && b.length > 4)), below = (c, x, k = 0) => k < 9 && (String(C[c]).match(/[A-Z]\d+/g) || []).some((y) => y === x || (C[y] !== undefined && y !== c && below(y, x, k + 1)));
+  return list.map((e) => {
+    if (!e || e.alt || typeof e.wrong !== 'string' || C[e.step] === undefined) return e; let f = e.wrong;
+    for (const s of Object.keys(body)) { if (s === e.step || !f.includes(body[s]) || !below(e.step, s)) continue; const g = f.split(`(${body[s]})`).join(s).split(body[s]).join(s); if (g !== f && [d.raw, w2].every((r) => { const u = at(r, f, e.step), v = at(r, g, e.step); return typeof u === 'number' && Math.abs(u - v) <= 1e-9 * Math.max(1e-9, Math.abs(u)); })) f = g; }
+    return f === e.wrong ? e : { ...e, wrong: f };
+  });
+};
 // ==== round 9: a percent typed wrong by hand (rounded, without the % sign, the decimal point in another place), alone and
 // together with one of the known mistakes. The list stands in a copy of the model of its own.
 const slip9 = (ref, d, list, max = 350) => {
@@ -1982,11 +2001,25 @@ const slip9 = (ref, d, list, max = 350) => {
   });
   const M = new SheetModel({ ...d.raw, ...cells }), at = (m, c) => { try { return m.value(c); } catch (_) { return NaN; } }, live = (e) => { const w = at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step), v = at(M, e.step); return typeof w === 'number' && isFinite(w) && Math.abs(w - v) > 1e-7 * Math.max(1e-6, Math.abs(v)); };
   // the same number twice: only the first text stays (the order of the list decides, as for a single mistake)
-  const seen = new Set(), only = pairs.filter((e) => { const k = e.step + '|' + (+at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step)).toPrecision(9); return seen.has(k) ? false : seen.add(k); });
+  const seen = new Set(all.map(([e, x]) => `${e.step}|${(+at(new SheetModel({ ...d.raw, ...cells, [e.step]: '=' + x }), e.step)).toPrecision(9)}`)), only = pairs.filter((e) => { const k = e.step + '|' + (+at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step)).toPrecision(9); return seen.has(k) ? false : seen.add(k); });
   const thin = only.length <= max ? only : only.filter((_, i) => Math.floor((i * max) / only.length) !== Math.floor(((i - 1) * max) / only.length));
   return [{ alt: { ...cells }, names: {}, lib: [...out, ...thin].filter(live) }];
 };
 const nine = {
+  'break-even-ebit': (ex, d) => {
+    const N = d.at(/Shares outstanding/);
+    return [e1('be-ratio-turned', 'D6', `=D4*D2/${N}`, 'The two share numbers changed places: you multiplied by the shares bought back and divided by all the shares. The answer is then even smaller than the interest, and the firm would not earn enough to pay it.', 'Break-even EBIT = yearly interest × shares outstanding / shares bought back.')];
+  },
+  'tax-shield': (ex, d) => {
+    const t = d.at(/^Tax rate/), D = d.at(/^Debt/), i = d.at(/^Interest rate/);
+    return [e1('pv-of-debt-tax', 'D3', `=${D}*${t}/${i}`, 'The yearly saving that you divide here is the tax rate times the whole DEBT. The debt itself is no cost. Only the interest on it saves tax.', 'First yearly tax saving = debt × interest rate × tax rate. Then divide it by the interest rate.')];
+  },
+  'recapitalisation': (ex, d) => {
+    const ru = d.at(/^Required return/), rd = d.at(/^Interest rate/), D = d.at(/^New debt/), t = d.at(/^Tax rate/), f = 'Equity after the buy-back = value with debt − new debt.';
+    return [e1('equity-is-vu', 'D4', '=D2', 'This is the whole value of the firm with no debt. After the buy-back the shareholders own less: the lenders have a claim for the new debt, and only the tax saving is added.', f),
+      { id: 'wacc-unchanged', step: 'D8', over: { D5: `=${ru}+(${ru}-${rd})*(${D}/D4)`, D8: `=D6*D5+D7*${rd}` }, why: 'Your WACC is the same as the old required return. That is only true in a world without taxes. With taxes the debt saves tax, so the firm is worth more and the WACC falls.', fix: 'WACC = equity share × cost of equity + debt share × interest rate × (1 − tax rate), with the shares after the borrowing. The cost of equity needs the (1 − tax rate) too.' }];
+  },
+  'beta': (ex, d) => (parseFloat(d.raw[d.at(/^New debt-equity/)]) !== 1 ? [] : [e1('wacc-debt-only', 'D6', `=${d.at(/^Borrowing rate/)}*(1-${d.at(/^Tax rate/)})`, 'The equity gets no weight at all in your WACC, so only the cost of debt is left. The debt-equity ratio compares debt with equity. It is not the share of debt in the whole firm.', 'Debt share = ratio / (1 + ratio). Equity share = 1 / (1 + ratio).')]),
   'homemade': (ex, d) => {
     const E = d.at(/Equity of levered/), D = d.at(/Debt of levered/), X = d.at(/holding/), I = d.at(/^EBIT/), f = "Loan = holding × (debt / equity) of the levered firm.";
     return [
@@ -1999,10 +2032,19 @@ const nine = {
     return [['D3', 'D1', a, 'now'], ['D4', 'D2', b, 'later']].flatMap(([s, k, x, n]) => [e1(`no-gap-bracket-${n}`, s, `=${W}+${W}-${B}*${k}`, why, f), e1(`no-gap-bracket-share-${n}`, s, `=${W}+${W}-${B}*${x}`, `There are two mistakes. ${why} And you used the debt SHARE. Debt-to-equity is debt share / (1 − debt share).`, f)]);
   },
   'mm2-tax': (ex, d) => {
-    const kd = d.at(/cost of debt/), f = '(Cost of equity + cost of debt × ratio after tax) / (1 + ratio after tax).';
-    return [e1('ru-plain-average', 'D6', `=D1*D4+D2*${kd}`, 'You took the average of the cost of equity and the cost of debt, with their shares in the firm. That gives the cost of equity with no debt only in a world WITHOUT taxes. Here the debt also saves tax, so the ratio must be taken after tax: debt-equity ratio × (1 − tax rate).', f)];
+    const kd = d.at(/cost of debt/), T = d.at(/^Tax rate/), N = d.at(/^New debt-equity/), W = d.at(/^WACC/), f = '(Cost of equity + cost of debt × ratio after tax) / (1 + ratio after tax).';
+    return [{ id: 'ex-not-divided+from-re', step: 'D7', over: { D4: `=${W}-D2*D3`, D7: `=D4+(D4-${kd})*${N}*(1-${T})` }, two: true, own: 1, why: 'There are two mistakes. In the cost of equity you did not divide by the equity share. And here you started from the cost of equity of today, which already has the old debt in it.', fix: 'Divide by the equity share first. Then start this step from the cost of equity with no debt.' }, e1('ru-plain-average', 'D6', `=D1*D4+D2*${kd}`, 'You took the average of the cost of equity and the cost of debt, with their shares in the firm. That gives the cost of equity with no debt only in a world WITHOUT taxes. Here the debt also saves tax, so the ratio must be taken after tax: debt-equity ratio × (1 − tax rate).', f)];
   },
 };
 // ---- end of round 9 ----
 const list8 = extend(lib, more, more2);
-export default Object.fromEntries(Object.entries(list8).map(([id, f]) => [id, (ex, d, ref) => { const n9 = nine[id] ? nine[id](ex, d, ref) : [], ids = new Set(n9.map((e) => e.id)), l = [...n9, ...f(ex, d, ref).filter((e) => !ids.has(e.id))]; return [...l, ...(head8[id] ? head8[id](ex, d, ref) : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, l), ...slip9(ref, d, l)]; }]));
+// ==== round 10: with a debt-equity ratio of 1 the two weights are the same number. In the layouts with typed numbers both
+// were written 1/(1+1), and the app then took one weight for the other in the new formula. The ratio stays a cell there.
+const ratioCell = (d, l) => {
+  const a = d.at(/^Debt-equity ratio$/); if (parseFloat(d.raw[a]) !== 1) return l;
+  const flat = (f) => String(f).replace(/[()\s]/g, '');
+  return l.map((e) => { if (!e.alt) return e; const alt = { D2: '', D1: '', ...e.alt }; ['D1', 'D2'].forEach((c) => { if (!alt[c]) delete alt[c]; }); Object.keys(alt).forEach((c) => { alt[c] = String(alt[c]).replace(/\(1\)(?!\d)/g, a); });
+    if (alt.D1 && !/[A-Z]/.test(alt.D1)) alt.D1 = `=1/(1+${a})`; if (alt.D2 && !/[A-Z]/.test(alt.D2)) alt.D2 = `=${a}/(1+${a})`;
+    if (alt.D5 && !alt.D5.includes(a)) alt.D5 = /^=1\*/.test(flat(alt.D5)) ? String(alt.D5).replace('1', a) : `=${a}*(1-${d.at(/^Tax rate$/)})`; return { ...e, alt }; });
+};
+export default Object.fromEntries(Object.entries(list8).map(([id, f]) => [id, (ex, d, ref) => { const n9 = nine[id] ? nine[id](ex, d, ref) : [], ids = new Set(n9.map((e) => e.id)), l = stack10(ref, d, [...n9, ...f(ex, d, ref).filter((e) => !ids.has(e.id))]); const all = [...l, ...(head8[id] ? head8[id](ex, d, ref) : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, l), ...twin10(ref, d, l), ...slip9(ref, d, l)]; return id === 'mm2-tax' ? ratioCell(d, all) : all; }]));

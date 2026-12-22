@@ -40,6 +40,24 @@ export function wideAll(data, seed) {
   Object.keys(data).forEach((c) => { const v = Number(data[c]); if (Number.isInteger(v) && Math.abs(v) >= 20 && Math.abs(v) < 100) pd[c] = String(Math.round(v * (0.55 + 0.9 * rnd()))); });
   return pd;
 }
+// EVERY number of the question moved, one by one and all together, the small whole numbers too: a debt-equity ratio of 1 makes
+// 1/(1+B1) and B1/(1+B1) equal today, but not tomorrow
+export function allMoved(data) {
+  const cs = Object.keys(data).filter((c) => { const v = parseFloat(String(data[c]).replace('%', '')); return v !== 0 && /^\s*-?[\d.]+\s*%?\s*$/.test(String(data[c])) && !/^A/.test(c); }), mv = (c, k) => { const r = String(data[c]), pct = /%\s*$/.test(r); return pct ? `${+(parseFloat(r) * k).toFixed(6)}%` : String(+(parseFloat(r) * k).toPrecision(10)); };
+  return cs.slice(0, 24).map((c) => ({ ...data, [c]: mv(c, 1.31) })).concat([0, 1].map((q) => ({ ...data, ...Object.fromEntries(cs.map((c, i) => [c, mv(c, 1 + (0.05 + ((i * 7 + q * 3) % 11) / 30) * ((i + q) % 2 ? 1 : -1))])) })));
+}
+// in how many of these worlds does a repair fail? (a count or a number of years typed out fails for every repair, so compare two repairs)
+export function luckOf({ raw, data, ref, ai, ansRef, set }) {
+  let bad = 0; for (const d of allMoved(data)) { const m = at(new SheetModel({ ...data, ...ref.cells, ...d }), ref.answers[ai]); if (isNum(m) && !same(at(new SheetModel({ ...raw, ...d, ...set }), ansRef), m)) bad++; } return bad;
+}
+// a layout of the solution that is right only because a number of the question is 1 today
+const lucks = new WeakMap();
+export function luckyLayout(r, main, data, ai) {
+  if (r === main || !r.answers || !r.answers[ai]) return false; const k = lucks.get(r) || {}; if (ai in k) return k[ai];
+  const D = new SheetModel(data), cs = Object.keys(data).filter((c) => c[0] !== 'A' && isNum(at(D, c)) && at(D, c) !== 0), vs = cs.map((c) => Math.abs(at(D, c)));
+  k[ai] = cs.some((c, i) => { if (vs[i] !== 1) return false; const pct = /%/.test(String(data[c])), d = { ...data, [c]: pct ? `${+(vs[i] * 131).toFixed(6)}%` : String(+(at(D, c) * 1.31).toPrecision(10)) }, m = at(new SheetModel({ ...d, ...main.cells, }), main.answers[ai]), v = at(new SheetModel({ ...d, ...r.cells }), r.answers[ai]); return isNum(m) && !same(v, m); });
+  lucks.set(r, k); return k[ai];
+}
 // a formula with its cells written as distances, so =B3*(1+B$1) in E3 and =B4*(1+B$1) in E4 look the same
 const shape = (raw, cell) => String(raw).replace(/\s/g, '').replace(/(\$?)([A-Z])(\$?)(\d{1,3})(?![\d(])/g, (m, a, c, b, r) => `<${a ? c : c.charCodeAt(0) - cell.charCodeAt(0)},${b ? r : +r - +cell.slice(1)}>`);
 export const shift = (raw, dc, dr) => String(raw).replace(/(\$?)([A-Z])(\$?)(\d{1,3})(?![\d(])/g, (m, a, c, b, r) => `${a}${a ? c : String.fromCharCode(c.charCodeAt(0) + dc)}${b}${b ? r : +r + dr}`);
@@ -91,21 +109,25 @@ export function fineCells(raw, data, refs, ansRef, ai) {
   const given = new SheetModel(data), gv = Object.keys(data).map((c) => at(given, c)).filter(isNum), ds = [moved(data, 7), moved(data, 29), moved(data, 53, true), wide(data, 101 * 7919)], SS = [], t0 = Date.now();
   // a step of another layout only, that is no answer: the student may have wanted something else there. Then the cell may still be the mistake
   const firm = (r, R, w, c) => { if (ways.get(r).has(R)) onWay.add(c); if (r === refs[0] || r.answers.some((q) => same(at(M0, q), w)) || String(raw[c]).trim()[0] !== '=') out.strong.add(c); }, M0 = new SheetModel({ ...data, ...refs[0].cells });
+  const reads = new Map(), note = (c, f) => { if (!reads.has(c)) reads.set(c, new Set()); reads.get(c).add(f); };
   const onWay = new Set(), ways = new Map(refs.map((r) => [r, new Set(chainOf({ ...data, ...r.cells }, r.answers[ai] || ''))]));
   for (const r of refs) {
     if (Date.now() - t0 > 150) break; const base = { ...data, ...r.cells }, M = new SheetModel(base), MM = [];
     for (const R of Object.keys(r.cells)) { if (data[R] !== undefined) continue; const w = at(M, R); if (!isNum(w)) continue;
-      for (const c of cs) { if (out.get(c) && out.strong.has(c)) continue; const v = at(S, c), tx = String(raw[c]).trim(); if (Math.abs(v - w) > 1e-9 * Math.max(1e-6, Math.abs(w))) continue;
+      for (const c of cs) { if (out.get(c) && out.strong.has(c) && at(S, c) !== 0.5) continue; const v = at(S, c), tx = String(raw[c]).trim(); if (Math.abs(v - w) > 1e-9 * Math.max(1e-6, Math.abs(w))) continue;
         const mine = up(raw, c), sol = up(base, R); if (/\b(?:RATE|IRR)\(/i.test(mine) !== /\b(?:RATE|IRR)\(/i.test(sol)) continue;
-        if (tx[0] !== '=') { if (!gv.some((g) => same(g, v))) { const p = plain(r, R), f = p ? '=' + ser(p) : ''; firm(r, R, w, c); if (!out.get(c)) out.set(c, f.length < 120 && /[A-Z]\d/.test(f) && !typed(f) ? f : ''); } continue; }
-        if (typed(mine)) { const p = plain(r, R), t = ast(tx); if (String(+Math.abs(v).toPrecision(10)).replace(/^0\.0*|\.|0+$/g, '').length >= 3 || (p && t && like(t, p, S, given))) { const f = p ? '=' + ser(p) : '', ok = f.length < 120 && /[A-Z]\d/.test(f) && !typed(f); firm(r, R, w, c); if (!out.get(c)) out.set(c, ok ? f : ''); } continue; }
+        if (tx[0] !== '=') { if (!gv.some((g) => same(g, v))) { const p = plain(r, R), f = p ? '=' + ser(p) : ''; firm(r, R, w, c); note(c, f); if (!out.get(c)) out.set(c, f.length < 120 && /[A-Z]\d/.test(f) && !typed(f) ? f : ''); } continue; }
+        if (typed(mine)) { const p = plain(r, R), t = ast(tx); if (String(+Math.abs(v).toPrecision(10)).replace(/^0\.0*|\.|0+$/g, '').length >= 3 || (p && t && like(t, p, S, given))) { const f = p ? '=' + ser(p) : '', nn = note(c, f), ok = f.length < 120 && /[A-Z]\d/.test(f) && !typed(f); firm(r, R, w, c); if (!out.get(c)) out.set(c, ok ? f : ''); } continue; }
         if (ds.every((d, i) => { const p = at(MM[i] || (MM[i] = new SheetModel({ ...base, ...d })), R); return !isNum(p) || same(at(SS[i] || (SS[i] = new SheetModel({ ...raw, ...d })), c), p); })) { firm(r, R, w, c); out.set(c, ''); } } }
   }
+  // two steps with the same number today (both 0.5 when the debt-equity ratio is 1): which of the two the student meant is not clear
+  const LW = allMoved(data).slice(-2); reads.forEach((l, c) => { if (l.size > 1 && out.get(c)) { const v = [...l].filter((f) => f && !typed(f)).slice(0, 8).map((f) => LW.map((d) => at(new SheetModel({ ...d, Z199: f }), 'Z199'))); if (v.some((x) => x.some((u, i) => isNum(u) && isNum(v[0][i]) && !same(u, v[0][i])))) out.set(c, ''); } });
   // a right number for another answer, but one other cell in it gives what this answer needs (=D1/(D1+D2) again where =D1/(D1+B1) belongs): the
   // click in that cell is the mistake. Only when no single other cell in the cells that use it repairs the answer too
   if (ai !== undefined && refs[0].answers[ai]) { const W = [data, ds[0], ds[1]].map((d) => ({ r: { ...raw, ...d }, m: at(new SheetModel({ ...d, ...refs[0].cells }), refs[0].answers[ai]) })), chain = chainOf(raw, ansRef).filter((c) => data[c] === undefined && raw[c] !== undefined), t1 = Date.now();
     const oneClick = (c, only) => { const s = String(raw[c]), toks = findAfter(s, 'A-Z$:', '[A-Z]\\d+(?![\\d:(])'), to = [...new Set(Object.keys(data).filter((q) => isNum(at(S, q))).concat(all.filter((q) => q !== c && isNum(at(S, q)) && !chainOf(raw, q).includes(c))))]; for (const t of new Set(toks)) { if (only && t !== only) continue; for (const q of to) { if (q === t || Date.now() - t1 > 120) continue; const f = swapAfter(s, 'A-Z$:', '[A-Z]\\d+(?![\\d:(])', (x) => (x === t ? q : x)); if (W.every((w) => isNum(w.m) && same(at(new SheetModel({ ...w.r, [c]: f }), ansRef), w.m))) return true; } } return false; };
     for (const c of [...out.strong]) if (!onWay.has(c) && chain.includes(c) && String(raw[c]).trim()[0] === '=' && oneClick(c) && !chain.some((u) => u !== c && String(raw[u] ?? '')[0] === '=' && chainOf(raw, u)[1] !== undefined && findAfter(String(raw[u]), 'A-Z$:', '[A-Z]\\d+(?![\\d:(])').includes(c) && oneClick(u, c))) { out.strong.delete(c); } }
+  if (globalThis.__XP_FINE) globalThis.__XP_FINE([...out], [...out.strong], [...reads].map(([c, l]) => [c, [...l]]));
   return out;
 }
 
@@ -313,6 +335,8 @@ export function untype({ raw, data, ref, ansRef }) {
     const go = (q) => {
       const v = q.k === 'num' ? q.v : q.k === 'pct' && q.e.k === 'num' ? q.e.v / 100 : NaN;
       if (isNum(v)) { const m = vals.filter(([, w]) => tight(w, v)); if (m.length === 1 && v !== 0 && ![1, 2, 12, 100, 365].includes(v) && (bare || !Number.isInteger(v) || Math.abs(v) > 12)) { n++; return { k: 'ref', v: m[0][0] }; } return q; }
+      // -600000 or (-2%): the question holds the minus number itself
+      if (q.k === 'neg' && (q.e.k === 'num' || (q.e.k === 'pct' && q.e.e.k === 'num'))) { const w0 = -(q.e.k === 'num' ? q.e.v : q.e.e.v / 100), m = vals.filter(([, w]) => tight(w, w0)); if (m.length === 1 && ![0, 1, 2, 12, 100, 365].includes(-w0) && !vals.some(([, w]) => tight(w, -w0)) && (bare || !Number.isInteger(w0) || w0 < -12)) { n++; return { k: 'ref', v: m[0][0] }; } }
       return kids(q, go);
     };
     const t2 = go(t); let left = 0; (function walk(q) { if (q.k === 'num' && (!Number.isInteger(q.v) || Math.abs(q.v) > 12) && ![100, 365].includes(q.v)) left++; (q.k === 'bin' ? [q.l, q.r] : q.k === 'neg' || q.k === 'pct' ? [q.e] : q.k === 'fn' ? q.args : []).forEach(walk); })(t2);
@@ -323,7 +347,10 @@ export function untype({ raw, data, ref, ansRef }) {
     for (const c of cells) {
       if (c === ansRef || set[c] || /[A-Z]\$?\d/.test(String(raw[c]))) continue; const v = at(S, c); if (!isNum(v) || (Number.isInteger(v) && Math.abs(v) < 100) || (String(raw[c])[0] !== '=' && String(+Math.abs(v).toPrecision(12)).replace(/^0\.0*|\.|0+$/g, '').length < 4) || vals.some(([, w]) => tight(w, v))) continue;
       const R = steps.find((x) => same(at(M, x), v)); if (!R) continue;
-      const f = mapFormula(ref, data, { ...raw, ...set }, R, c); if (f && same(at(new SheetModel({ ...raw, ...set, [c]: f }), c), v)) set[c] = f;
+      let f = mapFormula(ref, data, { ...raw, ...set }, R, c);
+      // two steps show this number today (both shares are 0.5): take the one that makes the later cells of the student right when the numbers move
+      const same2 = steps.filter((x) => x !== R && same(at(M, x), v)).slice(0, 5); if (f && same2.length) { const LW = allMoved(data).slice(-2).map((d) => { const m = new SheetModel({ ...data, ...ref.cells, ...d }); return [d, steps.map((x) => at(m, x)).filter(isNum)]; }), fit = (g) => LW.reduce((n, [d, ms]) => { const X = new SheetModel({ ...raw, ...set, ...d, [c]: g }); return n + cells.filter((q) => q !== c && ms.some((m) => m !== 0 && same(at(X, q), m))).length; }, 0); let b = fit(f); for (const x of same2) { const g = mapFormula(ref, data, { ...raw, ...set }, x, c), k = g ? fit(g) : -1; if (k > b) { b = k; f = g; } } }
+      if (f && same(at(new SheetModel({ ...raw, ...set, [c]: f }), c), v)) set[c] = f;
     }
   }
   const ks = Object.keys(set); if (!ks.length) return null;
@@ -403,6 +430,8 @@ const matesBoth = (raw, data, cell, loose) => {
 // ONE small change in ONE helper cell (another cell, another sign, a range one row longer, no ROUND, times 1 minus tax)
 // that puts the answer right, also with very different numbers. A row of helper cells with the same formula changes together.
 // Returns { cell, raw, set, cost } or null. only = try the changes in this cell (is it as easy to repair there?)
+// every power in a sum one lower or one higher: =B4*(1+B2)^4+B5*(1+B2)^3 where ^3 and ^2 belong. null when there are not two such powers
+export const powShift = (t, k) => { let n = 0, low = false; const go = (q) => { if (q.k === 'bin' && q.op === '*' && q.r.k === 'bin' && q.r.op === '^' && q.r.r.k === 'num' && q.r.r.v + k === 0) { n++; return go(q.l); } if (q.k === 'bin' && q.op === '^' && q.r.k === 'num' && Number.isInteger(q.r.v)) { const v = q.r.v + k; if (v < 1) low = true; n++; return v === 1 ? q.l : { ...q, r: { k: 'num', v } }; } return q.k === 'bin' ? { ...q, l: go(q.l), r: go(q.r) } : q.k === 'neg' ? { ...q, e: go(q.e) } : q; }; const g = t && t.k === 'bin' && '+-'.includes(t.op) ? go(t) : null; return g && n > 1 && !low ? g : null; };
 export function helperSlip({ raw, data, ref, ai, ansRef, only = null, isStep = null, budgetMs = 350 }) {
   if (!ref || !ref.answers || !ref.answers[ai] || !ansRef || Object.keys(data).some((c) => String(raw[c] ?? '') !== String(data[c]))) return null;
   const t0 = Date.now(), want = ref.answers[ai], tv = (S, c) => { try { return S.value(c); } catch (_) { return NaN; } }, base = { ...data, ...ref.cells };
@@ -427,7 +456,8 @@ export function helperSlip({ raw, data, ref, ai, ansRef, only = null, isStep = n
       if (n.k === 'ref') pool.forEach((y) => { if (y !== bare(n.v)) add(n, path, RF(y), 1, [bare(n.v), y]); });
       if (n.k === 'num' && [...consts].some((v) => v !== n.v)) [...consts].filter((v) => v !== n.v).forEach((v) => add(n, path, N(v), 1.6));
       if (n.k === 'bin') { if ('+-*/'.includes(n.op)) '+-*/'.split('').filter((o) => o !== n.op).forEach((o) => add(n, path, { ...n, op: o }, 1, null, (q) => ({ ...q, op: o }))); if ('+-*/^'.includes(n.op)) { add(n, path, n.l, 1, null, (q) => q.l); add(n, path, n.r, 1, null, (q) => q.r); } if (n.op === '-' && n.l.k === 'num' && n.l.v === 1) add(n, path, Bn('/', N(1), Bn('+', N(1), n.r)), 1.5); if (n.op === '-' || n.op === '/') add(n, path, { ...n, l: n.r, r: n.l }, 1.1); if (n.op === '-' && consts.has(2) && path.length) add(n, path, Bn('^', n, N(2)), 1.2, null, (q) => Bn('^', q, N(2))); if (n.op === '^' && n.l.k === 'bin' && n.l.op === '*') { add(n, path, Bn('*', n.l.l, Bn('^', n.l.r, n.r)), 0.8, null, (q) => Bn('*', q.l.l, Bn('^', q.l.r, q.r))); add(n, path, Bn('*', n.l.r, Bn('^', n.l.l, n.r)), 0.8, null, (q) => Bn('*', q.l.r, Bn('^', q.l.l, q.r))); } }
-      if (n.k === 'fn') { if (/^ROUND/.test(n.name)) add(n, path, n.args[0], 0.3, null, (q) => q.args[0]); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name)) (n.args.length > 1 && /^M/.test(n.name) ? ['MIN', 'MAX'] : ['MIN', 'MAX', 'SUM', 'AVERAGE']).filter((x) => x !== n.name).forEach((x) => add(n, path, { ...n, name: x }, 1)); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name) && n.args.length === 1 && n.args[0].k === 'range') nums.forEach((y) => add(n, path, { ...n, args: [RF(y), n.args[0]] }, n.name === 'AVERAGE' ? 0.8 : 1.5)); }
+      if (path.length === 0) [-1, 1].forEach((k) => { const g = powShift(n, k); if (g) add(n, path, g, 0.6); });
+      if (n.k === 'fn') { if (n.name === 'ABS' && n.args.length === 1) add(n, path, n.args[0], 0.3); if (/^ROUND/.test(n.name)) add(n, path, n.args[0], 0.3, null, (q) => q.args[0]); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name)) (n.args.length > 1 && /^M/.test(n.name) ? ['MIN', 'MAX'] : ['MIN', 'MAX', 'SUM', 'AVERAGE']).filter((x) => x !== n.name).forEach((x) => add(n, path, { ...n, name: x }, 1)); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name) && n.args.length === 1 && n.args[0].k === 'range') nums.forEach((y) => add(n, path, { ...n, args: [RF(y), n.args[0]] }, n.name === 'AVERAGE' ? 0.8 : 1.5)); }
       if (n.k === 'range') { const a = bare(n.a), b = bare(n.b), v = a[0] === b[0]; for (const [i, j] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) { const g = (c, k) => (v ? c[0] + (+c.slice(1) + k) : String.fromCharCode(c.charCodeAt(0) + k) + c.slice(1)), a2 = g(a, i), b2 = g(b, j); if (+a2.slice(1) > 0 && a2 !== a && isNum(tv(R0, a2)) || b2 !== b && isNum(tv(R0, b2))) add(n, path, { ...n, a: a2, b: b2 }, 1); } }
       if (n.k === 'ref' || n.k === 'bin' || n.k === 'fn') {
         if (n.k !== 'bin' || path.length === 0) { [...consts].forEach((v) => { add(n, path, Bn('/', n, N(v)), 1.5); add(n, path, Bn('*', n, N(v)), 1.5); }); if (path.length === 0 && n.k === 'bin' && n.op === '-') add(n, path, { k: 'fn', name: 'MAX', args: [n, N(0)] }, 1.2, null, (q) => ({ k: 'fn', name: 'MAX', args: [q, N(0)] })); add(n, path, Bn('-', N(1), n), 1.4); add(n, path, Bn('+', N(1), n), 1.4); }
@@ -503,6 +533,7 @@ export function pairRepair({ raw, data, ref, ai, ansRef, X, parts = [], extraX =
           if ('+*'.includes(n.op)) { const g = n.r.k === 'num' ? givens.find((y) => Math.abs(tv(S0, y) * 100 - n.r.v) < 1e-9 || Math.abs(tv(S0, y) - n.r.v) < 1e-12) : n.r.k === 'ref' && Math.abs(tv(S0, bare(n.r.v))) < 1 ? bare(n.r.v) : ''; if (g) add(path, Bn('*', n.l, Bn('+', N(1), RF(g))), 0.9); }
         }
         if (n.k === 'fn' && /^(MAX|MIN|SUM|AVERAGE)$/.test(n.name)) ['MAX', 'MIN', 'SUM', 'AVERAGE'].forEach((x) => { if (x !== n.name) add(path, { ...n, name: x }, 1.1); });
+        if (n.k === 'fn' && /^(PV|FV|PMT|RATE|NPER)$/.test(n.name)) n.args.forEach((x, i) => { if (i >= (n.name === 'NPER' || n.name === 'RATE' ? 1 : 2) && !(x.k === 'num' && x.v === 0) && x.k !== 'empty') add([...path, i], x.k === 'neg' ? x.e : { k: 'neg', e: x }, 0.6); });
         if (n.k === 'fn' && n.name === 'EXP' && n.args.length === 1) givens.forEach((y) => { const v = tv(S0, y); if (v > 1 && v < 60 && Number.isInteger(v)) add(path, { ...n, args: [Bn('/', Bn('*', n.args[0], RF(y)), N(12))] }, 1.2); });
       });
       if (top) givens.forEach((y) => { ['*', '/', '-', '+'].forEach((o) => add([], Bn(o, t, RF(y)), 1.5)); const v = tv(S0, y); if (v > 0 && v < 1) ['*', '/'].forEach((o) => add([], Bn(o, t, Bn('+', N(1), RF(y))), 1.5)); });

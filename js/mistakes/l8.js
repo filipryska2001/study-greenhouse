@@ -331,7 +331,7 @@ const lib = {
         why: 'This is the result for one unit of the foreign currency only. The forward covers the whole amount.',
         fix: 'Multiply the rate difference by the amount: (market rate − forward rate) × amount.' },
       { id: 'gain-percent-of-forward', step: 'D3', wrong: `=(${S}-${F})/${F}`,
-        why: 'You gave the gain as a percentage of the forward rate. The question asks for the result of the forward in DKK, which is a money amount.',
+        why: 'You divided the gain, so your answer is a percentage (the gain compared with the cost of the forward). The question asks for the result of the forward in DKK, which is a money amount.',
         fix: 'Multiply the rate difference by the amount: (market rate − forward rate) × amount.' },
       { id: 'gain-ratio-of-costs', step: 'D3', wrong: '=D1/D2-1',
         why: 'You divided the two costs, which gives a percentage. The result in DKK is the DIFFERENCE between the two costs, not their ratio.',
@@ -488,7 +488,7 @@ const lib = {
         why: 'You gave the net price for one unit. The question asks for the total, so multiply by the quantity.',
         fix: 'Multiply the net price per unit by the quantity.' },
       { id: 'total-no-premium', step: 'D5', wrong: `=D1*${q}`,
-        why: 'Your total has no option cost in it: the premium was left out, or taken off and then added back. The firm paid the premium for every unit, so the total is the net price per unit (after the premium) times the quantity.',
+        why: 'Your total has no option cost in it. The firm paid the premium for every unit, so the total is the net price per unit (after the premium) times the quantity.',
         fix: 'Multiply the net price per unit (after the premium) by the quantity.' },
       { id: 'total-premium-twice', step: 'D5', wrong: `=D2*${q}${sg}${prem}*${q}`,
         why: 'You took the cost of the options off twice. The net price per unit already includes the premium, so multiplying it by the quantity is enough.',
@@ -1217,4 +1217,15 @@ Object.entries(more6).forEach(([id, g]) => { const f = more2[id]; more2[id] = (e
 { const f = more2['synthetic-forward']; more2['synthetic-forward'] = (ex, d, ref) => { const q = d.at(/^Quantity/), K = d.at(/^Strike/), hi = d.at(/^High price/), F = 'Total payoff = (MAX(high price − strike price, 0) − MAX(strike price − high price, 0)) × quantity.';
   return [...(f ? f(ex, d, ref) : []), { alt: { ...ref.cells, D7: `=${hi}-D6/${q}` }, names: { D7: 'Effective cost for one unit: the high price minus the option payoff for one unit' }, lib: [e1('h8-turned', 'D6', `=(${K}-${hi})*${q}`, 'At the high price your options show a loss, but they should show a gain. The firm BOUGHT the call. When the price ends above the strike price, the call pays the firm the difference.', F)] }]; }; }
 { const f = more2['hedge-with-options']; more2['hedge-with-options'] = (ex, d, ref) => [f1('h8-plus-b', 'D4', `=${d.at(/^High price/)}+${d.at(/^Premium/)}`, 'You added the premium. The firm PAID it when it bought the put, also when it does not use the put later. So it makes the price that the firm gets smaller.', 'Net price = market price − premium.'), ...(f ? f(ex, d, ref) : [])]; }
-export default extend(lib, more, more2);
+// ---- round 9: these come first ----
+const NINE_IN = (nine, all) => Object.fromEntries(Object.entries(all).map(([id, f]) => [id, !nine[id] ? f : (ex, d, ref) => { const L = f(ex, d, ref); let N = []; try { N = nine[id](ex, d, ref, L).filter(Boolean); } catch (_) { N = []; } return [...N, ...L]; }]));
+const NINE = {
+  'forward-hedge': (ex, d) => { const a = d.at(/^Amount/), f = d.at(/^Forward rate/), m = d.at(/^Exchange rate/), low = parseFloat(d.raw[m]) < parseFloat(d.raw[f]);
+    return [e1('n9-wrong-way', 'D2', `=${a}*(${f}+(${f}-${m}))`, `You went from the forward rate in the wrong direction. The exchange rate in three months is ${low ? 'LOWER' : 'HIGHER'} than the forward rate, and it stands in the question. So you do not have to work it out.`, 'Without the forward: amount × exchange rate in three months.')]; },
+  // the money of each day in a cell of its own
+  'futures': (ex, d, ref) => { const c = d.at(/^Contracts/), z = d.at(/^Contract size/), P = [d.at(/^Price at start/), d.at(/^Day 1/), d.at(/^Day 2/), d.at(/^Day 3/)], sell = String(ref.cells.D1).startsWith(`=(${P[1]}-`), g = (i) => (sell ? `(${P[i - 1]}-${P[i]})` : `(${P[i]}-${P[i - 1]})`), K = ['K1', 'K2', 'K3'];
+    const F = 'Add the money of all three days: day 1, day 2 and day 3.', o = (i, w, why) => ({ ...e1('n9-' + i, 'D2', '=' + w, why, F) });
+    const lay = { alt: { ...Object.fromEntries(K.map((k, i) => [k, `=${g(i + 1)}*${z}*${c}`])), D1: '=K2', D2: '=K1+K2+K3' }, names: Object.fromEntries(K.map((k, i) => [k, `Money added or taken on day ${i + 1}: the price change of this day, times contract size, times contracts`])), lib: [
+      o('only3', 'K3', 'You gave only the money of day 3. The account is settled every day, so the money of day 1 and day 2 counts too.'), o('no1', 'K2+K3', 'The money of day 1 is missing. The total starts on the first day.'), o('no3', 'K1+K2', 'The money of day 3 is missing. The question asks for the total AFTER day 3.'), o('avg', '(K1+K2+K3)/3', 'You took the average of the three days. The total is the sum of the three days.')] }; return [lay]; },
+};
+export default NINE_IN(NINE, extend(lib, more, more2));

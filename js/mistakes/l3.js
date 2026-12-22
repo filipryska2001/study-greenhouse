@@ -1910,7 +1910,7 @@ const more = {
         ...at('G1', [
           ['sp-plus', `${R}+${g}`, 'You added the growth to the required return. The formula needs required return MINUS growth.', 'Subtract the growth from the required return.'],
           ['sp-reversed', `${g}-${R}`, 'You subtracted the wrong way round. It must be required return minus growth.', 'Subtract the growth from the required return.'],
-          ['sp-ratio', `(1+${R})/(1+${g})-1`, 'You divided the growth factors. The formula needs the simple difference between required return and growth.', 'Subtract the growth from the required return.'],
+          ['sp-ratio', `(1+${R})/(1+${g})-1`, 'Your number is too small: it is the difference between the required return and the growth, but divided once more by (1 + growth). It fits the dividend just paid. The next dividend already has one more year of growth.', 'Subtract the growth from the required return.'],
           ['sp-twice', `${R}-2*${g}`, 'You took the growth off twice.', 'Subtract the growth from the required return once.'],
         ]),
         ...at('G2', [
@@ -2270,7 +2270,7 @@ const more = {
       ...at('D2', [
         ['r-year', `${y}*1`, 'You used the yearly rate for every half-year. When the periods are half-years the rate must be halved.', f2],
         ['r-after-tax', `${y}*(1-${t})/2`, 'You took the tax off the required return. The return that investors want is not reduced by the tax of the company; the tax only comes in at the last question.', 'Use the required return as it is, divided by 2.'],
-        ['r-root', `(1+${y})^(1/2)-1`, 'You took a root to get the half-year rate. The required return is quoted with half-year compounding, so it is simply divided by 2.', f2],
+        ['r-root', `(1+${y})^(1/2)-1`, 'Your numbers come out as if the return was added only once a YEAR. The required return is quoted with half-year compounding, so each half-year gets half of it, without a root.', f2],
         ['r-effective', `(1+${y}/2)^2-1`, 'You turned the required return into an effective yearly rate. The periods are half-years, so you need the rate of one half-year.', f2],
         ['r-effective-halved', `((1+${y}/2)^2-1)/2`, 'You turned the required return into an effective yearly rate first and halved that. The quoted rate itself must be halved.', f2],
         ['r-monthly', `${y}/12`, 'You divided the rate by 12. The periods are half-years, not months.', f2],
@@ -3016,6 +3016,34 @@ const half8 = {
   'changing-r': (d) => ({ few: true, full: [[d.at(/[Gg]rowth/)], [d.at(/[Gg]rowth/), d.at(/R after/)], 'pct'] }),
 };
 // ---- end of round 8 ----
+// ==== round 10: two percents of the question are the same number (coupon 3.5% and new yield 3.5%). A typed 3.5% then belongs to no
+// certain cell, so the app leaves the whole formula as typed. The model once more, with exactly these formulas typed.
+const twin10 = (ref, d, list) => {
+  const nos = Object.keys(d.raw).filter((c) => /^\s*-?[\d.]+\s*%?\s*$/.test(String(d.raw[c]))), v = (c) => String(d.raw[c]).replace(/\s/g, ''), tw = nos.filter((c) => /%$/.test(v(c)) && nos.some((x) => x !== c && v(x) === v(c))); if (!tw.length) return [];
+  const has = (f) => (String(f).match(/[A-Z]\d+/g) || []).some((x) => tw.includes(x)), put = (f, on) => String(f).replace(/([A-Z]\d+)(:[A-Z]\d+)?(?![\d(])/g, (x, a, b) => (b || ref.cells[a] !== undefined || !on.includes(a) ? x : `(${v(a)})`));
+  const main = list.filter((e) => e && !e.alt && !e.two && !e.typo && !e.up && ref.cells[e.step] !== undefined && !/[+~]|-typed|-half$/.test(String(e.id))).slice(0, 260);
+  const val = (o, c) => { try { return new SheetModel({ ...d.raw, ...ref.cells, ...o }).value(c); } catch (_) { return NaN; } };
+  // with two equal numbers some mistakes change nothing (the coupon from the new yield, when both are the same)
+  const live = (e) => { const w = val(e.over || { [e.step]: e.wrong }, e.step), v = val({}, e.step); return typeof w !== 'number' || !isFinite(w) || Math.abs(w - v) > 1e-7 * Math.max(1e-6, Math.abs(v)); };
+  return [nos, tw].map((on) => { const one = (o) => Object.fromEntries(Object.entries(o).map(([c, f]) => [c, has(f) ? put(f, on) : f])); return { alt: one(ref.cells), names: {}, lib: main.filter(live).map((e) => { const o = one(e.over || { [e.step]: e.wrong }); return { ...e, own: 1, ...(e.over ? { over: o } : { wrong: o[e.step] }) }; }) }; }).filter((a, i, l) => !i || JSON.stringify(a.alt) !== JSON.stringify(l[0].alt));
+};
+// two equal numbers in the question: an entry that then gives the right number is no mistake in this version
+const twinLive = (ref, d, list) => {
+  const v = Object.values(d.raw).map((x) => String(x).replace(/\s/g, '')).filter((x) => /^-?[\d.]+%$/.test(x)); if (new Set(v).size === v.length) return list;
+  const val = (o, c) => { try { return new SheetModel({ ...d.raw, ...ref.cells, ...o }).value(c); } catch (_) { return NaN; } };
+  return list.filter((e) => { if (!e || e.alt || !(e.wrong || e.over)) return true; const w = val(e.over || { [e.step]: e.wrong }, e.step), u = val({}, e.step); return typeof w !== 'number' || !isFinite(w) || Math.abs(w - u) > 1e-7 * Math.max(1e-6, Math.abs(u)); });
+};
+// A mistake in a late step, written with the earlier steps (D1) where it holds one of them word for word. The number is the
+// same, and now it is also found on top of another mistake in that earlier step.
+const stack10 = (ref, d, list) => {
+  const C = ref.cells, w2 = Object.fromEntries(Object.entries(d.raw).map(([c, t], i) => { const m = /^\s*(-?[\d.]+)\s*(%?)\s*$/.exec(t); return [c, m ? `${+(m[1] * (1 + 0.0137 * (i + 1))).toPrecision(12)}${m[2]}` : t]; })), at = (raw, f, c) => { try { return new SheetModel({ ...raw, ...C, [c]: f }).value(c); } catch (_) { return NaN; } };
+  const body = Object.fromEntries(Object.keys(C).map((c) => [c, String(C[c]).slice(1)]).filter(([, b]) => /[-+*/^(]/.test(b) && b.length > 4)), below = (c, x, k = 0) => k < 9 && (String(C[c]).match(/[A-Z]\d+/g) || []).some((y) => y === x || (C[y] !== undefined && y !== c && below(y, x, k + 1)));
+  return list.map((e) => {
+    if (!e || e.alt || typeof e.wrong !== 'string' || C[e.step] === undefined) return e; let f = e.wrong;
+    for (const s of Object.keys(body)) { if (s === e.step || !f.includes(body[s]) || !below(e.step, s)) continue; const g = f.split(`(${body[s]})`).join(s).split(body[s]).join(s); if (g !== f && [d.raw, w2].every((r) => { const u = at(r, f, e.step), v = at(r, g, e.step); return typeof u === 'number' && Math.abs(u - v) <= 1e-9 * Math.max(1e-9, Math.abs(u)); })) f = g; }
+    return f === e.wrong ? e : { ...e, wrong: f };
+  });
+};
 // ==== round 9: a percent typed wrong by hand (rounded, without the % sign, the decimal point in another place), alone and
 // together with one of the known mistakes. The list stands in a copy of the model of its own.
 const slip9 = (ref, d, list, max = 350) => {
@@ -3037,7 +3065,7 @@ const slip9 = (ref, d, list, max = 350) => {
   });
   const M = new SheetModel({ ...d.raw, ...cells }), at = (m, c) => { try { return m.value(c); } catch (_) { return NaN; } }, live = (e) => { const w = at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step), v = at(M, e.step); return typeof w === 'number' && isFinite(w) && Math.abs(w - v) > 1e-7 * Math.max(1e-6, Math.abs(v)); };
   // the same number twice: only the first text stays (the order of the list decides, as for a single mistake)
-  const seen = new Set(), only = pairs.filter((e) => { const k = e.step + '|' + (+at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step)).toPrecision(9); return seen.has(k) ? false : seen.add(k); });
+  const seen = new Set(all.map(([e, x]) => `${e.step}|${(+at(new SheetModel({ ...d.raw, ...cells, [e.step]: '=' + x }), e.step)).toPrecision(9)}`)), only = pairs.filter((e) => { const k = e.step + '|' + (+at(new SheetModel({ ...d.raw, ...cells, [e.step]: e.wrong }), e.step)).toPrecision(9); return seen.has(k) ? false : seen.add(k); });
   const thin = only.length <= max ? only : only.filter((_, i) => Math.floor((i * max) / only.length) !== Math.floor(((i - 1) * max) / only.length));
   return [{ alt: { ...cells }, names: {}, lib: [...out, ...thin].filter(live) }];
 };
@@ -3095,5 +3123,27 @@ const nine = {
 const solo9 = (e) => (e.alt ? { ...e, lib: (e.lib || []).map(solo9) } : /~/.test(String(e.id)) && !/[+]/.test(String(e.id)) && e.over && typeof e.over[e.step] === 'string' && !/[A-Z]\d+:/.test(e.over[e.step]) && !Object.keys(e.over).some((c) => c !== e.step && new RegExp(`(^|[^A-Z])${c}(?!\\d)`).test(e.over[e.step])) ? { ...e, wrong: e.over[e.step], over: undefined } : e);
 Object.entries(nine).forEach(([id, f]) => { const g = eight[id]; eight[id] = (ex, d, ref) => { const n = f(ex, d, ref), ids = new Set(n.filter((e) => !e.alt).map((e) => e.id)); return [...n, ...(g ? g(ex, d, ref) : []).filter((e) => !ids.has(e.id))]; }; });
 // ---- end of round 9 ----
+const ten = {
+  'two-stage': (ex, d, ref) => {
+    const n = parseFloat(d.raw[d.at(/Years of fast/)]), g = d.at(/Growth after/), r = d.at(/[Rr]equired return/), out = [];
+    for (let k = 2; k <= n - 2; k++) out.push({ id: `table-stops-price-${k}`, step: 'E1', wrong: `=D${k}*(1+${g})`, why: 'Your table has too few fast years, so the slow growth starts too soon.', fix: 'Make one row for every fast year. Then let the dividend of the LAST fast year grow once with the slow rate.' },
+      { id: `table-stops-sum-${k}`, step: 'E3', wrong: `=NPV(${r},D1:D${k})`, why: 'This sum has too few fast years, so some dividends are missing.', fix: 'Put the dividends of all the fast years inside NPV.' });
+    return out;
+  },
+  // the growth in a cell of its own
+  'gordon': (ex, d, ref) => {
+    const g = d.at(/[Gg]rowth/), neg = /^\s*-/.test(String(d.raw[g])), sw = (f) => String(f).replace(new RegExp(`(^|[^A-Z])${g}(?!\\d)`, 'g'), '$1E9'), cells = Object.fromEntries(Object.entries(ref.cells).map(([c, f]) => [c, sw(f)]));
+    const e = (id, wrong, why, fix) => ({ id, step: 'E9', wrong, why, fix });
+    return [{ alt: { ...ref.cells, D4: `=${d.at(/[Rr]equired return/)}-D3` }, names: {}, lib: [{ id: 'yield-from-paid', step: 'D3', wrong: `=${d.at(/just paid/)}/D2`, why: 'You used the dividend just paid. The dividend yield is the NEXT dividend the buyer will receive, divided by the price today.', fix: "Dividend yield = next year's dividend / price today." }] }, { id: 'cg-from-paid', step: 'D4', wrong: `=${d.at(/[Rr]equired return/)}-${d.at(/just paid/)}/D2`, why: 'The dividend yield that you took off is too small: it uses the dividend just paid. The buyer gets the NEXT dividend, and that one has grown by one year.', fix: 'Capital-gains yield = required return − next dividend / price today.' }, { id: 'd1-only-copied', step: 'D1', wrong: `=${d.at(/just paid/)}`, own: 1, why: `This is the dividend that was just paid. That money is already gone. The next dividend comes in one year, and it is ${neg ? 'lower' : 'higher'} by the yearly ${neg ? 'fall' : 'growth'}.`, fix: "Next year's dividend = dividend just paid × (1 + yearly growth)." }, { alt: { E9: `=${g}`, ...cells }, names: { E9: 'Yearly growth of the dividend' }, lib: [
+      neg ? e('own-g-abs', `=-${g}`, 'The minus sign is lost in this cell. The dividend FALLS every year, so the growth is a number below zero. With a growth above zero your dividend rises, and the price is far too high.', 'Keep the growth as a minus number. Do not use ABS or an extra minus.')
+        : e('own-g-minus', `=-${g}`, 'You put a minus in front of the growth. The dividend rises every year, so the growth is a number above zero.', 'Use the growth as it is given.'),
+      e('own-g-hundred', `=${g}/100`, 'You divided the growth by 100. The cell already holds a percent, so your growth is 100 times too small.', 'Use the growth cell as it is.'),
+      e('own-g-month', `=${g}/12`, 'You divided the yearly growth by 12. The dividend is paid once a year, so it changes by the whole yearly growth.', 'Use the yearly growth as it is.'),
+      e('own-g-return', `=${d.at(/[Rr]equired return/)}`, 'You took the required return here. That is what investors ask for. This cell needs the growth of the dividend.', 'Use the growth of the dividend.'),
+    ] }];
+  },
+};
+Object.entries(ten).forEach(([id, f]) => { const g = eight[id]; eight[id] = (ex, d, ref) => [...f(ex, d, ref), ...(g ? g(ex, d, ref) : [])]; });
+// ---- end of round 10 ----
 // both lists together
-export default Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const N8 = eight[id] ? eight[id](ex, d, ref) : [], new8 = new Set(N8.filter((e) => !e.alt).map((e) => e.id)), N6 = [...N8, ...(seven[id] ? seven[id](ex, d, ref) : []), ...(six[id] ? six[id](ex, d, ref) : [])], L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = trim(join(L, [...M, ...X], place[id] && { ...place[id], cells: ref.cells }), L); const list8 = [...N6.filter((e) => !e.alt), ...all, ...typed(all, d, ref, L), ...N6.filter((e) => e.alt), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, [...N6, ...all])].filter((e) => e.alt || N8.includes(e) || !new8.has(e.id)); const list9 = text8(N8, list8).flatMap((e) => clean7([e])).map((e) => (id === 'rate-risk' ? solo9(e) : e)); return [...list9, ...slip9(ref, d, list9)]; }]));
+export default Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const N8 = eight[id] ? eight[id](ex, d, ref) : [], new8 = new Set(N8.filter((e) => !e.alt).map((e) => e.id)), N6 = [...N8, ...(seven[id] ? seven[id](ex, d, ref) : []), ...(six[id] ? six[id](ex, d, ref) : [])], L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = stack10(ref, d, trim(join(L, [...M, ...X], place[id] && { ...place[id], cells: ref.cells }), L)); const list8 = [...N6.filter((e) => !e.alt), ...all, ...typed(all, d, ref, L), ...N6.filter((e) => e.alt), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, [...N6, ...all])].filter((e) => e.alt || N8.includes(e) || !new8.has(e.id)); const list9 = text8(N8, list8).flatMap((e) => clean7([e])).map((e) => (id === 'rate-risk' ? solo9(e) : e)); return [...twinLive(ref, d, list9), ...twin10(ref, d, list9), ...slip9(ref, d, list9)]; }]));

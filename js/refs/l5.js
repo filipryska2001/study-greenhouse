@@ -94,7 +94,7 @@ export default {
   cells.D3 = `=D2^(1/COUNT(E${f1}:E${fl}))-1`;
   cells.D4 = `=${inv}*D2`;
   names.D1 = 'Arithmetic average: the plain average of the yearly returns';
-  names.D2 = 'Total growth factor: all the yearly growth factors multiplied together';
+  names.D2 = 'Total growth factor: first add 1 to the return of every year, then multiply all these numbers';
   names.D3 = 'Geometric average: the total growth factor to the power one over the number of years, minus 1';
   names.D4 = 'Value today: the amount invested times the total growth factor';
   return { cells, answers: ['D1', 'D3', 'D4'], names };

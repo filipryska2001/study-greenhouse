@@ -2491,4 +2491,30 @@ const eight = {
 };
 const withSeven = (id, l0, ex, d, ref) => { const l = seven[id] ? seven[id](l0, ex, d, ref) : l0; return eight[id] ? eight[id](l, ex, d, ref) : l; };
 // both lists together
-export default Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = trim(join(L, [...M, ...X], place[id]), L); const out = [...all, ...typed(all, d, ref, L)]; return withSeven(id, withSix(id, five[id] ? withFive(id, out, five[id](ex, d, ref).filter(Boolean)) : out, ex, d, ref), ex, d, ref); }]));
+// ---- round 9: these come first ----
+const NINE_IN = (nine, all) => Object.fromEntries(Object.entries(all).map(([id, f]) => [id, !nine[id] ? f : (ex, d, ref) => { const L = f(ex, d, ref); let N = []; try { N = nine[id](ex, d, ref, L).filter(Boolean); } catch (_) { N = []; } return id === 'payback' ? [...L, ...N] : [...N, ...L]; }]));
+const LAST = Object.fromEntries(Object.keys(base).map((id) => [id, (ex, d, ref) => { const L = base[id](ex, d, ref), M = more[id] ? more[id](ex, d, ref, L) : [], X = more2[id] ? more2[id](ex, d, ref, [...L, ...M.filter((e) => !e.alt)], M) : []; const all = trim(join(L, [...M, ...X], place[id]), L); const out = [...all, ...typed(all, d, ref, L)]; return withSeven(id, withSix(id, five[id] ? withFive(id, out, five[id](ex, d, ref).filter(Boolean)) : out, ex, d, ref), ex, d, ref); }]));
+// the same layout with the numbers of the question typed into the formulas
+const typedLay = (a, raw) => { const t = (f) => String(f).replace(/(^|[^A-Z$\d:])([A-Z]\d+)(?![\d:])/g, (m, p, c) => (/^\s*-?[\d.]+\s*%?\s*$/.test(raw[c] ?? '') ? p + (raw[c].trim()[0] === '-' ? `(${raw[c].trim()})` : raw[c].trim()) : m)), o = (x) => Object.fromEntries(Object.entries(x).map(([c, f]) => [c, t(f)])); return { alt: o(a.alt), names: a.names, lib: a.lib.map((e) => ({ ...e, ...(e.over ? { over: o(e.over) } : { wrong: t(e.wrong) }) })) }; };
+const yn = (n) => `year ${n}`;
+const NINE = {
+  // the positive cash flows moved forward and added up in ONE cell, the negative one added in the next cell
+  'mirr': (ex, d) => {
+    const r = d.at(/^Discount rate/), g = d.at(/^Reinvestment rate/), c = yearCells(d), T = c.length - 1, neg = c[T], pos = c.slice(1, T), pw = (f) => '=' + pos.map((q, i) => f(q, i + 1)).join('+');
+    const F = 'Move each cash flow forward to the last year: times (1 + reinvestment rate)^(last year − its own year).', w = (i, f, why) => ({ id: 'n9-' + i, step: 'H8', wrong: pw(f), why, fix: F });
+    const lib = [w('more', (q, t) => `${q}*(1+${g})^${T - t + 1}`, `You let every cash flow grow one year too many. The money of year 1 comes at the END of year 1. From there to year ${T} it grows only ${T - 1} years, not ${T}. The other years are one year too long in the same way.`),
+      w('two-more', (q, t) => `${q}*(1+${g})^${T - t + 2}`, `You let every cash flow grow two years too many. The money of year 1 comes at the end of year 1, so it grows ${T - 1} years until year ${T}.`),
+      w('own', (q, t) => `${q}*(1+${g})^${t}`, `You used the number of its own year as the power. But the power is the number of years that are LEFT until year ${T}. The money of year 1 has the longest time to grow, not the shortest.`),
+      w('full', (q) => `${q}*(1+${g})^${T}`, `You let every cash flow grow for all ${T} years. Money that comes later has less time to grow until year ${T}.`)];
+    const lay = { alt: { H8: pw((q, t) => `${q}*(1+${g})^${T - t}`), H3: `=H8+${neg}`, D1: `=${c[0]}+${neg}/(1+${r})^${T}`, H5: '=D1', H4: `=(H3/-${c[0]})^(1/${T})-1`, H7: `=(H8/-H5)^(1/${T})-1` }, names: { H8: `Value in ${yn(T)} of the money that comes in: each cash flow of year 1 to ${T - 1}, moved forward with the reinvestment rate, all added up`, H3: `Value in ${yn(T)} of all the cash flows after year 0: the money that comes in, plus the negative cash flow of ${yn(T)}`, H5: 'Money paid, in the value of today: the cost plus the value today of the last cash flow' }, lib }; return [lay, typedLay(lay, d.raw)];
+  },
+  // one range over both machines
+  'mutually-exclusive': (ex, d, ref) => {
+    const m = (c) => /([A-Z]\d+):[A-Z](\d+)/.exec(ref.cells[c]), k = d.at(/Discount rate/), a = m('D1'), t = m('D3'); if (!a || !t) return [];
+    const why = 'Your range covers two columns, so it takes in the cash flows of both machines. Each machine has its own column, and its own NPV and IRR.', x = (s, f) => ({ id: 'n9-both-' + s, step: s, wrong: f, why, fix: 'Use only the column of this machine.' }), r1 = a[1], r2 = 'C' + a[2], q1 = t[1], q2 = 'C' + t[2];
+    return [x('D1', `=NPV(${k},${r1}:${r2})+${q1}`), x('D2', `=NPV(${k},${r1}:${r2})+C${q1.slice(1)}`), x('D3', `=IRR(${q1}:${q2})`), x('D4', `=IRR(${q1}:${q2})`)];
+  },
+  // whole years only
+  'payback': (ex, d, ref) => ['J2', 'J3'].flatMap((s) => { const f = String(ref.cells[s]).slice(1), w = 'Your answer is a whole number of years. But the cash comes in evenly during the year, so the money is back before the year is over. Then only a part of that year counts.', F = 'Full years before the money is back + the amount still missing ÷ the cash flow of the next year.'; return ['UP', 'DOWN'].map((u) => ({ id: `n9-${u}-${s}`, step: s, wrong: `=ROUND${u}(${f},0)`, why: w, fix: F })); }),
+};
+export default NINE_IN(NINE, LAST);
