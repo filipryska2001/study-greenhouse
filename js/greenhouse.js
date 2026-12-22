@@ -2,6 +2,7 @@
 // There are 20 layouts (mostly jungle, plus desert, carnivorous plants, a fern grotto, a Mediterranean
 // corner and a lily pond). Every page load picks a different one than last time.
 // Colours come from CSS variables (--gh-*), so light and dark mode both work.
+import { monsteraLeaf } from './monstera.js';
 
 // Buildings are inspired by real glasshouses: Kew's Victorian palm house (tiers), the Eden Project
 // biomes (geodesic), the Cloud Forest in Gardens by the Bay (cloud + mountain), the Barbican conservatory
@@ -64,6 +65,9 @@ const P = (pts) => 'M' + pts.map(([x, y]) => `${f(x)} ${f(y)}`).join(' L');
 // one ellipse as a piece of a path, so many small leaves or drops of one colour can share a single <path> (much lighter for the browser)
 const EL = (cx, cy, rx, ry = rx, rot = 0) => { const a = rot * Math.PI / 180, dx = rx * Math.cos(a), dy = rx * Math.sin(a); return `M${f(cx - dx)} ${f(cy - dy)}a${f(rx)} ${f(ry)} ${f(rot)} 1 0 ${f(2 * dx)} ${f(2 * dy)}a${f(rx)} ${f(ry)} ${f(rot)} 1 0 ${f(-2 * dx)} ${f(-2 * dy)}Z`; };
 
+// the monstera leaf and its mirror image, with and without the small holes (far away they are too small to see)
+const LEAVES = [[false, true], [true, true], [false, false], [true, false]].map(([flip, fine], i) => { const m = monsteraLeaf({ flip, fine }); return `<path id="ghm${i}" d="${m.leaf}" fill-rule="evenodd"/><path id="ghv${i}" d="${m.veins}"/>`; }).join('');
+
 export function makeScene(L) {
   const r = mulberry(L.seed);
   const R = (a, b) => a + r() * (b - a);
@@ -95,24 +99,9 @@ export function makeScene(L) {
     const [jx, jy] = at(x, y, a, s * .62), b = right ? 68 - 46 * tilt : 112 + 46 * tilt;
     const [kx, ky] = at(x, y, a, s * .5);
     let p = `<path d="M${f(x)} ${f(y)} Q${f(kx)} ${f(ky)} ${f(jx)} ${f(jy)}" class="gh-stem" stroke-width="${f(s * .03)}"/>`;
-    p += `<g transform="translate(${f(jx)} ${f(jy)}) rotate(${f(b)})">`;
-    const len = s * .72, lobes = 6;
-    // the leaf edge: t runs from the back lobe beside the stem (0) to the tip (1)
-    const edge = (t, side, k = 1) => { const th = (162 - 162 * Math.pow(t, .85)) * Math.PI / 180, ro = s * (.25 + .24 * Math.sin(Math.PI * Math.min(1, t * 1.05 + .06)) - .08 * t) * k, m = len * t * t * .35 + len * t * .65; return `${f(m + Math.cos(th) * ro)} ${f(side * Math.sin(th) * ro)}`; };
-    let d = '', vn = `M0 0 L${f(len * 1.12)} 0`;
-    for (const side of [-1, 1]) {
-      let o = `M0 0`;
-      for (let i = 0; i < lobes; i++) {
-        const t0 = i / lobes + (i ? .015 : 0), t1 = (i + 1) / lobes - (i === lobes - 1 ? .06 : .015);
-        vn += `M${edge((t0 + t1) / 2, side, .03)} L${edge((t0 + t1) / 2, side, .7)}`;
-        if (i) o += `L${edge(t0 - .015, side, .2)}`;
-        for (let q = 0; q <= 5; q++) o += `L${edge(t0 + (t1 - t0) * q / 5, side, q === 0 || (q === 5 && i < lobes - 1) ? .95 : 1)}`;
-        if (i < lobes - 1) o += `L${edge(t1 + .012, side, .2)}`;
-      }
-      d += o + `L${f(len + s * .24)} 0Z`;
-    }
-    p += `<path d="${d}" class="gh-${c} gh-mleaf" stroke-width="${f(Math.max(1, s * .008))}"/>`;
-    p += `<path d="${vn}" class="gh-vein" stroke-width="${f(s * .01)}"/></g>`;
+    // the leaf itself is drawn once (see LEAVES) and used again for every leaf; every second one is the mirror image
+    const k = s * .84, id = (right ? 0 : 1) + (s > 150 ? 0 : 2);
+    p += `<g transform="translate(${f(jx)} ${f(jy)}) rotate(${f(b)}) scale(${f(k)})"><use href="#ghm${id}" class="gh-${c} gh-mleaf" stroke-width="${(Math.max(1, s * .007) / k).toFixed(4)}"/><use href="#ghv${id}" class="gh-vein" stroke-width="${(Math.max(.8, s * .009) / k).toFixed(4)}"/></g>`;
     return p;
   }
   // a small monstera plant: stems fan out of one point and the leaves hang to all sides
@@ -742,7 +731,7 @@ export function makeScene(L) {
     cr.push(pet('lizard', x, y, `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(R(-20, 20))})">${lz}</g>`));
   }
   const critters = cr.length ? `<svg class="gh-critters" style="${VARS(L.mood)}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${cr.join('')}</svg>` : '';
-  const sky = `<defs><linearGradient id="ghsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--gh-sky1)"/><stop offset="1" style="stop-color:var(--gh-sky2)"/></linearGradient></defs>`;
+  const sky = `<defs>${LEAVES}<linearGradient id="ghsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--gh-sky1)"/><stop offset="1" style="stop-color:var(--gh-sky2)"/></linearGradient></defs>`;
   const svg = (cls, inner) => `<svg class="${cls}" style="${VARS(L.mood)}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${inner}</svg>`;
   // With koi the picture is cut in two at the pond: back (up to the water), the fish, then everything that was drawn after
   // the pond. So the plants in front of the pond cover the fish, and the big drawings still never repaint while the fish move.

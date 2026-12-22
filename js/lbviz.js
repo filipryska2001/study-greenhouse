@@ -1,108 +1,97 @@
 // Leaderboard pictures: a plant podium for the top 3, and a "race" graph that shows how far
 // you are from the player just above you (and how close the one below is).
 import { esc } from './core.js';
+import { monsteraLeaf } from './monstera.js';
 
 // Podium columns: each step is a different pot with a different plant.
 // 1st: a monstera (the site's main plant) in a glazed ochre pot. 2nd: a snake plant in a woven basket.
 // 3rd: a little cactus in a terracotta pot on a saucer. All drawn as inline SVG, same width (120).
 
-// Drawn from reference photos (Unsplash): a potted Monstera deliciosa, a Sansevieria in a striped seagrass
-// basket, and a bunny-ear cactus (Opuntia microdasys) in a plain terracotta pot.
+// Drawn from reference photos: Monstera deliciosa (iNaturalist 250986941, 273062399), Dracaena trifasciata
+// (241384703, 404900826, 208015407) and the bunny-ear cactus Opuntia microdasys (59118687, 227322816, 96931897).
 let uid = 0;
-
-// Monstera leaf from its base (0,0), pointing up before rotation (180 = hanging straight down).
-// Real leaves are broad hearts, split from the edge almost to the midrib, with a few holes near it.
-function monsteraLeaf(x, y, s, rot, shade = '') {
-  const f = (v) => (v * s).toFixed(1), id = `mo${++uid}`;
-  const slits = [-0.2, -0.42, -0.64, -0.86, -1.06].map((yy, k) => {
-    const lift = 0.2 + k * 0.06, w = 0.032 + k * 0.004;
-    return [-1, 1].map((d) => `<path d="M${f(d * 0.17)} ${f(yy)} L${f(d * 1.4)} ${f(yy - lift - w)} L${f(d * 1.4)} ${f(yy - lift + w * 1.6)} Z"/>`).join('');
-  }).join('');
-  return `<g transform="translate(${x} ${y}) rotate(${rot})">
-    <defs><mask id="${id}" maskUnits="userSpaceOnUse" x="${f(-1.6)}" y="${f(-1.7)}" width="${f(3.2)}" height="${f(2.2)}">
-      <rect x="${f(-1.6)}" y="${f(-1.7)}" width="${f(3.2)}" height="${f(2.2)}" fill="#fff"/>
-      <g fill="#000">${slits}<ellipse cx="${f(-0.27)}" cy="${f(-0.53)}" rx="${f(0.05)}" ry="${f(0.09)}"/><ellipse cx="${f(0.28)}" cy="${f(-0.75)}" rx="${f(0.05)}" ry="${f(0.09)}"/><ellipse cx="${f(-0.25)}" cy="${f(-0.95)}" rx="${f(0.04)}" ry="${f(0.07)}"/></g>
-    </mask></defs>
-    <path mask="url(#${id})" class="mo-leaf ${shade}" d="M0 0 C ${f(-0.32)} ${f(0.24)}, ${f(-1.02)} ${f(0.16)}, ${f(-1.06)} ${f(-0.42)} C ${f(-1.1)} ${f(-1.0)}, ${f(-0.58)} ${f(-1.4)}, 0 ${f(-1.32)} C ${f(0.58)} ${f(-1.4)}, ${f(1.1)} ${f(-1.0)}, ${f(1.06)} ${f(-0.42)} C ${f(1.02)} ${f(0.16)}, ${f(0.32)} ${f(0.24)}, 0 0 Z"/>
-    <path class="mo-rib" d="M0 ${f(0.04)} C ${f(0.04)} ${f(-0.4)}, ${f(0.02)} ${f(-0.9)}, 0 ${f(-1.26)}"/>
-  </g>`;
-}
+const n1 = (v) => v.toFixed(1);
 
 // n = the place written on the pot. It differs from the step when players have the same number of points (1, 1, 3).
-function first(n) { // monstera in a glazed ochre pot: thick stems fan out of the pot, big leaves tilt out and hang down
-  const H = 236, pot = 92, t = H - pot, bx = 60, by = t + 8;
-  // [leaf base x, y, size, angle (180 = hanging down), shade]
+function first(n) { // monstera in a glazed ochre pot: long stems fan out of the pot, the leaves bend over and hang down
+  const H = 236, pot = 84, t = H - pot, bx = 60, id = ++uid;
+  // [where the stem meets the leaf x, y, leaf size, direction of the tip (90 = straight down), mirror, shade], back to front
   const L = [
-    [60, t - 100, 22, 182, 'back'],
-    [18, t - 66, 26, 238, 'dark'], [102, t - 62, 26, 122, 'dark'],
-    [36, t - 108, 28, 208, ''], [86, t - 112, 27, 152, 'light'],
-    [10, t - 22, 21, 258, 'light'], [110, t - 18, 22, 102, ''],
+    [61, t - 118, 34, 92, 0, 'back'],
+    [22, t - 88, 40, 128, 1, 'dark'], [99, t - 90, 40, 54, 0, 'dark'],
+    [40, t - 104, 42, 106, 0, ''], [84, t - 98, 41, 72, 1, 'light'],
+    [18, t - 44, 34, 142, 0, 'light'], [103, t - 42, 34, 40, 1, ''],
+    [58, t - 58, 37, 97, 1, ''],
   ];
-  const stem = ([x, y]) => { const sx = bx + (x - bx) * 0.08; return `<path d="M${sx} ${by} C ${sx + (x - bx) * 0.15} ${by - 40}, ${x - (x - bx) * 0.35} ${y - 18}, ${x} ${y}"/>`; };
-  const back = L.filter((l) => l[4] === 'back'), front = L.filter((l) => l[4] !== 'back');
+  const leaf = [0, 1].map((i) => monsteraLeaf({ flip: !!i }));
+  const one = ([x, y, k, a, i, sh]) => `<path class="mo-stem ${sh}" d="M${n1(bx + (x - bx) * .12)} ${t + 8}C${n1(bx + (x - bx) * .3)} ${n1(t - (t - y) * .5)} ${n1(x - (x - bx) * .3)} ${n1(y - 7)} ${x} ${y}"/>
+    <g transform="translate(${x} ${y}) rotate(${a}) scale(${k})"><use href="#mo${id}l${i}" class="mo-leaf ${sh}" stroke-width="${(.7 / k).toFixed(3)}"/><use href="#mo${id}v${i}" class="mo-rib" stroke-width="${(.75 / k).toFixed(3)}"/></g>`;
   return `<svg viewBox="0 0 120 ${H}" class="podsvg" aria-hidden="true">
-    <g class="mo-stem back">${back.map(stem).join('')}</g>
-    ${back.map(([x, y, sz, a, sh]) => monsteraLeaf(x, y, sz, a, sh)).join('')}
-    <g class="mo-stem">${front.map(stem).join('')}</g>
-    ${front.map(([x, y, sz, a, sh]) => monsteraLeaf(x, y, sz, a, sh)).join('')}
-    <path class="p1-body" d="M16 ${t + 12} L104 ${t + 12} C 103 ${t + 50}, 98 ${H - 12}, 90 ${H} L30 ${H} C 22 ${H - 12}, 17 ${t + 50}, 16 ${t + 12} Z"/>
-    <path class="p1-band" d="M17.5 ${t + 32} L102.5 ${t + 32} L101.6 ${t + 40} L18.4 ${t + 40} Z"/>
-    <g class="p1-dot">${[30, 45, 60, 75, 90].map((x) => `<circle cx="${x}" cy="${t + 36}" r="1.8"/>`).join('')}</g>
-    <rect class="p1-rim" x="11" y="${t}" width="98" height="15" rx="7"/>
-    <path class="p1-shine" d="M26 ${t + 46} C 27 ${t + 60}, 29 ${t + 70}, 33 ${t + 80}"/>
-    <text x="60" y="${t + 72}" text-anchor="middle" class="pl-num">${n}</text>
+    <defs>${leaf.map((l, i) => `<path id="mo${id}l${i}" fill-rule="evenodd" d="${l.leaf}"/><path id="mo${id}v${i}" d="${l.veins}"/>`).join('')}</defs>
+    ${L.map(one).join('')}
+    <path class="p1-body" d="M17 ${t + 10} L103 ${t + 10} C 104 ${t + 46}, 97 ${H - 10}, 87 ${H} L33 ${H} C 23 ${H - 10}, 16 ${t + 46}, 17 ${t + 10} Z"/>
+    <path class="p1-dark" d="M88 ${t + 10} L103 ${t + 10} C 104 ${t + 46}, 97 ${H - 10}, 87 ${H} L74 ${H} C 85 ${H - 12}, 90 ${t + 46}, 88 ${t + 10} Z"/>
+    <path class="p1-band" d="M17.2 ${t + 26} L102.8 ${t + 26} L101.9 ${t + 34} L18.1 ${t + 34} Z"/>
+    <g class="p1-dot">${[30, 45, 60, 75, 90].map((x) => `<circle cx="${x}" cy="${t + 30}" r="1.8"/>`).join('')}</g>
+    <rect class="p1-rim" x="11" y="${t}" width="98" height="14" rx="7"/>
+    <path class="p1-shine" d="M27 ${t + 42} C 28 ${t + 54}, 30 ${t + 62}, 34 ${t + 71}"/>
+    <text x="60" y="${t + 66}" text-anchor="middle" class="pl-num">${n}</text>
   </svg>`;
 }
 
-function second(n) { // snake plant: many stiff blades with wavy light cross-bands, in a striped seagrass basket
-  const H = 200, pot = 66, t = H - pot;
-  // [x, height, lean, half width, shade]
-  const B = [[34, 58, -12, 6, 'light'], [86, 54, 13, 6, 'light'], [44, 82, -8, 7, ''], [76, 78, 9, 7, ''], [52, 100, -5, 7.5, 'dark'],
-    [68, 94, 5, 7.5, 'dark'], [60, 112, 0, 8, ''], [40, 66, -3, 6, 'dark'], [81, 68, 3, 6, 'dark']];
-  const id = `sn${++uid}`; let clips = '';
-  const blade = ([x, h, lean, w, sh], i) => {
-    const tip = [x + lean, t - h];
-    let bands = '';
-    for (let k = 0.14; k < 0.86; k += 0.13) {
-      const cx = x + lean * k * k, cy = t - h * k, ww = w * (1 - k * 0.55);
-      bands += `<path d="M${(cx - ww).toFixed(1)} ${(cy + 1.5).toFixed(1)} l${(ww / 2).toFixed(1)} -2.6 l${(ww / 2).toFixed(1)} 2.6 l${(ww / 2).toFixed(1)} -2.6 l${(ww / 2).toFixed(1)} 2.6"/>`;
-    }
-    // the light bands are cut off at the edge of the blade
-    const d = `M${x - w} ${t + 8} C ${x - w} ${t - h * 0.45}, ${tip[0] - w * 0.5} ${t - h * 0.85}, ${tip[0]} ${tip[1]} C ${tip[0] + w * 0.5} ${t - h * 0.85}, ${x + w} ${t - h * 0.45}, ${x + w} ${t + 8} Z`;
-    clips += `<clipPath id="${id}b${i}"><path d="${d}"/></clipPath>`;
-    return `<path class="sn-blade ${sh}" d="${d}"/><g class="sn-band" clip-path="url(#${id}b${i})">${bands}</g>`;
-  };
-  const blades = B.map(blade).join('');
-  const stripes = [[t + 15, 'a'], [t + 20, 'b'], [t + 49, 'a'], [t + 54, 'b']].map(([y, c]) => `<rect class="p2-stripe ${c}" x="10" y="${y}" width="100" height="5"/>`).join('');
+// A snake plant leaf: a stiff sword, narrow at the foot, widest halfway, with one sharp tip. Yellow along both edges, dark
+// green in the middle, with pale ragged cross bands. x = foot, h = height, lean = how far the tip leans, w = half width.
+function blade([x, h, lean, w, sh], y0, id) {
+  const at = (u) => [x + lean * u * u, y0 - h * u], wd = (u, k) => w * k * (.62 + 1.5 * u - 1.52 * u * u) * Math.min(1, (1 - u) * 3.2 + (k < 1 ? 0 : .02));
+  const shape = (k, end) => { const l = [], r = []; for (let i = 0; i <= 12; i++) { const u = (i / 12) * end, [cx, cy] = at(u), q = i === 12 ? 0 : wd(u, k); l.push(`${n1(cx - q)} ${n1(cy)}`); r.unshift(`${n1(cx + q)} ${n1(cy)}`); } return `M${l.join('L')}L${r.join('L')}Z`; };
+  let bands = '';
+  for (let u = .1, i = 0; u < .9; u += .052 + (i % 3) * .011, i++) {
+    const [cx, cy] = at(u), q = wd(u, 1) + 1, z = (i % 2 ? 1 : -1) * 1.1, y = (v) => n1(cy + v);
+    bands += `M${n1(cx - q)} ${y(0)}l${n1(q * .4)} ${n1(-1.6 + z)}l${n1(q * .35)} ${n1(1.9)}l${n1(q * .4)} ${n1(-2.1 - z)}l${n1(q * .4)} ${n1(2)}l${n1(q * .45)} ${n1(-1)}`;
+  }
+  return `<path class="sn-edge ${sh}" d="${shape(1, 1)}"/><clipPath id="${id}"><path d="${shape(.7, .95)}"/></clipPath><path class="sn-blade ${sh}" d="${shape(.7, .95)}"/><path class="sn-band ${sh}" clip-path="url(#${id})" d="${bands}"/>`;
+}
+function second(n) { // snake plant: stiff blades in a striped seagrass basket, the tall ones behind, the short ones in front
+  const H = 200, pot = 64, t = H - pot, id = `sn${++uid}`;
+  const B = [[56, 122, -5, 8, 'dark'], [69, 110, 10, 8, 'dark'], [46, 104, -15, 7.6, ''], [79, 90, 22, 7.4, ''], [62, 132, 3, 8.4, ''],
+    [36, 82, -22, 7, 'dark'], [86, 66, 25, 6.6, 'dark'], [50, 88, -5, 7.6, 'light'], [73, 78, 7, 7.4, 'light'], [40, 54, -14, 6.4, 'light'], [62, 58, 0, 6.8, ''], [82, 46, 12, 5.8, 'light']];
+  const stripes = [[t + 14, 'a'], [t + 19, 'b'], [t + 48, 'a'], [t + 53, 'b']].map(([y, c]) => `<rect class="p2-stripe ${c}" x="10" y="${y}" width="100" height="5"/>`).join('');
   let weave = '';
-  for (let y = t + 13; y < H - 3; y += 4.4) weave += `<path d="M14 ${y.toFixed(1)} H106"/>`;
+  for (let y = t + 13; y < H - 2; y += 4.4) { weave += `M14 ${n1(y)}H106`; for (let x = 16 + (Math.round(y / 4.4) % 2) * 3; x < 106; x += 6) weave += `M${x} ${n1(y)}l1.6 -4.4`; }
   return `<svg viewBox="0 0 120 ${H}" class="podsvg" aria-hidden="true">
-    <defs><clipPath id="bk${++uid}"><path d="M17 ${t + 8} L103 ${t + 8} L97 ${H - 2} Q96 ${H} 93 ${H} L27 ${H} Q24 ${H} 23 ${H - 2} Z"/></clipPath></defs>
-    <defs>${clips}</defs>${blades}
-    <g clip-path="url(#bk${uid})"><rect class="p2-body" x="10" y="${t + 6}" width="100" height="${pot}"/>${stripes}<g class="p2-weave">${weave}</g></g>
+    <defs><clipPath id="${id}k"><path d="M17 ${t + 8} L103 ${t + 8} C 104 ${t + 34}, 101 ${H - 8}, 95 ${H} L25 ${H} C 19 ${H - 8}, 16 ${t + 34}, 17 ${t + 8} Z"/></clipPath></defs>
+    ${B.map((b, i) => blade(b, t + 8, `${id}b${i}`)).join('')}
+    <g clip-path="url(#${id}k)"><rect class="p2-body" x="10" y="${t + 6}" width="100" height="${pot}"/>${stripes}<path class="p2-weave" d="${weave}"/><rect class="p2-dark" x="88" y="${t + 6}" width="20" height="${pot}"/></g>
     <rect class="p2-rim" x="14" y="${t}" width="92" height="11" rx="5.5"/>
     <text x="60" y="${t + 41}" text-anchor="middle" class="pl-num dark">${n}</text>
   </svg>`;
 }
 
-function third(n) { // bunny-ear cactus: flat oval pads stacked on each other, dotted with fuzzy areoles
-  const H = 152, pot = 46, t = H - pot;
-  const pads = [[60, t - 16, 17, 21, 0, ''], [47, t - 43, 11, 15, -28, 'light'], [63, t - 49, 12, 16, 8, ''], [77, t - 38, 10, 13, 36, 'light']];
-  const dots = ([cx, cy, rx, ry, r]) => {
-    let d = '';
-    for (let a = -0.7; a <= 0.71; a += 0.35) for (let b = -0.7; b <= 0.71; b += 0.35) {
-      if (a * a + b * b > 0.6) continue;
-      d += `<circle cx="${(cx + a * rx).toFixed(1)}" cy="${(cy + b * ry + (Math.abs(a * 10) % 2)).toFixed(1)}" r="1.1"/>`;
+function third(n) { // bunny-ear cactus: every flat pad grows out of the top edge of the pad below, with tufts in neat slanting rows
+  const H = 172, pot = 46, t = H - pot;
+  // [foot x, y, length, width, lean, shade]: the foot is where a pad joins the one below; young pads are pale
+  const P = [
+    [61, t + 4, 44, 32, 2, ''],
+    [49, t - 27, 33, 23, -36, ''], [74, t - 27, 32, 22, 38, ''], [62, t - 37, 36, 25, 3, 'light'],
+    [33, t - 48, 20, 14, -22, 'light'], [92, t - 47, 21, 15, 20, 'light'], [57, t - 70, 19, 13, -20, 'young'], [71, t - 69, 15, 10, 26, 'young'],
+  ];
+  const pad = ([x, y, l, w, a, sh]) => {
+    const h = w / 2, d = `M${-h * .3} 0C${-h * .9} ${-l * .16} ${-h * 1.12} ${-l * .5} ${-h * .92} ${-l * .74}C${-h * .7} ${-l * 1.06} ${h * .7} ${-l * 1.06} ${h * .92} ${-l * .74}C${h * 1.12} ${-l * .5} ${h * .9} ${-l * .16} ${h * .3} 0Z`.replace(/-?\d+\.\d+/g, (v) => n1(+v));
+    let dots = ''; const g = 4.6;
+    for (let r = 1; r * g * .8 < l; r++) for (let c = -4; c <= 4; c++) {
+      const px = (c + (r % 2) / 2) * g, py = -r * g * .8, q = (py + l * .54) / (l * .47), m = h * (.93 - .12 * Math.max(0, q));
+      if ((px / m) ** 2 + q * q < .84) dots += `M${n1(px)} ${n1(py)}h.01`;
     }
-    return `<g class="ca-dot" transform="rotate(${r} ${cx} ${cy})">${d}</g>`;
+    return `<g transform="translate(${x} ${y}) rotate(${a})"><path class="ca-pad ${sh}" d="${d}"/><path class="ca-dot" d="${dots}"/></g>`;
   };
   return `<svg viewBox="0 0 120 ${H}" class="podsvg" aria-hidden="true">
-    ${pads.map(([cx, cy, rx, ry, r, sh]) => `<ellipse class="ca-pad ${sh}" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${r} ${cx} ${cy})"/>`).join('')}
-    ${pads.map(dots).join('')}
-    <path class="p3-body" d="M26 ${t + 12} L94 ${t + 12} L88 ${H} L32 ${H} Z"/>
-    <path class="p3-shade" d="M82 ${t + 12} L94 ${t + 12} L88 ${H} L78 ${H} Z"/>
-    <rect class="p3-rim" x="20" y="${t}" width="80" height="14" rx="3"/>
-    <text x="60" y="${t + 38}" text-anchor="middle" class="pl-num small">${n}</text>
+    ${P.map(pad).reverse().join('')}
+    <g class="p3-stone">${[[33, 5], [42, 6], [51, 5], [60, 6], [69, 5], [78, 6], [87, 5]].map(([x, r], i) => `<ellipse cx="${x}" cy="${t + 1}" rx="${r}" ry="${3.4 + (i % 2) * .8}"/>`).join('')}</g>
+    <path class="p3-body" d="M26 ${t + 12} L94 ${t + 12} L88 ${H - 4} L32 ${H - 4} Z"/>
+    <path class="p3-shade" d="M82 ${t + 12} L94 ${t + 12} L88 ${H - 4} L78 ${H - 4} Z"/>
+    <rect class="p3-rim" x="20" y="${t}" width="80" height="13" rx="3"/>
+    <path class="p3-rim" d="M24 ${H - 5} H96 L92 ${H} H28 Z"/>
+    <text x="60" y="${t + 34}" text-anchor="middle" class="pl-num small">${n}</text>
   </svg>`;
 }
 

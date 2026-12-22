@@ -1346,19 +1346,20 @@ html.still .podsvg { animation: none !important; }
 .pl-num.small { font-size: 18px; }
 .pl-num.dark { fill: #5b4326; opacity: .8; }
 /* 1st: monstera in a glazed ochre pot */
-.mo-stem path { fill: none; stroke: #4a8a62; stroke-width: 3.4; stroke-linecap: round; }
-.mo-stem.back path { stroke: #36694d; }
-.mo-leaf { fill: #2f7a50; } .mo-leaf.dark { fill: #2a6a47; } .mo-leaf.light { fill: #3d8c5e; } .mo-leaf.back { fill: #22553a; }
-.mo-rib { fill: none; stroke: #7fb48f; stroke-width: 1.3; stroke-linecap: round; opacity: .75; }
-.p1-body { fill: #d9a441; } .p1-rim { fill: #c18c2c; } .p1-band { fill: #b47b22; } .p1-dot circle { fill: #f6e3b4; }
+.mo-stem { fill: none; stroke: #4a8a62; stroke-width: 2.6; stroke-linecap: round; } .mo-stem.back { stroke: #36694d; } .mo-stem.dark { stroke: #3d7755; }
+.mo-leaf { fill: #2f7d50; stroke: #174a30; stroke-linejoin: round; } .mo-leaf.dark { fill: #26683f; } .mo-leaf.light { fill: #43975f; } .mo-leaf.back { fill: #1f5637; }
+.mo-rib { fill: none; stroke: #a5d2a6; stroke-linecap: round; opacity: .8; }
+.p1-body { fill: #d9a441; } .p1-dark { fill: #c8932f; } .p1-rim { fill: #c18c2c; } .p1-band { fill: #b47b22; } .p1-dot circle { fill: #f6e3b4; }
 .p1-shine { fill: none; stroke: #f4d48e; stroke-width: 3; stroke-linecap: round; opacity: .7; }
 /* 2nd: snake plant in a striped seagrass basket */
-.sn-blade { fill: #2f5e40; stroke: #b9b45e; stroke-width: 1.1; } .sn-blade.dark { fill: #264f36; } .sn-blade.light { fill: #3a6d4b; }
-.sn-band path { fill: none; stroke: #8fb58c; stroke-width: 1.1; stroke-linejoin: round; opacity: .7; }
+.sn-edge { fill: #dccb62; stroke: #8f8a3c; stroke-width: .5; stroke-linejoin: round; } .sn-edge.dark { fill: #bfae4e; } .sn-edge.light { fill: #e8da7c; }
+.sn-blade { fill: #2f6243; } .sn-blade.dark { fill: #234c34; } .sn-blade.light { fill: #3b7350; }
+.sn-band { fill: none; stroke: #9cc299; stroke-width: 1.3; stroke-linejoin: round; opacity: .75; } .sn-band.dark { opacity: .5; }
 .p2-body { fill: #d8c4a0; } .p2-stripe.a { fill: #3c4a6b; } .p2-stripe.b { fill: #7a5170; }
-.p2-weave path { stroke: #a88c63; stroke-width: .7; opacity: .55; } .p2-rim { fill: #b99b70; }
+.p2-dark { fill: #6b4f2c; opacity: .16; } .p2-weave { fill: none; stroke: #a88c63; stroke-width: .7; opacity: .55; } .p2-rim { fill: #b99b70; }
 /* 3rd: bunny-ear cactus in plain terracotta */
-.ca-pad { fill: #6e9a50; } .ca-pad.light { fill: #82ad5f; } .ca-dot circle { fill: #f2e6b8; }
+.ca-pad { fill: #6b984c; stroke: #4a7036; stroke-width: .7; } .ca-pad.light { fill: #7fac59; } .ca-pad.young { fill: #a9c96e; stroke: #7c9d4a; }
+.ca-dot { fill: none; stroke: #fbf1c6; stroke-width: 1.7; stroke-linecap: round; } .p3-stone { fill: #efe6d6; stroke: #cbbfa9; stroke-width: .6; }
 .p3-body { fill: #c8704a; } .p3-shade { fill: #b25f3c; } .p3-rim { fill: #b9643f; }
 .podcol.me .podname { color: var(--sage-ink); }
 
