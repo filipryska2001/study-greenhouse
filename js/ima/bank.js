@@ -35,23 +35,25 @@ const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 function read() {
   let s; try { s = obj(JSON.parse(savedText(KEY))); } catch (_) { s = {}; }
   // saved data can come from a backup file: only numbers are kept as numbers
-  const items = {}; for (const [k, v] of Object.entries(obj(s.items))) if (byId[k]) items[k] = { n: +v.n || 0, ok: +v.ok || 0, run: +v.run || 0, last: +v.last || 0, miss: v.miss ? 1 : 0 };
-  const seen = {}; for (const u of UNITS) seen[u.n] = (Array.isArray(s.seen?.[u.n]) ? s.seen[u.n] : []).map(Number).filter((i) => i >= 0 && i < u.lesson.length);
-  const cards = {}; for (const [k, v] of Object.entries(obj(s.cards))) if (/^\d+-\d+$/.test(k)) cards[k] = { box: Math.min(4, +v.box || 0), last: +v.last || 0 };
+  const items = {}; for (const [k, v] of Object.entries(obj(s.items))) if (byId[k] && v && typeof v === 'object') items[k] = { n: +v.n || 0, ok: +v.ok || 0, run: +v.run || 0, last: +v.last || 0, miss: v.miss ? 1 : 0 };
+  const seen = {}; for (const u of UNITS) seen[u.n] = (Array.isArray(s.seen?.[u.n]) ? s.seen[u.n] : []).map(Number).filter((i, k, l) => Number.isInteger(i) && i >= 0 && i < u.lesson.length && l.indexOf(i) === k);
+  const cards = {}; for (const [k, v] of Object.entries(obj(s.cards))) if (/^\d+-\d+$/.test(k) && v && typeof v === 'object') cards[k] = { box: Math.min(4, Math.max(0, Math.trunc(+v.box) || 0)), last: +v.last || 0 };
   const okList = (l) => (Array.isArray(l) ? l.filter((x) => x && byId[x.id] && +x.seed > 0) : []);
   const run = s.run && okList(s.run.list).length ? { title: String(s.run.title || 'Practice'), back: /^#\/ima[\w/-]*$/.test(s.run.back) ? s.run.back : '#/ima', list: okList(s.run.list).map((x) => ({ id: x.id, seed: +x.seed, again: x.again ? 1 : 0, r: x.r === 1 || x.r === 0 ? x.r : null })), i: Math.max(0, Math.trunc(+s.run.i) || 0) } : null;
-  const ex = obj(s.exam), cur = ex.cur && okList(ex.cur.list).length ? { list: okList(ex.cur.list).map((x) => ({ id: x.id, seed: +x.seed, part: +x.part || 0, a: Number.isInteger(x.a) ? x.a : null })), start: +ex.cur.start || Date.now(), min: +ex.cur.min || 60, i: Math.max(0, Math.trunc(+ex.cur.i) || 0), done: +ex.cur.done || 0 } : null;
+  const ex = obj(s.exam), cur = ex.cur && okList(ex.cur.list).length ? { list: okList(ex.cur.list).map((x) => ({ id: x.id, seed: +x.seed, part: +x.part || 0, a: Number.isInteger(x.a) ? x.a : null })), start: +ex.cur.start || Date.now(), min: +ex.cur.min || 60, i: Math.max(0, Math.trunc(+ex.cur.i) || 0), done: +ex.cur.done || 0, late: ex.cur.late ? 1 : 0 } : null;
   const hist = (Array.isArray(ex.hist) ? ex.hist : []).map((x) => ({ pct: +x.pct || 0, n: +x.n || 0, at: +x.at || 0 }));
   return { items, seen, cards, run, exam: { cur, hist }, credit: +s.credit || 0 };
 }
 export let S = read();
 export const reload = () => { S = read(); };
-// another tab saved something: take over what it learned, but keep the practice round and the test that run in this tab
-globalThis.addEventListener?.('storage', (ev) => { // (the checks run this file without a browser)
-  if (ev.key !== KEY) return;
-  const f = read();
-  Object.assign(S, { items: f.items, seen: f.seen, cards: f.cards, credit: f.credit, run: S.run || f.run });
-  S.exam = { hist: f.exam.hist, cur: S.exam.cur && !S.exam.cur.done ? S.exam.cur : f.exam.cur };
+// Another tab saved something: take it over, or this tab would write its old copy back over it.
+// Only a practice round that is on the screen here stays as it is. (The checks run this file without a browser.)
+globalThis.addEventListener?.('storage', (ev) => {
+  if (ev.key !== KEY && ev.key !== null) return;
+  const f = read(), cur = S.exam.cur;
+  if (location.hash === '#/ima/run' && S.run) f.run = S.run;
+  if (cur && JSON.stringify(cur) === JSON.stringify(f.exam.cur)) f.exam.cur = cur; // nothing new in the test: the page keeps working on the same object
+  S = f;
 });
 export function save() {
   const done = Object.values(S.items).filter((x) => x.ok > 0).length;
@@ -77,8 +79,7 @@ export const unitStats = (u) => { const lv = u.items.map((it) => level(it.id)); 
 export function pickItems(pool, n) {
   const r = rng(newSeed());
   const rank = (it) => (S.items[it.id]?.miss ? 0 : !S.items[it.id] ? 1 : due(it.id) ? 2 : 3);
-  const list = r.shuffle(pool).map((it) => [rank(it), it]).sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, n);
-  return r.shuffle(list).map((it) => ({ id: it.id, seed: newSeed() }));
+  return r.shuffle(pool).map((it) => [rank(it), it]).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, it]) => ({ id: it.id, seed: newSeed() }));
 }
 
 // ---- the timed test: only multiple choice, like the real one. The main methods get more questions. ----

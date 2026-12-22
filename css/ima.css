@@ -61,7 +61,7 @@
 .imasel { display: flex; flex-wrap: wrap; gap: 7px; }
 .imasel button { font: inherit; font-size: .94rem; color: var(--ink); background: var(--field); border: 1.5px solid var(--line); border-radius: 99px; padding: 7px 15px; cursor: pointer; }
 .imasel button:hover:not([disabled]) { border-color: var(--sage3); }
-.imasel button.sel { border-color: var(--sage); background: var(--sage2); }
+.imasel button.sel:not([disabled]) { border-color: var(--sage); background: var(--sage2); }
 .imawhy:not(:empty) { margin-top: 8px; color: var(--ink2); font-size: .94rem; }
 .imatw { overflow-x: auto; margin: 12px 0; }
 .imatw table.data { margin: 0; }
@@ -73,6 +73,7 @@
 .imacard[disabled] { cursor: default; }
 .imaf { font-size: 1.3rem; font-weight: 600; line-height: 1.35; margin: 0; }
 .imab { font-size: 1.2rem; line-height: 1.5; color: var(--ink2); } .imab b { color: var(--sage-ink); }
+@media (hover: none) { .imakeys { display: none; } }
 .imaall { margin-top: 30px; padding: 14px 20px; } .imaall summary, .imaoral summary, .imares summary { cursor: pointer; font-weight: 500; }
 .imaoral, .imares { padding: 14px 20px; margin-top: 10px; }
 .imaoral summary, .imares summary { display: flex; align-items: center; gap: 14px; list-style: none; }
@@ -94,3 +95,7 @@
 
 @media (max-width: 900px) { .imatools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .imatw table.data { font-size: .85rem; } .imatw table.data td, .imatw table.data th { padding: 6px 7px; } .imatw table.data td:first-child, .imatw table.data th:first-child { padding-left: 0; } .imatools { grid-template-columns: 1fr; } .imatext, .imaq1 { padding: 18px; } .imaoral p { margin-left: 0; } .imapart span { display: block; margin: 0; } }
+/* phones: the drawings use the full width of the card and bigger letters */
+@media (max-width: 560px) { .imafig { margin: 14px -12px; } .imafig .tx { font-size: 18px; } .imafig .tx.s { font-size: 16px; fill: var(--ink); } :root[data-course="ima"] .fbbar .btn.big { padding-inline: 10px; white-space: nowrap; } }
+/* very low windows (phone on its side, 400% zoom): the bottom bar scrolls with the page, or it covers half of the question */
+@media (max-height: 420px) { :root[data-course="ima"] .fbbar { position: static; } }
