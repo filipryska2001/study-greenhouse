@@ -9,8 +9,8 @@ const wide = () => window.matchMedia('(min-width: 981px)').matches;
 
 // Formulas drawer width: drag its left edge (like a column edge in Excel), double-click for the normal width.
 // Kept in rfl-layout-v1 as drawerW and set as --drw on <html>, which the drawer and the page margins use.
-const DRW = 460;
-const clampDW = (px) => Math.max(280, Math.min(px, window.innerWidth - 560));
+const DRW = 460; // laptops (1200–1500px) start with 360px, see --drw in style.css
+const clampDW = (px) => Math.max(280, Math.min(px, window.innerWidth - (window.innerWidth < 1200 ? 560 : 820))); // 820 = room for the exercise and the sheet
 const drawerW = () => Math.min(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--drw')) || DRW, window.innerWidth * 0.92);
 const setDW = (px) => { if (px) document.documentElement.style.setProperty('--drw', `${Math.round(px)}px`); else document.documentElement.style.removeProperty('--drw'); };
 let wantDW = load().drawerW || 0, draggingDW = false;
@@ -127,6 +127,11 @@ export function wireLayout(grid, kind = 'practice', { work = true } = {}) {
   // display: contents), so nothing in the page is moved around.
   const left = grid.querySelector(':scope > .left');
   const panes = [left, sticky].filter(Boolean);
+  // the work view scrolls the whole middle part, so the column letters are carried along under the (sticky) formula bar
+  const fbar = grid.querySelector('.fbar');
+  if (sticky && gw && fbar) sticky.addEventListener('scroll', () => {
+    gw.style.setProperty('--hy', root.classList.contains('workview') ? `${Math.max(0, fbar.getBoundingClientRect().bottom - gw.getBoundingClientRect().top - 1)}px` : '0px');
+  }, { passive: true });
   const main = grid.closest('main');
   const root = document.documentElement;
   let wantLW = 0, draggingLW = false; // the exercise width the student chose (px, 0 = normal) and whether they are dragging it now
@@ -153,7 +158,7 @@ export function wireLayout(grid, kind = 'practice', { work = true } = {}) {
   const lwKey = `${kind}LeftW`;
   wantLW = lay[lwKey] || 0;
   const setLW = (px) => { if (!main) return; if (px) main.style.setProperty('--lw', `${Math.round(px)}px`); else main.style.removeProperty('--lw'); };
-  const clampLW = (px) => { const w = main ? main.clientWidth - 32 : window.innerWidth; return Math.max(260, Math.min(px, w - 340)); };
+  const clampLW = (px) => { const w = main ? main.clientWidth - 32 : window.innerWidth; return Math.max(260, Math.min(px, w - 460)); };
   const trackW = () => parseFloat(getComputedStyle(main).gridTemplateColumns) || left.getBoundingClientRect().width; // the exercise column's width in px
   if (left && main) {
     if (lay[lwKey]) setLW(clampLW(lay[lwKey]));
@@ -191,4 +196,16 @@ export function wireLayout(grid, kind = 'practice', { work = true } = {}) {
   // the formulas drawer changes the room on the right
   new MutationObserver(() => { if (grid.isConnected) { applyGrow(grow); fit(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   fit();
+}
+
+// The formulas drawer is open to start with where there is room beside the exercise (open = function that opens it).
+// Someone who closes it wants it closed on the next exercise too, until they open it again.
+export function startFormulas(dlg, open) {
+  const room = window.matchMedia('(min-width: 1200px)');
+  if (!room.matches) return;
+  if (load().formulas !== 'closed') open(true);
+  new MutationObserver(() => {
+    if (!room.matches || !dlg.isConnected) return;
+    const l = load(); if (dlg.open) delete l.formulas; else l.formulas = 'closed'; save(l);
+  }).observe(dlg, { attributes: true, attributeFilter: ['open'] });
 }

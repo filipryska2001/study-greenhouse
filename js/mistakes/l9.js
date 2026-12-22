@@ -2,6 +2,7 @@
 // step = a cell of the model solution in js/refs/l9.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
 import { slots, extend, typos } from './slots.js';
+import { findAfter, swapAfter } from '../rx.js';
 
 const lib = {
   'intrinsic': function lib(ex, d, ref) {
@@ -1474,8 +1475,8 @@ const more = {
 const f1 = (...a) => ({ ...e1(...a), first: true, solo: true });
 // one cell of the question replaced by something else in every step that uses it; the first step is the one that is shown
 const swapAll = (ref, c, id, w, why, fix) => {
-  const rx = new RegExp(`(?<![A-Z$\\d])${c}(?!\\d)`, 'g'), st = Object.keys(ref.cells).filter((k) => String(ref.cells[k]).search(rx) >= 0);
-  return st.length ? [{ id, step: st[0], solo: true, first: true, over: Object.fromEntries(st.map((k) => [k, String(ref.cells[k]).replace(rx, `(${w})`)])), why, fix }] : [];
+  const at = ['A-Z$\\d', `${c}(?!\\d)`], st = Object.keys(ref.cells).filter((k) => findAfter(ref.cells[k], ...at).length);
+  return st.length ? [{ id, step: st[0], solo: true, first: true, over: Object.fromEntries(st.map((k) => [k, swapAfter(ref.cells[k], ...at, `(${w})`)])), why, fix }] : [];
 };
 const RATE = 'Use the yearly rate as it is given, together with the time in years.';
 const badRates = (ref, r, T) => [
