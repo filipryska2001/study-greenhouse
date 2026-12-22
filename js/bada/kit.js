@@ -20,6 +20,7 @@
 //  a trap can have words made from the plan: why/fix: (x, val, best) => 'text'. more: { Y97: 'SUM({x})' } = extra helper cells for its rules
 //  solver.counts: 'people' when the goal is a number of people and not money. traps with late: true lose against a misread rule
 //  solver  { goal: 'key', max, vars: 'key', names, rules: [{ l, op, r, name, unit }], method }
+import { swapAfter } from '../rx.js';
 import { SheetModel, shiftFormula } from '../sheet.js';
 import { n, s, p, esc } from '../core.js';
 import { solveSheet } from '../solver.js';
@@ -273,7 +274,7 @@ function planCheck(ex, best, e, base, at, overs) {
     const to = (c) => planAt[c] || place[c] || fresh(c) || c, tr = (f) => String(f).replace(/(\$?)([A-Z])(\$?)(\d+)(?::(\$?)([A-Z])(\$?)(\d+))?/g, (m, a, b, c, d, e2, f2, g, h) => { const p1 = to(b + d); if (!f2) return p1 === b + d ? m : `${a}${p1[0]}${c}${p1.slice(1)}`; const all = list(b + d + ':' + f2 + h), p2 = to(f2 + h), want = list(`${p1}:${p2}`); return p1 === b + d || all.some((k, i) => to(k) !== want[i]) ? m : `${a}${p1[0]}${c}${p1.slice(1)}:${e2}${p2[0]}${g}${p2.slice(1)}`; });
     const slot = (c) => place[c] || fresh(c) || c, missingCell = (c) => steps.includes(c) && !isNum(mine[c]);
     // a helper total that is not on the sheet and that no rule needs goes straight into the formula: making + storage in one cell
-    const inRule = new Set(lines.flatMap((r) => [r.l, r.r])), src = (c) => { const f = String(base[c]); if (!missingCell(c) && c !== goal) return f; return f.replace(/(?<![:$A-Z])([A-Z]\d+)(?![\d:])/g, (m) => ((missingCell(m) || slot(m) === slot(c) || (c === goal && place[m] && !okAt(goal) && refs(base[m]).some(missingCell))) && !inRule.has(m) && !(Object.keys(at).find((k) => at[k] === m) || '.').includes('.') && m !== goal ? (/^=[A-Z]\d+(\+[A-Z]\d+)*$/.test(f) ? src(m).slice(1) : `(${src(m).slice(1)})`) : m)); };
+    const inRule = new Set(lines.flatMap((r) => [r.l, r.r])), src = (c) => { const f = String(base[c]); if (!missingCell(c) && c !== goal) return f; return swapAfter(f, ':$A-Z', '[A-Z]\\d+(?![\\d:])', (m) => ((missingCell(m) || slot(m) === slot(c) || (c === goal && place[m] && !okAt(goal) && refs(base[m]).some(missingCell))) && !inRule.has(m) && !(Object.keys(at).find((k) => at[k] === m) || '.').includes('.') && m !== goal ? (/^=[A-Z]\d+(\+[A-Z]\d+)*$/.test(f) ? src(m).slice(1) : `(${src(m).slice(1)})`) : m)); };
     const write = (c) => (missingCell(c) ? `§P${c}§ ` : ''), writeAll = (cs) => { const L = cs.filter(missingCell); return L.length ? `§P${L.join('_')}§` : ''; };
     // the cells that are not on the sheet yet, with the formula to type. Each one is named only once in the whole text
     const prepare = (cs, told) => { const L = [], go = (c) => { if (!missingCell(c) || told.has(c)) return; told.add(c); refs(src(c)).forEach(go); L.push(c); }; cs.forEach(go); if (!L.length) return '';
