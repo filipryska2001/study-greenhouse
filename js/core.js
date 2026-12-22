@@ -19,18 +19,20 @@ export const newSeed = () => Math.floor(Math.random() * 2147483647) + 1;
 
 // 130.625 is often stored as 130.62499999999997. This tiny push makes such ties round up, as Excel does.
 const tie = (x) => x * (1 + 1e-12);
+// a tiny negative number rounds to "-0.00": show 0.00
+const noMinusZero = (t) => (/^-[0.]+$/.test(t) ? t.slice(1) : t);
 // money / plain numbers with thousand separators
 export function n(x, d = 2) {
   if (!isFinite(x)) return String(x);
-  return tie(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  return noMinusZero(tie(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
 }
 // short numbers: drop trailing zeros
 export function s(x, d = 4) {
   if (!isFinite(x)) return String(x);
-  return (+tie(x).toFixed(d)).toLocaleString('en-US', { maximumFractionDigits: d });
+  return noMinusZero((+tie(x).toFixed(d)).toLocaleString('en-US', { maximumFractionDigits: d }));
 }
 // percentage from a decimal
-export function p(x, d = 2) { return tie(x * 100).toFixed(d) + '%'; }
+export function p(x, d = 2) { return noMinusZero(tie(x * 100).toFixed(d)) + '%'; }
 // "a" or "an" in front of a number: an 8% coupon, an 18-year bond, a 7% coupon
 export const an = (x) => (/^(8|11(?!\d)|18(?!\d))/.test(String(x)) ? 'an ' : 'a ') + x;
 // percentage in short form (8%, 6.5%)
