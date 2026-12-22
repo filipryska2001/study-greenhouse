@@ -33,6 +33,7 @@ export const makeQ = (id, seed) => byId[id].gen(rng(seed));
 export const KEY = 'rfl-ima-v1';
 const VER = 2; // raise it when an update changes the answers of questions: a mock exam that is open at that moment no longer fits and is dropped
 const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+export let dropped = false; // an open test was thrown away because of an update: the exam page says so
 function read() {
   let s; try { s = obj(JSON.parse(savedText(KEY))); } catch (_) { s = {}; }
   // saved data can come from a backup file: only numbers are kept as numbers
@@ -43,6 +44,7 @@ function read() {
   const run = s.run && okList(s.run.list).length ? { title: String(s.run.title || 'Practice'), back: /^#\/ima[\w/-]*$/.test(s.run.back) ? s.run.back : '#/ima', list: okList(s.run.list).map((x) => ({ id: x.id, seed: +x.seed, again: x.again ? 1 : 0, r: x.r === 1 || x.r === 0 ? x.r : null })), i: Math.max(0, Math.trunc(+s.run.i) || 0) } : null;
   const ex = obj(s.exam), cur = ex.cur && s.ver === VER && okList(ex.cur.list).length ? { list: okList(ex.cur.list).map((x) => ({ id: x.id, seed: +x.seed, part: +x.part || 0, a: Number.isInteger(x.a) ? x.a : null })), start: +ex.cur.start || Date.now(), min: +ex.cur.min || 60, i: Math.max(0, Math.trunc(+ex.cur.i) || 0), done: +ex.cur.done || 0, late: ex.cur.late ? 1 : 0 } : null;
   const hist = (Array.isArray(ex.hist) ? ex.hist : []).map(obj).map((x) => ({ pct: +x.pct || 0, n: +x.n || 0, at: +x.at || 0 }));
+  dropped = !cur && !!okList(ex.cur?.list).length && !ex.cur.done;
   return { items, seen, cards, run, exam: { cur, hist }, credit: +s.credit || 0 };
 }
 export let S = read();

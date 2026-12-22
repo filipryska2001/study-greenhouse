@@ -168,7 +168,7 @@ const waccFull = {
     const D = nb * 1000 * q / 100, E = ns * ps0, P = np * pp, V = D + E + P;
     const rd = 2 * F.rate(2 * T, c * 500, -q * 10, 1000), rp = dp / pp;
     // shareholders carry the most risk: their return must be above what lenders and preference shareholders get
-    const beta = Math.max(beta0, +(Math.ceil((Math.max(rd, rp) + 0.005 - rf) / mrp / 0.05) * 0.05).toFixed(2)), re = rf + beta * mrp;
+    const beta = r.old ? beta0 : Math.max(beta0, +(Math.ceil((Math.max(rd, rp) + 0.005 - rf) / mrp / 0.05) * 0.05).toFixed(2)), re = rf + beta * mrp;
     const wacc = E / V * re + P / V * rp + D / V * rd * (1 - t);
     const bookD = nb * 1000, rdY = F.rate(T, c * 1000, -q * 10, 1000);
     return {
