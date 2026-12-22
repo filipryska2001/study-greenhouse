@@ -33,7 +33,7 @@ function pickLayout(raw, data, ref, ai, ansRef) {
   const known = all.map((r) => { const M = new SheetModel({ ...data, ...r.cells }), vs = chainOf({ ...data, ...r.cells }, r.answers[ai]).map((c) => { try { return M.value(c); } catch (_) { return NaN; } }); return mine.filter((c) => vs.some((v) => sameV(val(c), v))).length; });
   const full = all.map((_, i) => i).filter((i) => hits[i]);
   // the known mistake that sits earliest in the student's sheet
-  if (full.length) { const up = (i) => chainOf(raw, hits[i].hits[0].cell).length; full.sort((x, y) => up(x) - up(y) || known[y] - known[x] || x - y); return all[full[0]]; }
+  if (full.length) { const up = (i) => chainOf(raw, hits[i].hits[0].cell).length; full.sort((x, y) => hits[x].hits.length - hits[y].hits.length || up(x) - up(y) || known[y] - known[x] || x - y); return all[full[0]]; }
   let best = null;
   all.forEach((r, i) => {
     let rc = null; try { rc = rootCause({ raw, data, ref: r, ai, ansRef, budgetMs: 200 }); } catch (_) { rc = null; }
@@ -241,7 +241,7 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
     }
     return null;
   };
-  const hit = (v, c) => (c.exact !== undefined ? close(v, c.exact, c.kind) : near(v, c.value, c.tol));
+  const hit = (v, c) => (c.exact !== undefined ? close(v, c.exact, c.kind, c.ans !== undefined ? ex.answers[c.ans].dp : undefined) : near(v, c.value, c.tol));
   const myCp = cps.find((c) => c.ans === ai);
   const relevant = cps.filter((c) => c.j <= myCp.j);
   const matchAny = (v) => cps.find((c) => hit(v, c));
@@ -455,7 +455,9 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
       return { sure: false, t: `You typed the numbers of the question into this formula by hand, and the result ${isN(mine) ? `(${nf(mine)}) ` : ''}is not ${the}. Click the cells instead of typing: then you see which number goes where.` };
     }
     if (!n) return { sure: false, t: '' };
-    const T = { say, val, nf, esc }, ends = name ? `This cell should give ${the}.` : '';
+    // a typed number that is a rounded copy of another step of the solution
+    const known = (v, exact) => { const d = (String(v).split('.')[1] || '').length; if (!refSheet || (d < 2 && Math.abs(v) < 100)) return ''; const M = new SheetModel({ ...dataRaw, ...refSheet.cells }); const R = Object.keys(refSheet.cells).find((c) => { const w = M.value(c); return typeof w === 'number' && Math.abs(w - v) <= 0.5001 * 10 ** -d && Math.abs(w - v) * 10 < Math.abs(exact - v) && refName(c); }); return R ? `the ${esc(refName(R))}` : ''; };
+    const T = { say, val, nf, esc, known }, ends = name ? `This cell should give ${the}.` : '';
     if (o.k !== 'ref') { const s = sumDiff(o, n, T); if (s) return { sure: true, t: `${s} ${ends}` }; }
     const sp = spots(o, n), list = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`), whole = sp.length === 1 && sp[0][0] === o;
     if (sp.length && sp.length <= 4 && sp.every(([x, y]) => x.k === 'ref' && y.k === 'ref') && !whole && !sp.some(([x]) => sp.some(([, y]) => bare(x) === bare(y)))) {
@@ -511,7 +513,7 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
       return { cell: f0.cell, step: f0.step, raw: f0.raw, slip: '', why: h.why, fix: h.cell === f0.cell || rc.fixes.some((f) => f.cell === h.cell) ? fix : '', mates };
     }
     const r1 = rc && !rc.two && rc.fixes.length === 1 ? rc.fixes[0] : null;
-    if (r1 && r1.cell !== h.cell && up.includes(r1.cell) && !isStep(r1.cell)) {
+    if (r1 && r1.cell !== h.cell && up.includes(r1.cell) && !isStep(r1.cell) && steps2(String(model.raw[r1.cell]), r1.raw).rel <= 0.5) {
       const sl = r1.step ? plainSlip(slipFor(r1.cell, new SheetModel({ ...dataRaw, ...refSheet.cells }).value(r1.step))) : null;
       const good = sl && sl.ref === r1.cell ? sl : null;
       return { cell: r1.cell, step: r1.step || h.step, helper: !r1.step, raw: good ? good.raw : r1.raw, slip: good ? good.say : '', why: good ? why : h.why, fix: good ? '' : fix };
@@ -524,7 +526,7 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
       const m = sl.ref === h.cell && mapFormula(refSheet, dataRaw, { ...model.raw }, h.step, h.cell);
       return m && ['brackets', 'sign', 'swap'].includes(sl.kind) && steps2(sl.raw, m).d <= 1 ? { raw: sl.raw, slip: sl.say, why: '', fix: '' } : null;
     }
-    if (sl.ref !== h.cell) { if (!rc || isStep(sl.ref)) return null; return { cell: sl.ref, helper: true, raw: sl.raw, slip: sl.say, why, fix: '' }; }
+    if (sl.ref !== h.cell) { if (!rc || isStep(sl.ref) || ['dropr', 'dropl'].includes(sl.kind)) return null; return { cell: sl.ref, helper: true, raw: sl.raw, slip: sl.say, why, fix: '' }; }
     if (!vague && !FORM.includes(sl.kind) && mapFormula(refSheet, dataRaw, { ...model.raw }, h.step, h.cell)) return null;
     return { raw: sl.raw, slip: sl.say, why, fix };
   };
@@ -569,7 +571,13 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
         const prior = { ...fixed };
         const whole = !h.helper && !h.mates && h.cell === ansCell.ref && h.step !== refSheet.answers[ai];
         const f = h.raw || mapFormula(refSheet, dataRaw, { ...model.raw, ...fixed }, whole ? refSheet.answers[ai] : h.step, h.cell);
+        // the same slip in every row of a column: show the first cell and fix all of them
+        if (!h.mates && !h.raw && !h.helper && f && (h.cells || []).length > 1) {
+          const col = h.cells.filter((x, j) => h.cells.findIndex((y) => y.cell === x.cell) === j).map((x) => [x.cell, x.step === h.step && x.cell === h.cell ? f : mapFormula(refSheet, dataRaw, { ...model.raw, ...fixed }, x.step, x.cell)]);
+          if (col.length > 1 && col.some(([c]) => c === h.cell) && col.every(([, x]) => x) && !col.some(([c]) => c === ansCell.ref)) h.mates = Object.fromEntries(col.filter(([c]) => c !== h.cell));
+        }
         const set = f ? { [h.cell]: f } : null;
+        if (h.mates) Object.assign(fixed, h.mates);
         if (set) Object.assign(fixed, set);
         o.push(stepCard(k === 1 ? 'Where it goes wrong:' : `Mistake ${i + 1} of ${k}:`, h.cell, [`${h.slip ? `${h.slip} ` : ''}${h.why}${h.fix ? ` <b>To fix it:</b> ${h.fix}` : ''}`], h.helper ? '' : refSheet.names && refSheet.names[whole ? refSheet.answers[ai] : h.step], set, prior, h.mates || null));
       });

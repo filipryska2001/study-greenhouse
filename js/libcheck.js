@@ -24,6 +24,8 @@ function moved(data, seed, ints) {
   return pd;
 }
 
+const wrongV = new WeakMap(); // the wrong numbers of a library, worked out once
+
 // the library entries for one answer that the student's sheet shows, in the order of the solution's steps
 export function libMatch({ raw, data, ref, ai, ansRef }) {
   if (!ref || !Array.isArray(ref.lib) || !ref.lib.length || !ref.answers || !ref.answers[ai]) return null;
@@ -37,32 +39,60 @@ export function libMatch({ raw, data, ref, ai, ansRef }) {
   const svP = pds.map((pd) => { const S2 = new SheetModel({ ...raw, ...pd }); return Object.fromEntries(mine.map((c) => [c, (() => { try { return S2.value(c); } catch (_) { return NaN; } })()])); });
   const MP = pds.map((pd) => new SheetModel({ ...base, ...pd }));
   const rightVal = (v, vp) => order.some((R) => { try { return same(M.value(R), v) && MP.every((m, i) => same(m.value(R), vp[i], 1e-7)); } catch (_) { return false; } });
-  const hits = [], usedCell = new Set(), usedStep = new Set();
   const overOf = (e) => (e.over && typeof e.over === 'object' ? e.over : { [e.step]: e.wrong });
   const entries = ref.lib.filter((e) => e && deps.has(e.step) && (typeof e.wrong === 'string' || (e.over && typeof e.over[e.step] === 'string'))).sort((x, y) => order.indexOf(x.step) - order.indexOf(y.step));
-  for (const e of entries) {
-    if (usedStep.has(e.step)) continue;
-    const over = overOf(e);
-    const wv = val({ ...base, ...over }, e.step), cv = M.value(e.step);
-    if (!isNum(wv) || same(wv, cv, 1e-7)) continue;
-    // a student cell that shows this wrong number, with these and with moved question numbers
-    const cs = mine.filter((q) => !usedCell.has(q) && same(sv[q], wv) && pds.every((pd, i) => same(svP[i][q], val({ ...base, ...pd, ...over }, e.step), 1e-7)));
-    if (!cs.length) continue;
+  const t0 = Date.now(), cv0 = {}, right0 = (R) => (cv0[R] === undefined ? (cv0[R] = M.value(R)) : cv0[R]);
+  const vals = Object.values(sv).filter(isNum), ansV = val(raw, ansRef), ansP = pds.map((pd) => val({ ...raw, ...pd }, ansRef));
+  if (!wrongV.has(ref.lib)) wrongV.set(ref.lib, new Map());
+  const memo = wrongV.get(ref.lib), plainV = (e) => { if (!memo.has(e)) memo.set(e, val({ ...base, ...overOf(e) }, e.step)); return memo.get(e); };
+  // the student's cell that shows the wrong number of this entry. under = the mistakes already found before it
+  const cellFor = (e, used, under) => {
+    const over = { ...under, ...overOf(e) }, stacked = under && Object.keys(under).length;
+    const wv = stacked ? val({ ...base, ...over }, e.step) : plainV(e), cv = right0(e.step);
+    if (!isNum(wv) || same(wv, cv, 1e-7) || !vals.some((v) => same(v, wv))) return null;
+    const cs = mine.filter((q) => !used.has(q) && same(sv[q], wv) && pds.every((pd, i) => same(svP[i][q], val({ ...base, ...pd, ...over }, e.step), 1e-7)));
+    if (!cs.length) return null;
     // the wrong number is also the RIGHT number of another step: the student's cell for that step shows it too, so
-    // only a cell that builds on another such cell (a copy one step too far) is the mistake
+    // only a cell that builds on another such cell (a copy one step too far) or the answer cell itself is the mistake
     let c = cs[0];
     if (rightVal(wv, pds.map((pd) => val({ ...base, ...pd, ...over }, e.step)))) {
       const down = cs.filter((q) => cs.some((o) => o !== q && chainOf(raw, q).includes(o)));
-      if (!down.length) continue;
-      c = down[down.length - 1];
+      if (down.length) c = down[down.length - 1]; else if (cs.includes(ansRef) && e.step === rAns) c = ansRef; else return null;
     }
-    hits.push({ ...e, cell: c, value: wv, right: cv }); usedCell.add(c); usedStep.add(e.step);
-  }
-  if (!hits.length) return null;
+    // the same slip in a whole column: every cell of the student that shows it
+    const cells = Object.keys(over).length > 1 && Object.keys(overOf(e)).length > 1 ? Object.keys(overOf(e)).map((R) => { const w = val({ ...base, ...over }, R); return isNum(w) && !same(w, right0(R), 1e-7) ? { step: R, cell: mine.find((q) => !used.has(q) && same(sv[q], w)) } : null; }).filter((x) => x && x.cell) : [];
+    return { ...e, cell: c, value: wv, right: cv, cells };
+  };
   // the whole answer explained: the model with all these mistakes gives exactly the student's answer
-  const all = Object.assign({}, ...hits.map(overOf));
-  const full = same(val({ ...base, ...all }, rAns), val(raw, ansRef)) && pds.every((pd) => same(val({ ...base, ...pd, ...all }, rAns), val({ ...raw, ...pd }, ansRef), 1e-7));
-  return { hits, full };
+  const fullOf = (hits, worlds = pds, ap = ansP) => { const all = Object.assign({}, ...hits.map(overOf)); return same(val({ ...base, ...all }, rAns), ansV) && worlds.every((pd, i) => same(val({ ...base, ...pd, ...all }, rAns), ap[i], 1e-7)); };
+  const late = () => Date.now() - t0 > 400, none = new Set();
+  const cand = entries.map((e) => cellFor(e, none, null)).filter(Boolean);
+  // one mistake that explains everything. If several do: the one that also holds when the whole numbers move
+  const one = cand.filter((h) => fullOf([h]));
+  if (one.length) {
+    if (one.length > 1) { const w2 = [moved(data, 53, 1), moved(data, 41, 2)], a2 = w2.map((pd) => val({ ...raw, ...pd }, ansRef)), firm = one.filter((h) => fullOf([h], w2, a2)); if (firm.length) return { hits: [firm[0]], full: true, firm: true }; }
+    return { hits: [one[0]], full: true };
+  }
+  // the first mistake found on every step, from the first step to the last; later ones also on top of the earlier ones
+  const greedy = (skip) => {
+    const hits = [], usedCell = new Set(), usedStep = new Set();
+    for (const e of entries) {
+      if (usedStep.has(e.step) || e === skip) continue;
+      const under = Object.assign({}, ...hits.map(overOf)), h = cellFor(e, usedCell, null) || (hits.length && !late() && Object.keys(under).some((R) => chainOf(base, e.step).includes(R)) ? cellFor(e, usedCell, under) : null);
+      if (h) { hits.push(h); usedCell.add(h.cell); usedStep.add(e.step); }
+    }
+    return hits;
+  };
+  const g0 = greedy(null); if (g0.length && g0.length < 3 && fullOf(g0)) return { hits: g0, full: true };
+  // two mistakes: the first one shows in a cell, the second is worked out with the first one in it
+  const seenStep = new Set();
+  for (const h of cand) {
+    if (late()) break; const k = h.step + h.value; if (seenStep.has(k)) continue; seenStep.add(k);
+    for (const e of entries) { if (e.step === h.step || order.indexOf(e.step) < order.indexOf(h.step)) continue; if (late()) break; const u = new Set([h.cell]), q = cellFor(e, u, null) || cellFor(e, u, overOf(h)); if (q && fullOf([h, q])) return { hits: [h, q], full: true }; }
+  }
+  if (g0.length && fullOf(g0)) return { hits: g0, full: true };
+  for (const h of g0) { if (late()) break; const src = entries.find((e) => e.id === h.id && e.step === h.step), g = greedy(src); if (g.length && fullOf(g)) return { hits: g, full: true }; }
+  return g0.length ? { hits: g0, full: false } : null;
 }
 
 // the model formula of a step, written with the student's own cells where they show the same step, else worked

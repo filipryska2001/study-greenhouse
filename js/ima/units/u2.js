@@ -98,8 +98,8 @@ export default {
       ['It is too short to be used in a survey', 'Short sentences are good in a survey, because people understand them fast. The problem is how many things this one asks.']],
       'This is double-barrelled. What should somebody answer if the staff are friendly but slow? Make two questions out of it.', 'What do you answer if the staff are friendly but slow?'),
     mc('2-leading', 'Which question is <b>leading</b>?', 'How much do you like our new, safer brakes?', [
-      ['How safe do you feel on your bike?', 'This question is neutral. You can answer "safe" or "not safe", and nothing pushes you to one side.'],
-      ['How many times did you ride last week?', 'This is neutral and exact.'],
+      ['How safe do you feel on your bike?', 'This question asks for your own feeling, and it does not praise a product. The brakes question pushes much more: it says that they are "new" and "safer" before you can answer.'],
+      ['How many times did you ride last week?', 'This question only asks for a number. It does not tell you which answer is good, so it does not push you.'],
       ['Which brand of bike did you buy last?', 'This is a neutral question about a fact. It does not tell you which brand is good.']],
       'The word "safer" already tells people what to think, and "like" pushes to a good answer.', 'Which one tells you what to think?'),
     mc('2-pretest', 'Why do you pretest a survey with a few people?', 'To find unclear questions before you send it', [

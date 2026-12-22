@@ -59,10 +59,10 @@ export default {
       ['Trust cannot be measured in Spain', 'This is a doubt about the measuring. A null hypothesis is about the thing you test: do the two groups differ or not?']],
       'The null hypothesis always says "nothing going on": no difference, no effect.', 'Null means nothing: no difference.'),
     mc('4-pmean', 'What does p = 0.03 mean?', 'If nothing is going on, a result like this comes up in 3% of samples', [
-      ['The chance that the null hypothesis is true is 3%', 'This is the most common mistake. p starts from the idea that H0 <b>is</b> true. It does not tell how likely that is.'],
+      ['The chance that the null hypothesis is true is 3%', 'This is the most common mistake. p starts from the idea that H0 <b>is</b> true. It only asks: how often would you then get a result this strong or stronger?'],
       ['The chance that your own hypothesis is right is 97%', 'p says nothing about how likely your own hypothesis is.'],
-      ['The difference between the two groups is 3% in the whole population', 'p does not tell you how big the difference is. For the size you compare the two means.']],
-      'p is the chance of data like yours if H0 is true. 3% is rare, so you reject H0 at the 5% level.', 'p starts with "if nothing is going on …".'),
+      ['The difference between the two groups is 3% in the whole population', 'p does not tell you how big the difference is. For the size you compare the two means. p only asks: how often would you get a result this strong or stronger if nothing is going on?']],
+      'p is the chance of a result like yours, or an even stronger one, if H0 is true. 3% is rare, so you reject H0 at the 5% level.', 'p starts with "if nothing is going on …".'),
     mcg('4-pread', 'Decide with a p-value', (r) => {
       const sig = r.chance(0.5), p = sig ? r.pick([0.003, 0.012, 0.024, 0.041]) : r.pick([0.068, 0.12, 0.27, 0.41]);
       const A = ['Reject H0, the result is significant', `You reject H0 only when p is <b>below</b> 0.05. Your p is ${p}, so this result can easily be luck.`], B = ['Do not reject H0, it is not significant', `You keep H0 only when p is 0.05 or more. Your p is ${p}, so a result like this would be rare by luck.`];
@@ -111,7 +111,7 @@ export default {
       'With a huge sample even tiny differences are significant. Always look at the effect size too.', 'Ask two questions: is it real, and is it big?'),
     read('4-which', 'Which test fits?', (r) => {
       const O = ['t-test, two groups', 'Paired t-test', 'ANOVA', 'Chi-square'];
-      const two = (g) => ({ 1: `The paired t-test is for the same people measured two times. ${g[0].toUpperCase() + g.slice(1)} are two groups with different people.`, 2: `You use ANOVA for three or more groups. Here you have only two: ${g}.` });
+      const two = (g) => ({ 1: `The paired t-test is for the same people measured two times. ${g[0].toUpperCase() + g.slice(1)} are two groups with different people.`, 2: `ANOVA is made for three or more groups. Here you have only two: ${g}. The usual and simpler choice is the t-test.` });
       const names = (x) => `Chi-square is for two variables that are only names, like country and brand. ${x} is a number, so you compare means.`;
       const noMean = (x) => ({ 0: `A t-test compares two means. ${x}, so there is no mean to compare.`, 1: `The paired t-test compares two means from the same people. ${x}, so there is no mean to compare.`, 2: `ANOVA compares the means of three or more groups. ${x}, so there is no mean to compare.` });
       const all = r.shuffle([

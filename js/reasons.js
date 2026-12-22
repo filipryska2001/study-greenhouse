@@ -46,8 +46,10 @@ export function sumDiff(o, n, { say, esc }) {
 }
 
 // one part x of the student's formula that must be y
-export function partText(x, y, { say, val, nf, esc }) {
+export function partText(x, y, { say, val, nf, esc, known }) {
   const code = (q) => (q.k === 'ref' ? say(key(q)) : `<code>${esc(ser(q))}</code>`), c1 = (q) => `<code>${esc(ser(q))}</code>`;
+  // the typed number is a rounded copy of another step: not a rounding slip, but the wrong step
+  const k = known && isN(lit(x)) && !near(lit(x), val(y)) ? known(lit(x), val(y)) : ''; if (k) return `<b>Wrong number.</b> You typed ${nf(lit(x))}. That is ${k}. This place needs ${code(y)}${y.k !== 'ref' && isN(val(y)) ? `, that is ${nf(val(y))}` : ''}.`;
   const t = typedWrong(lit(x), val(y), nf); if (t) return `${t} Use ${code(y)} instead of the typed number.`;
   if (isN(lit(x)) && y.k !== 'num') return `<b>Typed number.</b> You typed ${nf(lit(x))}. This place needs ${code(y)}${y.k !== 'ref' && isN(val(y)) ? `, that is ${nf(val(y))}` : ''}.`;
   if (y.k === 'fn' && y.name === 'SQRT' && y.args.length === 1 && (key(y.args[0]) === key(x) || (y.args[0].k === 'bin' && key(y.args[0].l) === key(x)))) return `<b>The square root is missing.</b> You wrote ${c1(x)}. It must be ${c1(y)}.`;

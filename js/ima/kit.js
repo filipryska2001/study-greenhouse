@@ -71,10 +71,10 @@ export const order = (id, title, q, list, why, hint, slips = []) => ({ id, kind:
   return { kind: 'order', q, list, mix, why, hint, slips }; } });
 // feedback for one line of a table question: k = the option the student picked
 export const partWhy = (p, k) => (k !== p.a && p.no && p.no[k] ? `${p.no[k]} <b>Right: ${p.o[p.a]}.</b> ${p.why}` : p.why);
-// what is wrong in this order: at most two reasons. sel = the steps in the order the student chose
+// what is wrong in this order: at most three reasons. sel = the steps in the order the student chose
 export function orderWhy(q, sel) {
   const at = (v) => sel.indexOf(v), hit = (q.slips || []).filter(([a, b]) => at(a) > at(b)).map((x) => x[2]);
-  if (hit.length) return hit.slice(0, 2);
+  if (hit.length) return hit.slice(0, 3);
   const i = sel.findIndex((v, n) => v !== n);
   return i < 0 ? [] : [`Your first wrong place is number ${i + 1}. There you put "${q.list[sel[i]]}". It must be "${q.list[i]}".`];
 }
