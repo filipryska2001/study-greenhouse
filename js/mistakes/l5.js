@@ -2063,7 +2063,7 @@ function later(list, cells, skip) {
 }
 function typed(list, cells, raw, skip) {
   const isN = (c) => /^\s*-?[\d.,]+\s*%?\s*$/.test(String(raw[c] ?? '')), num = (c) => `(${String(raw[c]).replace(/,/g, '').trim()})`;
-  const con = (f) => { let ok = true; const s = String(f).replace(/([A-Z])(\d+):([A-Z])(\d+)/g, (m, c1, r1, c2, r2) => { const o = []; for (let c = c1.charCodeAt(0); c <= c2.charCodeAt(0); c++) for (let r = +r1; r <= +r2; r++) { const q = String.fromCharCode(c) + r; if (cells[q] !== undefined) return m; if (isN(q)) o.push(num(q)); } if (!o.length) ok = false; return o.join(','); }).replace(/(?<![A-Z.])[A-Z]\d+(?![\d(])/g, (q) => (cells[q] !== undefined ? q : isN(q) ? num(q) : ((ok = false), q))); return ok ? s : null; };
+  const con = (f) => { let ok = true; const s = String(f).replace(/([A-Z])(\d+):([A-Z])(\d+)/g, (m, c1, r1, c2, r2) => { const o = []; for (let c = c1.charCodeAt(0); c <= c2.charCodeAt(0); c++) for (let r = +r1; r <= +r2; r++) { const q = String.fromCharCode(c) + r; if (cells[q] !== undefined) return m; if (isN(q)) o.push(num(q)); } if (!o.length) ok = false; return o.join(','); }).replace(/(^|[^A-Z.])([A-Z]\d+)(?![\d(])/g, (m, pre, q) => pre + (cells[q] !== undefined ? q : isN(q) ? num(q) : ((ok = false), q))); return ok ? s : null; };
   const all = {}; for (const c of Object.keys(cells)) { const f = con(cells[c]); if (f === null) return { full: [], mixed: [], all: null }; all[c] = f; }
   const val = (o, c) => { try { return new SheetModel({ ...raw, ...o }).value(c); } catch (_) { return NaN; } };
   const M = new SheetModel({ ...raw, ...cells }), right = [...Object.keys(cells), ...Object.keys(raw)].map((c) => { try { return M.value(c); } catch (_) { return NaN; } }).filter((v) => typeof v === 'number');

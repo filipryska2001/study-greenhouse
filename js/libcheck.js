@@ -7,6 +7,7 @@
 import { SheetModel } from './sheet.js';
 import { chainOf, ast, ser, tidy } from './diagnose.js';
 import { wide, steps2 } from './rootcause.js';
+import { findAfter, swapAfter } from './rx.js';
 
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const same = (u, v, rel = 1e-9) => isNum(u) && isNum(v) && Math.abs(u - v) <= rel * Math.max(1e-6, Math.abs(v));
@@ -128,7 +129,7 @@ function mapTry(ref, data, raw, step, avoid, shy) {
     const typedIn = (q, R) => {
       const has = new Set(chainOf(raw, q)), want = new Set(chainOf(base, R)), num = (x) => data[x] !== undefined && isNum(at(M, x)), miss = [...want].filter((x) => num(x) && !has.has(x)), more = [...has].filter((x) => num(x) && !want.has(x)); if (!miss.length && !more.length) return false;
       const few = (v) => Number.isInteger(v) && Math.abs(v) <= 60 && v !== 0; if (at(M, R) === 0 || !more.every((x) => few(at(M, x)))) return false; // 7 years written out as 7 steps
-      const lits = [...has].filter((x) => data[x] === undefined).concat(q).flatMap((x) => String(raw[x]).match(/(?<![A-Z$\d.])\d+(\.\d+)?%?/g) || []).map((t) => (t.endsWith('%') ? parseFloat(t) / 100 : +t));
+      const lits = [...has].filter((x) => data[x] === undefined).concat(q).flatMap((x) => findAfter(raw[x], 'A-Z$\\d.', '\\d+(?:\\.\\d+)?%?')).map((t) => (t.endsWith('%') ? parseFloat(t) / 100 : +t));
       if (!miss.every((x) => { const v = at(M, x); return v === 0 || few(v) || lits.some((w) => same(w, v)); })) return false;
       const keep = Object.fromEntries([...miss, ...more].map((x) => [x, data[x]]));
       return [0, 1, 5, 6].every((i) => { const v = val({ ...base, ...pds[i], ...keep }, R); return !isNum(v) || same(val({ ...raw, ...pds[i], ...keep }, q), v, 1e-7); });
@@ -162,7 +163,7 @@ function mapTry(ref, data, raw, step, avoid, shy) {
     };
     const go = (n, d, top) => {
       if (d > 8) throw 0;
-      if (n.k === 'ref') { const R = n.v.replace(/\$/g, ''); if (ref.cells[R] === undefined || data[R] !== undefined) return n; const c = find(R); if (c) return { k: 'ref', v: c }; const cnt = at(M, R); if (Number.isInteger(cnt) && cnt > 2 && cnt < 100 && /COUNT/.test(ref.cells[R]) && new RegExp(`(?<![A-Z$\\d.])${cnt}(?![\\d.%])`).test(String((avoid && raw[avoid]) || ''))) return { k: 'num', v: cnt }; const t = ast(String(ref.cells[R])); if (!t) throw 0; return go(t, d + 1); }
+      if (n.k === 'ref') { const R = n.v.replace(/\$/g, ''); if (ref.cells[R] === undefined || data[R] !== undefined) return n; const c = find(R); if (c) return { k: 'ref', v: c }; const cnt = at(M, R); if (Number.isInteger(cnt) && cnt > 2 && cnt < 100 && /COUNT/.test(ref.cells[R]) && new RegExp(`(?:^|[^A-Z$\\d.])${cnt}(?![\\d.%])`).test(String((avoid && raw[avoid]) || ''))) return { k: 'num', v: cnt }; const t = ast(String(ref.cells[R])); if (!t) throw 0; return go(t, d + 1); }
       if (n.k === 'range') { const inRange = Object.keys(ref.cells).some((R) => data[R] === undefined && inside(n, R)); if (!inRange) return n; const r = range(n, '', d); return r; }
       if (n.k === 'bin') { const c = top ? null : part(n, 1); if (c) return { k: 'ref', v: c }; return { ...n, l: go(n.l, d), r: go(n.r, d) }; }
       if (n.k === 'neg' || n.k === 'pct') return { ...n, e: go(n.e, d) };
@@ -176,7 +177,7 @@ function mapTry(ref, data, raw, step, avoid, shy) {
     let f = tidy('=' + ser(go(t, 0, true)));
     // B9, C9, C10, C11, C12: the one cell outside the column takes the cell above C9 when that shows the same step
     const used = [...new Set((f.replace(/\$/g, '').match(/[A-Z]\d{1,3}(?![\d(])/g) || []).filter((c) => data[c] === undefined))], odd = used[0], more = used.slice(1);
-    if (more.length > 2 && !f.includes('$') && more.every((c, i) => c === nxt(more[0], 0, i)) && odd[0] !== more[0][0]) { const up = nxt(more[0], 0, -1); if (cand.includes(up) && same(svals[up], svals[odd]) && SP.every((m, i) => { const v = at(m, odd); return i === 4 || !isNum(v) || same(at(m, up), v, 1e-7); })) f = f.replace(new RegExp(`(?<![A-Z])${odd}(?!\\d)`, 'g'), up); }
+    if (more.length > 2 && !f.includes('$') && more.every((c, i) => c === nxt(more[0], 0, i)) && odd[0] !== more[0][0]) { const up = nxt(more[0], 0, -1); if (cand.includes(up) && same(svals[up], svals[odd]) && SP.every((m, i) => { const v = at(m, odd); return i === 4 || !isNum(v) || same(at(m, up), v, 1e-7); })) f = swapAfter(f, 'A-Z', `${odd}(?!\\d)`, up); }
     return f.length <= 140 ? f : null;
   } catch (_) { return null; }
 }
@@ -202,7 +203,7 @@ export function linkNumbers(ref, data) {
         return m.length === 1 ? m[0] : null;
       };
       const g = f.replace(/(^=|[(,*/+\-<>=])\s*-(\d+(?:\.\d+)?%?)(?![\d.]*[(^:])/g, (m, p, t) => { const c = cellOf(-num(t)); return c && !cellOf(num(t)) ? `${p}${c}` : m; });
-      return g.replace(/(?<![A-Z$\d.:])\d+(?:\.\d+)?%?(?!\()/g, (t, at0) => cellOf(num(t), /\d\s*\*\s*$/.test(g.slice(0, at0)) || /^\s*\*\s*\d/.test(g.slice(at0 + t.length))) || t);
+      return swapAfter(g, 'A-Z$\\d.:', '\\d+(?:\\.\\d+)?%?(?!\\()', (t, at0) => cellOf(num(t), /\d\s*\*\s*$/.test(g.slice(0, at0)) || /^\s*\*\s*\d/.test(g.slice(at0 + t.length))) || t);
     };
     const one = (r) => {
       const M = new SheetModel({ ...data, ...r.cells }), at0 = (c) => { try { return M.value(c); } catch (_) { return NaN; } }, cells = { ...r.cells }; let n = 0;
@@ -225,7 +226,7 @@ export function linkNumbers(ref, data) {
 export function linkFormula(f, data, old = '', cell = '') {
   try {
     if (f.includes('"')) return f; const D = new SheetModel(data), vals = Object.keys(data).filter((c) => c[0] !== 'A').map((c) => [c, D.value(c)]).filter(([, v]) => isNum(v));
-    const g = f.replace(/(?<![A-Z$\d.:])\d+(?:\.\d+)?%?(?!\()/g, (t) => { const v = t.endsWith('%') ? parseFloat(t) / 100 : +t; if (Number.isInteger(v) && v <= 12 || [100, 365].includes(v) || old.includes(t)) return t; const m = vals.filter(([, w]) => Math.abs(w - v) <= 1e-12 * Math.max(1e-6, Math.abs(v))); return m.length === 1 && m[0][0] !== cell ? m[0][0] : t; });
+    const g = swapAfter(f, 'A-Z$\\d.:', '\\d+(?:\\.\\d+)?%?(?!\\()', (t) => { const v = t.endsWith('%') ? parseFloat(t) / 100 : +t; if (Number.isInteger(v) && v <= 12 || [100, 365].includes(v) || old.includes(t)) return t; const m = vals.filter(([, w]) => Math.abs(w - v) <= 1e-12 * Math.max(1e-6, Math.abs(v))); return m.length === 1 && m[0][0] !== cell ? m[0][0] : t; });
     return g;
   } catch (_) { return f; }
 }

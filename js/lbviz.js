@@ -28,7 +28,8 @@ function monsteraLeaf(x, y, s, rot, shade = '') {
   </g>`;
 }
 
-function first() { // monstera in a glazed ochre pot: thick stems fan out of the pot, big leaves tilt out and hang down
+// n = the place written on the pot. It differs from the step when players have the same number of points (1, 1, 3).
+function first(n) { // monstera in a glazed ochre pot: thick stems fan out of the pot, big leaves tilt out and hang down
   const H = 236, pot = 92, t = H - pot, bx = 60, by = t + 8;
   // [leaf base x, y, size, angle (180 = hanging down), shade]
   const L = [
@@ -49,11 +50,11 @@ function first() { // monstera in a glazed ochre pot: thick stems fan out of the
     <g class="p1-dot">${[30, 45, 60, 75, 90].map((x) => `<circle cx="${x}" cy="${t + 36}" r="1.8"/>`).join('')}</g>
     <rect class="p1-rim" x="11" y="${t}" width="98" height="15" rx="7"/>
     <path class="p1-shine" d="M26 ${t + 46} C 27 ${t + 60}, 29 ${t + 70}, 33 ${t + 80}"/>
-    <text x="60" y="${t + 72}" text-anchor="middle" class="pl-num">1</text>
+    <text x="60" y="${t + 72}" text-anchor="middle" class="pl-num">${n}</text>
   </svg>`;
 }
 
-function second() { // snake plant: many stiff blades with wavy light cross-bands, in a striped seagrass basket
+function second(n) { // snake plant: many stiff blades with wavy light cross-bands, in a striped seagrass basket
   const H = 200, pot = 66, t = H - pot;
   // [x, height, lean, half width, shade]
   const B = [[34, 58, -12, 6, 'light'], [86, 54, 13, 6, 'light'], [44, 82, -8, 7, ''], [76, 78, 9, 7, ''], [52, 100, -5, 7.5, 'dark'],
@@ -75,11 +76,11 @@ function second() { // snake plant: many stiff blades with wavy light cross-band
     ${B.map(blade).join('')}
     <g clip-path="url(#bk${uid})"><rect class="p2-body" x="10" y="${t + 6}" width="100" height="${pot}"/>${stripes}<g class="p2-weave">${weave}</g></g>
     <rect class="p2-rim" x="14" y="${t}" width="92" height="11" rx="5.5"/>
-    <text x="60" y="${t + 41}" text-anchor="middle" class="pl-num dark">2</text>
+    <text x="60" y="${t + 41}" text-anchor="middle" class="pl-num dark">${n}</text>
   </svg>`;
 }
 
-function third() { // bunny-ear cactus: flat oval pads stacked on each other, dotted with fuzzy areoles
+function third(n) { // bunny-ear cactus: flat oval pads stacked on each other, dotted with fuzzy areoles
   const H = 152, pot = 46, t = H - pot;
   const pads = [[60, t - 16, 17, 21, 0, ''], [44, t - 47, 11, 15, -28, 'light'], [64, t - 54, 12, 16, 8, ''], [81, t - 42, 10, 13, 36, 'light']];
   const dots = ([cx, cy, rx, ry, r]) => {
@@ -96,14 +97,14 @@ function third() { // bunny-ear cactus: flat oval pads stacked on each other, do
     <path class="p3-body" d="M26 ${t + 12} L94 ${t + 12} L88 ${H} L32 ${H} Z"/>
     <path class="p3-shade" d="M82 ${t + 12} L94 ${t + 12} L88 ${H} L78 ${H} Z"/>
     <rect class="p3-rim" x="20" y="${t}" width="80" height="14" rx="3"/>
-    <text x="60" y="${t + 38}" text-anchor="middle" class="pl-num small">3</text>
+    <text x="60" y="${t + 38}" text-anchor="middle" class="pl-num small">${n}</text>
   </svg>`;
 }
 
-const plantSVG = (rank) => (rank === 1 ? first() : rank === 2 ? second() : third());
+const plantSVG = (step, n) => (step === 1 ? first(n) : step === 2 ? second(n) : third(n));
 
 export function podiumHTML(rows) {
-  const top = [2, 1, 3].map((r) => rows.find((x) => x.rank === r) || null);
+  const top = [2, 1, 3].map((r) => rows[r - 1] || null); // by place in the list, so players with the same points all stand here
   if (!top[1]) return '';
   return `<div class="podium" role="list" aria-label="Top 3">${top.map((x, i) => {
     const rank = [2, 1, 3][i];
@@ -111,7 +112,7 @@ export function podiumHTML(rows) {
     return `<div class="podcol r${rank} ${x.me ? 'me' : ''}" role="listitem">
       <div class="podname" title="${esc(x.nickname)}">${esc(x.nickname)}${x.me ? ' <span class="youtag">you</span>' : ''}</div>
       <div class="podpts">${x.points} pts</div>
-      ${plantSVG(rank)}
+      ${plantSVG(rank, x.rank)}
     </div>`;
   }).join('')}</div>`;
 }
@@ -134,7 +135,7 @@ export function raceHTML(rows, { joined, nick }) {
   const need = above ? above.points - me.points + 1 : 0;
   const head = above
     ? `<b>${need}</b> point${need === 1 ? '' : 's'} to overtake <b>${esc(above.nickname)}</b>${tied.length ? ` (you are level with ${esc(tied[0].nickname)})` : ''}`
-    : `You are in <b>first place</b>${below ? `, ${me.points - below.points} point${me.points - below.points === 1 ? '' : 's'} ahead of <b>${esc(below.nickname)}</b>` : ''}. Keep going!`;
+    : `You are in <b>first place</b>${below ? `, ${me.points - below.points} point${me.points - below.points === 1 ? '' : 's'} ahead of <b>${esc(below.nickname)}</b>` : ''}${tied.length ? `, level with <b>${esc(tied[0].nickname)}</b>` : ''}. Keep going!`;
   const sub = below && above ? `${esc(below.nickname)} is ${me.points - below.points} point${me.points - below.points === 1 ? '' : 's'} behind you.` : !below && above ? 'Every exercise you solve gives 1 point.' : '';
   return `<div class="race">
     <p class="racehead">${head}</p>

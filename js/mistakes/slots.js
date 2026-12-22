@@ -4,6 +4,7 @@
 // chain: a mistake in a helper step together with a mistake in a later step that uses it.
 // extend: adds more mistakes and other layouts to a library, and the same model with the numbers typed in.
 import { SheetModel } from '../sheet.js';
+import { findAfter, swapAfter } from '../rx.js';
 
 const lc = (t) => (/^(You|The|Only|This|There|With|Without|In|Each) /.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
 const over = (e) => e.over || { [e.step]: e.wrong };
@@ -17,12 +18,12 @@ export function typos(d, ref, list) {
   list.forEach(([c, name]) => {
     const raw = String(d.raw[c] ?? '').trim(), pct = raw.endsWith('%') ? '%' : '', t = pct ? raw.slice(0, -1).trim() : raw;
     if (!/^\d{1,4}(\.\d{1,2})?$/.test(t)) return;
-    const s = /\.\d$/.test(t) && !pct ? `${t}0` : t, rx = new RegExp(`(?<![A-Z$\\d])${c}(?!\\d)`, 'g');
-    const steps = Object.keys(ref.cells).filter((k) => String(ref.cells[k]).search(rx) >= 0); if (!steps.length) return;
+    const s = /\.\d$/.test(t) && !pct ? `${t}0` : t, at = ['A-Z$\\d', `${c}(?!\\d)`];
+    const steps = Object.keys(ref.cells).filter((k) => findAfter(ref.cells[k], ...at).length); if (!steps.length) return;
     for (let i = 0; i + 1 < s.length; i++) {
       const j = s[i + 1] === '.' ? i + 2 : i + 1; if (s[i] === '.' || s[i] === s[j] || (j > i + 1 && s.length > 3)) continue;
       const a = [...s]; [a[i], a[j]] = [a[j], a[i]]; const w = a.join(''); if (/^0\d/.test(w)) continue;
-      out.push({ id: `typo-${c}-${i}`, step: steps[0], solo: true, typo: true, over: Object.fromEntries(steps.map((k) => [k, String(ref.cells[k]).replace(rx, `${+w}${pct}`)])),
+      out.push({ id: `typo-${c}-${i}`, step: steps[0], solo: true, typo: true, over: Object.fromEntries(steps.map((k) => [k, swapAfter(ref.cells[k], ...at, `${+w}${pct}`)])),
         why: `You typed ${name} by hand, and two digits changed places. So your sheet works with another number than the question gives.`, fix: 'Click the cell with the number from the question instead of typing it.' });
     }
   });
@@ -39,7 +40,9 @@ export function slots(id, step, build, S, pairs = true) {
   return out;
 }
 
-const uses = (cells, from, to, seen = new Set()) => { if (seen.has(to)) return false; seen.add(to); return (String(cells[to] || '').match(/(?<![A-Z$])[A-Z]\d+(?!\d)/g) || []).some((c) => c === from || uses(cells, from, c, seen)); };
+// the cells a formula names
+const refsIn = (f) => findAfter(f || '', 'A-Z$', '[A-Z]\\d+(?!\\d)');
+const uses = (cells, from, to, seen = new Set()) => { if (seen.has(to)) return false; seen.add(to); return refsIn(cells[to]).some((c) => c === from || uses(cells, from, c, seen)); };
 // (the app itself also finds two mistakes that stand in two cells. A chain is for a student who made both in one cell.)
 function chain(lib, ref, max = 200) {
   const all = [], one = lib.filter((e) => e && !e.alt && !e.solo && !e.two && !(e.over && Object.keys(e.over).length > 1));
@@ -88,15 +91,15 @@ export function extend(lib, more, more2 = {}, opt = {}) {
       const order = (list, cells) => { const g = new Map(); list.forEach((e, i) => { const v = val({ ...cells, ...over(e) }, e.step), k = `${e.step}|${num(v) ? v.toPrecision(10) : i}`, len = Object.values(over(e)).join('').length; if (!g.has(k)) g.set(k, { len, l: [] }); const q = g.get(k); if (!q.l.length) q.len = num(v) && given.has(v.toPrecision(10)) ? 0 : len; q.l.push(e); }); return [...g.values()].sort((a, b) => b.len - a.len).flatMap((q) => q.l); };
       const lay = alts.map((a) => { const cells = { ...a.alt }; Object.keys(ref.cells).forEach((c) => { if (cells[c] === undefined) cells[c] = ref.cells[c]; }); const l = live((a.lib || []).filter(Boolean), cells); return { ...a, lib: [...l, ...plain(live(chain([...l, ...base.filter((e) => !e.two)], { cells, answers: ref.answers }, 1e9).filter((e) => l.some((x) => e.id.split('+').includes(x.id))), cells), [...l, ...ones.filter((e) => cells[e.step] !== undefined)], cells)].filter((e, i) => i < l.length + o.layChain) }; });
       // the same sheet with the numbers of the question typed into the formulas
-      const lit = Object.keys(d.raw).filter((c) => /^\s*-?[\d.]+\s*%?\s*$/.test(d.raw[c])), rx = /(?<![A-Z$\d])([A-Z]\d+)(?::([A-Z]\d+))?(?!\d)/g;
-      const type = (f) => String(f).replace(rx, (m, a, b) => { if (b) { if (!lit.includes(a)) return m; const o = []; for (let i = +a.slice(1); i <= +b.slice(1); i++) o.push(d.raw[a[0] + i]); return o.join(','); } return lit.includes(a) ? d.raw[a].trim() : m; });
+      const lit = Object.keys(d.raw).filter((c) => /^\s*-?[\d.]+\s*%?\s*$/.test(d.raw[c])), rx = /(^|[^A-Z$\d])([A-Z]\d+)(?::([A-Z]\d+))?(?!\d)/g;
+      const type = (f) => String(f).replace(rx, (m, pre, a, b) => { if (b) { if (!lit.includes(a)) return m; const o = []; for (let i = +a.slice(1); i <= +b.slice(1); i++) o.push(d.raw[a[0] + i]); return pre + o.join(','); } return lit.includes(a) ? pre + d.raw[a].trim() : m; });
       const tc = (o) => Object.fromEntries(Object.entries(o).map(([c, f]) => [c, type(f)]));
       const tl = (l) => l.map((e) => { const o = { ...e }; if (e.over) o.over = tc(e.over); if (e.wrong) o.wrong = type(e.wrong); return o; });
       // (a layout with typed numbers only needs its own mistakes: the others are found in the first typed list. Only the
       // layout with the most of them gets a typed copy, because every layout costs time)
       const typed = [{ alt: tc(ref.cells), names: {}, lib: tl([...ones, ...thin(base.filter((e) => e.two && !e.id.includes('+')), o.typedPairs)]) }, ...lay.map((a) => ({ alt: tc({ ...a.alt, ...Object.fromEntries(Object.entries(ref.cells).filter(([c]) => a.alt[c] === undefined)) }), names: a.names, lib: tl(a.lib.filter((e) => !e.id.includes('+'))) })).filter((a) => a.lib.length > 3).sort((a, b) => b.lib.length - a.lib.length).slice(0, o.typedLay)];
       // an earlier answer worked out with typed numbers, and this step with cells
-      const mixed = [], deps = (c, set = {}) => { if (ref.cells[c] !== undefined && set[c] === undefined) { set[c] = ref.cells[c]; (String(ref.cells[c]).match(/(?<![A-Z$])[A-Z]\d+(?!\d)/g) || []).forEach((x) => deps(x, set)); } return set; };
+      const mixed = [], deps = (c, set = {}) => { if (ref.cells[c] !== undefined && set[c] === undefined) { set[c] = ref.cells[c]; refsIn(ref.cells[c]).forEach((x) => deps(x, set)); } return set; };
       ref.answers.forEach((A) => { const t = tc(deps(A)); ones.forEach((e) => { if (e.id.includes('+') || e.step === A || t[e.step] !== undefined || !uses({ ...ref.cells, ...over(e) }, A, e.step)) return; mixed.push({ ...e, id: `${e.id}~${A}`, over: { ...t, ...over(e) } }); }); });
       // the app adds the main list to every layout. So the long lists (two mistakes at once, typed numbers) stand in a copy
       // of the model of their own, where they are looked through only once
