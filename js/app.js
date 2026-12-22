@@ -1274,7 +1274,8 @@ function crashed(e) {
   console.error(e);
   app.innerHTML = `<p>Sorry, this page could not open. Reload the page to try again.</p><p><a class="btn ghost" href="${placeOf(location.hash) ? course.home : '#/'}">Back to ${placeOf(location.hash) ? esc(courseName()) : 'the start page'}</a></p>`;
 }
-function route() { try { drawPage(); } catch (e) { crashed(e); } }
+const LATER = 'later'; // drawPage() returns this when the page itself comes a moment later, after its files
+function route() { try { return drawPage(); } catch (e) { crashed(e); } }
 function drawPage() {
   if (reviewHash !== location.hash) reviewHash = ''; // the student went somewhere else in the meantime
   document.body.classList.remove('hasbar');
@@ -1302,9 +1303,9 @@ function drawPage() {
     // the course is still on its way (first visit straight into it): draw the page as soon as it arrives
     const want = location.hash;
     const slow = setTimeout(() => { if (!loaded[at.course.id] && location.hash === want) app.innerHTML = '<p class="muted">Loading the course…</p>'; }, 500);
-    loadCourse(at.course).then(() => { clearTimeout(slow); if (location.hash === want) { route(); moveNavPill(false); } },
+    loadCourse(at.course).then(() => { clearTimeout(slow); if (location.hash === want) { if (route() !== LATER) toSpot(); moveNavPill(false); } },
       () => { clearTimeout(slow); if (location.hash === want) app.innerHTML = '<p>Sorry, the course could not load. Check your internet and reload the page.</p>'; });
-    return;
+    return LATER;
   }
   // a course with its own pages draws everything under its home address
   if (at?.page === 'own') return loaded[at.course.id].render(app, at.rest, courseCtx(at.course));
@@ -1322,8 +1323,9 @@ function drawPage() {
     const study = at.rest[0] === 'study';
     if (!lazyDone.exam) app.innerHTML = `<p>Loading the ${study ? 'study' : 'mock'} exam…</p>`;
     const recaps = Object.fromEntries(LECTURES.map((l) => [l.n, l.recap]));
-    return lazy('exam').then(({ renderExam }) => { if (location.hash === want) try { renderExam(app, { gradeOne, setTitle, study, recaps, notesHTML, wireNotes }); } catch (e) { crashed(e); } },
+    lazy('exam').then(({ renderExam }) => { if (location.hash === want) try { renderExam(app, { gradeOne, setTitle, study, recaps, notesHTML, wireNotes }); toSpot(); } catch (e) { crashed(e); } },
       () => { if (location.hash === want) app.innerHTML = '<p>Sorry, the mock exam could not load. Check your internet and reload the page.</p>'; });
+    return LATER;
   }
   if (parts[0] === 'leaderboard') return renderLeaderboard(app, { setTitle, toast, openSettings });
   if (parts[0] === 'privacy') return renderPrivacy(app, { setTitle });
@@ -1417,6 +1419,21 @@ function moveNavPill(animate = true) {
   if (!animate) { pill.offsetWidth; pill.style.transition = ''; }
 }
 let lastHash = location.hash;
+// Back and Forward return to the place on the page where you were. Every page in the history gets a number (history.state.n),
+// and the scroll position is remembered per number, also over a reload. Links still open a page at its top.
+const spots = (() => { try { return JSON.parse(sessionStorage.getItem('rfl-spots')) || {}; } catch (_) { return {}; } })();
+let spot = +history.state?.n || 0, spotMax = Math.max(spot, ...Object.keys(spots).map(Number)), goingBack = false, wantY = 0;
+try { wantY = +spots[spot] || 0; if (!history.state) { spot = ++spotMax; wantY = 0; } history.scrollRestoration = 'manual'; history.replaceState({ n: spot }, ''); } catch (_) {}
+const keepSpot = () => { if (!wantY) spots[spot] = Math.round(window.scrollY); };
+window.addEventListener('popstate', () => { // comes before hashchange (the old page is still there), for links as well as for Back and Forward
+  keepSpot();
+  const n = history.state?.n;
+  if (n === undefined) { spot = ++spotMax; goingBack = false; delete spots[spot]; history.replaceState({ n: spot }, ''); }
+  else { spot = n; goingBack = true; }
+});
+window.addEventListener('pagehide', () => { keepSpot(); try { sessionStorage.setItem('rfl-spots', JSON.stringify(spots)); } catch (_) {} });
+// after a page is drawn: go to the remembered place. The mock exam and a course that is still loading are drawn a moment later.
+function toSpot() { const y = wantY; wantY = 0; window.scrollTo(0, y); }
 function navigate() {
   // a click into the course before its files have arrived: wait for them, then slide to the page as usual
   if (!ready(location.hash)) { const want = location.hash; loadCourse(placeOf(want).course).then(() => { if (location.hash === want) navigate(); }, () => { if (location.hash === want) route(); }); return; }
@@ -1424,7 +1441,7 @@ function navigate() {
   lastHash = location.hash;
   const dir = b.tab !== a.tab ? (TAB_ORDER[b.tab] > TAB_ORDER[a.tab] ? 'fwd' : 'back') : b.depth > a.depth ? 'fwd' : b.depth < a.depth ? 'back' : 'same';
   document.documentElement.dataset.dir = dir;
-  const run = () => { route(); window.scrollTo(0, 0); moveNavPill(true); };
+  const run = () => { wantY = goingBack ? spots[spot] || 0 : 0; goingBack = false; if (route() === LATER) window.scrollTo(0, 0); else toSpot(); moveNavPill(true); };
   if (reduceMotion()) return run();
   // Only the page content animates. The background, top bar and bottom bar stay still.
   // (document.startViewTransition snapshots the whole window, which made the background and top bar blink on every click.)
@@ -1461,7 +1478,7 @@ const sceneQ = new URLSearchParams(location.search).get('scene');
 // tabs and links start in the course used last
 if (activity.last) { const c = placeOf(activity.last.hash)?.course; if (c) useCourse(c); }
 // The page itself is drawn first; the greenhouse follows one frame later, so the text shows a bit sooner.
-route();
+if (route() !== LATER) toSpot();
 moveNavPill(false);
 requestAnimationFrame(() => { try { mountGreenhouse(document.getElementById('greenhouse'), sceneQ === null ? undefined : +sceneQ); } catch (e) { console.warn(e); } });
 // When the browser is idle, fetch the parts that load on demand, so they open at once later and also work offline.
