@@ -157,8 +157,8 @@ export function renderExam(app, opts) {
         return `<div class="arow" data-a="${id}">
           <label for="x${id}">${esc(a.label)}</label>
           <div class="ainput"><input id="x${id}" data-id="${id}" class="num" autocomplete="off" placeholder="${a.kind === 'pct' ? 'e.g. 7.12%' : 'number or cell, e.g. C5'}" value="${esc(cur.inputs[id] ?? '')}" ${done ? 'readonly' : ''}>
-          ${done ? '' : `<button class="btn small ghost cellbtn" data-id="${id}" title="Use the selected spreadsheet cell">← cell</button>`}</div>
-          <div class="fb"></div></div>`;
+          ${done ? '' : `<button class="btn small ghost cellbtn" data-id="${id}" title="Use the selected spreadsheet cell" aria-label="Use the selected cell for ${esc(a.label)}">← cell</button>`}</div>
+          <div class="fb" id="f${id}"></div></div>`;
       }).join('')}${hintsHTML(id2)}</div>`;
     };
     const solList = (pr) => `<ol>${withNotes(pr.steps).map((st) => `<li><div>${st.t}</div>${st.x ? `<code class="xl">${esc(st.x)}</code>${noteHTML(st.w)}` : ''}${st.v ? `<div class="sv">= <b>${st.v}</b></div>` : ''}</li>`).join('')}</ol>`;
@@ -187,6 +187,8 @@ export function renderExam(app, opts) {
 
     // study exam: my notes under the spreadsheet, one note per kind of problem (it comes back with new numbers)
     const useNotes = study && !done && typeof notesHTML === 'function';
+    // screen readers say with the answer box whether it is right, and the message under it
+    const sayFb = (id, ok) => { const box = document.getElementById(`x${id}`); box.setAttribute('aria-invalid', String(!ok)); box.setAttribute('aria-describedby', `f${id}`); };
     const noteKey = (pi) => `exam/${exam.problems[pi].pool || 'problem'}`;
     app.innerHTML = '';
     app.appendChild(h(`
@@ -361,7 +363,7 @@ export function renderExam(app, opts) {
                 if (!(typed || '').trim()) { empty++; row.querySelector('.fb').innerHTML = ''; return; }
                 const res = gradeOne(a, answerOf(id, typed));
                 row.classList.add(res.ok ? 'ok' : 'bad'); if (res.near) row.classList.add('near');
-                row.querySelector('.fb').innerHTML = res.msg;
+                row.querySelector('.fb').innerHTML = res.msg; sayFb(id, res.ok);
                 if (res.ok) { right++; return; }
                 if (res.empty && !res.cellErr) return;
                 const btn = document.createElement('button');
@@ -480,7 +482,7 @@ export function renderExam(app, opts) {
           const id = `${pi}-${qi}-${ai}`, row = app.querySelector(`[data-a="${id}"]`), typed = cur.inputs[id];
           const res = (typed || '').trim() ? gradeOne(a, answerOf(id, typed)) : { ok: false, msg: 'Not answered.' };
           row.classList.add(res.ok ? 'ok' : 'bad'); if (res.near) row.classList.add('near');
-          row.querySelector('.fb').innerHTML = res.ok ? res.msg : `${res.msg} <span class="rightval">Correct answer: <b>${fmtAnswer(a.value, a.kind)}</b></span>`;
+          row.querySelector('.fb').innerHTML = res.ok ? res.msg : `${res.msg} <span class="rightval">Correct answer: <b>${fmtAnswer(a.value, a.kind)}</b></span>`; sayFb(id, res.ok);
           if (res.ok) got += part.points / part.answers.length;
         });
       });

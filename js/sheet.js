@@ -628,6 +628,7 @@ function cleanMerges(list) {
 
 // ---------- UI ----------
 export class SheetView {
+  static live = []; // the sheets that still listen to the whole page
   // opts.sizes = { cols: {0: px}, rows: {0: px} } and opts.onSizes(sizes): column widths and row heights, remembered by the page
   constructor(container, model, onChange, opts = {}) {
     this.el = container; this.model = model;
@@ -653,6 +654,10 @@ export class SheetView {
     this.hist = [this.snapshot()]; this.histAt = 0;
     this.showF = false;
     this.useRibbon = opts.ribbon !== false;
+    // listeners on the whole page end when this sheet leaves the page (checked when the next sheet is made)
+    this.gone = new AbortController();
+    SheetView.live = SheetView.live.filter((v) => v.el.isConnected || (v.gone.abort('gone'), v.pop?.remove(), false));
+    SheetView.live.push(this);
     this.build();
   }
 
@@ -679,12 +684,14 @@ export class SheetView {
     this.fbar.addEventListener('scroll', syncScroll(this.fbar, this.mirrorF));
     this.fbar.addEventListener('focus', () => { this.startEdit(); this.highlight(); });
     this.onUp = () => { this.dragging = false; this.selDragging = false; document.removeEventListener('mousemove', this.onEdge); clearInterval(this.edgeT); this.edgeT = 0; document.documentElement.classList.remove('sheetdrag'); };
-    document.addEventListener('mouseup', this.onUp);
+    document.addEventListener('mouseup', this.onUp, { signal: this.gone.signal });
+    this.gone.signal.addEventListener('abort', this.onUp); // a drag that was still going on ends too
     this.onEdge = (e) => { this.edgeXY = [e.clientX, e.clientY]; if (!this.edgeT) this.edgeT = setInterval(() => this.edgeScroll(), 50); };
     this.fref = bar.querySelector('.fref');
 
     const wrap = document.createElement('div');
     wrap.className = 'gridwrap';
+    wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', 'Spreadsheet. To leave it, press Esc and then Tab.');
     const table = document.createElement('table');
     table.className = 'grid';
     this.table = table; this.wrap = wrap;
@@ -752,8 +759,8 @@ export class SheetView {
       if (!this.el.isConnected) { this.pop.remove(); window.removeEventListener('scroll', follow, true); window.removeEventListener('resize', follow); return; }
       if (!this.pop.classList.contains('hidden') && this.sugInput && document.activeElement === this.sugInput) this.suggest(this.sugInput);
     };
-    window.addEventListener('scroll', follow, { capture: true, passive: true });
-    window.addEventListener('resize', follow);
+    window.addEventListener('scroll', follow, { capture: true, passive: true, signal: this.gone.signal });
+    window.addEventListener('resize', follow, { signal: this.gone.signal });
     this.sugIdx = 0; this.sugList = [];
 
     this.fbar.addEventListener('input', () => { this.point = null; this.inEdit = true; this.inputs[this.sel].value = this.fbar.value; this.suggest(this.fbar); this.highlight(); });
@@ -798,6 +805,7 @@ export class SheetView {
   cellDown(e, ref) {
     if (e.button !== 0) return;
     if (this.maybeInsertRef(e, ref)) return;
+    this.escaped = false;
     if (e.shiftKey) {
       e.preventDefault(); // keep the first cell as the active one
       this.setRange(this.anchor || this.sel, ref);
@@ -1411,7 +1419,18 @@ export class SheetView {
     return false;
   }
 
+  // Tab moves from cell to cell, so the keyboard needs another way out: Esc (with nothing left to cancel), then Tab or Shift+Tab
+  leave(back) {
+    const all = [...document.querySelectorAll('a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), textarea, select, summary, [tabindex="0"]')]
+      .filter((el) => !el.closest('.pgghost, [inert]') && !this.wrap.contains(el) && !(back && this.el.contains(el)) && el.getClientRects().length); // back: before the ribbon
+    const side = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+    const next = all.filter((el) => this.wrap.compareDocumentPosition(el) & side);
+    (back ? next.pop() : next[0])?.focus();
+  }
+
   key(e, c, r) {
+    const out = this.escaped; if (e.key !== 'Shift') this.escaped = false;
+    if (out && e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); this.leave(e.shiftKey); return; }
     if (this.suggestKey(e, this.inputs[this.sel])) return;
     if (this.shortcut(e)) return;
     if (e.key === 'F2') { this.startEdit(); this.dirty = true; return; } // like Excel: F2 lets the arrows move inside the text
@@ -1419,7 +1438,7 @@ export class SheetView {
     if (mod && !e.altKey && (k === 'b' || k === 'i' || k === 'u')) { e.preventDefault(); this.toggleFmt(k); this.onSelect?.(); return; }
     if (mod && (e.key === '`' || e.code === 'Backquote')) { e.preventDefault(); this.toggleShowFormulas(); this.onSelect?.(); return; }
     if (e.altKey && (e.key === '=' || e.code === 'Equal') && !mod) { e.preventDefault(); this.autoSum('SUM'); return; }
-    if (e.key === 'Escape') { this.clearRange(); this.clearAnts(); }
+    if (e.key === 'Escape') { this.escaped = !this.dirty && !this.inEdit && !this.range && this.ants.classList.contains('hidden'); this.clearRange(); this.clearAnts(); }
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     // while you are typing in a cell, left and right move the cursor in the text; otherwise they move between cells
     if (arrows[e.key] && e.shiftKey && (!this.dirty || e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); this.extend(...arrows[e.key]); return; }

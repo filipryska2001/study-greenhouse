@@ -175,7 +175,7 @@ function updateTopbar() {
   const s = streak(), t = todayCount(), g = GOAL();
   el.innerHTML = `
     <span class="chip ${s ? 'on' : ''}" title="${esc(streakNote())} (the streak lasts while you solve ${STREAK_MIN} exercises within any ${STREAK_DAYS} days)">${LEAF}<b>${s}</b><span class="chiplbl"> day${s === 1 ? '' : 's'}</span></span>
-    <span class="chip goalchip ${t >= g ? 'done' : ''}" title="Today's goal: solve ${g} exercises. Click to change it." role="button" tabindex="0">${ring(t / g, { size: 22, w: 3 })}<b>${Math.min(t, g)}/${g}</b><span class="chiplbl"> today</span></span>`;
+    <button type="button" class="chip goalchip ${t >= g ? 'done' : ''}" title="Today's goal: solve ${g} exercises. Click to change it.">${ring(t / g, { size: 22, w: 3 })}<b>${Math.min(t, g)}/${g}</b><span class="chiplbl"> today</span></button>`;
 }
 const LEAF = '<svg class="leaf" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 4C11 4 5 8.5 5 15c0 1.7.5 3.2 1.3 4.4L4 21.7l1.3 1.3 2.4-2.4C8.9 21.5 10.3 22 12 22c6.5 0 10-6 8-18Zm-8 15.5c-1 0-2-.3-2.8-.8 2.2-3.4 5-6.1 8.3-8.2-3.9 1.4-7.1 4-9.4 7.1-.4-.8-.6-1.7-.6-2.6C7.5 10.4 11.6 7 18.4 6.6c1 7.6-1.6 12.9-6.4 12.9Z" fill="currentColor"/></svg>';
 
@@ -305,7 +305,7 @@ function questionHTML(ex, inputs, extra = '') {
               <textarea id="ans${i}" rows="4" maxlength="4000" placeholder="In your own words">${esc(inputs?.[i] ?? '')}</textarea>` : `<label for="ans${i}">${esc(a.label)}</label>
               <div class="ainput">
                 <input id="ans${i}" autocomplete="off" placeholder="${a.kind === 'pct' ? 'e.g. 7.12%' : 'number or cell, e.g. C5'}" value="${esc(inputs?.[i] ?? '')}">
-                <button class="btn small ghost cellbtn" data-i="${i}" title="Use the selected spreadsheet cell">← cell</button>
+                <button class="btn small ghost cellbtn" data-i="${i}" title="Use the selected spreadsheet cell" aria-label="Use the selected cell for ${esc(a.label)}">← cell</button>
               </div>`}
               <div class="fb" id="fb${i}"></div>
             </div>`).join('')}
@@ -393,6 +393,8 @@ function wireQuestion(ex, st, persist, where = null) {
     if (r.ok || !calm || !r.blank) row.classList.add(r.ok ? 'ok' : 'bad');
     if (r.near) row.classList.add('near');
     fb.innerHTML = r.msg;
+    const box = row.querySelector('.picks') || inputs[i]; // screen readers say with the box whether it is right, and the message
+    box.setAttribute('aria-invalid', String(!r.ok)); box.setAttribute('aria-describedby', fb.id);
     if (r.talk) {
       const had = Array.isArray(st.ticks?.[i]) ? st.ticks[i] : [];
       fb.innerHTML += `<div class="talkcheck">${a.points.map((t, j) => `<label><input type="checkbox" data-j="${j}" ${had[j] === true ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div><p class="talkmodel"><b>One good answer:</b> ${esc(a.model)}</p>`;
@@ -859,7 +861,7 @@ function renderTest(l) {
   // Enter goes on to the next question once this one is submitted (the inputs are locked by then)
   document.onkeydown = (ev) => {
     if (ev.key !== 'Enter' || ev.repeat || nextBtn.classList.contains('hidden')) return;
-    if (ev.target !== document.body) return; // not the keypress that submitted, and not while typing elsewhere
+    if (ev.target !== document.body && ev.target.tagName !== 'H1') return; // (a new page has the focus on its title) not the keypress that submitted, and not while typing elsewhere
     ev.preventDefault(); nextBtn.click();
   };
   nextBtn.onclick = () => {
@@ -963,7 +965,9 @@ function wireNotes(k) {
   };
   ta.addEventListener('input', () => { stEl.textContent = 'Saving…'; clearTimeout(timer); timer = setTimeout(store, 400); });
   ta.addEventListener('blur', store);
+  wireNotes.off?.(); // the notes of the page before: stop listening, or that whole page stays in memory
   window.addEventListener('pagehide', store, { once: true });
+  wireNotes.off = () => window.removeEventListener('pagehide', store);
 }
 
 // ---------- single exercise practice ----------
@@ -995,7 +999,7 @@ function renderExercise(l, e) {
         <button class="btn ghost" id="dlBtn" title="Download this exercise as an Excel file: your spreadsheet with its formulas, the question, your answers, your notes and the solution">↓ Download</button>
       </div>
     </div>
-    <nav class="lecpath" aria-label="Exercises in this ${unit(l).toLowerCase()}">${l.exercises.map((x, i) => `<a href="${lecHref(l, x.id)}" class="lv${lvs[i]} ${x === e ? 'cur' : ''}" title="${esc(x.title)}"></a>`).join('')}</nav>
+    <nav class="lecpath" aria-label="Exercises in this ${unit(l).toLowerCase()}">${l.exercises.map((x, i) => `<a href="${lecHref(l, x.id)}" class="lv${lvs[i]} ${x === e ? 'cur' : ''}" title="${esc(x.title)}" aria-label="${esc(x.title)}" ${x === e ? 'aria-current="page"' : ''}></a>`).join('')}</nav>
     ${questionHTML(ex, st.inputs, notesHTML(k))}
     <p class="reportrow">${reportButton()}</p>
     ${feedbackBar(`<button class="btn ghost big" id="solBtn" title="Show solution (S)">Show solution</button><button class="btn primary big" id="checkBtn">Check</button>${nextEx ? `<a class="btn primary big hidden" id="goNext" href="${lecHref(l, nextEx.id)}">Next exercise →</a>` : `<a class="btn primary big hidden" id="goNext" href="${lecHref(l)}">Back to ${unit(l).toLowerCase()} →</a>`}`)}
@@ -1503,7 +1507,16 @@ window.addEventListener('popstate', () => { // comes before hashchange (the old 
 });
 window.addEventListener('pagehide', () => { keepSpot(); try { sessionStorage.setItem('rfl-spots', JSON.stringify(spots)); } catch (_) {} });
 // after a page is drawn: go to the remembered place. The mock exam and a course that is still loading are drawn a moment later.
-function toSpot() { const y = wantY; wantY = 0; window.scrollTo(0, y); }
+let toTitle = false; // a click opened a new page: its title gets the focus once the page is drawn
+function toSpot() { const y = wantY; wantY = 0; window.scrollTo(0, y); if (toTitle) focusTitle(); }
+// Keyboard and screen reader go on from the title of the page, not from the top of the window again
+function focusTitle() {
+  toTitle = false;
+  const now = document.activeElement, h1 = app.querySelector('h1');
+  if (!h1 || modalOpen() || (now !== app && app.contains(now))) return; // the page has put the focus somewhere itself
+  h1.tabIndex = -1; h1.focus({ preventScroll: true });
+}
+document.querySelector('.skip')?.addEventListener('click', (ev) => { ev.preventDefault(); focusTitle(); app.querySelector('h1')?.scrollIntoView({ block: 'center' }); });
 function navigate() {
   // a click into the course before its files have arrived: wait for them, then slide to the page as usual
   if (!ready(location.hash)) { const want = location.hash; loadCourse(placeOf(want).course).then(() => { if (location.hash === want) navigate(); }, () => { if (location.hash === want) route(); }); return; }
@@ -1511,7 +1524,7 @@ function navigate() {
   lastHash = location.hash;
   const dir = b.tab !== a.tab ? (TAB_ORDER[b.tab] > TAB_ORDER[a.tab] ? 'fwd' : 'back') : b.depth > a.depth ? 'fwd' : b.depth < a.depth ? 'back' : 'same';
   document.documentElement.dataset.dir = dir;
-  const run = () => { wantY = goingBack ? spots[spot] || 0 : 0; goingBack = false; if (route() === LATER) window.scrollTo(0, 0); else toSpot(); moveNavPill(true); };
+  const run = () => { toTitle = true; wantY = goingBack ? spots[spot] || 0 : 0; goingBack = false; if (route() === LATER) window.scrollTo(0, 0); else toSpot(); moveNavPill(true); };
   if (reduceMotion()) return run();
   // Only the page content animates. The background, top bar and bottom bar stay still.
   // (document.startViewTransition snapshots the whole window, which made the background and top bar blink on every click.)

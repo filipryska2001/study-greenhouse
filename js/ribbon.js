@@ -134,6 +134,9 @@ export function buildRibbon(view, FUNC_HELP) {
     <div class="rbmenu hidden" role="menu"></div>
   </div>`);
 
+  // a button with only a picture, "▾" or a letter gets its name from its title ("Borders"), for screen readers
+  rb.querySelectorAll('button[title]:not([aria-label])').forEach((b) => { if (!/[a-z]{3}/i.test(b.textContent)) b.setAttribute('aria-label', b.title.split(':')[0]); });
+  rb.querySelector('[data-act="keys"]').setAttribute('aria-label', 'Keyboard shortcuts');
   try { if (localStorage.getItem('rfl-ribbon-v1') === 'folded') rb.classList.add('folded'); } catch (_) {}
   const menu = rb.querySelector('.rbmenu');
   const keep = (e) => { if (!e.target.closest('select')) e.preventDefault(); }; // keep the focus in the cell, like Excel
@@ -154,7 +157,7 @@ export function buildRibbon(view, FUNC_HELP) {
     if (over > 0 && box) box.scrollBy({ top: over, behavior: 'instant' });
     menu.onclick = (e) => { const it = e.target.closest('[data-v]'); if (!it) return; closeMenu(); onPick(it.dataset.v); };
   };
-  document.addEventListener('mousedown', (e) => { if (!rb.isConnected) return; if (!rb.contains(e.target)) closeMenu(); });
+  document.addEventListener('mousedown', (e) => { if (!rb.isConnected) return; if (!rb.contains(e.target)) closeMenu(); }, { signal: view.gone?.signal });
 
   const palette = (key) => `<div class="pal">${COLORS.map((c) => `<button type="button" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div><button type="button" class="mi" data-v="">${key === 'fill' ? 'No fill' : 'Automatic'}</button>`;
   const fnList = (names) => names.filter((n) => FUNC_HELP[n]).map((n) => `<button type="button" class="mi fn" data-v="${n}"><b>${n}</b><span>${FUNC_HELP[n][1]}</span></button>`).join('');

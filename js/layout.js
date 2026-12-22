@@ -184,6 +184,7 @@ export function wireLayout(grid, kind = 'practice', { work = true } = {}) {
     });
   }
   // nothing may scroll the page itself in the work view (e.g. "Show solution" jumping to the solution)
+  wireLayout.end?.(); // the page before stops listening, or it stays in memory
   const onScroll = () => {
     if (!grid.isConnected) { window.removeEventListener('scroll', onScroll); return; }
     if (root.classList.contains('workview') && window.scrollY) window.scrollTo(0, 0);
@@ -193,8 +194,10 @@ export function wireLayout(grid, kind = 'practice', { work = true } = {}) {
   ro.observe(grid); panes.forEach((el) => ro.observe(el));
   const onResize = () => { if (!grid.isConnected) { window.removeEventListener('resize', onResize); return; } applyGrow(grow); fit(); };
   window.addEventListener('resize', onResize);
+  wireLayout.end = () => { if (grid.isConnected) return; window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize); };
   // the formulas drawer changes the room on the right
-  new MutationObserver(() => { if (grid.isConnected) { applyGrow(grow); fit(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  const mo = new MutationObserver(() => { if (grid.isConnected) { applyGrow(grow); fit(); } else mo.disconnect(); });
+  mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   fit();
 }
 
