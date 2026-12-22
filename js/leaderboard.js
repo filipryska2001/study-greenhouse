@@ -12,6 +12,7 @@ const LKEY = 'rfl-lb-v1';
 const load = () => loadObj(LKEY);
 let lb = load();
 const save = () => saveObj(LKEY, lb);
+window.addEventListener('storage', (ev) => { if (ev.key === LKEY) lb = load(); }); // another tab joined, left or got points
 
 export const lbEnabled = () => !!(LEADERBOARD.url && LEADERBOARD.key);
 export const lbJoined = () => !!(lb.token && lb.nick);
@@ -92,7 +93,7 @@ export async function lbFlush() {
   let again = 0;
   try {
     const r = await api('lb_add', { p_token: lb.token, p_points: n });
-    lb.pending -= n; lb.month = r.month; lb.total = r.total;
+    lb.pending = Math.max(0, lb.pending - n); lb.month = r.month; lb.total = r.total;
     if (lb.pending > 0) again = 9000;
   } catch (e) {
     if (e.code === 'too_fast') again = 9000;

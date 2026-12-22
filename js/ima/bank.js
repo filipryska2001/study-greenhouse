@@ -46,6 +46,13 @@ function read() {
 }
 export let S = read();
 export const reload = () => { S = read(); };
+// another tab saved something: take over what it learned, but keep the practice round and the test that run in this tab
+globalThis.addEventListener?.('storage', (ev) => { // (the checks run this file without a browser)
+  if (ev.key !== KEY) return;
+  const f = read();
+  Object.assign(S, { items: f.items, seen: f.seen, cards: f.cards, credit: f.credit, run: S.run || f.run });
+  S.exam = { hist: f.exam.hist, cur: S.exam.cur && !S.exam.cur.done ? S.exam.cur : f.exam.cur };
+});
 export function save() {
   const done = Object.values(S.items).filter((x) => x.ok > 0).length;
   saveObj(KEY, { ...S, done, total: ITEMS.length });

@@ -56,6 +56,18 @@ function saveSolvedWork(k, st, from) {
   } catch (_) { /* storage full: the download then uses the latest attempt */ }
 }
 const key = (l, e) => `${l.id}/${e.id}`;
+// Two tabs: every tab holds a copy of all saved work and writes the whole copy back. So when another tab saves something, take
+// it over at once, or this tab would later wipe it. Only the exercise or test on the screen keeps the work of this tab.
+let openKey = null, openTest = null; // what is on the screen: key in `state`, lecture id in `tests`
+window.addEventListener('storage', (ev) => {
+  const take = (mine, id) => { const all = load(ev.key); if (id && mine[id]) all[id] = mine[id]; return all; };
+  if (ev.key === PKEY) progress = load(PKEY);
+  else if (ev.key === SKEY) state = take(state, openKey);
+  else if (ev.key === TKEY) tests = take(tests, openTest);
+  else if (ev.key === NKEY) notes = load(NKEY);
+  else if (ev.key === DKEY) doneWork = load(DKEY);
+  else if (ev.key === AKEY) { activity = readActivity(); updateTopbar(); }
+});
 
 function lectureStats(l) {
   if (!l.exercises) return null;
@@ -65,11 +77,15 @@ function lectureStats(l) {
 
 // ---------- daily activity: streak, daily goal, "continue where you left off" ----------
 const AKEY = 'rfl-activity-v1';
-let activity = load(AKEY); // { days: { 'YYYY-MM-DD': solvedCount }, last: { hash, title, sub }, goal }
-activity.days = activity.days && typeof activity.days === 'object' ? activity.days : {};
-// saved data can come from a backup file, so it is checked before it is shown
-if (![1, 3, 5, 10].includes(activity.goal)) delete activity.goal;
-for (const d of Object.keys(activity.days)) activity.days[d] = +activity.days[d] || 0;
+let activity = readActivity(); // { days: { 'YYYY-MM-DD': solvedCount }, last: { hash, title, sub }, goal }
+function readActivity() {
+  const a = load(AKEY);
+  a.days = a.days && typeof a.days === 'object' ? a.days : {};
+  // saved data can come from a backup file, so it is checked before it is shown
+  if (![1, 3, 5, 10].includes(a.goal)) delete a.goal;
+  for (const d of Object.keys(a.days)) a.days[d] = +a.days[d] || 0;
+  return a;
+}
 const GOAL = () => activity.goal || 3;
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const todayCount = () => activity.days[dayKey()] || 0;
@@ -762,6 +778,7 @@ function renderTest(l) {
   if (!t) { location.hash = `${lecHref(l)}`; return; }
   if (t.finished) return renderTestResult(l, t);
   const item = t.items[t.i];
+  openTest = l.id;
   const e = l.exercises.find((x) => x.id === item.id);
   const ex = e.gen(rng(item.seed));
   const persist = () => save(TKEY, tests);
@@ -929,7 +946,7 @@ function renderExercise(l, e) {
   const k = key(l, e);
   let st = state[k];
   const solvedBefore = reviewHash === location.hash && st?.counted ? st : null;
-  reviewHash = '';
+  reviewHash = ''; openKey = k;
   if (!st || solvedBefore) { st = state[k] = { seed: newSeed() }; save(SKEY, state); }
   const ex = e.gen(rng(st.seed));
   if (solvedBefore) toastUndo(ex.quiz ? 'New questions for your review.' : 'New numbers for your review.', k, solvedBefore, lecHref(l, e.id));
@@ -1278,6 +1295,7 @@ const LATER = 'later'; // drawPage() returns this when the page itself comes a m
 function route() { try { return drawPage(); } catch (e) { crashed(e); } }
 function drawPage() {
   if (reviewHash !== location.hash) reviewHash = ''; // the student went somewhere else in the meantime
+  openKey = openTest = null;
   document.body.classList.remove('hasbar');
   document.documentElement.classList.remove('workview'); app.style.removeProperty('--workh'); app.style.removeProperty('--lw');
   document.onkeydown = null;

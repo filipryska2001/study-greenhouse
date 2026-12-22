@@ -17,6 +17,12 @@ const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return `${
 const pts = (x) => (+x.toFixed(1)).toString();
 const LETTERS = 'abcdefgh';
 let timer = null;
+// The exam open in two tabs: the tab you work in is the one that saves. When you come back to a tab, it first takes over
+// what the other tab saved in the meantime, and draws the exam again.
+let stale = false, redraw = null;
+window.addEventListener('storage', (ev) => { if (ev.key === KEY) stale = true; });
+const catchUp = () => { if (stale) { stale = false; store = load(); return true; } return false; };
+window.addEventListener('focus', () => { if (catchUp() && redraw && /^#\/exam/.test(location.hash)) redraw(); });
 
 // State of the running exam (store.cur):
 //   seed, start (id of this attempt), elapsed (ms the clock has run, pauses not counted), paused, slide (index of the
@@ -30,12 +36,14 @@ const hintList = (x) => (Array.isArray(x && x.hints) ? x.hints.filter(Boolean).s
 export function renderExam(app, opts) {
   const { gradeOne, setTitle, study = false, recaps = {}, notesHTML, wireNotes } = opts;
   clearInterval(timer);
+  catchUp();
   const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; };
   const S = study ? 'study' : 'cur', HK = study ? 'studyHistory' : 'history';
   const NAME = study ? 'Study exam' : 'Mock exam';
   const cur = store[S];
   const again = () => { renderExam(app, opts); window.scrollTo(0, 0); };
   setTitle(NAME);
+  redraw = () => renderExam(app, opts);
   if (!cur) return renderStart();
   // exams saved by an older version only have a start time
   if (typeof cur.elapsed !== 'number') cur.elapsed = Math.max(0, Date.now() - (cur.start || Date.now()));
@@ -265,7 +273,8 @@ export function renderExam(app, opts) {
       const tick = () => {
         if (!clockEl || !document.body.contains(clockEl) || store[S] !== cur) return clearInterval(timer);
         const now = Date.now();
-        if (!cur.paused) { cur.elapsed += Math.min(now - last, 120000); persist(); showClock(); }
+        // never below 0: the computer's clock can be set back
+        if (!cur.paused) { cur.elapsed += Math.max(0, Math.min(now - last, 120000)); if (!stale || document.hasFocus()) persist(); showClock(); }
         last = now;
       };
       if (!study) {
