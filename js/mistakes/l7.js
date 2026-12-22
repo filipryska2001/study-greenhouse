@@ -2,6 +2,7 @@
 // step = a cell of the model solution in js/refs/l7.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
 import { slots, extend } from './slots.js';
+import { SheetModel } from '../sheet.js';
 
 const lib = {
   // BEGIN homemade
@@ -1821,6 +1822,7 @@ const more6 = {
     { patch: 'later-same', why: 'You used the debt-to-equity of TODAY for the new plan. After the change the firm has another mix of debt and equity, so the risk for the shareholders is another one too. Only the debt-to-equity of the new plan belongs in this cell.', fix: 'New cost of equity = WACC + (WACC − borrowing rate) × NEW debt-to-equity.' },
   ],
   'unlevered-value': (ex, d, ref) => {
+    if (!d.has(/^EBIT/)) return []; // the other version of this question has no EBIT row
     const r = (/D1\/([A-Z]\d+)/.exec(ref.cells.D2) || [])[1], t = (/1-([A-Z]\d+)/.exec(ref.cells.D1) || [])[1], B = d.at(/^EBIT/), F = 'Firm value = net income / required return.', FR = 'Use the required return as it is.'; if (!r || !t) return [];
     return [
       { alt: { E9: `=${r}`, D2: '=D1/E9' }, names: { E9: 'Return that the shareholders require' }, lib: [
@@ -1845,4 +1847,119 @@ const more6 = {
 };
 Object.entries(more6).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...(f ? f(ex, d, ref) : []), ...g(ex, d, ref)]; });
 // ---- end of round 6 ----
-export default extend(lib, more, more2);
+// ==== round 7: whole ideas that no entry had yet, and texts that are true for every way to get the number
+const patch7 = (ids, why, fix) => ids.flatMap((id) => [id, `typed-${id}`]).map((id) => ({ patch: id, ...(why ? { why } : {}), ...(fix ? { fix } : {}) }));
+const more7 = {
+  'homemade': (ex, d) => {
+    const E = d.at(/Equity of levered/), D = d.at(/Debt of levered/), X = d.at(/holding/), r = d.at(/[Ii]nterest|[Bb]orrowing rate/), B = d.at(/^EBIT/), V = d.at(/Value of unlevered/);
+    return [
+      one6('loan-less-interest', 'D4', `=${X}*${D}/${E}-${r}*${X}*${D}/${E}`, 'You took the interest off the loan. The interest is paid later, out of the yearly cash. The amount to borrow is the whole loan, before any interest.', 'Amount to borrow = own holding × debt of the levered firm / its equity.'),
+      one6('loan-plus-interest', 'D4', `=${X}*${D}/${E}+${r}*${X}*${D}/${E}`, 'You added the interest to the loan. The interest is paid later, out of the yearly cash. The amount to borrow is only the loan itself.', 'Amount to borrow = own holding × debt of the levered firm / its equity.'),
+      one6('coe-less-rate', 'D9', `=${B}/${V}-${r}`, 'You took the interest rate off the return. This firm has NO debt, so it pays no interest. The whole EBIT goes to its shareholders.', 'Cost of equity of the firm without debt = EBIT / value of that firm.'),
+      one6('coe-plus-rate', 'D9', `=${B}/${V}+${r}`, 'You added the interest rate to the return. This firm has NO debt, so the interest rate has nothing to do with its shares.', 'Cost of equity of the firm without debt = EBIT / value of that firm.'),
+    ];
+  },
+  'mm2-no-tax': () => ['now', 'later'].flatMap((k) => [
+    ...patch7([`re-minus-${k}`], 'The extra return for the debt is taken AWAY from the WACC in your formula, so the cost of equity gets too low. Debt makes the shares riskier. So shareholders want more than the WACC, and the extra must be added.', 'Cost of equity = WACC + (WACC − borrowing rate) × debt-to-equity.'),
+    ...patch7([`re-divided-by-de-${k}`], 'In your formula the debt-to-equity stands upside down: equity over debt. Then a firm with LITTLE debt would get a very big extra return. More debt means more risk for the shareholders, so the debt goes on top.', 'Debt-to-equity = debt share / (1 − debt share). Then WACC + (WACC − borrowing rate) × debt-to-equity.'),
+  ]),
+  'unlevered-value': (ex, d, ref) => {
+    const m = /^=D1\/([A-Z]\d+)$/.exec(ref.cells.D2 || ''), u = /^=D1\/\(1-([A-Z]\d+)\)$/.exec(ref.cells.D2 || '');
+    if (m) {
+      const r = m[1], t = (/1-([A-Z]\d+)/.exec(ref.cells.D1) || [])[1]; if (!t) return []; const F = 'Firm value = net income / required return.';
+      return [
+        one6('return-less-tax', 'D2', `=D1/(${r}-${t})`, 'You took the tax rate off the required return. The tax is already taken off in the net income. And the required return is a percent of the money that the owners put in, not of the profit.', F),
+        ...patch7(['ebit-over-r'], 'Your number is the value of the whole EBIT, as if the firm paid no tax. The shareholders only get the profit after tax. The tax must be taken off once: in the profit, and not in the required return.', 'Firm value = net income / required return, both as they are.'),
+        ...patch7(['grown-year'], 'Your number is too big by exactly one year of profit. The first profit comes in ONE year, not today. Net income divided by the return already counts all the years, also the first one.', 'Firm value = net income / required return, and nothing more.'),
+      ];
+    }
+    if (!u) return [];
+    const t = u[1], [, V, w] = /^=([A-Z]\d+)\*([A-Z]\d+)$/.exec(ref.cells.D1 || '') || []; if (!V) return [];
+    const F = 'EBIT with tax = EBIT without taxes / (1 − tax rate).', FK = 'What is left after tax = 1 − tax rate.', FT = 'Tax in money = profit after tax × tax rate / (1 − tax rate).', left = 'The shareholders still need the same profit AFTER tax. After tax only (1 − tax rate) of the EBIT is left.', base = 'The tax is a percent of the EBIT BEFORE tax, not of the profit after tax. So the tax is bigger than you think.';
+    const val = 'You took the tax rate times the VALUE of the firm. The tax is paid on the yearly profit, not on what the firm is worth.';
+    return [
+      one6('up-plus', 'D2', `=D1*(1+${t})`, `You added the tax percent on top of the profit after tax. ${base} After tax only (1 − tax rate) of the EBIT is left, so go back by dividing.`, F),
+      one6('up-minus', 'D2', `=D1*(1-${t})`, `You took the tax off once more, so the EBIT gets smaller. ${left} So the EBIT must be BIGGER than this profit: divide.`, F),
+      one6('up-over-plus', 'D2', `=D1/(1+${t})`, `You divided by 1 PLUS the tax rate, so the EBIT gets smaller. ${left} So divide by 1 MINUS the tax rate.`, F),
+      one6('up-over-tax', 'D2', `=D1/${t}`, `You divided by the tax rate itself. That is the share that the state gets. ${left} So divide by (1 − tax rate).`, F),
+      one6('up-same', 'D2', '=D1', `You used the same EBIT as without taxes. Now a part of the EBIT goes to the state. ${left} So the EBIT must be bigger than before.`, F),
+      one6('up-less-rate', 'D2', `=D1-${t}`, `You took the tax RATE off an amount of money. The rate is a percent. ${left} So divide by (1 − tax rate).`, F),
+      one6('up-plus-rate', 'D2', `=D1+${t}`, `You added the tax RATE to an amount of money. The rate is a percent. ${left} So divide by (1 − tax rate).`, F),
+      one6('up-only-tax', 'D2', `=D1/(1-${t})-D1`, 'This is only the TAX that the firm pays. The question asks for the whole profit before tax.', F),
+      one6('up-value-tax', 'D2', `=D1+${V}*${t}`, val, F),
+      one6('up-value', 'D2', `=${V}/(1-${t})`, 'You started from the VALUE of the firm. The EBIT is the profit of one year, so start from the EBIT without taxes.', F),
+      one6('down-over', 'D1', `=${V}/${w}`, 'You divided by the WACC. The value is the profit divided by the WACC, so the profit is the value TIMES the WACC.', 'EBIT without taxes = equity value × WACC.'),
+      one6('down-one-plus', 'D1', `=${V}*(1+${w})`, 'You used 1 plus the WACC. That gives the value and the profit together. The EBIT is only the profit.', 'EBIT without taxes = equity value × WACC.'),
+      { alt: { E40: `=1-${t}`, D2: '=D1/E40' }, names: { E40: 'Share of the profit that is left after tax: 1 minus the tax rate' }, lib: [
+        { ...one6('up-own-kept-plus-times', 'D2', '', `You added the tax percent on top of the profit after tax. ${base} After tax only (1 − tax rate) of the EBIT is left. So use 1 MINUS the tax rate, and divide by it.`, F), over: { E40: `=1+${t}`, D2: '=D1*E40' }, wrong: '=D1*E40' },
+        one6('up-own-kept-plus', 'E40', `=1+${t}`, 'You used 1 PLUS the tax rate. The tax is taken off the profit, so what is left is 1 minus the tax rate.', FK),
+        one6('up-own-kept-times', 'D2', '=D1*E40', `You multiplied, so the tax is taken off once more. ${left} So the EBIT must be BIGGER than this profit: divide.`, F),
+      ] },
+      { alt: { E41: `=D1*${t}/(1-${t})`, D2: '=D1+E41' }, names: { E41: 'Tax in money: the EBIT with tax minus the profit after tax' }, lib: [
+        one6('up-own-tax-low', 'E41', `=D1*${t}`, `You took the tax percent of the profit AFTER tax. ${base}`, FT),
+        one6('up-own-tax-value', 'E41', `=${V}*${t}`, val, FT),
+        { ...one6('up-own-tax-off', 'D2', '', `You took the tax off the profit after tax. ${left} So the EBIT must be bigger than this profit.`, F), over: { E41: `=D1*${t}`, D2: '=D1-E41' }, wrong: '=D1-E41' },
+      ] },
+    ];
+  },
+  'recapitalisation': (ex, d, ref) => {
+    const [, D, , t] = /\(([A-Z]\d+)\/D4\)(\*)\(1-([A-Z]\d+)\)/.exec(ref.cells.D5 || '') || [], rd = (/\*([A-Z]\d+)\*\(1-/.exec(ref.cells.D8 || '') || [])[1]; if (!D || !rd) return [];
+    return [
+      one6('weights-from-equity', 'D8', `=D5+${D}/D4*${rd}*(1-${t})`, 'You divided the debt by the EQUITY, and you counted the cost of equity in full. In an average the two weights must be parts of the WHOLE firm, and together they make 100%.', 'WACC = equity / firm value × cost of equity + debt / firm value × interest rate × (1 − tax rate).'),
+      ...patch7(['ke-sign'], 'The extra return for the debt is taken AWAY in your formula, so the cost of equity falls. Debt makes the shares riskier, so shareholders want MORE than before. The extra must be added.', 'New cost of equity = return with no debt + (return with no debt − interest rate) × debt / equity × (1 − tax rate).'),
+      ...patch7(['wacc-unchanged'], 'Your number is the old required return, as if the WACC did not change. With taxes the debt saves tax, so the firm is worth more and the WACC falls.', 'Each weight is a part of the value AFTER the borrowing: equity / that value × cost of equity + debt / that value × interest rate × (1 − tax rate).'),
+    ];
+  },
+  'tax-vs-no-tax': (ex, d) => {
+    const V = d.at(/Firm value/), ru = d.at(/Cost of equity/), D = d.at(/[Dd]ebt \(m\)|[Nn]ew debt/), rd = d.at(/Cost of debt|[Ii]nterest rate/); if (!V || !ru || !D || !rd) return [];
+    const add = 'The extra return for the debt is taken AWAY in your formula, so the cost of equity goes down. Debt makes the shares riskier, so shareholders want MORE than before. The extra must be added.';
+    return [
+      one6('a-ratio-firm-value', 'D3', `=${ru}+(${ru}-${rd})*${D}/D1`, 'You divided the debt by the value of the WHOLE firm. The formula needs debt / equity: the risk of the debt is carried by the shareholders only, and after the buy-back they own less than the whole firm.', 'Cost of equity = old cost of equity + (old cost of equity − cost of debt) × debt / equity after the buy-back.'),
+      one6('b-equity-as-a', 'D5', '=D2', 'You used the equity of part (a) again. With taxes the debt gives a tax saving, so the firm is worth more. That extra value belongs to the shareholders.', 'Equity with taxes = firm value with taxes − new debt.'),
+      ...patch7(['spread-flipped'], add, 'Cost of equity = old cost of equity + (old cost of equity − cost of debt) × debt / equity.'),
+      ...patch7(['bx-gap-turned'], add, 'Cost of equity = old cost of equity + (old cost of equity − cost of debt) × debt / equity × (1 − tax rate).'),
+      ...patch7(['ax-b-none', 'bx-b-none'], 'You gave only the EXTRA return for the debt. Shareholders want this on top of the return that they already asked for without debt.'),
+      ...patch7(['bx-t-plus'], 'You used 1 PLUS the tax rate. The tax saving makes the debt cheaper for the firm, so the extra return for the shareholders gets smaller, not bigger.'),
+    ];
+  },
+  'mm2-tax': () => [
+    ...patch7(['rl-sign'], 'The extra return for the debt is taken AWAY in your formula, so more debt gives a lower cost of equity. Debt makes the shares riskier, so shareholders want MORE. The extra must be added.'),
+    ...patch7(['ux-below-none'], 'You added the debt part, but you did not divide. The top of the formula holds the return on the equity AND on the debt, so it must be shared out over both.'),
+    ...patch7(['lx-r-old'], 'You used the debt-equity ratio of TODAY. The question asks for the cost of equity after the change. Then the firm has another mix of debt and equity, so the shareholders carry another risk.'),
+  ],
+};
+Object.entries(more7).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...g(ex, d, ref), ...(f ? f(ex, d, ref) : [])]; });
+// ---- end of round 7 ----
+// ==== round 8: sheets with some numbers typed and some cells clicked, and two slips in one sheet
+// Half-typed sheets: the model once more, with typed numbers in some steps only.
+// o.sets: [{ step: true, or the list of cells typed there }]. o.vals: [[steps whose own result is typed]].
+// o.few: without the first ones. o.full: [the cells that are typed everywhere, or 'pct' (all percents), or 'all']: then the mistakes of lib are kept with typed numbers too
+const semi8 = (ref, d, o8 = {}, lib = []) => {
+  const keys = Object.keys(ref.cells), isNo = (c) => /^\s*-?[\d.]+\s*%?\s*$/.test(String(d.raw[c] ?? '')), M = new SheetModel({ ...d.raw, ...ref.cells }), val = (c) => { try { return M.value(c); } catch (_) { return NaN; } };
+  const put = (f, on) => String(f).replace(/([A-Z]\d+)(:[A-Z]\d+)?(?![\d(])/g, (x, a, b) => (b || ref.cells[a] !== undefined || !isNo(a) || (on !== true && !on.includes(a)) ? x : `(${String(d.raw[a]).trim()})`)), help = keys.filter((c) => !ref.answers.includes(c)), end = keys.indexOf(ref.answers[0]);
+  const made = [...(o8.few ? [] : [
+    Object.fromEntries(help.map((c) => { const v = val(c); return typeof v === 'number' && isFinite(v) && +v.toPrecision(4) === v ? [c, `=(${+v.toPrecision(4)})`] : [c, ref.cells[c]]; })), // helper numbers worked out in the head (55 for the coupon)
+    Object.fromEntries(help.map((c) => [c, put(ref.cells[c], true)])), // helper steps typed, the answers with cells
+    ...(ref.answers.length > 1 ? [Object.fromEntries(keys.slice(0, end + 1).map((c) => [c, put(ref.cells[c], true)]))] : []), // typed up to the first answer
+    ]),
+    ...(o8.sets || []).map((s) => Object.fromEntries(Object.entries(s).map(([c, on]) => [c, put(ref.cells[c], on)]))),
+    ...(o8.vals || []).map((l) => Object.fromEntries(l.map((c) => [c, `=(${+val(c).toPrecision(12)})`]))),
+  ], seen = new Set([JSON.stringify(ref.cells)]), of = (o, on) => Object.fromEntries(Object.entries(o).map(([c, f]) => [c, put(f, on)])), own = ref.cells;
+  const full = (o8.full || []).map((f) => { const on = f === 'all' ? true : f === 'pct' ? Object.keys(d.raw).filter((c) => isNo(c) && /%/.test(d.raw[c])) : f; return { alt: of(own, on), names: {}, lib: lib.filter((e) => e && !e.alt && !e.two && !e.up && own[e.step] !== undefined && !/[+~]/.test(String(e.id))).map((e) => { const a = e.over || { [e.step]: e.wrong }, b = of(a, on); return JSON.stringify(a) === JSON.stringify(b) ? null : { id: `${e.id}-half`, step: e.step, ...(e.over ? { over: b } : { wrong: b[e.step] }), why: e.why, fix: e.fix, own: 1 }; }).filter(Boolean) }; });
+  return [...full, ...made.map((o) => ({ alt: { ...ref.cells, ...o }, names: {}, lib: [] })).filter((a) => keys.some((c) => a.alt[c] !== own[c] && (String(own[c]).match(/[A-Z]\d+/g) || []).some((x) => { const v = isNo(x) ? parseFloat(d.raw[x]) : NaN; return !isNo(x) || /%/.test(d.raw[x]) || !Number.isInteger(v) || Math.abs(v) >= 100; })))].filter((a) => { const k = JSON.stringify(a.alt); if (seen.has(k)) return false; seen.add(k); return true; });
+};
+const half8 = {
+  'mm2-tax': (d) => { const a = d.at(/^Debt-equity ratio$/), t = d.at(/^Tax rate$/), b = d.at(/^New debt-equity r/); return { sets: [{ D1: true, D2: true, D3: true, D5: true }], full: [[a, t], [a, t, b]] }; },
+  'mm2-no-tax': (d) => ({ full: [[d.at(/Debt share now/), d.at(/Debt share later/)]] }),
+  'homemade': (d) => ({ full: [[d.at(/holding/), d.at(/Equity of levered/), d.at(/Debt of levered/)]] }),
+};
+// a part worked out in the head: 0.15 for 30,000 / 200,000
+const head8 = {
+  'homemade': (ex, d, ref) => {
+    const E = d.at(/Equity of levered/), D = d.at(/Debt of levered/), X = d.at(/holding/), no = (c) => parseFloat(String(d.raw[c]).replace(/,/g, '')), short = (v) => isFinite(v) && +v.toPrecision(4) === v, s = +(no(X) / no(E)).toPrecision(12), k = +(no(D) / no(E)).toPrecision(12);
+    const o = { ...(short(s) ? { D2: `=D1*(${s})` } : {}), ...(short(k) ? { D4: `=${X}*(${k})` } : {}) };
+    return Object.keys(o).length ? [{ alt: { ...ref.cells, ...o }, names: {}, lib: [] }] : [];
+  },
+};
+const list8 = extend(lib, more, more2);
+export default Object.fromEntries(Object.entries(list8).map(([id, f]) => [id, (ex, d, ref) => { const l = f(ex, d, ref); return [...l, ...(head8[id] ? head8[id](ex, d, ref) : []), ...semi8(ref, d, half8[id] ? half8[id](d) : {}, l)]; }]));

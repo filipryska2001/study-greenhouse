@@ -87,12 +87,14 @@ const emv = {
         { id: `e${i + 1}-swap`, at, wrong: `{pr.3}*{${k}.1}+{pr.2}*{${k}.2}+{pr.1}*{${k}.3}`, why: 'You swapped the probabilities of low and high demand.', fix: 'Use the probability that stands above each payoff.' },
         { id: `e${i + 1}-mid`, at, wrong: `{${k}.2}`, why: 'This is the payoff with medium demand only.', fix: 'EMV uses all three cases, each multiplied by its probability.' },
         { id: `e${i + 1}-min`, at, wrong: `MIN({${k}})`, why: 'This is the worst case only.', fix: 'EMV uses all three cases, each multiplied by its probability.' },
-        { id: `e${i + 1}-onlyhigh`, at, wrong: `{pr.3}*{${k}.3}`, why: 'You used only the case with high demand.', fix: 'Add the other two cases: each payoff times its probability.' },
+        { id: `e${i + 1}-range`, at, wrong: `MAX({${k}})-MIN({${k}})`, why: 'This is the distance between the best and the worst payoff. It says how far the results lie apart, not what the choice earns on average.', fix: 'Multiply each payoff by its probability and add the three parts.' },
+        { id: `e${i + 1}-likely3`, at, wrong: `AVERAGE({${k}})*{pr.3}`, why: 'You took the plain average first and then multiplied it by one probability. But each payoff has its own probability.', fix: 'Multiply each payoff by the probability above it, then add the three parts.' },
         i < 2 && { id: `e${i + 1}-sub`, at, wrong: `-{pr.1}*{${k}.1}+{pr.2}*{${k}.2}+{pr.3}*{${k}.3}`, why: 'The loss became a gain. The payoff with low demand is negative already.', fix: 'Always add probability times payoff. The minus sign of the loss does the rest.' }].filter(Boolean); }),
       more: (at, fill) => { // other layouts (round 7)
         const alt = {}, names = {}, lib = [], cs = ['M', 'N', 'O'], w = ['low demand', 'medium demand', 'high demand'];
         nm.forEach((x, i) => { cs.forEach((c, j) => { alt[c + (i + 3)] = fill(`{pr.${j + 1}}*{${'abc'[i]}.${j + 1}}`); names[c + (i + 3)] = `${x}, ${w[j]}: probability times payoff`; }); alt[at[`e${i + 1}`]] = `=SUM(M${i + 3}:O${i + 3})`;
-          lib.push({ id: `avg-prod${i + 1}`, step: at[`e${i + 1}`], wrong: `=AVERAGE(M${i + 3}:O${i + 3})`, why: 'You took the average of the three products. The probabilities already make the average.', fix: 'Add the three products.' }); });
+          lib.push({ id: `avg-prod${i + 1}`, step: at[`e${i + 1}`], wrong: `=AVERAGE(M${i + 3}:O${i + 3})`, why: 'You took the average of the three products. The probabilities already make the average.', fix: 'Add the three products.' },
+            { id: `onlyhigh${i + 1}`, step: at[`e${i + 1}`], wrong: `=O${i + 3}`, why: 'Your number is only the part with high demand. The other two cases can happen too, so they belong in the average.', fix: 'Add all three parts: each payoff times its probability.' }); });
         return [{ alt, names, lib }];
       },
       meaning: (v) => `A risk-neutral firm takes “${nm[[v('e1'), v('e2'), v('e3')].indexOf(v('best'))].toLowerCase()}”, because it has the highest EMV. If the firm could open in very many such cities, this choice would earn about ${s(v('best'), 1)} thousand DKK per city on average. In one single city the result will be one of the numbers in the table.`,
@@ -203,7 +205,7 @@ const criteria = {
         { id: 'maximax-m4', at: 'maximax', wrong: 'AVERAGE(MAX({x1}),MAX({x2}),MAX({x3}))', why: 'You took the average of the best cases.', fix: 'Take the largest of them.' },
         { id: 'maximax-m5', at: 'maximax', wrong: 'MAX({x1})+MAX({x2})+MAX({x3})', why: 'You added the best cases.', fix: 'You choose only one plan. Take the largest of the best cases.' },
         { id: 'maximax-m6', at: 'maximax', wrong: 'MAX({x2})', why: 'You took the best case of the garden café.', fix: 'Compare the best cases of all three rows and take the largest one.' },
-        { id: 'maximax-m7', at: 'maximax', wrong: 'MAX({x3})', why: 'You took the best case of the food truck.', fix: 'Compare the best cases of all three rows and take the largest one.' },
+        { id: 'maximax-m7', at: 'maximax', wrong: 'MAX({x3})', why: 'You took the smallest of the three best cases. It is the best case of the food truck. But the hopeful friend wants the best of the best.', fix: 'Use MAX, not MIN: take the largest of the three best cases.' },
         { id: 'e1-m1', at: 'e1', wrong: '{pr.1}*ABS({x1.1})+{pr.2}*{x1.2}', why: 'You counted the loss of the festival as a gain.', fix: 'The payoff in bad weather is negative. Keep the minus sign.' },
         { id: 'e1-m2', at: 'e1', wrong: '{pr.2}*{x1.1}+{pr.1}*{x1.2}', why: 'You swapped the two chances: bad weather got the chance of good weather, and the other way round.', fix: 'Multiply each payoff by the chance of its own weather, in all three rows.' },
         { id: 'e2-m1', at: 'e2', wrong: '{pr.1}*ABS({x2.1})+{pr.2}*{x2.2}', why: 'You counted the loss of the garden café as a gain.', fix: 'The payoff in bad weather is negative. Keep the minus sign.' },
@@ -254,7 +256,8 @@ const tree1 = {
             lib: [
               { id: 'cost-each-row', step: 'M' + y, over: Object.fromEntries(rows.map((i) => ['M' + (y + i), fill(`{pr.${i + 1}}*{x.${i + 1}}-{$c}`)])), why: 'You multiplied only the income by its chance, and then took off the full launch cost in every row. So the sum counts the launch cost three times.', fix: 'Take the launch cost off the income first, then multiply the result by the chance. Correct the other rows in the same way.' },
               { id: 'avg-products', step: at.emv, wrong: `=AVERAGE(M${y}:M${y + 2})`, why: 'You took the average of the three products. The chances already make the average.', fix: 'Add them.' },
-              { id: 'best-product', step: at.emv, wrong: `=MAX(M${y}:M${y + 2})`, why: 'You took only the largest product.', fix: 'Add all three.' } ] },
+              { id: 'best-product', step: at.emv, wrong: `=MAX(M${y}:M${y + 2})`, why: 'You took only the largest product.', fix: 'Add all three.' },
+              ...[[0, 1, 'high and medium'], [0, 2, 'high and low'], [1, 2, 'medium and low']].map(([i, j, t]) => ({ id: `prod-swap${i}${j}`, step: 'M' + (y + j), over: { ['M' + (y + i)]: fill(`{pr.${j + 1}}*{end.${i + 1}}`), ['M' + (y + j)]: fill(`{pr.${i + 1}}*{end.${j + 1}}`) }, why: `You swapped the chances of ${t} sales.`, fix: 'Multiply each end by the chance in its own row.' })) ] },
           { alt: { ...Object.fromEntries(rows.map((i) => ['P' + (y + i), fill(`{pr.${i + 1}}`)])), [at.emv]: fill(`SUMPRODUCT(P${y}:P${y + 2},{end})`) },
             names: Object.fromEntries(rows.map((i) => ['P' + (y + i), `Chance of the branch in row ${i + 1}: from the table`])),
             lib: [
@@ -264,11 +267,24 @@ const tree1 = {
         ];
       },
       slips: [
+        // round 7
+        ...[[1, 'high'], [2, 'medium'], [3, 'low']].flatMap(([k, t]) => [1, 2, 3].filter((j) => j !== k).map((j) => ({ id: `emv-rest${k}${j}`, at: 'emv', wrong: [1, 2, 3].map((i) => `${i === k ? `(1-{pr.${j}})` : `{pr.${i}}`}*{end.${i}}`).join('+'), why: `The chance of ${t} sales is wrong in your sum. You took 1 minus the chance of one other branch. But there are three branches, and together their chances must be 100%.`, fix: 'Take the chance of each branch from the table.' }))),
+        { id: 'best-q2', at: 'best', wrong: '{emv}+{pat}-{c}', why: 'You added the patent money to the EMV and took off the launch cost once more. But the firm can only launch or sell the patent, not both, and the launch cost is already in the EMV.', fix: 'Take the larger of the two: the EMV of launching and the patent money.' },
+        { id: 'best-q3', at: 'best', wrong: '{pat}-{c}', why: 'You took the launch cost off the patent money. But the firm pays this cost only when it launches.', fix: 'Compare the EMV of launching with the full patent money, and keep the larger one.' },
+        // round 7
+        { id: 'end.1-r1', at: 'end.1', wrong: '{x.1}-{c}-{pat}', why: 'In the branch with high sales you took off the patent money too. But the patent is not a cost of launching. It is the other choice: the firm gets this money only when it does not launch.', fix: 'Subtract only the launch cost. Compare with the patent at the end.' },
+        { id: 'end.2-r2', at: 'end.2', wrong: '{x.2}-{c}-{pat}', why: 'In the branch with medium sales you took off the patent money too. But the patent is not a cost of launching. It is the other choice: the firm gets this money only when it does not launch.', fix: 'Subtract only the launch cost. Compare with the patent at the end.' },
+        { id: 'end.3-r3', at: 'end.3', wrong: '{x.3}-{c}-{pat}', why: 'In the branch with low sales you took off the patent money too. But the patent is not a cost of launching. It is the other choice: the firm gets this money only when it does not launch.', fix: 'Subtract only the launch cost. Compare with the patent at the end.' },
+        { id: 'end.2-r4', at: 'end.2', wrong: '{x.2}+{c}', why: 'In the branch with medium sales you added the launch cost. But it is money that goes out.', fix: 'Subtract the launch cost, as in every launch branch.' },
+        { id: 'end.3-r5', at: 'end.3', wrong: '{x.3}+{c}', why: 'In the branch with low sales you added the launch cost. But it is money that goes out.', fix: 'Subtract the launch cost, as in every launch branch.' },
+        { id: 'end-floor', at: 'end.3', wrong: 'MAX({x.3}-{c},0)', why: 'You let the worst branch end at 0. But the launch cost is already paid, so the firm loses money here.', fix: 'Take the income minus the launch cost. The result may be negative.' },
+        // round 6
+        { id: 'emv-z1', at: 'emv', wrong: 'SUMPRODUCT({pr},{x})-3*{c}', why: 'You took the launch cost off three times, once for each branch. But the firm launches only once, and the chances of the three branches add up to 100%.', fix: 'Subtract the launch cost once from the average income.' },
+        { id: 'best-z2', at: 'best', wrong: '{emv}-{c}', why: 'You took off the launch cost once more. It is already in the EMV of launching.', fix: 'Compare the EMV with the patent money and keep the larger one.' },
         // round 3 of the repairs
         { id: 'best-both', at: 'best', wrong: '{emv}+{pat}', why: 'You added the patent money to the EMV of launching. But the firm can only launch or sell the patent, not both.', fix: 'Take the larger of the two values.' },
         // more (round 8)
         { id: 'end-nodollar', at: 'end.2', wrong: '{x.2}-{pat}', why: 'In the medium branch you took off the patent money instead of the launch cost. This happens when you copy the formula of the first branch down without $ signs: the cell of the launch cost moves one row down.', fix: 'Subtract the launch cost in every branch. $ signs keep its cell in place when you copy.' },
-        { id: 'end-floor', at: 'end.3', wrong: 'MAX({x.3}-{c},0)', why: 'You let the worst branch end at 0. But the launch cost is already paid, so the firm loses money here.', fix: 'Take the income minus the launch cost. The result may be negative.' },
         { id: 'end-abs', at: 'end.3', wrong: '{c}-{x.3}', why: 'You turned the subtraction round in the bad branch, so a loss looks like a gain.', fix: 'Take income minus launch cost in every branch, also when the result is negative.' },
         { id: 'end-low', at: 'end.3', wrong: '{x.3}', why: 'You did not take the launch cost off in the branch with low sales. It is paid there too.', fix: 'Subtract the launch cost in all three branches.' },
         { id: 'end-lowpat', at: 'end.3', wrong: '{x.3}-{c}+{pat}', why: 'You added the patent money to the bad branch. But after a launch you cannot sell the patent any more here.', fix: 'The patent is the other choice. Leave it out of the launch branches.' },
@@ -297,7 +313,7 @@ const tree1 = {
         { id: 'emv-m2', at: 'emv', wrong: 'SUMPRODUCT({pr},{x})', why: 'You forgot the launch cost.', fix: 'It is paid in all three branches, so take it off the income.' },
         { id: 'emv-m3', at: 'emv', wrong: 'SUMPRODUCT({pr},{end})/3', why: 'You divided by 3. The chances already make the average.', fix: 'Leave the division out.' },
         { id: 'emv-m4', at: 'emv', wrong: 'SUM({end})', why: 'You added the three ends. Only one of them will happen.', fix: 'Multiply each end by its chance first, then add.' },
-        { id: 'emv-m5', at: 'emv', wrong: 'SUMPRODUCT({pr},{end})-{pat}', why: 'You took off the patent money.', fix: 'The EMV of launching does not use the patent. You compare the two at the square.' },
+        { id: 'emv-m5', at: 'emv', wrong: 'SUMPRODUCT({pr},{end})-{pat}', why: 'You took the patent money off the EMV. This shows how much better launching is than selling. It is not what launching is worth.', fix: 'Leave the patent out of the EMV. At the square you compare the two and keep the larger one.' },
         { id: 'emv-m6', at: 'emv', wrong: '{pr.1}*{end.1}+{pr.2}*{end.2}', why: 'You left out the branch with low sales.', fix: 'All three branches must be in the sum, also the bad one.' },
         { id: 'emv-m7', at: 'emv', wrong: '{pr.1}*{end.1}', why: 'You used only the best branch.', fix: 'Add the other two branches: each end times its chance.' },
         { id: 'emv-m8', at: 'emv', wrong: '{end.2}', why: 'You took the middle branch as the average.', fix: 'Multiply each of the three ends by its chance, then add.' },
@@ -338,6 +354,25 @@ const tree2 = {
       more: (at, fill) => { // other layouts (round 7)
         const up = pg * (eHi + exp) + (1 - pg) * (eHi2 + exp) - exp > sHi; // growing is the better later choice
         return [
+          // round 7
+          { alt: { K1: fill('{g}*({gh}-{c})'), K2: fill('(1-{g})*({gl}-{c})'), [at.grow]: '=K1+K2' },
+            names: { K1: 'Growing works: chance times profit after the extra cost', K2: 'Growing fails: chance times profit after the extra cost' },
+            lib: [
+              { id: 'k2-nocost', step: 'K2', wrong: fill('(1-{g})*{gl}'), why: 'You forgot the extra cost of growing in the case that growing fails. The firm pays it before it knows the result.', fix: 'Subtract the extra cost here too.' },
+              { id: 'k1-nocost', step: 'K1', wrong: fill('{g}*{gh}'), why: 'You forgot the extra cost of growing in the case that growing works.', fix: 'Subtract the extra cost here too.' },
+              { id: 'k2-chance', step: 'K2', wrong: fill('{g}*({gl}-{c})'), why: 'You used the chance that growing works for the case that it fails.', fix: 'Use 1 minus the chance that growing works.' },
+              { id: 'k2-nochance', step: 'K2', wrong: fill('{gl}-{c}'), why: 'The chance is missing. Growing does not always fail.', fix: 'Multiply by 1 minus the chance that growing works.' },
+              { id: 'k1-nochance', step: 'K1', wrong: fill('{gh}-{c}'), why: 'The chance is missing. Growing does not always work.', fix: 'Multiply by the chance that growing works.' },
+              { id: 'k1-strong', step: 'K1', wrong: fill('{p}*({gh}-{c})'), why: 'You used the chance of a strong market. But the firm grows only after it has seen a strong market.', fix: 'Use the chance that growing works.' },
+              { id: 'k-diff', step: at.grow, wrong: '=K1-K2', why: 'You subtracted the case that growing fails. Both parts already have their own sign.', fix: 'Add the two parts.' } ] },
+          { alt: { K1: fill('{g}*{gh}'), K2: fill('(1-{g})*{gl}'), [at.grow]: fill('K1+K2-{c}') },
+            names: { K1: 'Growing works: chance times profit before the extra cost', K2: 'Growing fails: chance times profit before the extra cost' },
+            lib: [
+              { id: 'q2-chance', step: 'K2', wrong: fill('{g}*{gl}'), why: 'You used the chance that growing works for the case that it fails.', fix: 'Use 1 minus the chance that growing works.' },
+              { id: 'q2-nochance', step: 'K2', wrong: fill('{gl}+0'), why: 'The chance is missing. Growing does not always fail.', fix: 'Multiply by 1 minus the chance that growing works.' },
+              { id: 'q1-strong', step: 'K1', wrong: fill('{p}*{gh}'), why: 'You used the chance of a strong market. But the firm grows only after it has seen a strong market.', fix: 'Use the chance that growing works.' },
+              { id: 'q-cost2', step: at.grow, wrong: fill('K1+K2-2*{c}'), why: 'You took off the extra cost twice. The firm pays it only once.', fix: 'Subtract the extra cost once.' } ] },
+
           { alt: { M1: fill('{p}*{g}'), N1: fill(up ? '{gh}-{c}' : '{stay}'), M2: fill('{p}*(1-{g})'), N2: fill(up ? '{gl}-{c}' : '{stay}'), M3: fill('1-{p}'), N3: fill('{sl}'), [at.small]: '=SUMPRODUCT(M1:M3,N1:N3)' },
             names: { M1: 'Chance of the path strong market, growing works: the two chances multiplied', N1: 'Profit of the path strong market, growing works: after the extra cost', M2: 'Chance of the path strong market, growing fails: the two chances multiplied', N2: 'Profit of the path strong market, growing fails: after the extra cost', M3: 'Chance of a weak market: 1 minus the chance of a strong market', N3: 'Profit in the weak market when you start small', [at.small]: 'EMV of starting small: chance of each path times its profit, added up' },
             lib: [
@@ -349,6 +384,13 @@ const tree2 = {
           { alt: { M4: fill('1-{p}'), M5: fill('{p}*{late}'), M6: fill('M4*{sl}'), M7: fill('{p}*{bh}'), M8: fill('M4*{bl}'), [at.small]: '=M5+M6', [at.big]: '=M7+M8' },
             names: { M4: 'Chance of a weak market: 1 minus the chance of a strong market', M5: 'Start small, strong market: chance times value of the later choice', M6: 'Start small, weak market: chance times profit', M7: 'Start big, strong market: chance times profit', M8: 'Start big, weak market: chance times result' },
             lib: [
+              { id: 'm6-big', step: 'M6', wrong: fill('M4*{bl}'), why: 'You used the weak market of starting big.', fix: 'Use the profit of starting small in a weak market.' },
+              { id: 'm8-small', step: 'M8', wrong: fill('M4*{sl}'), why: 'You used the weak market of starting small.', fix: 'Use the result of starting big in a weak market.' },
+              { id: 'm6-strong', step: 'M6', wrong: fill('{p}*{sl}'), why: 'You used the chance of a strong market for the weak market.', fix: 'Use 1 minus the chance of a strong market.' },
+              { id: 'm8-strong', step: 'M8', wrong: fill('{p}*{bl}'), why: 'You used the chance of a strong market for the weak market.', fix: 'Use 1 minus the chance of a strong market.' },
+              { id: 'm5-stay', step: 'M5', wrong: fill('{p}*MIN({grow},{stay})'), why: 'You used the worse of the two later choices.', fix: 'The firm chooses itself: take the larger of growing and staying small.' },
+              { id: 'm5-g', step: 'M5', wrong: fill('{g}*{late}'), why: 'You used the chance that growing works. Here the question is if the market is strong.', fix: 'Use the chance of a strong market.' },
+              { id: 'small-noweak', step: at.small, wrong: '=M5', why: 'You counted only the strong market. The weak market is left out.', fix: 'Add its chance (1 minus the chance of a strong market) times its profit.' },
               { id: 'weak-same', step: 'M4', wrong: fill('{p}'), why: 'This is the chance of a strong market.', fix: 'For the weak market use 1 minus this chance.' },
               { id: 'weak-g', step: 'M4', wrong: fill('1-{g}'), why: 'This is the chance that growing fails.', fix: 'For the weak market use 1 minus the chance of a strong market.' } ] },
         ];
@@ -385,7 +427,6 @@ const tree2 = {
         { id: 'best-n2', at: 'best', wrong: 'AVERAGE({small},{big})', why: 'You took the average of the two plans. But the firm chooses itself.', fix: 'Take the larger of the two EMVs.' },
         { at: 'grow', wrong: '{g}*{gh}+(1-{g})*{gl}', why: 'You forgot the extra cost of growing.', fix: 'Subtract it once. It is paid whether growing works or not.' },
         { at: 'grow', wrong: '{g}*({gh}-{c})+(1-{g})*{gl}', why: 'You only paid the cost when growing works.', fix: 'The money is spent before you know the result. Subtract it in both branches.' },
-        { at: 'small', wrong: '{p}*{late}', why: 'You left out the weak market.', fix: 'Add its chance (1 − the chance of a strong market) times its profit.' },
         { at: 'small', wrong: '{p}*MIN({grow},{stay})+(1-{p})*{sl}', why: 'You used the worse of the two later choices.', fix: 'At a square you may choose, so take the better one: grow or stay small.' },
         { at: 'big', wrong: '{p}*{bh}-(1-{p})*{bl}', why: 'You subtracted a negative number, so the loss became a gain.', fix: 'The profit in the weak market already has a minus. Always <b>add</b> chance times profit.' },
         // more (round 7)
@@ -405,7 +446,7 @@ const tree2 = {
         { id: 'late-m5', at: 'late', wrong: 'MIN({grow},{stay})', why: 'You took the worse of the two later choices.', fix: 'The firm chooses itself, so take the larger one.' },
         { id: 'late-m6', at: 'late', wrong: '{gh}-{c}', why: 'You used the best result of growing. But it is not sure that growing works.', fix: 'Use the EMV of growing, and compare it with staying small.' },
         { id: 'small-m1', at: 'small', wrong: '{p}*({late}-{c})+(1-{p})*{sl}', why: 'You took off the extra cost of growing once more. It is already in the EMV of growing.', fix: 'Use the value of the later choice as it is.' },
-        { id: 'small-m2', at: 'small', wrong: '{p}*{late}-(1-{p})*{sl}', why: 'You subtracted a negative number, so the loss became a gain.', fix: 'The profit in the weak market already has its sign. Always add chance times profit.' },
+        { id: 'small-m2', at: 'small', wrong: '{p}*{late}-(1-{p})*{sl}', why: sLo < 0 ? 'The loss of the weak market counts as a gain in your formula. The minus sign got lost, or you subtracted a number that is already negative.' : 'You subtracted the weak market. But the firm still earns money there.', fix: 'Keep the number of the weak market with its own sign, and always add chance times profit.' },
         { id: 'small-m3', at: 'small', wrong: '{p}*{stay}+(1-{p})*{sl}', why: 'You stayed small in the strong market, without looking at growing.', fix: 'Use the better of the two later choices.' },
         { id: 'small-m4', at: 'small', wrong: '{p}*{late}+{sl}', why: 'You counted the weak market in full.', fix: 'Multiply it by its chance: 1 minus the chance of a strong market.' },
         { id: 'small-m5', at: 'small', wrong: 'AVERAGE({late},{sl})', why: 'You took the plain average of the two markets.', fix: 'They are not equally likely. Use the chance of a strong market, and 1 minus this chance.' },
@@ -473,6 +514,9 @@ const flip = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'flip-z1', at: 'flip', wrong: '{s}/{e1}', why: 'You divided the safe money by the EMV of the app. But this EMV already uses the guess of the boss, and you are looking for the chance itself.', fix: 'Divide what the firm misses if the app fails (safe money plus loss) by the whole distance between gain and loss.' },
+        { id: 'flip-z2', at: 'flip', wrong: '({s}-{l})/({w}+{l})', why: 'You subtracted the loss from the safe money. But if the app fails, the firm misses the safe money and also pays the loss, so both count.', fix: 'Add the loss to the safe money. Then divide by gain plus loss.' },
         // round 5
         { id: 'e1-half', at: 'e1', wrong: '({w}-{l})/2', why: 'You gave gain and loss the same weight, as if the chance were 50%. The question gives another chance.', fix: 'Multiply the gain by the chance that the app works, and the loss by 1 minus this chance.' },
         { id: 'e1-vs', at: 'e1', wrong: '{p}*{w}-(1-{p})*({l}+{s})', why: 'You added the safe job to the loss. But the question asks only what the app earns on average.', fix: 'Use only the gain and the loss of the app. Compare with the safe job after that.' },

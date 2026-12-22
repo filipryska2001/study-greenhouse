@@ -86,6 +86,16 @@ const profitModel = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'cost-z1', at: 'cost', wrong: '{f}/{q}+{v}*{q}', why: 'You divided the rent and staff by the boxes. That is the rent and staff for one box, but the food and packing are counted for all boxes.', fix: 'Add the full rent and staff of the month to the food and packing of all boxes.' },
+        { id: 'cost-z2', at: 'cost', wrong: '{f}+{v}+{q}', why: 'You only added the numbers of the question. A cost per box and a number of boxes must be multiplied, not added.', fix: 'Multiply the food and packing per box by the boxes. Then add the rent and staff once.' },
+        { id: 'cost-z3', at: 'cost', wrong: '({f}/{q}+{v})*{p}', why: 'You worked out the cost of one box well, but then you multiplied it by the price. The price says what a box brings in, not how many boxes there are.', fix: 'Multiply the cost of one box by the boxes sold.' },
+        { id: 'cost-z4', at: 'cost', wrong: '({f}+{v}*{q})/2', why: 'You took the average of the two costs. But the firm must pay both of them in full.', fix: 'Add the rent and staff and the food and packing of all boxes.' },
+        { id: 'prof-z5', at: 'prof', wrong: '{f}/({p}-{v})', why: 'This is the break-even formula. It tells how many boxes pay the rent and staff. It is not the profit.', fix: 'Take the revenue minus the total cost.' },
+        { id: 'prof-z6', at: 'prof', wrong: '({p}-{v})*{q}-{f}/{q}', why: 'You took off only the rent and staff of one box. But the margin is the one of all boxes.', fix: 'Subtract the full rent and staff of the month.' },
+        { id: 'mar-z7', at: 'mar', wrong: '{p}-{cost}', why: 'You took the cost of the whole month off the price of one box. The unit margin looks at one box only.', fix: 'Take the price of one box minus the food and packing of one box.' },
+        { id: 'mar-z8', at: 'mar', wrong: '{p}-{f}/{q}', why: 'You took off the rent and staff of one box, but not its food and packing. The unit margin is about the cost that comes with each extra box.', fix: 'Take the price minus the food and packing per box.' },
+        { id: 'mar-z9', at: 'mar', wrong: '{v}/{p}', why: 'This is the part of the price that goes to food and packing. It is a share, not an amount in DKK.', fix: 'Subtract: price minus food and packing per box.' },
         // round 5
         { id: 'cost-4rent', at: 'cost', wrong: '4*{f}+{v}*{q}', why: 'You counted the rent and staff four times, once for every week. But the amount in the question is for the whole month.', fix: 'Add the rent and staff only once.' },
         { id: 'cost-week', at: 'cost', wrong: '{f}/4+{v}*{q}', why: 'You used only a quarter of the rent and staff, as for one week. But the boxes are the sales of a whole month.', fix: 'Add the full monthly amount once.' },
@@ -200,6 +210,11 @@ const breakEven = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'be-z1', at: 'be', wrong: '{f}/({p}+{v})', why: 'You added the materials to the price. But the materials cost money, so a ticket leaves less than its price.', fix: 'Divide the hall and teacher by the price minus the materials.' },
+        { id: 'prof-z2', at: 'prof', wrong: '({q}-{be})*{mar}-{f}', why: 'You counted only the tickets above break-even. The first tickets have already paid the hall and teacher, so you took this cost off twice.', fix: 'Multiply the tickets above break-even by the unit margin and stop there. You can also take the margin on all tickets minus the hall and teacher.' },
+        { id: 'prof-z3', at: 'prof', wrong: '({q}-{be})*{v}', why: 'You multiplied the tickets above break-even by the materials. But each of these tickets earns the unit margin.', fix: 'Multiply by the price minus the materials.' },
+        { id: 'safe-z4', at: 'safe', wrong: '({q}-{be})/100', why: 'You divided by 100. That does not turn tickets into a share of the plan.', fix: 'Divide the tickets you can lose by the planned tickets. Then show the result as a percent.' },
         // round 5
         { id: 'mar-price', at: 'mar', wrong: '{p}', why: 'This is only the ticket price. The materials that each guest uses are not taken off yet.', fix: 'Take the materials per guest off the ticket price.' },
         { id: 'mar-mat', at: 'mar', wrong: '{v}', why: 'This is only what one guest costs. The margin is what is left of the ticket price after that.', fix: 'Take the materials per guest off the ticket price.' },
@@ -300,6 +315,11 @@ const targetPrice = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'price-z1', at: 'price', wrong: '({f}+{g})/({p}-{v})', why: 'You used the break-even formula. It gives the number of services needed at the price of today. But the number of services stays the same here, and the price is what you look for.', fix: 'Share the shop cost and the target profit over the services. Then add the parts per service.' },
+        { id: 'price-z2', at: 'price', wrong: '({f}+{g})/{q}-{v}', why: 'You took the parts off. But the customer must pay them on top of the shop cost and the profit.', fix: 'Add the parts per service.' },
+        { id: 'price-z3', at: 'price', wrong: '{p}+({g}-{prof})/({p}-{v})', why: 'You divided the missing profit by the unit margin of today. That gives a number of extra services, not an amount per service.', fix: 'Share the missing profit over the services of the month, then add it to the price of today.' },
+        { id: 'up-z4', at: 'up', wrong: '({price}-{p})/{v}', why: 'You compared the increase with the parts cost. But the question asks how much the price goes up.', fix: 'Divide the increase by the price of today.' },
         // more (round 8)
         { id: 'need-n1', at: 'need', wrong: '{f}+{v}*{q}+{g}/12', why: 'You divided the target profit by 12. But the target is already a profit per month, just like the other numbers.', fix: 'Use the full target profit.' },
         { id: 'need-n2', at: 'need', wrong: '{f}+{v}*{q}+{g}*12', why: 'You used the target profit of a whole year. But the services and the shop cost are for one month.', fix: 'Use the target profit once.' },
@@ -379,6 +399,9 @@ const discount = {
           lib: [] },
       ],
       slips: [
+        // round 6
+        { id: 'k1-z1', at: 'k1', wrong: '{q}*{c.3}', why: 'You used the price of the last row for the order you need. But this order is still too small for that row.', fix: 'Use the price of the last row whose order size is not above your order.' },
+        { id: 'p1-z2', at: 'p1', wrong: 'VLOOKUP({q},{t.1}:{c.3},1)', why: 'You read the first column of the table. It holds the order sizes, not the prices.', fix: 'The last number in VLOOKUP must be 2, because the prices stand in the second column.' },
         // round 5
         { id: 'p2-old', at: 'p2', wrong: '{c.2}', why: 'You kept the price of the middle row. But the bigger order reaches the last step of the table.', fix: 'Use the price of the last row.' },
         { id: 'p2-avg', at: 'p2', wrong: 'AVERAGE({c.1}:{c.3})', why: 'You took the average of the three prices. But all boxes of one order get one price.', fix: 'Use the price of the last row.' },
@@ -387,7 +410,7 @@ const discount = {
         { id: 'p2-per', at: 'p2', wrong: '{c.3}/{big}', why: 'You divided the price by the boxes. But the table gives the price of one box already.', fix: 'Use the price of the last row as it is.' },
         { id: 'p1-diff', at: 'p1', wrong: '{c.1}-{c.2}', why: 'This is only the discount of the second row, not the price you pay.', fix: 'Use the price of the last row that is not above your order.' },
         { id: 'p1-step', at: 'p1', wrong: '{t.2}', why: 'You read the first column of the table, the order size. The prices stand in the second column.', fix: 'In VLOOKUP the last number must be 2.' },
-        { id: 'p2-step', at: 'p2', wrong: '{t.3}', why: 'You read the first column of the table, the order size. The prices stand in the second column.', fix: 'In VLOOKUP the last number must be 2.' },
+        { id: 'p2-step', at: 'p2', wrong: 'VLOOKUP({big},{t.1}:{c.3},1)', why: 'You read the first column of the table, the order size. The prices stand in the second column.', fix: 'In VLOOKUP the last number must be 2.' },
         { id: 'save-extra', at: 'save', wrong: '{k1}-{k2}+({big}-{q})*{p2}', why: 'You added a value for the extra boxes. The question compares only what the firm pays.', fix: 'Take the first cost minus the second cost.' },
         // more (round 8)
         { id: 'k2-n1', at: 'k2', wrong: '{c.2}*{big}', why: 'You used the price of the middle row for the bigger order. But “order size from” means that the lowest price starts exactly at this number of boxes.', fix: 'Use the price of the last row for the bigger order.' },
@@ -488,6 +511,8 @@ const whatIf = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'best-z1', at: 'best', wrong: 'MAX({pr})/5', why: 'You divided the best profit by the number of prices. But the firm uses only one of the five prices.', fix: 'Take the largest profit of the table as it is.' },
         // round 5
         { id: 'pr-shop2', at: 'pr', wrong: (i) => `({p.${i}}-{$c})*{q.${i}}-2*{$f}`, why: 'You subtracted the web shop twice. It is paid only once a week.', fix: 'When it is already in your total cost, do not take it off again.' },
         { id: 'pr-covers2', at: 'pr', wrong: (i) => `({p.${i}}-2*{$c})*{q.${i}}-{$f}`, why: 'You paid for the covers twice: once in the margin, and once more in the cost.', fix: 'Take off the cost of the covers only once.' },

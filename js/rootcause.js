@@ -6,7 +6,7 @@
 import { SheetModel } from './sheet.js';
 import { chainOf, ast, ser, nodes, put, Trial, tidy } from './diagnose.js';
 import { mapFormula } from './libcheck.js';
-import { swapAfter } from './rx.js';
+import { swapAfter, findAfter } from './rx.js';
 
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const same = (u, v) => isNum(u) && isNum(v) && Math.abs(u - v) <= 1e-7 * Math.max(1e-6, Math.abs(v));
@@ -48,6 +48,11 @@ export const shift = (raw, dc, dr) => String(raw).replace(/(\$?)([A-Z])(\$?)(\d{
 const words = (raw) => String(raw).replace(/[\s$]/g, '').match(/[A-Z]{1,2}\d{1,3}(?![\d(])|\d+(?:\.\d+)?%?|[A-Z][A-Z.\d]*|[^A-Z\d]/g) || [];
 // how many parts of a formula change
 export const steps2 = (r1, r2) => { const p = words(r1), q = words(r2); let row = q.map((_, i) => i + 1); row.unshift(0); p.forEach((x, i) => { const nx = [i + 1]; q.forEach((y, j) => nx.push(Math.min(nx[j] + 1, row[j + 1] + 1, row[j] + (x === y ? 0 : 1)))); row = nx; }); return { d: row[q.length], rel: row[q.length] / Math.max(p.length, q.length, 1) }; };
+// a column worked out from a row of the question: one cell down here is one cell to the right there
+const alikeT = (r1, c1, r2, c2) => {
+  const p = words(r1), q = words(r2), dc = c2.charCodeAt(0) - c1.charCodeAt(0), dr = +c2.slice(1) - +c1.slice(1); let moves = 0;
+  return p.length === q.length && p.every((x, i) => { const y = q[i]; if (x === y) return true; if (!/^[A-Z]\d+$/.test(x) || y !== String.fromCharCode(x.charCodeAt(0) + dr) + (+x.slice(1) + dc)) return false; moves++; return true; }) && moves > 0;
+};
 const alike = (r1, c1, r2, c2) => {
   const p = words(r1), q = words(r2), dc = c2.charCodeAt(0) - c1.charCodeAt(0), dr = +c2.slice(1) - +c1.slice(1);
   return p.length === q.length && p.every((x, i) => { const y = q[i]; if (x === y) return true; if (/^[A-Z]\d+$/.test(x) && /^[A-Z]\d+$/.test(y)) return y === String.fromCharCode(x.charCodeAt(0) + dc) + (+x.slice(1) + dr); return /^\d+$/.test(x) && /^\d+$/.test(y) && Math.abs(+y - +x) === Math.abs(dc + dr); });
@@ -66,6 +71,41 @@ function runs(cells, raw, loose) {
 // the columns of the model sheet: cells right under each other
 function columns(cells) {
   const out = []; cells.forEach((c) => { if (cells.includes(c[0] + (+c.slice(1) - 1))) return; const g = [c]; for (;;) { const nx = c[0] + (+g[g.length - 1].slice(1) + 1); if (!cells.includes(nx)) break; g.push(nx); } if (g.length > 1) out.push(g); });
+  return out;
+}
+
+// The cells of the student that are right: number and formula agree with a step of a model solution (any layout), also with other
+// numbers in the question. Such a cell is never the mistake: the wrong thing is the cell that uses it. KEEP holds them while one
+// answer is explained; every search below leaves them alone.
+export let KEEP = new Set(); export const setKeep = (s) => { KEEP = s; };
+// Returns a Map: cell -> the same step written with the cells of the question when the student typed numbers in it, else ''.
+export function fineCells(raw, data, refs, ansRef, ai) {
+  const out = new Map(); out.strong = new Set(); const kids = (q) => (q.k === 'bin' ? [q.l, q.r] : q.k === 'neg' || q.k === 'pct' ? [q.e] : q.k === 'fn' ? q.args : []);
+  // the step of the solution with only cells of the question in it
+  const plain = (r, R) => { let n = 0; const go = (q, d) => { if (d > 9 || n++ > 80) throw 0; if (q.k === 'ref') { const x = q.v.replace(/\$/g, ''); if (r.cells[x] === undefined || data[x] !== undefined) return { k: 'ref', v: x }; const t = ast(String(r.cells[x])); if (!t) throw 0; return go(t, d + 1); } if (q.k === 'range') { const a = q.a.replace(/\$/g, ''), b = q.b.replace(/\$/g, ''); for (let c = a.charCodeAt(0); c <= b.charCodeAt(0); c++) for (let i = +a.slice(1); i <= +b.slice(1); i++) if (r.cells[String.fromCharCode(c) + i] !== undefined) throw 0; return q; } return q.k === 'bin' ? { ...q, l: go(q.l, d), r: go(q.r, d) } : q.k === 'neg' || q.k === 'pct' ? { ...q, e: go(q.e, d) } : q.k === 'fn' ? { ...q, args: q.args.map((x) => go(x, d)) } : q; }; try { return go(ast(String(r.cells[R])), 0); } catch (_) { return null; } };
+  // =90/30 is written like (C2-C3)/(B3-B2): the same operations with the same numbers
+  const like = (x, y, S, D) => { const v = (q, X) => { try { return X.evalAst(q, new Set()); } catch (_) { return NaN; } }; if (['num', 'pct', 'ref'].includes(x.k)) { const u = v(x, S); return u !== 0 && same(u, v(y, D)); } if (x.k !== y.k) return false; if (x.k === 'bin') return x.op === y.op && ((like(x.l, y.l, S, D) && like(x.r, y.r, S, D)) || ('+*'.includes(x.op) && like(x.l, y.r, S, D) && like(x.r, y.l, S, D))); const a = kids(x), b = kids(y); return a.length > 0 && a.length === b.length && (x.k !== 'fn' || x.name === y.name) && a.every((q, i) => like(q, b[i], S, D)); };
+  if (Object.keys(data).some((c) => String(raw[c] ?? '') !== String(data[c]))) return out;
+  const typed = (r) => findAfter(String(r), 'A-Z$\\d.:', '\\d+(?:\\.\\d+)?%?(?!\\()').some((t) => { const v = parseFloat(t); return !Number.isInteger(v) || t.endsWith('%') || (v > 12 && ![100, 365].includes(v)); }), up = (o, c) => chainOf(o, c).concat(c).filter((x) => data[x] === undefined).map((x) => String(o[x] ?? '')).join(' ');
+  const S = new SheetModel(raw), all = Object.keys(raw).filter((c) => data[c] === undefined).slice(0, 40), cs = [...new Set(chainOf(raw, ansRef).concat(all))].filter((c) => { if (c === ansRef || data[c] !== undefined || raw[c] === undefined) return false; const r = String(raw[c]).trim(), v = at(S, c); return isNum(v) && ![0, 1].includes(v) && (r[0] !== '=' ? String(+Math.abs(v).toPrecision(12)).replace(/^0\.0*|\./g, '').length >= 3 : /[-+*/^(]/.test(r.slice(2))) && !rowMates(raw, data, c).length; }); if (!cs.length) return out;
+  const given = new SheetModel(data), gv = Object.keys(data).map((c) => at(given, c)).filter(isNum), ds = [moved(data, 7), moved(data, 29), moved(data, 53, true), wide(data, 101 * 7919)], SS = [], t0 = Date.now();
+  // a step of another layout only, that is no answer: the student may have wanted something else there. Then the cell may still be the mistake
+  const firm = (r, R, w, c) => { if (ways.get(r).has(R)) onWay.add(c); if (r === refs[0] || r.answers.some((q) => same(at(M0, q), w)) || String(raw[c]).trim()[0] !== '=') out.strong.add(c); }, M0 = new SheetModel({ ...data, ...refs[0].cells });
+  const onWay = new Set(), ways = new Map(refs.map((r) => [r, new Set(chainOf({ ...data, ...r.cells }, r.answers[ai] || ''))]));
+  for (const r of refs) {
+    if (Date.now() - t0 > 150) break; const base = { ...data, ...r.cells }, M = new SheetModel(base), MM = [];
+    for (const R of Object.keys(r.cells)) { if (data[R] !== undefined) continue; const w = at(M, R); if (!isNum(w)) continue;
+      for (const c of cs) { if (out.get(c) && out.strong.has(c)) continue; const v = at(S, c), tx = String(raw[c]).trim(); if (Math.abs(v - w) > 1e-9 * Math.max(1e-6, Math.abs(w))) continue;
+        const mine = up(raw, c), sol = up(base, R); if (/\b(?:RATE|IRR)\(/i.test(mine) !== /\b(?:RATE|IRR)\(/i.test(sol)) continue;
+        if (tx[0] !== '=') { if (!gv.some((g) => same(g, v))) { const p = plain(r, R), f = p ? '=' + ser(p) : ''; firm(r, R, w, c); if (!out.get(c)) out.set(c, f.length < 120 && /[A-Z]\d/.test(f) && !typed(f) ? f : ''); } continue; }
+        if (typed(mine)) { const p = plain(r, R), t = ast(tx); if (String(+Math.abs(v).toPrecision(10)).replace(/^0\.0*|\.|0+$/g, '').length >= 3 || (p && t && like(t, p, S, given))) { const f = p ? '=' + ser(p) : '', ok = f.length < 120 && /[A-Z]\d/.test(f) && !typed(f); firm(r, R, w, c); if (!out.get(c)) out.set(c, ok ? f : ''); } continue; }
+        if (ds.every((d, i) => { const p = at(MM[i] || (MM[i] = new SheetModel({ ...base, ...d })), R); return !isNum(p) || same(at(SS[i] || (SS[i] = new SheetModel({ ...raw, ...d })), c), p); })) { firm(r, R, w, c); out.set(c, ''); } } }
+  }
+  // a right number for another answer, but one other cell in it gives what this answer needs (=D1/(D1+D2) again where =D1/(D1+B1) belongs): the
+  // click in that cell is the mistake. Only when no single other cell in the cells that use it repairs the answer too
+  if (ai !== undefined && refs[0].answers[ai]) { const W = [data, ds[0], ds[1]].map((d) => ({ r: { ...raw, ...d }, m: at(new SheetModel({ ...d, ...refs[0].cells }), refs[0].answers[ai]) })), chain = chainOf(raw, ansRef).filter((c) => data[c] === undefined && raw[c] !== undefined), t1 = Date.now();
+    const oneClick = (c, only) => { const s = String(raw[c]), toks = findAfter(s, 'A-Z$:', '[A-Z]\\d+(?![\\d:(])'), to = [...new Set(Object.keys(data).filter((q) => isNum(at(S, q))).concat(all.filter((q) => q !== c && isNum(at(S, q)) && !chainOf(raw, q).includes(c))))]; for (const t of new Set(toks)) { if (only && t !== only) continue; for (const q of to) { if (q === t || Date.now() - t1 > 120) continue; const f = swapAfter(s, 'A-Z$:', '[A-Z]\\d+(?![\\d:(])', (x) => (x === t ? q : x)); if (W.every((w) => isNum(w.m) && same(at(new SheetModel({ ...w.r, [c]: f }), ansRef), w.m))) return true; } } return false; };
+    for (const c of [...out.strong]) if (!onWay.has(c) && chain.includes(c) && String(raw[c]).trim()[0] === '=' && oneClick(c) && !chain.some((u) => u !== c && String(raw[u] ?? '')[0] === '=' && chainOf(raw, u)[1] !== undefined && findAfter(String(raw[u]), 'A-Z$:', '[A-Z]\\d+(?![\\d:(])').includes(c) && oneClick(u, c))) { out.strong.delete(c); } }
   return out;
 }
 
@@ -89,7 +129,7 @@ export function rootCause({ raw, data, ref, ai, ansRef, budgetMs = 250 }) {
   groups.forEach((g) => { if (g.every((c) => [0, 1].includes(at(worlds[0].S, c)))) { const fits = mRuns.some((mr) => mr.length === g.length && worlds.every((w) => g.every((c, i) => same(at(w.S, c), w.m[mr[i]])))); if (!fits) g.forEach((c) => { isStep[c] = null; }); } });
   const ups = Object.fromEntries(chain.map((c) => [c, chainOf(raw, c).filter((q) => q !== c && chain.includes(q))]));
   const order = chain.slice().sort((x, y) => ups[x].length - ups[y].length || chain.indexOf(x) - chain.indexOf(y));
-  const bad = order.filter((c) => c === ansRef || !isStep[c]);
+  const bad = order.filter((c) => c === ansRef || (!isStep[c] && !KEEP.has(c)));
   const formulaFor = (R, c, extra = {}) => mapFormula(ref, data, { ...raw, ...extra }, R, c);
   // cells of a group that were right already stay as they are
   const prune = (r) => { if (!r || r.fixes.length < 2) return r; const S0 = worlds[0].S, S1 = new SheetModel({ ...raw, ...r.set }), keep = r.fixes.filter((f) => !same(at(S0, f.cell), at(S1, f.cell)) || worlds.some((w) => !same(at(w.S, f.cell), at(new SheetModel({ ...w.r, ...r.set }), f.cell)))); if (keep.length === r.fixes.length) return r; const set = Object.fromEntries(keep.map((f) => [f.cell, f.raw])); return keep.length && rightRaw(set) ? { ...r, fixes: keep, set, group: keep.length > 1 ? keep.map((f) => f.cell) : undefined } : r; };
@@ -112,13 +152,13 @@ export function rootCause({ raw, data, ref, ai, ansRef, budgetMs = 250 }) {
     return ok && rightRaw(set) ? { fixes: g.map((q) => ({ cell: q, step: steps.find((T) => worlds.every((w) => same(at(new SheetModel({ ...w.r, ...set }), q), w.m[T]))) || R, raw: set[q] })), set, group: g, isStep } : null;
   };
   // last: a cell that shows a step of the model, but the step of another answer or another column
-  const rest = order.filter((c) => !bad.includes(c) && String(raw[c])[0] === '='); let round = 1;
+  const rest = order.filter((c) => !bad.includes(c) && !KEEP.has(c) && String(raw[c])[0] === '='); let round = 1;
   // the cell is wrong AND a helper cell it uses is wrong too: name both. The helper gets the model step that makes the
   // formula in the cell shorter, because it can then point to the helper.
   const withHelpers = (r) => {
     if (!r || r.group || r.fixes.length !== 1) return r;
     const { cell: c, step: R } = r.fixes[0], used = (f) => new Set(f.match(/[A-Z]\d{1,3}(?![\d(])/g) || []), own = used(String(raw[c]).replace(/\$/g, ''));
-    const hs = ups[c].filter((q) => !isStep[q] && own.has(q) && ups[q].every((x) => isStep[x])).slice(0, 3); if (!hs.length) return r;
+    const hs = ups[c].filter((q) => !isStep[q] && !KEEP.has(q) && own.has(q) && ups[q].every((x) => isStep[x])).slice(0, 3); if (!hs.length) return r;
     const kids = (n) => (n.k === 'bin' ? [n.l, n.r] : n.k === 'neg' || n.k === 'pct' ? [n.e] : n.k === 'fn' ? n.args : []);
     const swap = (n, k, h) => (ser(n) === k ? { k: 'ref', v: h } : n.k === 'bin' ? { ...n, l: swap(n.l, k, h), r: swap(n.r, k, h) } : n.k === 'neg' || n.k === 'pct' ? { ...n, e: swap(n.e, k, h) } : n.k === 'fn' ? { ...n, args: n.args.map((x) => swap(x, k, h)) } : n);
     let set = {}, best = r.fixes[0].raw; const pre = [];
@@ -160,7 +200,7 @@ export function rootCause({ raw, data, ref, ai, ansRef, budgetMs = 250 }) {
     if (rest.includes(c)) { round = 2; if (!second && third && third.fixes.length === 1 && third.fixes[0].cell === ansRef && !third.weak) return third; }
     const first = ups[c].every((q) => isStep[q]);
     // two wrong helper cells (two swapped weights) and a right formula after them: fix the helpers
-    const h2 = ups[c].filter((q) => !isStep[q] && String(raw[q])[0] === '=' && ups[q].every((x) => isStep[x])); if (h2.length === 2 && !groups.some((g) => h2.every((q) => g.includes(q)))) {
+    const h2 = ups[c].filter((q) => !isStep[q] && !KEEP.has(q) && String(raw[q])[0] === '=' && ups[q].every((x) => isStep[x])); if (h2.length === 2 && !groups.some((g) => h2.every((q) => g.includes(q)))) {
       const st = steps.filter((R) => R !== want && isNum(worlds[0].m[R]) && worlds[0].m[R] !== 0).slice(0, 18), was = h2.map((q) => at(worlds[0].S, q)), hits = [], far = (u, v) => (u * v > 0 ? Math.abs(Math.log(u / v)) : 9);
       for (const R of st) for (const T of st) { if (R === T || late()) continue; const u = worlds[0].m[R], v = worlds[0].m[T]; if (same(at(new SheetModel({ ...raw, [h2[0]]: lit(u), [h2[1]]: lit(v) }), ansRef), worlds[0].m[want]) && right({ [h2[0]]: R, [h2[1]]: T })) hits.push({ R, T, d: far(was[0], u) + far(was[1], v) }); }
       hits.sort((x, y) => x.d - y.d); for (const h of hits) { const r = finish([[h2[0], h.R], [h2[1], h.T]]); if (r) return { ...r, two: true, first: true }; }
@@ -313,7 +353,7 @@ export function moveUp({ raw, data, ref, ai, ansRef, cell, good, isStep }) {
   const spoils = (set) => { const S1 = new SheetModel({ ...raw, ...set }); return rightNow.some((q) => !(q in set) && !stepV(at(S1, q))); };
   for (const h of cells) {
     if (Date.now() - t0 > 300) break;
-    if (data[h] !== undefined || inNew.has(h) || String(raw[h] || '')[0] !== '=') continue;
+    if (data[h] !== undefined || KEEP.has(h) || inNew.has(h) || String(raw[h] || '')[0] !== '=') continue;
     for (const p of parts) {
       const f = `=${p}`; if (f.replace(/\$/g, '') === String(raw[h]).replace(/[\s$]/g, '')) continue;
       if (isStep && ref.answers.includes(isStep[h]) && /^=-?[A-Z]\d+$/.test(f)) continue; // a right answer of its own: only the wrong cell was used
@@ -355,7 +395,7 @@ export function rowMates(raw, data, cell) {
 const matesBoth = (raw, data, cell, loose) => {
   const near = (c, dc, dr) => String.fromCharCode(c.charCodeAt(0) + dc) + (+c.slice(1) + dr), out = [];
   const isF = (c) => c[0] >= 'A' && +c.slice(1) > 0 && data[c] === undefined && String(raw[c] ?? '')[0] === '=' && /[A-Z]\$?\d/.test(raw[c]);
-  const eq = (c) => (loose ? alike(raw[cell], cell, raw[c], c) : shape(raw[c], c) === shape(raw[cell], cell));
+  const eq = (c) => (loose ? alike(raw[cell], cell, raw[c], c) || alikeT(raw[cell], cell, raw[c], c) : shape(raw[c], c) === shape(raw[cell], cell));
   for (const [dc, dr] of [[0, 1], [1, 0]]) { const l = []; for (const s of [-1, 1]) for (let c = near(cell, dc * s, dr * s); isF(c) && eq(c); c = near(c, dc * s, dr * s)) l.push(c); if (l.length) out.push(l); }
   return out;
 };
@@ -374,7 +414,7 @@ export function helperSlip({ raw, data, ref, ai, ansRef, only = null, isStep = n
   chainOf(base, want).filter((c) => ref.cells[c] !== undefined).forEach((c) => { const t = ast(String(ref.cells[c])); if (!t) return; (function go(n) { if (n.k === 'num') { if (n.v > 1 && n.v <= 1000 && Number.isInteger(n.v)) consts.add(n.v); return; } if (subs.length < 160 && (n.k === 'bin' || n.k === 'fn')) { try { const f = `=${ser(n)}`, u = tv(new Trial({ ...base, Z199: f }), 'Z199'), v = tv(new Trial({ ...base, ...ds[0], Z199: f }), 'Z199'); if (isNum(u) && isNum(v)) subs.push([u, v]); } catch (_) {} } kidsOf(n).forEach(go); })(t); });
   const inModel = (u, v) => subs.some(([p, q]) => (same(u, p) && same(v, q)));
   const steps = Object.keys(ref.cells), shows = (c) => { const u = tv(R0, c), v = tv(R1, c); return steps.some((R) => same(u, tv(M0, R)) && same(v, tv(M1, R)) && u !== 0); };
-  const cand = (only ? [only] : chain.filter((c) => c !== ansRef && !(isStep && isStep[c]) && !shows(c))).filter((c, i, l) => { const m = matesBoth(raw, data, c).flat(); if (only) return true; if (m.length && [c, ...m].every((x) => { const u = tv(R0, x), v = tv(R1, x); return steps.some((R) => same(u, tv(M0, R)) && same(v, tv(M1, R))); })) return false; return !m.some((x) => l.indexOf(x) >= 0 && l.indexOf(x) < i); }).slice(0, 12); if (!cand.length) return null;
+  const cand = (only ? [only] : chain.filter((c) => c !== ansRef && !KEEP.has(c) && !(isStep && isStep[c]) && !shows(c))).filter((c, i, l) => { const m = matesBoth(raw, data, c).flat(); if (only) return true; if (m.length && [c, ...m].every((x) => { const u = tv(R0, x), v = tv(R1, x); return steps.some((R) => same(u, tv(M0, R)) && same(v, tv(M1, R))); })) return false; return !m.some((x) => l.indexOf(x) >= 0 && l.indexOf(x) < i); }).slice(0, 12); if (!cand.length) return null;
   const nums = Object.keys(data).filter((c) => isNum(tv(R0, c))).slice(0, 30), N = (v) => ({ k: 'num', v }), RF = (v) => ({ k: 'ref', v }), Bn = (op, l, r) => ({ k: 'bin', op, l, r }), good = [], bare = (x) => x.replace(/\$/g, '');
   const kept = Object.keys(raw).filter((c) => isF1(c) && shows(c));
   const fine = (set) => { if (!same(tv(new Trial({ ...raw, ...set }), ansRef), goal)) return false; let n = 0; for (let i = 0; i < ds.length; i++) { if (!isNum(goals[i])) continue; n++; if (!same(tv(new Trial({ ...raw, ...set, ...ds[i] }), ansRef), goals[i])) return false; } if (n < 3) return false; const A = new Trial({ ...raw, ...set }); return kept.every((c) => c in set || same(tv(A, c), tv(R0, c)) || steps.some((R) => same(tv(A, c), tv(M0, R)))); };
@@ -386,7 +426,7 @@ export function helperSlip({ raw, data, ref, ai, ansRef, only = null, isStep = n
     nodes(t).forEach(({ n, path }) => {
       if (n.k === 'ref') pool.forEach((y) => { if (y !== bare(n.v)) add(n, path, RF(y), 1, [bare(n.v), y]); });
       if (n.k === 'num' && [...consts].some((v) => v !== n.v)) [...consts].filter((v) => v !== n.v).forEach((v) => add(n, path, N(v), 1.6));
-      if (n.k === 'bin') { if ('+-*/'.includes(n.op)) '+-*/'.split('').filter((o) => o !== n.op).forEach((o) => add(n, path, { ...n, op: o }, 1, null, (q) => ({ ...q, op: o }))); if ('+-*/^'.includes(n.op)) { add(n, path, n.l, 1, null, (q) => q.l); add(n, path, n.r, 1, null, (q) => q.r); } if (n.op === '-' && n.l.k === 'num' && n.l.v === 1) add(n, path, Bn('/', N(1), Bn('+', N(1), n.r)), 1.5); if (n.op === '-' || n.op === '/') add(n, path, { ...n, l: n.r, r: n.l }, 1.1); if (n.op === '^' && n.l.k === 'bin' && n.l.op === '*') { add(n, path, Bn('*', n.l.l, Bn('^', n.l.r, n.r)), 0.8, null, (q) => Bn('*', q.l.l, Bn('^', q.l.r, q.r))); add(n, path, Bn('*', n.l.r, Bn('^', n.l.l, n.r)), 0.8, null, (q) => Bn('*', q.l.r, Bn('^', q.l.l, q.r))); } }
+      if (n.k === 'bin') { if ('+-*/'.includes(n.op)) '+-*/'.split('').filter((o) => o !== n.op).forEach((o) => add(n, path, { ...n, op: o }, 1, null, (q) => ({ ...q, op: o }))); if ('+-*/^'.includes(n.op)) { add(n, path, n.l, 1, null, (q) => q.l); add(n, path, n.r, 1, null, (q) => q.r); } if (n.op === '-' && n.l.k === 'num' && n.l.v === 1) add(n, path, Bn('/', N(1), Bn('+', N(1), n.r)), 1.5); if (n.op === '-' || n.op === '/') add(n, path, { ...n, l: n.r, r: n.l }, 1.1); if (n.op === '-' && consts.has(2) && path.length) add(n, path, Bn('^', n, N(2)), 1.2, null, (q) => Bn('^', q, N(2))); if (n.op === '^' && n.l.k === 'bin' && n.l.op === '*') { add(n, path, Bn('*', n.l.l, Bn('^', n.l.r, n.r)), 0.8, null, (q) => Bn('*', q.l.l, Bn('^', q.l.r, q.r))); add(n, path, Bn('*', n.l.r, Bn('^', n.l.l, n.r)), 0.8, null, (q) => Bn('*', q.l.r, Bn('^', q.l.l, q.r))); } }
       if (n.k === 'fn') { if (/^ROUND/.test(n.name)) add(n, path, n.args[0], 0.3, null, (q) => q.args[0]); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name)) (n.args.length > 1 && /^M/.test(n.name) ? ['MIN', 'MAX'] : ['MIN', 'MAX', 'SUM', 'AVERAGE']).filter((x) => x !== n.name).forEach((x) => add(n, path, { ...n, name: x }, 1)); if (['MIN', 'MAX', 'SUM', 'AVERAGE'].includes(n.name) && n.args.length === 1 && n.args[0].k === 'range') nums.forEach((y) => add(n, path, { ...n, args: [RF(y), n.args[0]] }, n.name === 'AVERAGE' ? 0.8 : 1.5)); }
       if (n.k === 'range') { const a = bare(n.a), b = bare(n.b), v = a[0] === b[0]; for (const [i, j] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) { const g = (c, k) => (v ? c[0] + (+c.slice(1) + k) : String.fromCharCode(c.charCodeAt(0) + k) + c.slice(1)), a2 = g(a, i), b2 = g(b, j); if (+a2.slice(1) > 0 && a2 !== a && isNum(tv(R0, a2)) || b2 !== b && isNum(tv(R0, b2))) add(n, path, { ...n, a: a2, b: b2 }, 1); } }
       if (n.k === 'ref' || n.k === 'bin' || n.k === 'fn') {

@@ -82,6 +82,10 @@ const numbers = {
         const DN = (c, w) => ({ [`${c}1`]: `${w}, bad year: squared distance from the EMV`, [`${c}2`]: `${w}, normal year: squared distance from the EMV`, [`${c}3`]: `${w}, good year: squared distance from the EMV` });
         const W = (c, x, e, w) => ({ id: `v-raw-${c}`, step: c, wrong: fill(`SUMPRODUCT({p},{${x}}^2)`), why: `For the ${w} you squared the payoffs themselves. The EMV was not subtracted first, so this is not the spread around the EMV.`, fix: 'First subtract the EMV from each payoff, then square. After that, multiply by the probabilities and add.' });
         return [
+          // round 6
+          ...[['a', 'ea', 'M', at.sa, 'Software'], ['c', 'ec', 'N', at.sc, 'New market']].map(([x, e, c, r, w]) => ({ alt: { ...T(x, e, c, r), [r]: `=SQRT(ABS(${c}4))` }, names: N(c, w),
+            lib: [{ id: `t-nosq-${c}`, step: `${c}1`, over: Object.fromEntries([1, 2, 3].map((i) => [`${c}${i}`, fill(`{p.${i}}*({${x}.${i}}-{${e}})`)])), why: 'You did not square the distances from the EMV. Then the distances below and above the EMV cancel out, and the sum is always about 0.', fix: 'Square each distance first, in all three years. Then multiply it by its probability.' }] })),
+
           { alt: { S5: fill('SUMPRODUCT({p},({a}-{ea})^2)'), S6: fill('SUMPRODUCT({p},({c}-{ec})^2)'), [at.sa]: '=SQRT(S5)', [at.sc]: '=SQRT(S6)' }, names: { S5: 'Variance of the software', S6: 'Variance of the new market' }, lib: [W('S5', 'a', 'ea', 'software'), W('S6', 'c', 'ec', 'new market')] },
           { alt: { ...T('a', 'ea', 'M', at.sa), ...T('c', 'ec', 'N', at.sc) }, names: { ...N('M', 'Software'), ...N('N', 'New market') }, lib: [...O('M', 'a', 'ea', 1, 'software'), ...O('N', 'c', 'ec', 1, 'new market'), ...V('M', 'a', 'ea'), ...V('N', 'c', 'ec')] },
           { alt: { ...D('M', 'a', 'ea'), ...D('N', 'c', 'ec'), [at.sa]: fill('SQRT({p.1}*M1+{p.2}*M2+{p.3}*M3)'), [at.sc]: fill('SQRT({p.1}*N1+{p.2}*N2+{p.3}*N3)') }, names: { ...DN('M', 'Software'), ...DN('N', 'New market') },
@@ -196,6 +200,12 @@ const ce = {
       answers: [{ label: 'EMV (1,000 DKK)', of: 'emv' }, { label: 'Expected utility EU', of: 'eu', dp: 4, how: 'Work out U for the profit and U for the loss. Then average them with the probabilities. Do not put the EMV into the formula.' }, { label: 'Certainty equivalent (1,000 DKK)', of: 'ce', how: 'EU is not money yet. Turn it back with CE = −R × ln(1 − EU). In Excel, ln is LN( ).' }, { label: 'Risk premium (1,000 DKK)', of: 'rp', how: 'How much lower is the certainty equivalent than the plain average? Risk premium = EMV − CE.' }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          // round 6
+          { alt: { Q1: fill('1-{eu}'), Q2: '=LN(Q1)', [at.ce]: fill('-{R}*Q2') }, names: { Q1: 'The number for LN: 1 minus the expected utility', Q2: 'LN of 1 minus the expected utility' },
+            lib: [
+              { id: 'q-ln-eu', step: 'Q2', wrong: fill('LN({eu})'), why: 'You took LN of EU itself. Utility was 1 minus EXP, so on the way back you need 1 minus EU first.', fix: 'Take LN of 1 minus EU.' },
+              { id: 'q-ln-plus', step: 'Q2', wrong: fill('LN(1+{eu})'), why: 'You added EU to 1. On the way back to money it must be 1 minus EU.', fix: 'Take LN of 1 minus EU.' } ] },
+
           // round 5
           { alt: { Q1: fill('1-{eu}'), [at.ce]: fill('-{R}*LN(Q1)') }, names: { Q1: 'The number for LN: 1 minus the expected utility' },
             lib: [
@@ -215,6 +225,10 @@ const ce = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'ce-z1', at: 'ce', wrong: 'LN({eu})*{R}', why: 'You took LN of EU itself, and the minus in front of R is missing.', fix: 'Take LN of 1 minus EU, and multiply it by minus R.' },
+        { id: 'ce-z2', at: 'ce', wrong: '{emv}*(1-{eu})', why: 'You made the EMV smaller with the expected utility. But utility is not a percent, so this has no meaning.', fix: 'Turn EU back into money: minus R times LN of 1 minus EU.' },
+        { id: 'ce-z3', at: 'ce', wrong: '{emv}*{eu}', why: 'You multiplied the EMV by the expected utility. But utility is not a percent, so this has no meaning.', fix: 'Turn EU back into money: minus R times LN of 1 minus EU.' },
         // round 5
         { id: 'u1-copylin', at: 'u1', wrong: '{w}/{R}', why: 'You only divided the money by R. The step with EXP is missing.', fix: 'Utility is 1 minus EXP of minus this number.' },
         { id: 'u1-copysign', at: 'u1', wrong: '1-EXP({w}/{R})', why: 'The minus inside EXP is missing.', fix: 'Write minus the money, divided by R, inside EXP.' },
@@ -311,6 +325,8 @@ const choice = {
         const avg = (c) => fill(`{p.1}*${c}1+{p.2}*${c}2+{p.3}*${c}3`);
         const E = (x, R) => fill(`SUMPRODUCT({p},EXP(-{${x}}/{${R}}))`);
         return [
+          // round 6
+
           // round 5
           { alt: { Q1: fill('1-{ua}'), Q2: fill('1-{uc}'), Q3: fill('1-{uq}'), [at.ca]: fill('-{R}*LN(Q1)'), [at.cc]: fill('-{R}*LN(Q2)'), [at.cq]: fill('-{Q}*LN(Q3)') }, names: { Q1: 'The number for LN, fixed price, owner: 1 minus EU', Q2: 'The number for LN, bonus contract, owner: 1 minus EU', Q3: 'The number for LN, bonus contract, investor: 1 minus EU' },
             lib: [['Q1', 'ua'], ['Q2', 'uc'], ['Q3', 'uq']].flatMap(([c, k]) => [
@@ -324,6 +340,8 @@ const choice = {
                 { id: `u-sign-${c}${i}`, step: `${c}${i}`, wrong: fill(`1-EXP({${x}.${i}}/{${R}})`), why: `In the utility for ${w} demand the minus inside EXP is missing. So a gain counts as a loss, and a loss as a gain.`, fix: 'Write minus the payoff, divided by R.' },
                 { id: `u-no1-${c}${i}`, step: `${c}${i}`, wrong: fill(`EXP(-{${x}.${i}}/{${R}})`), why: `In the utility for ${w} demand the “1 minus” is missing.`, fix: 'Utility is 1 minus EXP( ).' },
                 { id: `u-other-${c}${i}`, step: `${c}${i}`, wrong: fill(`1-EXP(-{${x === 'a' ? 'c' : 'a'}.${i}}/{${R}})`), why: `For ${w} demand you used the payoff of the other contract.`, fix: 'Use the payoff in the row of this contract.' }]),
+              { id: `u-sign-${c}`, step: `${c}2`, over: Object.fromEntries([1, 2, 3].map((i) => [`${c}${i}`, fill(`1-EXP({${x}.${i}}/{${R}})`)])), why: 'The minus inside EXP is missing in all three utilities. So every gain counts as a loss, and a loss as a gain.', fix: 'Write minus the payoff, divided by R, inside EXP.' },
+              { id: `u-sign1-${c}`, step: at['c' + k[1]], wrong: fill(`-{${R}}*LN({p.1}*EXP({${x}.1}/{${R}})+{p.2}*EXP(-{${x}.2}/{${R}})+{p.3}*EXP(-{${x}.3}/{${R}}))`), why: 'In the part for weak demand the minus inside EXP is missing. So this payoff counts with the opposite sign.', fix: 'Write the minus in front of all three payoffs, also when a payoff is negative itself.' },
               { id: `u-avg-${c}`, step: at[k], wrong: `=AVERAGE(${c}1:${c}3)`, why: 'You took the plain average of the three utilities, as if the three kinds of demand were equally likely.', fix: 'Multiply each utility by its probability, then add.' },
               { id: `u-sum-${c}`, step: at[k], wrong: `=SUM(${c}1:${c}3)`, why: 'You added the utilities without their probabilities.', fix: 'Multiply each utility by its probability first.' } ]) })),
           { alt: { M4: E('a', 'R'), M5: E('c', 'R'), M6: E('c', 'Q'), [at.ca]: fill('-{R}*LN(M4)'), [at.cc]: fill('-{R}*LN(M5)'), [at.cq]: fill('-{Q}*LN(M6)') }, names: { M4: 'Average of EXP(−x/R) for the fixed price, owner', M5: 'Average of EXP(−x/R) for the bonus contract, owner', M6: 'Average of EXP(−x/R) for the bonus contract, investor' },
@@ -332,16 +350,18 @@ const choice = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'uq-z1', at: 'uq', wrong: 'SUMPRODUCT({p},1-EXP(-{a}/{Q}))', why: 'You used the payoffs of the fixed price. But the question asks what the bonus contract is worth to the investor.', fix: 'Use the row of the bonus contract, with the R of the investor.' },
+        { id: 'ca-z2', at: 'ca', wrong: '{ma}-{R}', why: 'You took R off the EMV. But R is not a price for the risk. It only says how careful somebody is.', fix: 'Go through the utilities: EU first, then back to money with LN.' },
         // more (round 8)
         ...[['ca', 'a', 'R', 'ma', 'ua', 'the fixed price'], ['cc', 'c', 'R', 'mc', 'uc', 'the bonus contract'], ['cq', 'c', 'Q', 'mc', 'uq', 'the bonus contract']].flatMap(([k, x, R, m, u, nm]) => { const E = (i, sg = '-') => `{p.${i}}*EXP(${sg}{${x}.${i}}/{${R}})`; return [
-          { id: k + '-sign1', at: k, wrong: `-{${R}}*LN(${E(1, '')}+${E(2)}+${E(3)})`, why: 'In the part for weak demand the minus inside EXP is missing. So this payoff counts with the opposite sign.', fix: 'Write the minus in front of all three payoffs, also when a payoff is negative itself.' },
           { id: k + '-signs', at: k, wrong: `-{${R}}*LN(${E(1, '')}+${E(2, '')}+${E(3, '')})`, why: 'The minus inside EXP is missing in all three parts. So gains count as losses and losses as gains.', fix: 'Write the minus in front of the payoff in all three parts.' },
           { id: k + '-prem', at: k, wrong: `{${m}}+{${R}}*LN(1-{${u}})`, why: 'This is the EMV minus the certainty equivalent. That is the risk premium: what the risk costs, not what the contract is worth.', fix: 'Stop at the certainty equivalent. Do not subtract it from the EMV.' },
           { id: k + '-emvu', at: k, wrong: `{${m}}*{${u}}`, why: 'You multiplied the EMV by the utility. But utility is not a share of the money.', fix: 'Turn the expected utility back into money with minus R times LN of (1 minus EU).' },
           { id: k + '-max', at: k, wrong: `{${u}}*MAX({${x}})`, why: 'You took the utility as a share of the best payoff. But utility follows a curve, so only the inverse formula turns it back into money.', fix: 'Use minus R times LN of (1 minus EU).' },
           { id: k + '-avgm', at: k, wrong: `AVERAGE({${x}})`, why: 'This is the plain average of the three payoffs. It uses neither the probabilities nor the risk tolerance.', fix: 'Take the expected utility and turn it back into money with LN.' },
           { id: k + '-worst', at: k, wrong: `MIN({${x}})`, why: 'You took the worst payoff. A careful owner looks at the risk, but not only at the worst case.', fix: 'Take the expected utility and turn it back into money with LN.' }]; }),
-        { id: 'cq-scale', at: 'cq', wrong: '{cc}*{Q}/{R}', why: 'You scaled the result of the owner up to the R of the investor. But this changes only the R in front of LN. The R inside every utility is still the one of the owner.', fix: 'Start again with the R of the investor: the three utilities, their average, and then back to money.' },
+        { id: 'cq-scale', at: 'cq', wrong: '{cc}*{Q}/{R}', why: 'Your number is still built on the utilities of the owner. Only the R in front of LN is the one of the investor. But R also stands inside every utility.', fix: 'Start again with the R of the investor: the three utilities, their average, and then back to money.' },
         { id: 'cq-scale2', at: 'cq', wrong: '{cc}*{R}/{Q}', why: 'You scaled the result of the owner with the two risk tolerances. But the certainty equivalent does not move in proportion to R.', fix: 'Start again with the R of the investor: the three utilities, their average, and then back to money.' },
         { id: 'cq-fixed', at: 'cq', wrong: '-{Q}*LN(SUMPRODUCT({p},EXP(-{a}/{Q})))', why: 'You worked out the fixed-price contract for the investor. The question asks for the bonus contract.', fix: 'Use the payoffs of the bonus contract.' },
         ...[['ua', 'a', 'R'], ['uc', 'c', 'R'], ['uq', 'c', 'Q']].map(([u, x, R]) => ({ id: u + '-plain', at: u, wrong: `((1-EXP(-{${x}.1}/{${R}}))+(1-EXP(-{${x}.2}/{${R}}))+(1-EXP(-{${x}.3}/{${R}})))/3`, why: 'You took the plain average of the three utilities, as if the three demands were equally likely.', fix: 'Multiply each utility by its probability, then add.' })),
@@ -439,6 +459,8 @@ const insurance = {
               { id: 'good-loss', step: 'P1', wrong: fill('1-EXP(-{L}/{R})'), why: 'You counted a good trip as if the firm won the value of the load. But nothing is won. The firm just does not lose it.', fix: 'For a good trip x is 0, and the utility of 0 is 0.' } ] },
           { alt: { M1: fill('{L}/{R}'), [at.u]: '=1-EXP(M1)' }, names: { M1: 'The number inside EXP: loss divided by R (plus, because x is minus the loss)' },
             lib: [
+              { id: 'in-turn', step: 'M1', wrong: fill('{R}/{L}'), why: 'You turned the division round.', fix: 'Divide the loss by R, not R by the loss.' },
+              { id: 'in-diff', step: 'M1', wrong: fill('({L}-{pr})/{R}'), why: 'You took the price of the insurance off the loss. But this is the case without insurance, so the firm loses the full amount and pays no price.', fix: 'Use only the loss, divided by R.' },
               { id: 'in-price', step: 'M1', wrong: fill('({L}+{pr})/{R}'), why: 'You added the price of the insurance to the loss. Without insurance the firm does not pay it.', fix: 'Use only the loss, divided by R.' },
               { id: 'in-neg', step: 'M1', wrong: fill('-{L}/{R}'), why: 'You used the loss as if it were a gain.', fix: 'x is minus the loss, and the formula has one more minus. This gives a plus.' } ] },
           { alt: { M2: fill('{L}+0'), [at.u]: fill('1-EXP(M2/{R})') }, names: { M2: 'What the firm loses without insurance when the load is lost' },
@@ -450,6 +472,9 @@ const insurance = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'u-z1', at: 'u', wrong: '1-EXP(({L}-{pr})/{R})', why: 'You took the price of the insurance off the loss. But this is the case without insurance, so the firm loses the full amount and pays no price.', fix: 'Use the full loss, divided by R.' },
+        { id: 'mx-z2', at: 'mx', wrong: 'LN(1-{eu})', why: 'You forgot to multiply by R. LN alone is not an amount of money.', fix: 'Multiply LN of 1 minus EU by R.' },
         // round 5
         { id: 'ce-copy', at: 'ce', wrong: '{eu}+0', why: 'This is still a utility, not money.', fix: 'Turn it back into money with minus R times LN of 1 minus EU.' },
         { id: 'ce-loss', at: 'ce', wrong: '-{L}*LN(1-{eu})', why: 'You multiplied by the loss. The way back to money needs the same R as the utility.', fix: 'Put minus R in front of LN.' },
@@ -531,6 +556,17 @@ const test = {
         { kind: 'choice', make: (v) => { const k = v('ce') > sell; return choose('Keep the deal or sell it?', [['Keep it', k ? 'The deal is worth more to them than the offer.' : 'The offer is higher than what the deal is worth to them.'], [`Sell it for ${sell}`, k ? 'The offer is lower than the certainty equivalent.' : v('emv') > sell ? 'The average is higher than the offer, but the risk makes the deal worth less.' : 'The offer is even higher than the average.']], k ? 0 : 1, { how: 'The certainty equivalent is what the deal is worth to this person. Is the offer higher or lower?' }); } }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          // round 6
+          // a chance of 50%: many add the two results and divide by 2
+          ...[{ alt: { ...(pw === 0.5 ? { [at.emv]: fill('({w}-{l})/2') } : {}), M2: fill('1-EXP(-{w}/{R})'), M3: fill('1-EXP({l}/{R})'), [at.eu]: pw === 0.5 ? '=(M2+M3)/2' : fill('{p}*M2+(1-{p})*M3'), Q1: fill('1-{eu}'), Q2: '=LN(Q1)', [at.ce]: fill('-{R}*Q2') },
+            names: { M2: 'Utility of the gain', M3: 'Utility of the loss (negative)', Q1: 'The number for LN: 1 minus the expected utility', Q2: 'LN of 1 minus the expected utility' },
+            lib: [
+              { id: 'q-copy', step: 'Q1', wrong: fill('{eu}'), why: 'This cell only repeats the expected utility. The step “1 minus” is missing.', fix: 'Take 1 minus EU, and put this number into LN.' },
+              { id: 'q-lneu', step: 'Q2', wrong: fill('LN({eu})'), why: 'You took LN of EU itself. Utility was 1 minus EXP, so on the way back you need 1 minus EU first.', fix: 'Take LN of 1 minus EU.' },
+              { id: 'q-halfr', step: 'M3', wrong: fill('1-EXP({l}/({R}/2))'), why: 'For the loss you divided by half of R. In the test you can lose half of X, but R is X itself.', fix: 'Use the full X as R for both results.' },
+              { id: 'q-sum', step: at.eu, wrong: '=M2+M3', why: 'You added the two utilities. But only one of the two results will happen, each with its own chance.', fix: 'Multiply each utility by its chance first, then add. With a chance of 50% you can also divide the sum by 2.' },
+              { id: 'q-emv', step: at.emv, wrong: fill('({w}+{l})/2'), why: 'You counted the loss as a gain.', fix: 'Subtract the loss from the gain before you divide by 2.' } ] }],
+
           // round 5
           { alt: { Q1: fill('1-{eu}'), [at.ce]: fill('-{R}*LN(Q1)') }, names: { Q1: 'The number for LN: 1 minus the expected utility' },
             lib: [
@@ -561,6 +597,9 @@ const test = {
         ];
       },
       slips: [
+        // round 6
+        { id: 'ce-z1', at: 'ce', wrong: '{eu}', why: 'This is the expected utility. It is a score for how good the deal feels, not an amount of money.', fix: 'Turn it back into money: minus R times LN of 1 minus this number.' },
+        { id: 'ce-z2', at: 'ce', wrong: '{emv}-({w}-{l})^2/(2*{R})', why: 'You used the short cut with the variance, but with the gain minus the loss in the place of the variance.', fix: 'Use the exact way: utility of both results, the average with the chances, then minus R times LN of 1 minus it.' },
         // round 5
         ...[['o', 'the offer of today', 'offer'], ['w', 'the gain of the deal', 'gain'], ['l', 'the loss of the deal', 'loss']].flatMap(([k, t, id]) => [
           { id: 'ce-r' + id, at: 'ce', wrong: `-{${k}}*LN({p}*EXP(-{w}/{${k}})+(1-{p})*EXP({l}/{${k}}))`, why: `You used ${t} as R. But R comes from the test with the coin: it is the largest X this person would still accept.`, fix: 'Put the largest X of the test in the place of R, in the utilities and also in front of LN.' },

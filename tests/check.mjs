@@ -99,6 +99,20 @@ for (const f of readdirSync(new URL('js/', root), { recursive: true })) if (Stri
   for (const m of read('js/' + f).matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)'(\.[^'?]+)/g)) must('js/' + f, m[1], new URL('js/' + f, root));
 }
 
+// ---- "Explain my mistake": the list of typical mistakes must load for every version of a Finance question ----
+// (a crash in such a list is hidden on the site: the student then gets a much weaker explanation)
+{
+  const { helper } = await js('refs/helper.js'); let lists = 0;
+  for (let n = 1; n <= 9; n++) {
+    const refs = (await js(`refs/l${n}.js`)).default, lib = (await js(`mistakes/l${n}.js`)).default;
+    for (const e of (await js(`lectures/l${n}.js`)).default.exercises) if (refs[e.id] && lib[e.id]) for (let s = 1; s <= Math.min(SEEDS, 8); s++) {
+      const ex = e.gen(c.rng(seedOf(s))); if (!ex.data) continue;
+      try { const h = () => helper(ex), ref = refs[e.id](ex, h()); if (ref) { const L = lib[e.id](ex, h(), ref) || []; lists++; if (!L.length) fail(`Lecture ${n} ${e.id}: the list of typical mistakes is empty`, `seed ${seedOf(s)}`); } } catch (x) { fail(`Lecture ${n} ${e.id}: the list of typical mistakes crashes: ${x.message}`, `seed ${seedOf(s)}`); }
+    }
+  }
+  console.log(`Typical mistakes: ${lists} lists.`);
+}
+
 for (const [what, b] of bad) console.log(`PROBLEM ${what} (${b.n}x) ${b.example}`);
 console.log(bad.size ? `${bad.size} problems.` : 'All good.');
 process.exit(bad.size ? 1 : 0);
