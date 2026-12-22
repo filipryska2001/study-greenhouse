@@ -37,6 +37,7 @@ ${chart({ series: [{ pts: Array.from({ length: 41 }, (_, i) => [-40 + i * 5, U(-
   <div class="fx">EU = Σ probability × U(payoff)</div>
   <div class="fx">Certainty equivalent: CE = −R × ln(1 − EU)</div>
   <div>This is the utility formula solved backwards. <b>ln</b> (the natural logarithm, LN in Excel) undoes “e to the power of”. So EU = 1 − e<sup>−CE/R</sup> gives e<sup>−CE/R</sup> = 1 − EU, then −CE/R = ln(1 − EU), and then CE = −R × ln(1 − EU).</div>
+  <div><b>Do not round too early.</b> Utilities are small numbers. Keep at least 4 decimals, or use the full numbers in your sheet. With 2 decimals the certainty equivalent can be clearly wrong.</div>
   <div class="fx">Risk premium = EMV − CE</div>
   <div>The <b>certainty equivalent</b> is the sure amount that feels just as good as the gamble. The <b>risk premium</b> is what you give up to get rid of the risk. Choose the option with the <b>highest CE</b>. Doing nothing has a CE of 0, so say no to a gamble with a CE below 0.</div>
   <div>Shortcut in one cell: <code>=-R*LN(SUMPRODUCT(probabilities, EXP(-payoffs/R)))</code>. Each utility is 1 minus e<sup>−x/R</sup>. So 1 − EU is just the average of e<sup>−x/R</sup>. You do not need this shortcut.</div>
@@ -53,7 +54,7 @@ const numbers = {
   gen(r) {
     const f = firm(r), P = three(r), A = [r.step(10, 40, 5), r.step(45, 70, 5), r.step(80, 110, 5)], C = [-r.step(40, 120, 10), r.step(40, 90, 10), r.step(180, 300, 10)];
     return {
-      text: `<p>${f} can use its money for new software (safe) or for a new market (wild). The profits are in 1,000 DKK:</p>${table(['', 'Bad year', 'Normal year', 'Good year'], [['Probability', ...P.map(ps)], ['Software', ...A], ['New market', ...C]])}<p>Find the EMV and the standard deviation of both projects. Look also at the chance of a loss. Which project should the firm take?</p>`,
+      text: `<p>${f} can use its money for new software (safe) or for a new market (wild). The profits are in 1,000 DKK:</p>${table(['', 'Bad year', 'Normal year', 'Good year'], [['Probability', ...P.map(ps)], ['Software', ...A], ['New market', ...C]])}<p>Find the EMV and the standard deviation of both projects. Which project should the firm take?</p>`,
       how: 'The EMV is the average with the probabilities as weights. For the standard deviation: take each payoff minus the EMV, square it, average the squares with the same probabilities, and take the square root. Start with the EMV.',
       vars: `Probabilities ${P.map(ps).join(', ')} · software ${A.join(', ')} · new market ${C.join(', ')}`,
       data: [['', 'Bad', 'Normal', 'Good'], ['Probability', ...P.map((x, i) => K(`p.${i + 1}`, x))], ['Software', ...A.map((x, i) => K(`a.${i + 1}`, x))], ['New market', ...C.map((x, i) => K(`c.${i + 1}`, x))]],
@@ -172,7 +173,7 @@ const ce = {
     const who = person(r), pw = r.step(0.4, 0.7, 0.05), w = r.step(80, 300, 10), l = r.step(10, 60, 5), R = r.step(80, 250, 10);
     return {
       text: `<p>${who} can put money into a food truck. With a chance of ${ps(pw)} it gives a profit of ${w}. Otherwise it gives a loss of ${l}. (All money in 1,000 DKK.) ${who} is risk-averse, with exponential utility and a risk tolerance of R = ${R}.</p><p>Find the EMV, the certainty equivalent and the risk premium of the food truck.</p>`,
-      how: 'The EMV is the plain average: each payoff times its probability, added up. For the next boxes there are three steps. First turn each payoff into utility with U(x) = 1 − e^(−x/R). Then take the average utility, EU. Last, turn EU back into money: CE = −R × ln(1 − EU).',
+      how: 'The EMV is the plain average: each payoff times its probability, added up. For the next boxes there are three steps. First turn each payoff into utility with U(x) = 1 − e^(−x/R). Then take the average utility, EU. Last, turn EU back into money: CE = −R × ln(1 − EU). Do not round the utilities too early. They are small numbers, so keep at least 4 decimals, or use the full numbers in your sheet.',
       vars: `P(profit) = ${ps(pw)} · x = ${w} or x = −${l} · R = ${R}`,
       data: [['Chance of a profit', K('p', pw)], ['Profit', K('w', w)], ['Result if it fails', K('l', -l)], ['Risk tolerance R', K('R', R)]],
       steps: [
@@ -268,7 +269,7 @@ const choice = {
     const f = firm(r), P = three(r), A = [r.step(20, 40, 5), r.step(50, 65, 5), r.step(70, 95, 5)], C = [-r.step(40, 100, 10), r.step(60, 110, 10), r.step(220, 340, 10)], R1 = r.step(60, 140, 10), R2 = r.step(800, 2000, 100);
     return {
       text: `<p>${f} must choose between two contracts. The profits are in 1,000 DKK:</p>${table(['', 'Weak demand', 'Normal', 'Strong demand'], [['Probability', ...P.map(ps)], ['Fixed-price contract', ...A], ['Contract with a bonus', ...C]])}<p>The firm uses exponential utility. The careful owner has a risk tolerance of R = ${R1}. Find the certainty equivalent of both contracts for this owner. A bold investor has R = ${n(R2, 0)}. What is the certainty equivalent of the bonus contract for the investor? Which contract does each of them choose?</p>`,
-      how: 'Do the three steps for each contract: utilities, average utility (EU), and back to money (CE). A higher CE is better.',
+      how: 'Do the three steps for each contract: utilities, average utility (EU), and back to money (CE). A higher CE is better. Do not round the utilities too early. They are small numbers, so keep at least 4 decimals, or use the full numbers in your sheet.',
       vars: `Probabilities ${P.map(ps).join(', ')} · fixed price ${A.join(', ')} · bonus ${C.join(', ')} · R = ${R1} for the owner, ${n(R2, 0)} for the investor`,
       data: [['', 'Weak', 'Normal', 'Strong'], ['Probability', ...P.map((x, i) => K(`p.${i + 1}`, x))], ['Fixed price', ...A.map((x, i) => K(`a.${i + 1}`, x))], ['Bonus', ...C.map((x, i) => K(`c.${i + 1}`, x))], ['R of the owner', K('R', R1)], ['R of the investor', K('Q', R2)]],
       steps: [
@@ -382,7 +383,7 @@ const insurance = {
   gen(r) {
     const f = firm(r), pl = r.step(0.01, 0.06, 0.005), L = r.step(300, 900, 50), R = Math.round(L / r.pick([0.8, 1, 1.25, 1.5, 2]) / 10) * 10, load = r.pick([1.2, 1.3, 1.5, 1.8, 2.2, 2.6]), pr = Math.round(pl * L * load * 2) / 2;
     return {
-      text: `<p>${f} sends goods by ship. The chance that a load is lost at sea is ${ps(pl)}. Then the firm loses ${L}. Insurance for one trip costs ${pr}. (All money in 1,000 DKK.) The firm uses exponential utility with a risk tolerance of R = ${R}.</p><p>What is the expected loss without insurance? What is the most the firm should pay for the insurance? Should it buy at this price?</p>`,
+      text: `<p>${f} sends goods by ship. The chance that a load is lost at sea is ${ps(pl)}. Then the firm loses ${L}. Insurance for one trip costs ${pr}. (All money in 1,000 DKK.) The firm uses exponential utility with a risk tolerance of R = ${R}. (Keep at least 4 decimals of every utility.)</p><p>What is the expected loss without insurance? What is the most the firm should pay for the insurance? Should it buy at this price?</p>`,
       how: 'Without insurance there are two outcomes: 0 and minus the loss. The expected loss is the average: chance × loss. In the next boxes you find the certainty equivalent of this gamble, to see what safety is worth to the firm.',
       vars: `P(lost) = ${ps(pl)} · x = −${L} or x = 0 · R = ${R} · price = ${pr}`,
       data: [['Chance the load is lost', K('p', pl)], ['Loss', K('L', L)], ['Risk tolerance R', K('R', R)], ['Price of the insurance', K('pr', pr)]],
@@ -474,7 +475,7 @@ const test = {
   gen(r) {
     const who = person(r), X = r.step(100, 400, 20), pw = r.step(0.5, 0.7, 0.05), w = Math.round(X * r.step(0.8, 1.6, 0.1) / 5) * 5, l = Math.round(X * r.step(0.2, 0.6, 0.1) / 5) * 5, sell = Math.round(w * r.step(0.05, 0.45, 0.05) / 5) * 5;
     return {
-      text: `<p>${who} does not know their own R. A quick test helps: imagine a coin flip where you <b>win X or lose half of X</b>. Raise X until you only just say yes. This X is a good estimate of R (the lesson shows why). For ${who} the largest X is ${X}. (All money in 1,000 DKK.)</p><p>Now a real deal: with a chance of ${ps(pw)} it gives ${w}, otherwise it loses ${l}. Somebody offers ${sell} for the deal today.</p><p>Find the EMV of the deal and its certainty equivalent for ${who}. Should ${who} keep the deal or sell it?</p>`,
+      text: `<p>${who} does not know their own R. A quick test helps: imagine a coin flip where you <b>win X or lose half of X</b>. Raise X until you only just say yes. This X is a good estimate of R (the lesson shows why). For ${who} the largest X is ${X}. (All money in 1,000 DKK.)</p><p>Now a real deal: with a chance of ${ps(pw)} it gives ${w}, otherwise it loses ${l}. Somebody offers ${sell} for the deal today.</p><p>Find the EMV of the deal and its certainty equivalent for ${who}. (Keep at least 4 decimals of every utility.) Should ${who} keep the deal or sell it?</p>`,
       how: `The EMV is the plain average: chance of a gain times the gain, minus chance of a loss times the loss. You do not need R for it. In the next box you use R = ${X}.`,
       vars: `R = ${X} · P(gain) = ${ps(pw)} · gain = ${w} · loss = ${l} · offer = ${sell}`,
       data: [['Largest X in the test', K('R', X)], ['Chance of a gain', K('p', pw)], ['Gain', K('w', w)], ['Loss', K('l', l)], ['Offer today', K('o', sell)]],

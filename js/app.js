@@ -303,11 +303,13 @@ function hintsFor(ex, ai) {
 }
 
 // ---------- shared question block (problem + answers + sheet + solution) ----------
+// several questions in one paragraph, (a) … (b) …, each start on a line of their own
+const partLines = (t) => (/\(a\) [A-Z]/.test(t) ? t.replace(/ \(([b-e])\) (?=[A-Z])/g, '<br>($1) ') : t);
 function questionHTML(ex, inputs, extra = '') {
   return `
     <div class="exgrid ${ex.quiz ? 'quizgrid' : ''}">
       <div class="left">
-        <div class="panel problem"><span class="qtag">Problem</span>${ex.text}${namesHTML(namesIn(course.id, askText(ex)))}</div>
+        <div class="panel problem"><span class="qtag">Problem</span>${partLines(ex.text)}${namesHTML(namesIn(course.id, askText(ex)))}</div>
         <div class="panel answers">
           <h3>Your answers</h3>
           ${ex.answers.map((a, i) => `

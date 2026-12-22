@@ -49,7 +49,7 @@ const line = {
   gen(r) {
     const f = firm(r), b = r.step(2, 12, 1), c = r.step(40, 120, 10), p1 = c + r.step(20, 60, 10), p2 = p1 + r.step(10, 40, 10), top = Math.max(p2 + 20, 2 * (p1 + r.step(0, 60, 5)) - c), a = b * top, q1 = a - b * p1, q2 = a - b * p2;
     return {
-      text: `<p>${f} sells backpacks. At a price of ${p1} it sold ${q1} a week. At a price of ${p2} it sold ${q2} a week. A backpack costs ${c} to buy. Assume that demand is a straight line.</p><p>How many units are lost for each 1 DKK? What is the best price, and what profit per week does it give?</p>`,
+      text: `<p>${f} sells backpacks. At a price of ${p1} it sold ${n(q1, 0)} a week. At a price of ${p2} it sold ${n(q2, 0)} a week. A backpack costs ${c} to buy. Assume that demand is a straight line.</p><p>How many units are lost for each 1 DKK? What is the best price, and what profit per week does it give?</p>`,
       how: 'Two points make a line. First find how many units you lose per 1 DKK (b). Then find the units at price 0 (a). With a and b you can use the best-price formula.',
       vars: `(price, units): (${p1}, ${q1}) and (${p2}, ${q2}) · unit cost c = ${c}`,
       data: [['', 'Price', 'Units'], ['Before', K('p1', p1), K('q1', q1)], ['After', K('p2', p2), K('q2', q2)], ['Unit cost', K('c', c)]],
@@ -134,7 +134,7 @@ const fit = {
     const f = firm(r), b = r.step(1.5, 6, 0.5), c = r.step(60, 140, 10), p0 = c + r.step(20, 50, 10), st = r.pick([10, 15, 20]), far = r.chance(0.35) ? r.pick([-1, 1, 1]) * r.step(5 * st + 20, 5 * st + 50, 10) : r.step(-20, 40, 10), a = Math.round(b * (2 * (p0 + 2.5 * st) - c + far)), N = 6, P = r.shuffle(Array.from({ length: N }, (_, i) => p0 + i * st)), Q = P.map((x) => Math.round(a - b * x + (r.next() - 0.5) * 2 * b * st * 1.1)), np = p0 + r.int(1, 4) * st + 5;
     const Ps = [...P].sort((x, y) => x - y), pm = Ps.reduce((x, y) => x + y, 0) / N, lo = P.indexOf(Ps.filter((x) => x < np).pop()), hi = P.indexOf(Ps.find((x) => x > np)); // for the slips
     return {
-      text: `<p>${f} has changed the price of a coffee machine a few times. The sheet shows the price and the units sold in ${N} months. One machine costs ${c}.</p><p>Fit a straight line. What are b and a? What is the best price? How many units do you expect at a price of ${np}? (Leave the decimals in your answers.)</p>`,
+      text: `<p>${f} has changed the price of a coffee machine a few times. The sheet shows the price and the units sold in ${N} months. One machine costs the firm ${c} to buy.</p><p>Fit a straight line. What are b and a? What is the best price? How many units do you expect at a price of ${np}? (Leave the decimals in your answers.)</p>`,
       how: 'Let Excel find the line that fits best. SLOPE gives the units per 1 DKK (it is negative), and INTERCEPT gives the units at price 0. Units first, prices second.',
       vars: `Prices in column A · units in column B · unit cost = ${c}`,
       data: [['Price', 'Units'], ...P.map((x, i) => [K(`p.${i + 1}`, x), K(`q.${i + 1}`, Q[i])]), ['Unit cost', K('c', c)], ['New price', K('np', np)]],
@@ -227,7 +227,7 @@ const elastic = {
   gen(r) {
     const f = firm(r), e = -r.step(1.5, 4, 0.1), c = r.step(20, 90, 5), p1 = Math.round((c * e) / (1 + e) * r.step(0.8, 1.3, 0.05)), p2 = Math.round(p1 * (1 + r.pick([0.1, 0.15, 0.2, -0.1, -0.15]))), q1 = r.step(500, 4000, 100), q2 = Math.round(q1 * (p2 / p1) ** e);
     return {
-      text: `<p>${f} sells sunglasses online. When it changed the price from ${p1} to ${p2}, the sales went from ${n(q1, 0)} to ${n(q2, 0)} a month. A pair costs ${c}. Assume that the elasticity is the same at every price: q = k × p<sup>e</sup>.</p><p>Find the elasticity e. What is the best price? How many pairs does the firm sell at that price?</p>`,
+      text: `<p>${f} sells sunglasses online. When it changed the price from ${p1} to ${p2}, the sales went from ${n(q1, 0)} to ${n(q2, 0)} a month. A pair costs the firm ${c} to buy. Assume that the elasticity is the same at every price: q = k × p<sup>e</sup>.</p><p>Find the elasticity e. What is the best price? How many pairs does the firm sell at that price?</p>`,
       how: 'First find the elasticity e. It is the same at every price here, so use logarithms and not plain percentages: e = ln(new units ÷ old units) ÷ ln(new price ÷ old price). Then the best price follows from the cost and e.',
       vars: `Prices ${p1} and ${p2} · units ${n(q1, 0)} and ${n(q2, 0)} · unit cost = ${c}`,
       data: [['', 'Price', 'Units'], ['Before', K('p1', p1), K('q1', q1)], ['After', K('p2', p2), K('q2', q2)], ['Unit cost', K('c', c)]],

@@ -117,10 +117,13 @@ export function refHints(ex, ref) {
     return { setup: `<ol>${items.join('')}</ol>`, needs: [...needs, ...needsOld.map((t) => `${esc(t)} (from an earlier part)`)], what: `<b>${esc(title)}</b>${rest ? `: ${esc(rest)}` : ''}.` };
   });
 }
+// "1 years" becomes "1 year" (but 11 years and 0.1 years stay)
+const oneYear = (t) => String(t).replace(/(^|[^\d.,])1 years\b/g, (_, a) => `${a}1 year`);
 export function withHints(e, refs) {
   return { ...e, gen(rng) {
     const ex = e.gen(rng);
-    ex.steps = ex.steps.map(noteRounding);
+    ['text', 'how', 'vars'].forEach((k) => { if (ex[k]) ex[k] = oneYear(ex[k]); });
+    ex.steps = ex.steps.map((st) => noteRounding({ ...st, t: oneYear(st.t) }));
     const how = ex.how || 'Decide what is being asked for: a value today, a value in the future, a payment, a rate or a number of periods. The <b>Formulas</b> button lists the formulas of this lecture.';
     const vars = ex.vars || `The given numbers: ${ex.data.filter((d) => d[1] !== '' && d[1] != null).map((d) => `${esc(d[0])} = ${esc(d[1])}`).join(' · ')}`;
     const calc = ex.steps.filter((st) => st.x || st.v);
