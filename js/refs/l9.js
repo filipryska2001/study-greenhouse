@@ -190,8 +190,8 @@ export default {
     },
     answers: ['D6', 'D8'],
     names: {
-      D1: 'd1: the natural log of value over price, plus (risk-free rate plus half the variance) times years, divided by the volatility times the square root of years',
-      D2: 'd2: d1 minus the volatility times the square root of years',
+      D1: 'd1: the natural log of value over price, plus (risk-free rate plus half the variance) times years, divided by the standard deviation times the square root of years',
+      D2: 'd2: d1 minus the standard deviation times the square root of years',
       D3: 'N(d1): the normal distribution value of d1',
       D4: 'N(d2): the normal distribution value of d2',
       D5: 'Discount factor e^(-rT): the risk-free rate with the years, used to bring the price back to today',

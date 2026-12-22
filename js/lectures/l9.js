@@ -16,15 +16,16 @@ const recap = `
 <h3>Put–call parity</h3>
 <div class="formulas">
   <div><b>S + P = C + PV(E)</b>. In words: a share plus a put costs the same as a call plus the money you must set aside today to pay E at expiry.</div>
-  <div>PV(E) is the present value of E (what E is worth today). With continuous compounding: PV(E) = E × e<sup>−rT</sup> &nbsp; Excel: <code>=E*EXP(-r*T)</code>. With a rate per period: PV(E) = E / (1 + r)<sup>t</sup>.</div>
-  <div>T is counted in <b>years</b>: 3 months = 3/12 = 0.25, and 90 days = 90/365.</div>
+  <div><b>Why</b>: both sides are always worth the same at expiry. Take E = 100. If the share ends at 120, the share and the put are worth 120 + 0 = 120, and the call and the money are worth 20 + 100 = 120. If the share ends at 80, the share and the put are worth 80 + 20 = 100, and the call and the money are worth 0 + 100 = 100. Two things that always end up worth the same must cost the same today.</div>
+  <div>PV(E) is the present value of E (what E is worth today). <b>Continuous compounding</b> means that interest is added all the time, not only once a year or once a month. Then you use the number e (about 2.718): PV(E) = E × e<sup>−rT</sup> &nbsp; Excel: <code>=E*EXP(-r*T)</code>. If interest is added once per period (for example a rate per month): PV(E) = E / (1 + r)<sup>t</sup>, where t is the number of periods.</div>
+  <div>T in e<sup>−rT</sup> is counted in <b>years</b>, because r is a rate per year: 3 months = 3/12 = 0.25, and 90 days = 90/365.</div>
   <div>Move the letters around to find the one you miss: P = C + PV(E) − S; C = S + P − PV(E); S = C + PV(E) − P; PV(E) = S + P − C.</div>
   <div>If the two sides are not equal, there is free money (an arbitrage): buy the cheap side, sell the expensive side, and keep the difference today.</div>
 </div>
 <h3>One-period binomial model</h3>
 <div class="formulas">
   <div>The share can end at only two prices: a high one S<sub>u</sub> or a low one S<sub>d</sub>. First find what the call pays in each case: C<sub>u</sub> = max(S<sub>u</sub> − E, 0) and C<sub>d</sub> = max(S<sub>d</sub> − E, 0).</div>
-  <div><b>Delta</b> (how many shares copy one call): Δ = (C<sub>u</sub> − C<sub>d</sub>) / (S<sub>u</sub> − S<sub>d</sub>).</div>
+  <div><b>Delta</b> (how many shares copy one call): Δ = (C<sub>u</sub> − C<sub>d</sub>) / (S<sub>u</sub> − S<sub>d</sub>). For example, Δ = 0.6 means that 60 shares copy 100 calls.</div>
   <div><b>Loan</b> (how much you borrow to copy the call): B = (Δ × S<sub>d</sub> − C<sub>d</sub>) / (1 + R<sub>f</sub>).</div>
   <div><b>Call value today</b>: C<sub>0</sub> = Δ × S<sub>0</sub> − B. You do not need the chances of up and down.</div>
 </div>
@@ -32,8 +33,10 @@ const recap = `
 <div class="formulas">
   <div>Step 1: d<sub>1</sub> = [ln(S/E) + (r + σ²/2) × T] / (σ × √T). Step 2: d<sub>2</sub> = d<sub>1</sub> − σ × √T.</div>
   <div>Step 3: look up N(d<sub>1</sub>) and N(d<sub>2</sub>) with <code>=NORMSDIST(d)</code>. Step 4: <b>C = S × N(d<sub>1</sub>) − E × e<sup>−rT</sup> × N(d<sub>2</sub>)</b>. Other Excel functions you need: <code>=LN()</code>, <code>=SQRT()</code>, <code>=EXP()</code>.</div>
+  <div><b>What N(d) is</b>: the share's return is uncertain. The model assumes that it follows a <b>normal distribution</b>: results near the middle happen often, and results far away are rare. A drawing of this looks like a bell, so it is called the bell curve. N(d) is a chance between 0 and 1: the chance that a number from a standard bell curve (middle 0, standard deviation 1) is below d. N(0) = 0.5.</div>
+  <div><b>What the call formula says</b>: call value = what you can expect to get minus what you can expect to pay, both in today's money. N(d<sub>2</sub>) is the chance (inside the model) that the option is used, so E × e<sup>−rT</sup> × N(d<sub>2</sub>) is the part you pay. S × N(d<sub>1</sub>) is the part you get. N(d<sub>1</sub>) is also the delta of the call.</div>
   <div>Put: use put–call parity, P = C + E × e<sup>−rT</sup> − S.</div>
-  <div>The formula uses only five numbers: S (what the asset is worth today), E (the exercise price), T (time in years), r (the risk-free rate, continuous) and σ (the standard deviation of the returns, a measure of how much the price jumps around).</div>
+  <div>The formula uses only five numbers: S (what the share, or the other thing you may buy, is worth today), E (the exercise price), T (time in years), r (the risk-free rate, continuous) and σ (the standard deviation of the returns, a measure of how much the price jumps around; it is also called the <b>volatility</b>).</div>
   <div>If the text gives a <b>variance</b>, take the square root first: σ = √variance. How fast the share is expected to grow is <b>not</b> used.</div>
 </div>
 <p class="tip">Write down the five numbers S, E, T, r and σ before you calculate. Watch out for three traps: time given in months or days, a variance in place of a standard deviation, and extra numbers (expected return, past growth) that you do not need.</p>
@@ -116,7 +119,7 @@ const parityMonthly = {
       vars: `S = ${n(S, 0)} (share price) · E = ${n(E, 0)} (exercise price) · C = ${n(C)} (call price) · r = ${ps(rm)} per month · t = ${m} months. The rate is per month and the time is in months, so they already fit. Do not change the time to years.`,
       data: [['Share price', S], ['Exercise price', E], ['Call price', C], ['Risk-free rate per month', ps(rm)], ['Months', m]],
       answers: [
-        { label: 'PV of the exercise price', value: pvE, kind: 'money', mistakes: [{ value: E / (1 + rm), msg: `You moved the money back only one month. There are ${m} months until expiry, so divide by (1 + r)^${m}.` }, { value: E * Math.exp(-rm * m / 12), msg: 'You changed the months to years and used e. Here the rate is already per month, so keep the time in months and divide by (1 + r)^months.' }] },
+        { label: 'Present value (PV) of the exercise price', value: pvE, kind: 'money', mistakes: [{ value: E / (1 + rm), msg: `You moved the money back only one month. There are ${m} months until expiry, so divide by (1 + r)^${m}.` }, { value: E * Math.exp(-rm * m / 12), msg: 'You changed the months to years and used e. Here the rate is already per month, so keep the time in months and divide by (1 + r)^months.' }] },
         { label: 'Put price', value: P, kind: 'money', mistakes: [{ value: C + E - S, msg: 'You used the exercise price as it is. It is paid later, so use what it is worth today: the present value you found in the first answer.' }] },
       ],
       steps: [
@@ -146,7 +149,7 @@ const arbitrage = {
       steps: [
         { t: `Find what the put should cost with put–call parity. The value today of E is ${n(E, 0)} × e^(−${rf} × ${s(T, 4)}) = ${n(E * Math.exp(-rf * T), 4)}. Fair put = C + PV(E) − S = ${n(C)} + ${n(E * Math.exp(-rf * T), 4)} − ${n(S, 0)}`, v: n(fair) },
         { t: `Compare with the market. The put costs ${n(Pm)} in the market and should cost ${n(fair)}. The profit per share is the difference between the two`, v: n(profit) },
-        { t: cheap ? `The put is too cheap in the market. So you buy the put and the share, sell the call, and borrow the value today of E. At expiry your share, put and sold call are together worth exactly E. That pays back the loan, and you keep the profit from today.` : `The put is too expensive in the market. So you sell the put, sell the share short (sell a borrowed share), buy the call, and put the value today of E in the bank. At expiry everything cancels out, and you keep the profit from today.` },
+        { t: cheap ? `The put is too cheap in the market. So you buy the put and the share, sell the call, and borrow the value today of E. Today you get ${n(C)} for the call and ${n(E * Math.exp(-rf * T))} from the loan, and you pay ${n(S, 0)} for the share and ${n(Pm)} for the put. What is left is your profit. At expiry you must pay back ${n(E, 0)} on the loan, and you always have exactly that. If the share ends above ${n(E, 0)}, the buyer of your call uses it and pays you ${n(E, 0)} for your share. If the share ends below ${n(E, 0)}, you use your put and sell your share for ${n(E, 0)}. So there is no risk, and you keep the profit from today.` : `The put is too expensive in the market. So you sell the put, sell the share short (sell a borrowed share), buy the call, and put the value today of E in the bank. Today you get ${n(Pm)} for the put and ${n(S, 0)} for the share, and you pay ${n(C)} for the call and put ${n(E * Math.exp(-rf * T))} in the bank. What is left is your profit. At expiry the money in the bank has grown to ${n(E, 0)}, and you must give a share back. If the share ends above ${n(E, 0)}, you use your call and buy a share for ${n(E, 0)}. If the share ends below ${n(E, 0)}, the buyer of your put uses it and sells you a share for ${n(E, 0)}. Both times the bank money pays for the share you give back. So there is no risk, and you keep the profit from today.` },
       ],
     };
   },
@@ -178,6 +181,7 @@ const binomial = {
         { t: `Find how many shares copy one call. Divide the gap between the two call payoffs by the gap between the two share prices: Δ = (${n(Cu, 0)} − ${n(Cd, 0)}) / (${n(Su, 0)} − ${n(Sd, 0)})`, v: s(delta, 4) },
         { t: `Find the loan. In the low case the shares are worth Δ × S<sub>d</sub>, but the call only pays C<sub>d</sub>. The loan payback must take away the rest, and you divide by (1 + R<sub>f</sub>) to get the amount today: B = (${s(delta, 6)} × ${n(Sd, 0)} − ${n(Cd, 0)}) / ${1 + rf}`, v: n(B) },
         { t: `The call costs the same as the package of shares minus the loan: C<sub>0</sub> = Δ × S<sub>0</sub> − B = ${s(delta, 6)} × ${n(S, 0)} − ${n(B, 4)}`, v: n(C0) },
+        { t: `Check that the package copies the call. In one year you pay back ${n(B)} × ${+(1 + rf).toFixed(2)} = ${n(delta * Sd - Cd)}. High price: the shares are worth ${n(delta * Su)}, and after the payback you have ${n(Cu, 0)}. Low price: the shares are worth ${n(delta * Sd)}, and after the payback you have ${n(Cd, 0)}. That is the same as the call in both cases, so the call must cost the same as the package.` },
       ],
     };
   },
@@ -190,7 +194,7 @@ function bsSteps(S, E, rf, sig, T, b, Stxt = n(S, S % 1 ? 2 : 0), Etxt = n(E, E 
     { t: `Step 1, find d1. Put S, E, r, σ and T (in years) into the formula: d1 = [ln(${Stxt}/${Etxt}) + (${rf} + ${s(sig, 4)}²/2) × ${s(T, 4)}] / (${s(sig, 4)} × √${s(T, 4)})`, x: `=(LN(${xn(S)}/${xn(E)})+(${xn(rf)}+${sigx}^2/2)*${Tx})/(${sigx}*SQRT(${Tx}))`, v: s(b.d1, 4) },
     { t: `Step 2, find d2. Take d1 and subtract σ × √T: d2 = ${s(b.d1, 6)} − ${s(sig * Math.sqrt(T), 6)}`, v: s(b.d2, 4) },
     { t: `Step 3, turn d1 and d2 into N(d1) and N(d2) with the normal distribution function: N(d1) = ${s(b.n1, 4)} and N(d2) = ${s(b.n2, 4)}. For N(d2) type <code>=NORMSDIST(${s(b.d2, 4)})</code>. For N(d1)`, x: `=NORMSDIST(${s(b.d1, 4)})` },
-    { t: `Step 4, the call value. Here e^(−rT) = ${s(Math.exp(-rf * T), 4)} moves the exercise price back to today: C = S × N(d1) − E × e^(−rT) × N(d2) = ${Stxt} × ${s(b.n1, 6)} − ${Etxt} × ${s(Math.exp(-rf * T), 6)} × ${s(b.n2, 6)}`, v: n(b.call, dp) },
+    { t: `Step 4, the call value. Here e^(−rT) = ${s(Math.exp(-rf * T), 4)} moves the exercise price back to today. The first part of the formula is what you can expect to get, and the second part is what you can expect to pay, both in today's money: C = S × N(d1) − E × e^(−rT) × N(d2) = ${Stxt} × ${s(b.n1, 6)} − ${Etxt} × ${s(Math.exp(-rf * T), 6)} × ${s(b.n2, 6)}`, v: n(b.call, dp) },
   ];
 }
 
@@ -232,7 +236,7 @@ const realOption = {
       text: `<p>${who} is offered an option to buy ${thing}. The property is worth ${s(S, 2)} million today. The option gives the right to buy it for ${s(E, 2)} million in exactly ${T === 1 ? 'one year' : T + ' years'}. Property values in the area have risen by ${ps(gr)} a year on average, with a standard deviation of ${ps(sig)} per year. The risk-free rate is ${ps(rf)}, continuously compounded.</p>
 <p>(a) What is the option worth today (in millions)? (b) If the property turns out to be worth ${s(ST, 2)} million at expiry and ${who} paid the price from (a), what is the profit or loss (in millions)? Type a loss as a negative number.</p>`,
       how: `The right to buy something at a fixed price on a later date is a <b>call option</b>. It does not matter that it is a property and not a share. So use the Black–Scholes formula. The value of the property today plays the role of S, and the agreed price plays the role of E. The text also tells you how fast prices have grown. You do not need that number: Black–Scholes only uses S, E, T, r and σ.`,
-      vars: `S = ${s(S, 2)} (what the property is worth today) · E = ${s(E, 2)} (the price agreed in the option) · T = ${T} (years until the option can be used) · r = ${ps(rf)} (risk-free rate) · σ = ${ps(sig)} (standard deviation) · the ${ps(gr)} average growth is <b>not used</b>`,
+      vars: `S = ${s(S, 2)} (what the property is worth today) · E = ${s(E, 2)} (the price agreed in the option) · T = ${T} (years until the option can be used) · r = ${ps(rf)} (risk-free rate) · σ = ${ps(sig)} (standard deviation, also called volatility) · the ${ps(gr)} average growth is <b>not used</b>`,
       data: [['Value today (m)', S], ['Purchase price in the option (m)', E], ['Years', T], ['Average yearly growth', ps(gr)], ['Standard deviation', ps(sig)], ['Risk-free rate', ps(rf)], ['Value at expiry (m)', ST]],
       answers: [
         { label: 'Option value today (millions)', value: b.call, kind: 'num', mistakes: [
@@ -245,7 +249,8 @@ const realOption = {
           ...(payoff < b.call ? [{ value: b.call - payoff, msg: 'The size is right, but this is a loss. Type it with a minus sign.' }] : [])] },
       ],
       steps: [...bsSteps(S, E, rf, sig, T, b, s(S, 2), s(E, 2), undefined, undefined, 4),
-        { t: `At expiry, compare the value of the property with the agreed price. The option pays max(${s(ST, 2)} − ${s(E, 2)}, 0) = ${s(payoff, 2)}${payoff === 0 ? ' (the option is not used)' : ''}. Profit = what it pays minus what it cost = ${s(payoff, 2)} − ${s(b.call, 4)}`, v: s(payoff - b.call, 4) }],
+        { t: `At expiry, compare the value of the property with the agreed price. The option pays max(${s(ST, 2)} − ${s(E, 2)}, 0) = ${s(payoff, 2)}${payoff === 0 ? ' (the option is not used)' : ''}. Profit = what it pays minus what it cost = ${s(payoff, 2)} − ${s(b.call, 4)}`, v: s(payoff - b.call, 4) },
+        { t: `What it means: ${payoff === 0 ? `the property is worth less than the agreed price, so ${who} does not buy it. The loss is only the price of the option` : payoff > b.call ? `${who} uses the option and buys the property below its market value. That gain is bigger than the price of the option, so there is a profit` : `${who} uses the option, because the property is worth more than the agreed price. But that gain is smaller than the price of the option, so there is still a loss`}.` }],
     };
   },
 };
@@ -256,8 +261,8 @@ const execOptions = {
     const S = r.step(15, 120, 0.5), T = r.int(3, 7), rf = r.step(0.01, 0.06, 0.005), sig0 = r.step(0.18, 0.4, 0.01), vr = +(sig0 * sig0).toFixed(4), sig = Math.sqrt(vr), N = r.step(0.1, 3, 0.1) * 1e6, f = firm(r);
     const b = bs(S, S, rf, sig, T), wrong = bs(S, S, rf, vr, T);
     return {
-      text: `<p>The new CEO of ${f} receives ${n(N, 0)} share options as part of the pay package. The options are granted at the money: the exercise price equals today's share price of ${n(S)}. They can be exercised in ${T} years. The risk-free rate is ${ps(rf)} (continuously compounded) and the <b>variance</b> of the share's yearly returns is ${vr}.</p>
-<p>What is one option worth, and what is the total value of the grant?</p>`,
+      text: `<p>The new CEO of ${f} receives ${n(N, 0)} share options as part of the pay package. The options are granted at the money: the exercise price equals today's share price of ${n(S)}. They can be exercised (used) in ${T} years. The risk-free rate is ${ps(rf)} (continuously compounded) and the <b>variance</b> of the share's yearly returns is ${vr}.</p>
+<p>What is one option worth, and what is the total value of the grant (all the options together)?</p>`,
       how: `Share options given to a manager are call options (a right to buy shares at a fixed price). You find their value with the Black–Scholes formula. Notice two things in the text. First, "at the money" means the exercise price is the same as the share price, so E = S and ln(S/E) = 0. Second, the text gives a <b>variance</b>. The formula needs the standard deviation, which is the square root of the variance: σ = √variance.`,
       vars: `S = ${n(S)} (share price today) · E = ${n(S)} (exercise price, the same as S) · T = ${T} years · r = ${ps(rf)} (risk-free rate) · variance σ² = ${vr}, so σ = √${vr} = ${s(sig, 4)} · number of options = ${n(N, 0)} (only needed for the total at the end)`,
       data: [['Share price', S], ['Exercise price', S], ['Years', T], ['Risk-free rate', ps(rf)], ['Variance of returns', vr], ['Number of options', N]],

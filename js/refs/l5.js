@@ -33,7 +33,7 @@ export default {
       answers: ['D2', 'D1'],
       names: {
         D1: 'Market risk premium: the extra return of the share divided by beta',
-        D2: 'Expected market return: the risk-free rate plus the market risk premium from the step above',
+        D2: 'Expected market return: the risk-free rate plus the market risk premium (the extra return of the share divided by beta)',
       },
     };
   }
@@ -51,7 +51,7 @@ export default {
       D1: 'Beta times the market return',
       D2: 'Share return minus beta times the market return',
       D3: 'One minus beta',
-      D4: 'Risk-free rate: the amount from the step above divided by one minus beta',
+      D4: 'Risk-free rate: (share return minus beta times the market return), divided by (one minus beta)',
     },
   };
 },

@@ -63,13 +63,13 @@ export function build(def, r) {
   const shown = (st, v) => (typeof v === 'number' ? (FMT[st.fmt] || FMT.num)(v) : String(v && v.error ? v.error : v));
   if (best) {
     const q = e.solver, sg = best.set;
-    steps.push({ key: '_model', t: `<b>Write the model with formulas.</b> The decisions are in ${sg.changing} (${q.names.join(', ')}). ${best.cells.every((c) => +raw[c] === 0) ? 'Start them at 0.' : 'Start with the numbers that stand there now.'} All other cells below are formulas that use them.` });
+    steps.push({ key: '_model', t: `<b>Write the model with formulas.</b> The decisions are in ${sg.changing} (${q.names.join(', ')}). ${best.cells.every((c) => +raw[c] === 0) ? 'Start them at 0.' : 'Start with the numbers that stand there now.'} All other cells below are formulas that use them. <b>The results below are the ones you see after Solver has run</b> (the last step). Before that, your cells show other numbers.` });
     var solverStep = { key: '_solve', t: `<b>Run Solver</b> (the Solver button, or Data &gt; Solver). Set objective: <b>${sg.objective}</b>, ${sg.sense === 'max' ? 'Max' : 'Min'}. By changing: <b>${sg.changing}</b>. Constraints: ${best.rules.map((x) => (x.op === 'int' ? `${x.l} whole numbers` : x.op === 'bin' ? `${x.l} yes or no (0 or 1)` : `${x.l} ${{ '<=': '≤', '>=': '≥', '=': '=' }[x.op]} ${x.r}`)).join('; ') || 'none'}. Changing cells cannot be negative. Method: ${{ lp: 'Simplex LP', grg: 'GRG Nonlinear', evo: 'Evolutionary' }[sg.method]}.<br>Best plan: ${q.names.map((x, i) => `${esc(x)} = <b>${plain(best.x[i])}</b>`).join(', ')}.` };
   }
   (e.steps || []).forEach((st) => {
     const c = st.count ? at[`${st.key}.1`] : at[st.key], last = st.count ? at[`${st.key}.${st.count}`] : c;
     const v = st.count ? Array.from({ length: st.count }, (_, i) => M.value(at[`${st.key}.${i + 1}`])) : [M.value(c)];
-    steps.push({ key: st.key, t: `<b>${esc(st.name)}</b> (${st.count ? `cells ${c} to ${last}` : `cell ${c}`})${st.text ? `: ${st.text}${/[.!?]$/.test(st.text) ? '' : '.'}` : '.'}${!st.count ? '' : st.own ? ' Every row needs its own cells here, so do not fill it down. The first one is:' : ` Write it once in ${c} and fill it down to ${last}.`}`, x: cells[c].startsWith('=') ? withDollar(st.count ? st.f(1) : st.f, fill) : cells[c], v: v.length > 8 ? `${v.slice(0, 3).map((x) => shown(st, x)).join(', ')}, … , ${shown(st, v[v.length - 1])}` : v.map((x) => shown(st, x)).join(', '), cells: st.count ? list(`${c}:${last}`) : [c], label: st.name });
+    steps.push({ key: st.key, t: `<b>${esc(st.name)}</b> (${st.count ? `cells ${c} to ${last}` : `cell ${c}`})${st.text ? `: ${st.text}${/[.!?]$/.test(st.text) ? '' : '.'}` : '.'}${!st.count ? '' : st.own ? ` Every row needs its own cells here, so do not fill it down. All of them: ${Array.from({ length: st.count }, (_, i) => `${at[`${st.key}.${i + 1}`]} <code>${esc(cells[at[`${st.key}.${i + 1}`]])}</code>`).join(', ')}. The first one again:` : ` Write it once in ${c} and fill it down to ${last}.`}`, x: cells[c].startsWith('=') ? withDollar(st.count ? st.f(1) : st.f, fill) : cells[c], v: v.length > 8 ? `${v.slice(0, 3).map((x) => shown(st, x)).join(', ')}, … , ${shown(st, v[v.length - 1])}` : v.map((x) => shown(st, x)).join(', '), cells: st.count ? list(`${c}:${last}`) : [c], label: st.name });
   });
   if (best) steps.push(solverStep);
   if (e.meaning) steps.push({ t: `<b>What it means.</b> ${typeof e.meaning === 'function' ? e.meaning(val, FMT) : e.meaning}` });
@@ -80,7 +80,8 @@ export function build(def, r) {
     if (a.kind === 'choice' || a.kind === 'talk') { const q = typeof a.make === 'function' ? a.make(val, FMT) : a; return { ...q, hints: q.hints || [q.how || e.how, e.vars, q.hint || crossOut(q)] }; }
     const c = at[a.of], v = M.value(c), chain = need(c);
     const mine = steps.filter((st) => st.cells && st.cells.some((q) => chain.has(q)) && !told.has(st.key)); mine.forEach((st) => told.add(st.key));
-    const first = i === 0, decision = best && best.cells.includes(c);
+    // an answer that is made from the plan needs Solver too, as long as no hint has shown the Solver settings yet
+    const first = i === 0, decision = best && (best.cells.includes(c) || (!told.has('_solve') && best.cells.some((q) => chain.has(q))));
     const recipe = mine.length ? `<ol>${mine.map((st) => `<li>${st.t}${st.x ? ` <code>${esc(st.x)}</code>` : ''}</li>`).join('')}</ol>` : '';
     const h3 = decision ? (first || !told.has('_solve') ? (told.add('_solve'), `Build the model, then let Solver find the plan:<ol>${steps.filter((st) => st.cells || st.key === '_solve').map((st) => `<li>${st.key === '_solve' ? st.t.replace(/<br>Best plan:.*$/, '') : `${st.t} <code>${esc(st.x)}</code>`}</li>`).join('')}</ol>`) : 'Solver has already filled in this cell too. Read it from your sheet.') : recipe ? `Set it up like this and do the calculation yourself. The cell names fit the sheet after <b>Paste the data</b>:${recipe}` : `You already have this number in cell ${c}, if you followed the steps of the answers before.`;
     const mistakes = overs.map((o) => ({ value: wrongValue(base, o, c), msg: `${o.why} ${o.fix}` })).filter((m) => typeof m.value === 'number' && isFinite(m.value));
@@ -174,7 +175,7 @@ export const wrap = (def) => ({ id: def.id, title: def.title, ch: def.ch, gen(r)
 // a quiz: some questions picked from a bank. bank = [[question, [[option, why], ...]], ...], right option first
 export const quiz = (id, title, bank, count = 4) => ({ id, title, ch: 'Quiz', done: true, gen(r) {
   const qs = r.shuffle(bank).slice(0, count).map(([label, o]) => pick(r, label, o));
-  qs.forEach((q) => { q.hints = ['Read the lesson once more (press <b>Lesson</b>). Every answer is in there.', 'Cross out the answers you are sure are wrong. Which ones are left?', crossOut(q)]; });
+  qs.forEach((q) => { q.hints = ['Read the lesson once more (press <b>Lesson</b>). It has the ideas you need.', 'Cross out the answers you are sure are wrong. Which ones are left?', crossOut(q)]; });
   return { text: `<p>${count} short questions. There is no calculation here. Pick the best answer for each one, then press Check. You see why an answer is right or wrong.</p>`, data: [], answers: qs, quiz: true,
     steps: qs.map((q) => ({ t: `<b>${esc(q.label)}</b><br>${esc(q.options[q.value - 1])}. ${q.why[q.value - 1]}` })) };
 } });

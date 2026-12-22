@@ -6,13 +6,13 @@ import { K, S, B, choose, pick, quiz, topic, tree, firm } from '../kit.js';
 const recap = `
 <h3>When you do not know what will happen</h3>
 <div class="formulas">
-  <div>You choose a <b>decision</b> (you control it). Then a <b>state</b> happens (you do not control it), such as high or low demand. The money you get in the end is the <b>payoff</b>.</div>
+  <div>You choose a <b>decision</b> (you control it). Then a <b>state</b> happens (you do not control it), such as high or low demand. The money you get in the end is the <b>payoff</b>. All costs are already taken off. A minus means a loss.</div>
   <div>A <b>payoff table</b> has one row for each decision and one column for each state. A <b>probability</b> says how likely a state is. All probabilities together must be 1 (100%).</div>
 </div>
 <h3>EMV: the average result</h3>
 <div class="formulas">
   <div class="fx">EMV = probability 1 × payoff 1 + probability 2 × payoff 2 + …</div>
-  <div><b>EMV</b> means expected monetary value. It is the average you would get if you could repeat the decision very many times. It is often a number that can never happen in one try.</div>
+  <div><b>EMV</b> means expected monetary value. It is the average you would get if you could repeat the decision very many times. It is often a number that can never happen in one try. An EMV of −20 means: you lose 20 per try on average.</div>
   <div>Excel: <code>=SUMPRODUCT(probabilities, payoffs)</code></div>
   <div>A <b>risk-neutral</b> person only looks at the average, and picks the decision with the <b>highest EMV</b>.</div>
 </div>
@@ -29,12 +29,16 @@ ${tree({ d: '56', kids: [['launch', { c: 'EMV 56', best: 1, kids: [['success 60%
 <h3>Other ways to choose</h3>
 <div class="formulas">
   <div><b>Maximin</b> (careful): look at the worst payoff of each decision and take the best of them. <b>Maximax</b> (hopeful): look at the best payoff of each decision and take the largest. Both ignore the probabilities.</div>
+  <div>Example: A gives −10 or 50. B gives 5 or 20. The worst payoffs are −10 and 5, so maximin takes B. The best payoffs are 50 and 20, so maximax takes A.</div>
 </div>
 <h3>How sure is the answer?</h3>
 <div class="formulas">
   <div>Probabilities are often guesses. So change them and see when the best decision flips. That is <b>sensitivity analysis</b>. The point where two decisions are equally good is the <b>break-even probability</b>.</div>
+  <div>Example: a project gives 100 with chance p, and loses 50 otherwise. Doing nothing gives 0. The two are equally good when p × 100 − (1 − p) × 50 = 0.</div>
+  <div>(1 − p) × 50 is the same as 50 − p × 50. So the left side is p × 100 − 50 + p × 50, which is p × 150 − 50. It is 0 when p = 50 ÷ 150 = <b>33%</b>. Is the chance higher? Then do the project.</div>
+  <div>Money you have <b>already spent</b> is gone whatever you choose now. It is called a <b>sunk cost</b>. Leave it out of the decision.</div>
 </div>
-<p class="tip">Costs you pay in every case (such as a launch cost) must be in <b>every</b> branch after that decision. Forgetting them in the bad branch is the most common mistake.</p>`;
+<p class="tip">Costs you pay in every case (such as a launch cost) must be in <b>every</b> branch after that decision. Forgetting them in the bad branch is the most common mistake. You can also leave the cost out of the branches and subtract it <b>once</b> from the EMV. The result is the same, because all chances together are 1.</p>`;
 
 const emv = {
   id: 'emv', title: 'Payoff table and EMV', ch: 'EMV',
@@ -59,7 +63,7 @@ const emv = {
         { at, wrong: `{pr.2}*{${k}.2}+{pr.3}*{${k}.3}`, why: 'You left out the case with low demand.', fix: 'All three cases must be in the sum, also the bad one.' },
         i < 2 && { at, wrong: `{pr.1}*ABS({${k}.1})+{pr.2}*{${k}.2}+{pr.3}*{${k}.3}`, why: 'You counted the loss as a gain.', fix: 'The payoff for low demand is negative. Keep the minus sign.' },
         { at, wrong: `MAX({${k}})`, why: 'This is the best case only.', fix: 'EMV uses all cases, weighted by how likely they are.' }].filter(Boolean); }),
-      meaning: (v) => `If the firm could open in very many such cities, the best choice would earn about ${s(v('best'), 1)} thousand DKK per city on average. In one single city the result will be one of the numbers in the table.`,
+      meaning: (v) => `A risk-neutral firm takes “${nm[[v('e1'), v('e2'), v('e3')].indexOf(v('best'))].toLowerCase()}”, because it has the highest EMV. If the firm could open in very many such cities, this choice would earn about ${s(v('best'), 1)} thousand DKK per city on average. In one single city the result will be one of the numbers in the table.`,
     };
   },
 };
@@ -90,7 +94,7 @@ const criteria = {
         { at: 'best', wrong: 'MAX(AVERAGE({x1}),AVERAGE({x2}),AVERAGE({x3}))', why: 'You gave good and bad weather the same weight.', fix: 'Use the probabilities as weights.' },
         { at: 'best', wrong: 'MAX({pr.2}*{x1.2},{pr.2}*{x2.2},{pr.2}*{x3.2})', why: 'You only counted the good weather.', fix: 'Add bad weather too: its probability times its payoff.' },
       ],
-      meaning: 'The three rules can give three different answers. EMV is the usual rule for a firm that makes many decisions. A person who cannot afford a loss may be more careful. You learn how to measure that in Topic 4.',
+      meaning: (v) => `Maximin takes the food truck: its worst result is ${s(v('maximin'))}. Maximax takes the festival: its best result is ${s(v('maximax'))}. EMV takes the ${['festival', 'garden café', 'food truck'][[v('e1'), v('e2'), v('e3')].indexOf(v('best'))]}: its average is ${s(v('best'), 2)}. EMV is the usual rule for a firm that makes many decisions. A person who cannot afford a loss may be more careful. You learn how to measure that in Topic 4.`,
     };
   },
 };
@@ -106,8 +110,8 @@ const tree1 = {
       data: [['Launch cost', K('c', cost)], ['Sell the patent', K('pat', sell)], ['Sales', 'Income', 'Chance'], ['High', K('x.1', hi), K('pr.1', ph)], ['Medium', K('x.2', mid), K('pr.2', pm)], ['Low', K('x.3', lo), K('pr.3', pl)]],
       along: 'x',
       steps: [
-        B('end', 3, 'Money at the end of each branch', (i) => `{x.${i}}-{$c}`, 'income minus the launch cost', 'num'),
-        S('emv', 'EMV of launching', 'SUMPRODUCT({pr},{end})', 'the value of the circle', 'num'),
+        B('end', 3, 'Money at the end of each branch', (i) => `{x.${i}}-{$c}`, 'income minus the launch cost. The cost is paid in every row, so B1 has $ signs.', 'num'),
+        S('emv', 'EMV of launching', 'SUMPRODUCT({pr},{end})', 'the value of the circle. Each end times its chance, added up.', 'num'),
         S('best', 'Value of the best decision', 'MAX({emv},{pat})', 'at the square you keep the better branch', 'num'),
       ],
       check: (v) => Math.abs(v('emv') - v('pat')) > 0.1 && v('emv') > 0,
@@ -120,7 +124,7 @@ const tree1 = {
         { at: 'best', wrong: '{emv}+{pat}', why: 'You added the two branches.', fix: 'At a square you must choose. Keep only the better of the two.' },
         { at: 'best', wrong: 'MAX({end.1},{pat})', why: 'You used the best end of the tree.', fix: 'You cannot choose your luck. Use the EMV of the circle.' },
       ],
-      meaning: (v) => `With launching there is a chance of ${ps(pl)} to end at ${s(v('end.3'))} million. The EMV already has this bad case in it.`,
+      meaning: (v) => `${v('emv') > v('pat') ? `Launch the hair dryer: ${s(v('emv'))} million on average is more than the ${s(sell)} million for the patent.` : `Sell the patent: ${s(sell)} million for sure is more than the average of ${s(v('emv'))} million from launching.`} With launching there is a chance of ${ps(pl)} to end at ${s(v('end.3'))} million. The EMV already has this bad case in it.`,
     };
   },
 };
@@ -132,19 +136,19 @@ const tree2 = {
     return {
       text: `<p>${f} wants to run electric taxis. It can start <b>big</b> or start <b>small</b>. The first year shows if the market is strong (chance ${ps(ps1)}) or weak.</p>
 <p><b>Start big:</b> the total profit is ${bHi} if the market is strong and ${n(bLo, 0)} if it is weak.<br><b>Start small:</b> if the market is weak, the total profit is ${n(sLo, 0)}. If it is strong, the firm has a new choice: stay small (total profit ${sHi}), or grow. Growing costs ${exp} extra. Before this cost, growing gives ${eHi + exp} with a chance of ${ps(pg)} and ${eHi2 + exp} otherwise.</p><p>All numbers are 1,000 DKK. Fold back the tree. What is the best plan?</p>`,
-      how: 'There are two squares. Start with the <b>last</b> one: after “start small” and a strong market, is growing better than staying small? Put the value of that choice into the first part of the tree, as if it were an end.',
+      how: 'There are two squares. Start with the <b>last</b> one: after “start small” and a strong market, is growing better than staying small? For growing, average its two results with their chances and subtract the extra cost once. Later you put the value of the better choice into the first part of the tree, as if it were an end.',
       vars: `Strong market ${ps(ps1)}, weak ${ps(+(1 - ps1).toFixed(2))} · growing works with ${ps(pg)} · growing costs ${exp}, paid whether it works or not`,
       data: [['Chance of a strong market', K('p', ps1)], ['Start big, strong', K('bh', bHi)], ['Start big, weak', K('bl', bLo)], ['Start small, weak', K('sl', sLo)], ['Small and strong, stay small', K('stay', sHi)], ['Growing: extra cost', K('c', exp)], ['Growing works: chance', K('g', pg)], ['Growing works: profit before cost', K('gh', eHi + exp)], ['Growing fails: profit before cost', K('gl', eHi2 + exp)]],
       steps: [
-        S('grow', 'EMV of growing', '{g}*{gh}+(1-{g})*{gl}-{c}', 'the average of the two results, minus the extra cost', 'num'),
+        S('grow', 'EMV of growing', '{g}*{gh}+(1-{g})*{gl}-{c}', 'the average of the two results, minus the extra cost. The cost is paid in both cases, so you can subtract it once at the end.', 'num'),
         S('late', 'Value of the later choice', 'MAX({grow},{stay})', 'grow or stay small, whichever is better', 'num'),
         S('small', 'EMV of starting small', '{p}*{late}+(1-{p})*{sl}', 'strong market: the value of the later choice. Weak market: the end value.', 'num'),
         S('big', 'EMV of starting big', '{p}*{bh}+(1-{p})*{bl}', 'chance times profit, added up', 'num'),
-        S('best', 'Value of the best plan', 'MAX({small},{big})', 'the first square', 'num'),
+        S('best', 'Value of the best plan', 'MAX({small},{big})', 'the first square. Take the better one: small or big.', 'num'),
       ],
       check: (v) => Math.abs(v('grow') - v('stay')) > 1 && Math.abs(v('small') - v('big')) > 1,
       answers: [{ label: 'EMV of growing (after its cost)', of: 'grow' }, { label: 'EMV of starting small', of: 'small', how: 'In the strong market you will take the better of “grow” and “stay small”. Use that value with the chance of a strong market. Then add the weak market.' }, { label: 'EMV of starting big', of: 'big', how: 'This branch has no later choice. It is a normal EMV with two ends.' },
-        { kind: 'choice', make: (v) => { const g = v('grow') > v('stay'), sm = v('small') > v('big'), i = sm ? (g ? 0 : 1) : 2; const w = ['Fold back once more: compare growing with staying small, then small with big.']; return choose('Best plan', [['Start small, and grow if the market is strong', i === 0 ? 'Growing beats staying small, and starting small beats starting big.' : w[0]], ['Start small, and stay small', i === 1 ? 'Growing is worth less than staying small, and starting small beats starting big.' : w[0]], ['Start big', i === 2 ? 'Its EMV is higher than the best small plan.' : 'Its EMV is lower than starting small.']], i); } }],
+        { kind: 'choice', make: (v) => { const g = v('grow') > v('stay'), sm = v('small') > v('big'), i = sm ? (g ? 0 : 1) : 2; const w = ['Fold back once more: compare growing with staying small, then small with big.']; return choose('Best plan', [['Start small, and grow if the market is strong', i === 0 ? 'Growing beats staying small, and starting small beats starting big.' : w[0]], ['Start small, and stay small', i === 1 ? 'Growing is worth less than staying small, and starting small beats starting big.' : w[0]], ['Start big', i === 2 ? 'Its EMV is higher than the best small plan.' : 'Its EMV is lower than starting small.']], i, { how: 'Compare two pairs. First: is the EMV of growing above the profit of staying small? Then: is the EMV of starting small above the EMV of starting big?' }); } }],
       slips: [
         { at: 'grow', wrong: '{g}*{gh}+(1-{g})*{gl}', why: 'You forgot the extra cost of growing.', fix: 'Subtract it once. It is paid whether growing works or not.' },
         { at: 'grow', wrong: '{g}*({gh}-{c})+(1-{g})*{gl}', why: 'You only paid the cost when growing works.', fix: 'The money is spent before you know the result. Subtract it in both branches.' },
@@ -152,7 +156,7 @@ const tree2 = {
         { at: 'small', wrong: '{p}*MIN({grow},{stay})+(1-{p})*{sl}', why: 'You used the worse of the two later choices.', fix: 'At a square you may choose, so take the better one: grow or stay small.' },
         { at: 'big', wrong: '{p}*{bh}-(1-{p})*{bl}', why: 'You subtracted a negative number, so the loss became a gain.', fix: 'The profit in the weak market already has a minus. Always <b>add</b> chance times profit.' },
       ],
-      meaning: 'Starting small keeps the door open: the firm sees the market first and decides later. This freedom to wait has a value of its own.',
+      meaning: (v) => `${v('big') > v('small') ? `Start big. Its EMV is ${s(v('big'), 2)}, and starting small gives only ${s(v('small'), 2)}.` : `Start small. Its EMV is ${s(v('small'), 2)}, and starting big gives only ${s(v('big'), 2)}. If the market is strong, ${v('grow') > v('stay') ? 'grow' : 'stay small'}.`} Starting small has one advantage: the firm sees the market first and decides later. ${v('big') > v('small') ? 'Here this advantage is too small to beat starting big.' : v('grow') > v('stay') ? 'Its EMV already counts this later choice.' : 'Here the firm does not need it, because growing is worth less than staying small.'}`,
     };
   },
 };
@@ -163,17 +167,17 @@ const flip = {
     const f = firm(r), win = r.step(200, 600, 20), lose = r.step(80, 300, 20), safe = r.step(20, 80, 10), line = (safe + lose) / (win + lose), guess = Math.round((line + r.pick([-0.05, 0.05, 0.1, 0.15, 0.25])) * 20) / 20, low = +(guess - r.pick([0.1, 0.15])).toFixed(2);
     return {
       text: `<p>${f} can make a new app. If it works, the firm earns ${n(win, 0)}. If it fails, it loses ${n(lose, 0)}. The team can also do a safe job for a customer and earn ${n(safe, 0)} for sure (all in 1,000 DKK). The boss guesses that the app works with a chance of ${ps(guess)}.</p><p>What is the EMV of the app with this guess? What if the chance is only ${ps(low)}? How big must the chance be, for the app to be just as good as the safe job?</p>`,
-      how: 'The EMV of the app depends on the chance <b>p</b>: p × gain − (1 − p) × loss. At the flip point this is exactly the safe money. Think of it as: p must be large enough to cover the loss <b>and</b> the safe money you give up.',
+      how: 'The EMV of the app depends on the chance <b>p</b>: p × gain − (1 − p) × loss. Here 1 − p is the chance that the app fails. For the first box, put in the guess of the boss.',
       vars: `Gain = ${n(win, 0)} · loss = ${n(lose, 0)} · safe job = ${n(safe, 0)} · guess p = ${ps(guess)}, low guess = ${ps(low)}`,
       data: [['Gain if it works', K('w', win)], ['Loss if it fails', K('l', lose)], ['Safe job', K('s', safe)], ['Chance, guess', K('p', guess)], ['Chance, low guess', K('q', low)]],
       steps: [
         S('e1', 'EMV with the guess', '{p}*{w}-(1-{p})*{l}', 'chance of success times gain, minus chance of failure times loss', 'num'),
         S('e2', 'EMV with the low guess', '{q}*{w}-(1-{q})*{l}', 'the same formula with the lower chance', 'num'),
-        S('flip', 'Break-even chance', '({s}+{l})/({w}+{l})', 'solve p × gain − (1 − p) × loss = safe money for p', 'pct'),
+        S('flip', 'Break-even chance', '({s}+{l})/({w}+{l})', '(safe money + loss) ÷ (gain + loss). With this chance the EMV of the app is exactly the safe money.', 'pct'),
       ],
       check: (v) => Math.abs(v('flip') - guess) > 0.02 && Math.abs(v('flip') - low) > 0.02 && v('flip') < 0.8 && guess < 0.95 && low > 0.05,
-      answers: [{ label: `EMV of the app with p = ${ps(guess)}`, of: 'e1' }, { label: `EMV of the app with p = ${ps(low)}`, of: 'e2', how: 'Only the chance changes. Use the same formula again.' }, { label: 'Break-even chance', of: 'flip', kind: 'pct', how: 'Write p × gain − (1 − p) × loss = safe money. Collect p on one side: p × (gain + loss) = safe money + loss. Goal Seek in Excel finds the same number.' },
-        { kind: 'choice', make: (v) => { const a = v('e1') > safe, b = v('e2') > safe, i = a && b ? 0 : a !== b ? 1 : 2; const no = 'Compare both guesses with the break-even chance.'; return choose('What do you tell the boss?', [['Make the app: it is better with both guesses', i === 0 ? 'Both guesses are above the break-even chance.' : no], ['It depends on the guess, so check that number well', i === 1 ? 'One guess is above the break-even chance and the other is below.' : no], ['Take the safe job: it is better with both guesses', i === 2 ? 'Both guesses are below the break-even chance.' : no]], i); } }],
+      answers: [{ label: `EMV of the app with p = ${ps(guess)}`, of: 'e1' }, { label: `EMV of the app with p = ${ps(low)}`, of: 'e2', how: 'Only the chance changes. Use the same formula again.' }, { label: 'Break-even chance', of: 'flip', kind: 'pct', how: 'At this chance the app is exactly as good as the safe job: p × gain − (1 − p) × loss = safe money. Now (1 − p) × loss is the same as loss − p × loss. So you get p × gain − loss + p × loss = safe money. Add the loss on both sides: p × (gain + loss) = safe money + loss. Then divide by (gain + loss). Goal Seek (Topic 1) finds the same number.' },
+        { kind: 'choice', make: (v) => { const a = v('e1') > safe, b = v('e2') > safe, i = a && b ? 0 : a !== b ? 1 : 2; const no = 'Compare both guesses with the break-even chance.'; return choose('What do you tell the boss?', [['Make the app: it is better with both guesses', i === 0 ? 'Both guesses are above the break-even chance.' : no], ['It depends on the guess, so check that number well', i === 1 ? 'One guess is above the break-even chance and the other is below.' : no], ['Take the safe job: it is better with both guesses', i === 2 ? 'Both guesses are below the break-even chance.' : no]], i, { how: 'Is each guess above or below the break-even chance? Above: the app is better. Below: the safe job is better.' }); } }],
       slips: [
         { at: 'e1', wrong: '{p}*{w}-{l}', why: 'You subtracted the full loss every time.', fix: 'The loss only comes when the app fails. Multiply it by 1 − p.' },
         { at: 'e1', wrong: '{p}*{w}', why: 'You left out the case where the app fails.', fix: 'Subtract (1 − p) times the loss.' },
@@ -181,7 +185,7 @@ const flip = {
         { at: 'flip', wrong: '{l}/({w}+{l})', why: 'This is the chance where the app gives zero on average.', fix: 'The app must beat the safe job, not zero. Add the safe money to the loss on top.' },
         { at: 'flip', wrong: '{s}/{w}', why: 'You left out the possible loss.', fix: 'Use (safe money + loss) ÷ (gain + loss).' },
       ],
-      meaning: (v) => `The app is the better choice if its chance is above ${p(v('flip'), 1)}. You do not need the exact chance. You only need to know on which side of this line it is.`,
+      meaning: (v) => `The app is the better choice if its chance is above ${p(v('flip'), 1)}. ${guess < v('flip') ? `Both guesses are below that, so take the safe job.` : low > v('flip') ? `Both guesses are above that, so make the app.` : `The guess of ${ps(guess)} is above that, but ${ps(low)} is below. So check the chance well before you decide.`} You do not need the exact chance. You only need to know on which side of this line it is.`,
     };
   },
 };

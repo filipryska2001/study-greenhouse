@@ -4,6 +4,7 @@ import { SheetModel, SheetView } from './sheet.js';
 import { wireLayout } from './layout.js';
 import { buildExam } from './exam-problems.js';
 import { openReport } from './report.js';
+import { withNotes, noteHTML } from './plain.js';
 import { wireAnswer, answerFrom } from './ansfield.js';
 
 const KEY = 'rfl-exam-v1';
@@ -151,7 +152,7 @@ export function renderExam(app, opts) {
           <div class="fb"></div></div>`;
       }).join('')}${hintsHTML(id2)}</div>`;
     };
-    const solList = (pr) => `<ol>${pr.steps.map((st) => `<li><div>${st.t}</div>${st.x ? `<code class="xl">${esc(st.x)}</code>` : ''}${st.v ? `<div class="sv">= <b>${st.v}</b></div>` : ''}</li>`).join('')}</ol>`;
+    const solList = (pr) => `<ol>${withNotes(pr.steps).map((st) => `<li><div>${st.t}</div>${st.x ? `<code class="xl">${esc(st.x)}</code>${noteHTML(st.w)}` : ''}${st.v ? `<div class="sv">= <b>${st.v}</b></div>` : ''}</li>`).join('')}</ol>`;
     const hasExplain = (pr) => !pr.mc && pr.parts.some((p) => p.explain);
     const studyBar = (pi) => {
       const pr = exam.problems[pi];
