@@ -55,7 +55,7 @@ const LIB = {
         fix: 'Cash flow to creditors = cash flow from assets − cash flow to shareholders.' },
       // step D4: net new borrowing
       { id: 'nnb-reversed', step: 'D4', wrong: `=D3-${int}`,
-        why: 'You turned the subtraction round. Cash flow to creditors = interest − net new borrowing, so the new borrowing is the interest minus the cash flow to creditors.',
+        why: 'Your answer has the right size but the opposite sign. You started from the cash flow to creditors and took the interest off. Lenders receive the interest, and new loans bring money back from them. So start from the interest and take the cash flow to creditors off: what is left is the new borrowing.',
         fix: 'Net new borrowing = interest paid − cash flow to creditors.' },
       { id: 'nnb-uses-cfa', step: 'D4', wrong: `=${int}-D1`,
         why: 'Your net new borrowing is the interest minus the WHOLE cash flow from assets, so the shareholders\' part is missing from it (it was left out, set to zero, or taken off a second time). Only what is left of the cash flow from assets after the shareholders is the cash flow to creditors.',
@@ -320,7 +320,7 @@ const LIB = {
         why: 'Your final amount is almost exactly the amount lent, so the loan hardly grew. The power ended up on the rate alone (for example (1 + rate^years), or brackets missing so it reads amount × 1 + rate^years). A small rate raised to a big power is almost zero.',
         fix: 'The whole growth of a year, 1 plus the rate, must be repeated for every year, not only the rate.' },
       { id: 'comp-year-short', step: 'D1', wrong: `=${P}*(1+${r})^(${n}-1)`,
-        why: 'You let the loan grow one year too few. Interest is added at the end of every year, including the first, so the power is the full number of years.',
+        why: 'You added interest one time too few. The money earns interest in every year, also in the first one. In a year-by-year table the row with the amount lent itself is TODAY, not year 1, so the last year stands one row further down.',
         fix: 'Let the amount grow for the full number of years.' },
       { id: 'comp-year-extra', step: 'D1', wrong: `=${P}*(1+${r})^(${n}+1)`,
         why: 'You let the loan grow one year too many (for example an extra × (1 + rate) after the power). Interest is added once for each year of the loan, no more.',
@@ -1200,7 +1200,7 @@ const MORE = {
         ] },
     ];
   },
-  'income': (ex, d) => {
+  'income': (ex, d, ref) => {
     const S = d.at(/Sales/), C = d.at(/Cost of goods/), SA = d.at(/Selling/), Dp = d.at(/Depreciation/), I = d.at(/Interest paid/), T = d.at(/Tax rate/);
     const F1 = 'EBIT = sales − cost of goods sold − selling and administration − depreciation.', F3 = 'Tax = (EBIT − interest) × tax rate, and zero if there is a loss.', F4 = 'Net income = profit before tax − tax.', F5 = 'OCF = EBIT + depreciation − tax.';
     return [
@@ -1214,7 +1214,7 @@ const MORE = {
       q('ebt-dep-for-interest', 'D2', `=D1-${Dp}`, 'You subtracted the depreciation instead of the interest. EBIT is already after depreciation.', 'Profit before tax = EBIT − interest.'),
       q('ebt-dep-back', 'D2', `=D1+${Dp}-${I}`, 'Your profit before tax does not have the depreciation taken off. Depreciation is a real cost in the income statement. It is only added back for the cash flow.', 'Profit before tax = EBIT − interest.'),
       q('tax-zero', 'D3', '=0', 'Your tax comes out as zero, although the firm makes a profit. Tax is zero only when there is a loss. When the profit before tax is above zero, the tax must be worked out.', 'Tax = profit before tax × tax rate when there is a profit, and 0 only when there is a loss.'),
-      q('tax-refund', 'D3', `=D2*${T}`, 'The firm made a loss, and you worked out a negative tax, as if the state paid money back. The question says there is no tax refund, so the tax is zero.', 'Use zero tax in a year with a loss, for example with MAX(0, profit before tax × tax rate).'),
+      ...(ref.cells.D3.includes('MAX') ? [q('tax-refund', 'D3', `=D2*${T}`, 'The firm made a loss, and you worked out a negative tax, as if the state paid money back. The question says there is no tax refund, so the tax is zero.', 'Use zero tax in a year with a loss, for example with MAX(0, profit before tax × tax rate).')] : []),
       q('tax-on-ebitda', 'D3', `=(D1+${Dp})*${T}`, 'You worked out the tax on the profit before depreciation and before interest. Both are costs that lower the profit you pay tax on.', F3),
       q('tax-dep-back', 'D3', `=(D1+${Dp}-${I})*${T}`, 'You added the depreciation back before you worked out the tax. Depreciation lowers the profit you pay tax on.', F3),
       q('tax-on-interest', 'D3', `=${I}*${T}`, 'You took the tax rate of the interest. The tax is a share of the profit before tax.', F3),
@@ -1709,7 +1709,7 @@ const MORE = {
 // ---- round 2 ----
 // Still more mistakes: words read wrongly, home-made shortcuts, methods from another chapter. OWN = entries that are
 // looked for only in the cell of their own step. DROP = entries whose place is taken by more exact ones.
-const OWN = { dupont: ['assets-over-debt'], income: ['ebit-tax-on-sales', 'ebt-tax-rate-off'], 'cf-identity': ['cfs-only-new', 'cfs-from-operations', 'cfs-from-assets', 'cfs-is-interest'], lump: ['factor-power-on-rate'] }, DROP = {};
+const OWN = { dupont: ['assets-over-debt'], income: ['ebit-tax-on-sales', 'ebt-tax-rate-off', 'ebit-after-tax'], 'cf-identity': ['cfs-only-new', 'cfs-from-operations', 'cfs-from-assets', 'cfs-is-interest'], lump: ['factor-power-on-rate'] }, DROP = {};
 const NEW = {
   'cf-identity': (ex, d) => {
     const ocf = d.at(/Cash flow from operations/), capex = d.at(/fixed assets/), dnwc = d.at(/working capital/),
@@ -2179,6 +2179,155 @@ const R3 = {
 };
 Object.entries(R3).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => [...(g ? g(ex, d, ref, ...x) : []), ...f(ex, d, ref, ...x)]; });
 // ---- end of round 3 ----
+// ==== round 6: helper cells with one number in them, tables that start a row too early, two slips in one formula
+// The numbers of the question as they stand in the cell (5.5 for 5.5%), and as a plain number (0.055)
+const inCell = (d, c) => parseFloat(String(d.raw[c]).replace(/,/g, '')), plainNo = (d, c) => inCell(d, c) / (/%\s*$/.test(String(d.raw[c])) ? 100 : 1);
+const TYPED = ['income', 'lump', 'solve-t', 'solve-r', 'simple-compound', 'cf-identity'];
+const R6 = {
+  'income': (ex, d, ref) => {
+    const S = d.at(/Sales/), C = d.at(/Cost of goods/), SA = d.at(/Selling/), Dp = d.at(/Depreciation/), I = d.at(/Interest paid/), T = d.at(/Tax rate/);
+    const FO = 'Operating cash flow = EBIT + depreciation − tax.', FT = 'Tax = profit before tax × tax rate.', FN = 'Net income = profit before tax − tax.', loss = plainNo(d, S) - plainNo(d, C) - plainNo(d, SA) - plainNo(d, Dp) - plainNo(d, I) < 0;
+    return [
+      ...first([
+        q('ocf-ni-plus-dep', 'D5', `=D4+${Dp}`, 'You added depreciation to the NET INCOME. The interest is already taken off in net income, so your cash flow is too low by the interest. In this course the operating cash flow is the cash from running the firm, before anything is paid to the bank. So start from EBIT, where the interest is still in.', FO),
+        q('ni-div-one-plus', 'D4', `=D2/(1+${T})`, 'You divided by 1 plus the tax rate. That takes a tax out of a price that already has the tax ADDED on top, as with VAT. The profit before tax has no tax added to it. The tax is a share of this profit, so work out that share and subtract it.', FN),
+        q('tax-on-ebit', 'D3', `=D1*${T}`, 'You took the tax of EBIT. EBIT is the profit BEFORE the interest is paid. The interest is a cost that lowers the taxed profit, so take it off first and use the tax rate on what is left.', FT),
+      ]),
+      q('tax-left-one-minus', 'D3', `=D2*(1-${T})`, 'You multiplied by 1 minus the tax rate. That is the part the firm KEEPS. This cell needs the part that goes to the state.', FT),
+      q('tax-of-ebit-kept', 'D3', `=D1*(1-${T})`, 'There are two slips. You used EBIT, where the interest is not taken off yet. And 1 minus the tax rate gives the part the firm keeps, not the tax.', FT),
+      q('ebt-tax-first', 'D2', `=D1*(1-${T})-${I}`, 'You took the tax off before the interest. The order is: EBIT, minus interest, and only then the tax.', 'Profit before tax = EBIT − interest.'),
+      q('ocf-ebit-only', 'D5', '=D1', 'You used EBIT itself as the cash flow. Depreciation is a cost without a payment, so it must be added back. And the tax is really paid, so it must be taken off.', FO),
+      q('ocf-tax-forgot-interest', 'D5', `=D1+${Dp}-D1*${T}`, 'You worked out the tax on EBIT here. The firm pays tax on the profit AFTER interest, so use the tax from your own tax step.', FO),
+      q('ocf-dep-instead-ebit', 'D5', `=${Dp}-D3`, 'You left out EBIT. The cash flow starts with the profit from running the firm. The depreciation is only added back to it.', FO),
+      ...(loss ? [] : [{ alt: { D3: `=MAX(0,D2*${T})` }, names: { D3: 'Tax: the profit before tax times the tax rate, zero if there is a loss' }, lib: [] }]),
+    ];
+  },
+  'lump': (ex, d) => {
+    const n = d.at(/Years/), r = d.at(/per year/), later = d.has(/Amount today/), c = d.at(later ? /Amount today/ : /Amount needed later/), N = plainNo(d, n), R = plainNo(d, r), op = later ? '*' : '/';
+    const F = later ? 'Future value = amount today × (1 + yearly return)^years.' : 'Present value = amount needed later / (1 + yearly interest)^years.', big = +(R * 10).toPrecision(12);
+    const FR = 'Use the yearly rate from the question as it is.', FY = 'Use the number of years as it is.', T = (k) => `=${c}${op}(1+${r})^${k}`;
+    const ten = `Your rate is ten times too big: ${big} means ${+(big * 100).toPrecision(8)}%. A rate of ${+(R * 100).toPrecision(8)}% is ${R} as a plain number.`;
+    return [
+      ...first([
+        q('rate-ten-times', 'D2', `=${c}${op}(1+${big})^${n}`, ten, `${FR} Click the cell instead of typing it.`),
+        q('rate-ten-times-short', 'D2', `=${c}${op}(1+${big})^(${n}-1)`, `There are two slips. ${ten} And you used one year too few: the money is in the account for all the years.`, `${FR} Click the cell instead of typing it. The power is the full number of years.`),
+        q('rate-ten-times-extra', 'D2', `=${c}${op}(1+${big})^(${n}+1)`, `There are two slips. ${ten} And you used one year too many.`, `${FR} Click the cell instead of typing it. The power is the number of years.`),
+      ]),
+      // the rate and the years each in a cell of their own
+      { typed: 1, alt: { E6: `=${r}`, E7: `=${n}`, D1: '=(1+E6)^E7', D2: `=${c}${op}D1` }, names: { E6: 'Rate per year', E7: 'Number of years' }, lib: [
+        q('own-rate-month', 'E6', `=${r}/12`, 'You divided the yearly rate by 12. That is the rate for ONE month, but you count in years. The interest is added once a year, so one period needs the whole yearly rate.', FR),
+        q('own-rate-hundred', 'E6', `=${r}/100`, 'You divided the rate by 100. The cell already holds a percent, so your rate is 100 times too small.', FR),
+        q('own-rate-whole', 'E6', `=${r}*100`, 'You used the percent as a whole number. Then the money grows many times over in one single year.', FR),
+        q('own-rate-years', 'E6', `=${r}*${n}`, 'You multiplied the rate by the years. That is simple interest for the whole time. The years come in as the power, so this cell needs the rate of one year.', FR),
+        q('own-rate-share', 'E6', `=${r}/${n}`, 'You divided the rate by the years. The rate is already for one year, so nothing is divided.', FR),
+        q('own-rate-half', 'E6', `=${r}/2`, 'You halved the rate. The interest is added once a year, so use the whole yearly rate.', FR),
+        q('own-years-short', 'E7', `=${n}-1`, 'You took one year off. The money is in the account from today until the end, so every year counts.', FY),
+        q('own-years-extra', 'E7', `=${n}+1`, 'You added one year. The money is in the account for exactly the years given.', FY),
+        q('own-years-months', 'E7', `=${n}*12`, 'You turned the years into months, but the rate is for a year. Years and yearly rate belong together.', FY),
+        q('own-rate-turned', 'D2', later ? `=${c}/D1` : `=${c}*D1`, later ? 'You divided by the growth. That goes BACK in time. The money is put in today and grows, so multiply.' : 'You multiplied by the growth. That goes FORWARD in time. The amount is needed in the future and you want its value today, so you must go back: divide.', F),
+        q('own-rate-simple', 'D1', '=1+E6*E7', 'You multiplied the rate by the years. That is simple interest. Interest is also earned on earlier interest, so the years must be a power.', F),
+      ] },
+      // a table with one row for each year
+      ...(N > 2 && N < 61 ? [{ alt: { D1: GONE, E20: T(N - 1), D2: `=E20${op}(1+${r})` }, names: { E20: 'The row before the last year in your table', D2: later ? 'Future value: the row of the last year in the table' : 'Present value: the amount moved back once for each year' }, lib: first([
+        { ...q('table-one-more', 'D2', T(N + 1), later ? 'Your table adds one year too many. Its first row is already one year of growth, so that row is year 1 and not today. Read the row that has grown exactly as many times as there are years.' : `Your table goes back one year too many. Its first row is already divided by (1 + interest) once, so that row is year 1 and not today. With ${N} years the ${N}th division is the answer.`, `Count the ${later ? 'multiplications' : 'divisions'}, not the rows: one for each year.`), own: 1 },
+        { ...q('table-one-less', 'D2', '=E20', later ? 'Your table stops one year too early. The first row with the amount itself is today, not year 1, so the last year stands one row further down.' : 'Your table goes back one year too few. The first row with the amount itself is the last year, so today stands one row further down.', `Count the ${later ? 'multiplications' : 'divisions'}, not the rows: one for each year.`), own: 1 },
+      ]) }] : []),
+    ];
+  },
+  'solve-r': (ex, d) => {
+    const p = d.at(/paid/), g = d.at(/received/), t = d.at(/Years/), F = 'Yearly return = (price received / price paid)^(1/years) − 1.';
+    return [
+      ...first([
+        q('gain-over-average', 'D3', `=(${g}-${p})/((${p}+${g})/2)`, 'There are two slips. You divided the gain by the AVERAGE of the two prices, but a return is measured against what you paid at the start. And this is the gain of ALL the years together: the years are not in your formula, so it is no yearly return.', F),
+      ]),
+      q('gain-over-sum', 'D3', `=(${g}-${p})/(${g}+${p})`, 'You divided the gain by both prices together. A return is measured against the price paid. And the years are missing, so this is not the return of one year.', F),
+      q('root-over-hundred-years', 'D3', `=(${g}/${p})^(${t}/100)-1`, 'You used the years divided by 100 as the power. To get the growth of ONE year the power is 1 divided by the years.', F),
+      q('root-minus-years', 'D3', `=(${g}/${p})^(-${t})-1`, 'You used minus the years as the power. A minus power turns the fraction round. The growth of one year needs the power 1 divided by the years.', F),
+      { typed: 1, alt: { E6: `=1/${t}`, D2: '=D1^E6' }, names: { E6: 'Power for one year: 1 divided by the number of years' }, lib: [
+        q('own-power-years', 'E6', `=${t}`, 'You used the years as the power. That makes the growth even bigger. To go from all the years to one year you need a root: the power 1 divided by the years.', 'Power = 1 / years.'),
+        q('own-power-short', 'E6', `=1/(${t}-1)`, 'You took one year off. The money was invested for all the years.', 'Power = 1 / years.'),
+        q('own-power-extra', 'E6', `=1/(${t}+1)`, 'You added one year. The money was invested for exactly the years given.', 'Power = 1 / years.'),
+        q('own-power-month', 'E6', `=1/(${t}*12)`, 'You counted months. That gives the growth of one month, but the question asks for a yearly return.', 'Power = 1 / years.'),
+        q('own-power-times', 'D2', '=D1*E6', 'You multiplied by 1 divided by the years. That shares the growth evenly, but growth builds on earlier growth. So this must be a power.', 'Use the sign ^ : growth^(1/years).'),
+      ] },
+      { typed: 1, alt: { E7: `=${g}-${p}`, D1: `=1+E7/${p}` }, names: { E7: 'Gain: the price received minus the price paid', D1: 'Growth factor: 1 plus the gain divided by the price paid' }, lib: [
+        q('own-gain-turned', 'E7', `=${p}-${g}`, 'You subtracted the wrong way round. The gain is what you received minus what you paid.', 'Gain = price received − price paid.'),
+        q('own-gain-on-received', 'D1', `=1+E7/${g}`, 'You divided the gain by the price received. A return is measured against the money you put in, the price paid.', 'Growth = 1 + gain / price paid.'),
+        q('own-gain-no-one', 'D1', `=E7/${p}`, 'You forgot the 1 for the money you started with. The root must be taken of the whole growth: 1 plus the gain.', 'Growth = 1 + gain / price paid.'),
+        q('own-gain-per-year', 'D3', `=E7/${p}/${t}`, 'You shared the gain evenly over the years. That is simple interest. Each year also earns on the gains of earlier years, so you need a root.', F),
+      ] },
+    ];
+  },
+  'solve-t': (ex, d) => {
+    const v = d.at(/today/), w = d.at(/wanted/), r = d.at(/Return per year/), F = 'Years = LN(amount wanted / amount today) / LN(1 + return).', V = plainNo(d, v), W = plainNo(d, w), R = plainNo(d, r), P = +(R * 100).toPrecision(12);
+    const ex0 = Math.log(W / V) / Math.log(1 + R), up = Math.ceil(ex0), typedOver = { D1: `=LN(${w}/${v})`, D2: `=LN(1+${P})` };
+    const whole = `a whole number of years. ${''}`, FC = 'Work out the exact time: LN(amount wanted / amount today) / LN(1 + return).', FT = 'Type the rate with the % sign, or click its cell.'.replace(', or click its cell', ''), pw = `You used ${P} as the rate, without the percent sign. Excel reads that as ${P * 100}%.`;
+    return [
+      ...first([
+        ...(up - ex0 > 1e-6 && ex0 > 1 ? [
+          q('whole-years-table', 'D3', `=${up}`, `Your answer is ${whole}It is the first year in which the money has PASSED the goal. But the goal is reached some time during that year, so the exact time has decimals. Counting the rows of a table can only give whole years.`, FC),
+          q('whole-years-table-less', 'D3', `=${up - 1}`, `Your answer is ${whole}After these years the money is still BELOW the goal. It is reached some time during the next year, so the exact time has decimals. Counting the rows of a table can only give whole years.`, FC),
+          q('whole-years-table-more', 'D3', `=${up + 1}`, `Your answer is ${whole}You also counted the row of today, where no year has passed yet. And counting rows can only give whole years, while the goal is reached some time during a year.`, FC),
+        ] : []),
+        { id: 'rate-no-percent', step: 'D3', over: { ...typedOver, D3: '=D1/D2' }, why: pw, fix: FT },
+        q('simple-month-rate', 'D3', `=(${w}/${v}-1)/(${r}/12)`, 'There are two slips. You divided the yearly return by 12, so you counted months, but the question asks for years. And you divided the growth by the return. That is simple interest: it forgets that the return also earns a return.', F),
+      ]),
+      { alt: { E1: `=${w}/${v}`, D1: GONE, D2: GONE, D3: `=LN(E1)/LN(1+${r})` }, names: { E1: 'Growth needed: amount wanted divided by the amount today' }, lib: [
+        q('need-turned', 'E1', `=${v}/${w}`, 'The fraction is upside down. The amount wanted goes on top, because the money must grow to it.', 'Growth needed = amount wanted / amount today.'),
+        q('need-gain-only', 'E1', `=${w}/${v}-1`, 'You took 1 off, so only the extra money is left. The logarithm needs how many TIMES bigger the money must get.', 'Growth needed = amount wanted / amount today.'),
+        q('need-missing', 'E1', `=${w}-${v}`, 'You subtracted. That is the missing money in kroner. You need how many TIMES bigger the money must get, so divide.', 'Growth needed = amount wanted / amount today.'),
+        q('need-no-percent', 'D3', `=LN(E1)/LN(1+${P})`, pw, FT),
+        q('need-rate-only', 'D3', `=LN(E1)/${r}`, 'You divided by the return itself. The bottom must be the logarithm of (1 + return).', F),
+        q('need-month-rate', 'D3', `=LN(E1)/LN(1+${r}/12)`, 'You divided the yearly return by 12, so your answer counts months. The question asks for years.', F),
+      ] },
+      { typed: 1, alt: { E8: `=${r}`, D2: '=LN(1+E8)' }, names: { E8: 'Return per year' }, lib: [
+        q('own-return-month', 'E8', `=${r}/12`, 'You divided the yearly return by 12. That is the return of ONE month, so the result counts months. The question asks for years, so use the whole yearly return.', 'Use the yearly return as it is.'),
+        q('own-return-hundred', 'E8', `=${r}/100`, 'You divided the return by 100. The cell already holds a percent, so your return is 100 times too small.', 'Use the yearly return as it is.'),
+        q('own-return-whole', 'E8', `=${r}*100`, 'You used the percent as a whole number, so the money grows many times over every year.', 'Use the yearly return as it is.'),
+        q('own-return-simple', 'D3', `=(${w}/${v}-1)/E8`, 'You divided the growth by the return. That is simple interest: the same gain every year. But the return also earns a return, so the goal is reached sooner. The years stand in a power, and only logarithms bring them down.', F),
+        q('own-return-simple-gain', 'D3', `=(${w}-${v})/(${v}*E8)`, 'You divided the missing money by the return of one year. That is simple interest: the same gain every year. But the return also earns a return, so the goal is reached sooner.', F),
+        q('own-return-log', 'D3', '=D1/E8', 'You divided by the return itself. The bottom must be the logarithm of (1 + return).', F),
+      ] },
+    ];
+  },
+  'simple-compound': (ex, d) => {
+    const P = d.at(/lent|Loan|Amount/), r = d.at(/rate|Interest/), n = d.at(/Years/), N = plainNo(d, n), F1 = 'Compound final amount = amount lent × (1 + rate)^years.', F2 = 'Simple final amount = amount lent × (1 + rate × years).';
+    return [
+      { typed: 1, alt: { E15: `=${r}`, E16: `=${n}`, D1: `=${P}*(1+E15)^E16`, D2: `=${P}*(1+E15*E16)` }, names: { E15: 'Rate per year', E16: 'Number of years' }, lib: [
+        q('own-rate-month', 'E15', `=${r}/12`, 'You divided the yearly rate by 12. That is the rate of ONE month, but you count in years.', 'Use the yearly rate as it is.'),
+        q('own-rate-whole', 'E15', `=${r}*100`, 'You used the percent as a whole number. Then the debt grows many times over in one year.', 'Use the yearly rate as it is.'),
+        q('own-rate-hundred', 'E15', `=${r}/100`, 'You divided the rate by 100. The cell already holds a percent.', 'Use the yearly rate as it is.'),
+        q('own-years-short', 'E16', `=${n}-1`, 'You took one year off. Interest is added for every year, also the first one.', 'Use the number of years as it is.'),
+        q('own-years-extra', 'E16', `=${n}+1`, 'You added one year. The loan runs for exactly the years given.', 'Use the number of years as it is.'),
+        q('own-years-months', 'E16', `=${n}*12`, 'You turned the years into months, but the rate is for a year.', 'Use the number of years as it is.'),
+      ] },
+      ...(N > 2 && N < 61 ? [{ alt: { E20: `=${P}*(1+${r})^${N - 1}`, D1: `=E20*(1+${r})` }, names: { E20: 'The row before the last year in your table', D1: 'Final amount with compound interest: the row of the last year in the table' }, lib: first([
+        q('table-one-less', 'D1', '=E20', `Your table has interest for one year too few. The first row, with the amount lent itself, is TODAY. It is not year 1, because no interest is added yet. So the last year stands one row further down.`, 'Add one more row to the table and read that one. Every year needs one step with interest.'),
+        q('table-one-more', 'D1', `=${P}*(1+${r})^${N + 1}`, 'Your table has interest for one year too many. Its first row already has interest added, so that row is year 1. The last year stands one row higher.', 'Count the steps with interest, not the rows: one for each year.'),
+      ]) }] : []),
+      q('simp-rate-over-years', 'D2', `=${P}*(1+${r}/${n})`, 'You divided the rate by the years. The same interest is paid every year, so multiply the rate by the years.', F2),
+      q('comp-rate-over-years', 'D1', `=${P}*(1+${r}/${n})^${n}`, 'You divided the rate by the years. The rate is already for one year, so nothing is divided.', F1),
+      ...first([q('ioi-rate-of-final', 'D3', `=D1*${r}`, 'You took one year of interest on the compound final amount. That is the interest of ONE more year. The question asks for the part of all the interest that was earned on earlier interest. You find it by comparing the two contracts.', 'Interest on interest = compound final amount − simple final amount.')]),
+      q('ioi-rate-of-simple', 'D3', `=D2*${r}`, 'You took one year of interest on the simple final amount. The question asks for the interest that was earned on earlier interest, over all the years.', 'Interest on interest = compound final amount − simple final amount.'),
+      q('ioi-comp-minus-lent', 'D3', `=D1-${P}`, 'You took the amount lent off the compound amount. That is ALL the interest. The question asks only for the interest on earlier interest, so compare with the simple final amount.', 'Interest on interest = compound final amount − simple final amount.'),
+    ];
+  },
+  'cf-identity': (ex, d) => {
+    const int = d.at(/Interest paid/), div = d.at(/Dividends paid/), neq = d.at(/New shares/), F = 'Net new borrowing = interest paid − cash flow to creditors.';
+    return [
+      ...first([
+        q('nnb-rest-of-all', 'D4', `=D1-${int}-${div}-${neq}`, 'You took the interest, the dividends and the new shares off the cash flow from assets, as if all of them were payments. But new shares bring money IN. And what is left after the payments is the money that goes to repay loans. New borrowing is the opposite: the money that is missing.', 'First cash flow to shareholders = dividends − new shares. Then cash flow to creditors = cash flow from assets − cash flow to shareholders. Last, net new borrowing = interest paid − cash flow to creditors.'),
+        ...(plainNo(d, neq) ? [q('nnb-rest-signed', 'D4', `=D1-${int}-${div}+${neq}`, 'Your answer has the right size but the opposite sign. This is the money that is LEFT after all payments, so it goes to repay loans. New borrowing is the money that is missing, so the sign must be turned.', F)] : []),
+      ]),
+      q('nnb-div-minus-new', 'D4', `=${int}-${div}`, 'You took the dividends off the interest. The dividends go to the shareholders. From the interest you must take off the cash flow to creditors.', F),
+      q('nnb-shareholders-too', 'D4', `=${int}-D3-D2`, 'You also took off the cash flow to shareholders. It is already used when you worked out the cash flow to creditors, so now it counts twice.', F),
+      q('cfs-new-minus-div', 'D2', `=${neq}-${div}`, 'You subtracted the wrong way round. Dividends flow TO the shareholders, so they come first. Money from new shares comes from them, so it is taken off.', 'Cash flow to shareholders = dividends paid − new shares sold.'),
+    ].filter((e) => !(e.id === 'nnb-shareholders-too' && plainNo(d, div) === plainNo(d, neq)));
+  },
+};
+const lower = (t) => t[0].toLowerCase() + t.slice(1);
+Object.entries(R6).forEach(([id, f]) => { const g = NEW[id]; NEW[id] = (ex, d, ref, ...x) => { const n = f(ex, d, ref, ...x), new1 = new Set(n.filter((e) => e.first && !e.alt).map((e) => e.id)); return [...(g ? g(ex, d, ref, ...x) : []).filter((e) => !new1.has(e.id)), ...n]; }; });
+// ---- end of round 6 ----
 // the cells that a cell builds on, directly and through other cells
 const under = (cells, c, seen = new Set()) => { (String(cells[c] || '').match(/[A-Z]\d+/g) || []).forEach((x) => { if (cells[x] !== undefined && !seen.has(x)) { seen.add(x); under(cells, x, seen); } }); return seen; };
 // a formula with every step written out, so that only the numbers of the question are left
@@ -2196,9 +2345,17 @@ const lift = (cells, list0) => {
   return [...list, ...list.flatMap((e) => (e.own ? [] : Object.keys(cells)).filter((c) => c !== e.step && under(cells, c).has(e.step)).map((c) => ({ ...e, wrong: undefined, up: 1, step: c, over: { [c]: cells[c], ...(e.over || { [e.step]: e.wrong }) } })))];
 };
 const same = (id, l) => l.map((e) => { const t = SAME[id] && SAME[id][e.id], x = t ? { ...e, why: t[0], fix: t[1] } : e; return x.lib ? { ...x, lib: same(id, x.lib) } : x; });
+// Students often type the numbers of the question into their formulas (1.055 instead of 1 + the rate cell). Such a sheet does
+// not follow when the numbers move, so the same mistakes are also kept with typed numbers.
+const typedCopy = (d, cells, lib, names = {}) => {
+  const num = Object.keys(d.raw).filter((c) => /^\s*-?[\d.]+\s*%?\s*$/.test(String(d.raw[c]))), lit = (f) => String(f).replace(/([A-Z]\d+)(:[A-Z]\d+)?(?!\d)/g, (x, a, b) => (b || !num.includes(a) || cells[a] !== undefined ? x : `(${String(d.raw[a]).trim()})`)).replace(/\b1([+-])\((\d+(?:\.\d+)?)%\)(?![*\/^])/g, (_, o, v) => String(+(1 + (o + v) / 100).toPrecision(12))), all = (o) => Object.fromEntries(Object.entries(o).map(([c, f]) => [c, lit(f)]));
+  return { alt: all(cells), names, lib: lib.filter((e) => !e.alt && !e.up).map((e) => ({ ...e, own: 1, wrong: e.wrong && lit(e.wrong), over: e.over && all(e.over) })) };
+};
 const all = (id) => (ex, d, ref) => {
   const own = OWN[id] || [], drop = DROP[id] || [], tag = (l) => l.filter((e) => !drop.includes(e.id)).map((e) => (e.lib ? { ...e, lib: tag(e.lib) } : own.includes(e.id) ? { ...e, own: 1 } : e));
   const list = tag(same(id, [...LIB[id](ex, d, ref), ...(MORE[id] ? MORE[id](ex, d, ref) : []), ...(NEW[id] ? NEW[id](ex, d, ref) : [])])), main = lift(ref.cells, list.filter((e) => !e.alt));
+  list.filter((e) => e.alt && e.typed).forEach((e) => list.push(typedCopy(d, { ...ref.cells, ...e.alt }, [...(e.lib || []), ...list.filter((x) => !x.alt)], e.names)));
+  if (TYPED.includes(id)) list.push(typedCopy(d, ref.cells, list));
   const alts = list.filter((e) => e.alt).reduce((l, e) => { const k = JSON.stringify(e.alt), o = l.find((x) => JSON.stringify(x.alt) === k); if (o) o.lib = [...e.lib, ...o.lib]; else l.push({ ...e }); return l; }, []).map((e) => ({ ...e, lib: lift({ ...ref.cells, ...e.alt }, e.lib || []) }));
   // every answer in one cell: a helper cell of the student that is no step then does not get in the way
   const one = {}; ref.answers.forEach((c) => { if (under(ref.cells, c).size) one[c] = '=' + spell(ref.cells, String(ref.cells[c]).slice(1)); });

@@ -134,19 +134,23 @@ export default {
   const q = d.at(/Quantity/), K = d.at(/Strike price/), lo = d.at(/Low price/), hi = d.at(/High price/);
   return {
     cells: {
+      G1: '=D1+D2', // (before its parts: most students write both payoffs in one cell)
+      G2: '=D4+D5',
       D1: `=MAX(${lo}-${K},0)`,
       D2: `=-MAX(${K}-${lo},0)`,
-      D3: `=(D1+D2)*${q}`,
+      D3: `=G1*${q}`,
       D4: `=MAX(${hi}-${K},0)`,
       D5: `=-MAX(${K}-${hi},0)`,
-      D6: `=(D4+D5)*${q}`,
-      D7: `=${lo}-(D1+D2)`,
-      D8: `=${hi}-(D4+D5)`,
+      D6: `=G2*${q}`,
+      D7: `=${lo}-G1`,
+      D8: `=${hi}-G2`,
     },
     answers: ['D3', 'D6', 'D7'],
     names: {
       D1: 'Call payoff per unit at the low price: the price minus the strike price, zero if below it',
       D2: 'Put payoff per unit at the low price: the strike price minus the price (zero if the price is above the strike), with a minus sign because you sold the put',
+      G1: 'Payoff of both options for one unit at the low price: call payoff minus put payoff',
+      G2: 'Payoff of both options for one unit at the high price: call payoff minus put payoff',
       D3: 'Total payoff at the low price: both option payoffs per unit times the quantity',
       D4: 'Call payoff per unit at the high price: the price minus the strike price, zero if below it',
       D5: 'Put payoff per unit at the high price: the strike price minus the price (zero if the price is above the strike), with a minus sign because you sold the put',

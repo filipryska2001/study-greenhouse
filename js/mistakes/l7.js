@@ -690,7 +690,7 @@ const lib = {
           why: 'You typed the tax rate as a whole number instead of a percentage, so the profit became negative.',
           fix: 'Point to the tax rate cell (or type it with a % sign).' },
         { id: 'no-brackets', step: 'D1', wrong: `=${ebit}*1-${t}`,
-          why: 'Without brackets only the tax rate itself is taken off EBIT, not the tax in money.',
+          why: 'You took the tax RATE off the EBIT, as if it were an amount of money. The rate only says how big the share of the tax is. The tax in money is that share of the whole EBIT.',
           fix: 'Put the bracket in: EBIT × (1 − tax rate).' },
         // D2: firm value
         { id: 'annuity-30', step: 'D2', wrong: `=PV(${ru},30,-D1)`,
@@ -1747,7 +1747,6 @@ const more4 = {
     const now = nr(d, /Debt share now/), later = nr(d, /Debt share later/), o = [], FR = 'Cost of equity = WACC + (WACC − borrowing rate) × debt share / (1 − debt share).', FW = 'WACC = (1 − new debt share) × new cost of equity + new debt share × borrowing rate.';
     if (eq(now + later, 1)) o.push(
       ...patchAll(['wacc-weights-swapped', 'wacc-old-weights'], 'The two costs have the wrong weights. After the change the cost of equity must count with the NEW equity share (1 minus the new debt share), and the borrowing rate with the NEW debt share. In your formula it is the other way round, and with these numbers that is also the mix of today.', FW),
-      ...patchAll(['re-divided-by-de-now', 'nx-other', 're-divided-by-de-later', 'later-same'], 'You multiplied the gap by the wrong debt-to-equity. The number in your formula is equity divided by debt for this part of the question, and with these numbers that is also the ratio of the other part. More debt means more risk for the shareholders, so it must be debt divided by equity, both from the mix that this part asks about.', FR),
       ...patchAll(['h9-ratio-mixed-eq', 'h9-ratio-mixed-debt'], 'You divided a share of one mix by a share of the other mix. The debt share and the equity share must both belong to the firm AFTER the change.'));
     if (eq(now, 0.5)) o.push(
       ...patchAll(['re-equity-share-in-spread', 're-debt-share-in-gap-now'], 'You multiplied the gap by a share of the WHOLE firm. The gap must be multiplied by debt-to-equity: how much debt there is for each krone of equity. That is the debt share divided by the equity share.', FR),
@@ -1783,4 +1782,67 @@ const more4 = {
   },
 };
 Object.entries(more4).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...(f ? f(ex, d, ref) : []), ...g(ex, d, ref)]; });
+// ==== round 6: the slip in the helper cell where it is made
+const one6 = (id, step, wrong, why, fix) => ({ id, step, wrong, why, fix, first: 1 });
+const KEPT = { E12: 'Share of the profit that is left after tax: 1 minus the tax rate' }, FK = 'Use 1 − tax rate.';
+// a cell of its own for 1 minus the tax rate
+const kept6 = (ref, steps, first) => {
+  const t = (/1-([A-Z]\d+)/.exec(ref.cells[first]) || [])[1]; if (!t) return [];
+  return [{ alt: { E12: `=1-${t}`, ...Object.fromEntries(steps.map((c) => [c, ref.cells[c].split(`(1-${t})`).join('E12')])) }, names: KEPT, lib: [
+    one6('own-kept-is-tax', 'E12', `=${t}`, 'You used the tax rate itself. That is the share that goes to the STATE. What is left is the rest: 1 minus the tax rate.', FK),
+    one6('own-kept-plus', 'E12', `=1+${t}`, 'You used 1 PLUS the tax rate. The tax is taken off, so it is 1 minus the tax rate.', FK),
+    one6('own-kept-divided', 'E12', `=1/(1+${t})`, 'You divided by 1 plus the tax rate. That takes a tax out of a price that has the tax added on top. The profit tax is a share of the profit, so use 1 minus the tax rate.', FK),
+  ] }];
+};
+const more6 = {
+  'tax-shield': (ex, d, ref) => kept6(ref, ['D4'], 'D4'),
+  'recapitalisation': (ex, d, ref) => kept6(ref, ['D1', 'D5', 'D8'], 'D1'),
+  'beta': (ex, d, ref) => kept6(ref, ['D1', 'D2', 'D6'], 'D1'),
+  'mm2-tax': (ex, d, ref) => kept6(ref, ['D3', 'D5', 'D7'], 'D3'),
+  'homemade': (ex, d) => {
+    const E = d.at(/Equity of levered/), D = d.at(/Debt of levered/), X = d.at(/holding/), r = d.at(/[Ii]nterest|[Bb]orrowing rate/), B = d.at(/^EBIT/), FL = 'Amount to borrow = own holding × debt of the levered firm / its equity.', FI = 'Net income = EBIT − interest rate × debt of the levered firm.';
+    return [
+      one6('loan-debt-share', 'D4', `=${X}*${D}/(${E}+${D})`, 'You used the debt as a share of the WHOLE firm (debt + equity). But the investor\'s own holding stands for the EQUITY only. For each krone of own money he must borrow as much as the firm has debt for each krone of equity. So divide the debt by the equity alone.'.replace('he must borrow', 'the investor must borrow'), FL),
+      one6('interest-on-holding', 'D1', `=${B}-${r}*${X}`, 'You worked out the interest on the investor\'s own holding. The holding is money in SHARES, and no interest is paid on it. The firm pays interest on its whole debt, so use the debt of the levered firm.', FI),
+      { alt: { E20: `=${r}*${D}`, D1: `=${B}-E20` }, names: { E20: 'Interest that the levered firm pays: interest rate times its debt' }, lib: [
+        one6('own-interest-equity', 'E20', `=${r}*${E}`, 'You took the interest of the EQUITY. Shareholders get no interest. The firm pays it only on its debt.', 'Interest = interest rate × debt of the levered firm.'),
+        one6('own-interest-holding', 'E20', `=${r}*${X}`, 'You took the interest of the investor\'s own holding. The firm pays interest on its whole debt.', 'Interest = interest rate × debt of the levered firm.'),
+        one6('own-interest-all', 'E20', `=${r}*(${D}+${E})`, 'You took the interest of the whole firm value. Only the debt costs interest.', 'Interest = interest rate × debt of the levered firm.'),
+        one6('own-interest-added', 'D1', `=${B}+E20`, 'You added the interest. The firm must PAY it, so it is taken off the EBIT.', FI),
+      ] },
+      { alt: { E21: `=${X}/${E}`, D2: '=D1*E21' }, names: { E21: 'Part of the shares that the investor owns: holding divided by the equity of the levered firm' }, lib: [
+        one6('own-part-debt', 'E21', `=${X}/${D}`, 'You divided the holding by the DEBT. The investor owns shares, so the holding is a part of the equity.', 'Part of the shares = holding / equity of the levered firm.'),
+        one6('own-part-all', 'E21', `=${X}/(${E}+${D})`, 'You divided the holding by the whole value of the firm. The investor owns shares, so the holding is a part of the equity only.', 'Part of the shares = holding / equity of the levered firm.'),
+        one6('own-part-turned', 'E21', `=${E}/${X}`, 'You divided the wrong way round. The holding is the small part, so it goes on top.', 'Part of the shares = holding / equity of the levered firm.'),
+      ] },
+    ].filter((e) => !(e.id === 'interest-on-holding' && nr(d, /holding/) === nr(d, /Equity of levered/)));
+  },
+  'mm2-no-tax': (ex, d) => [
+    { patch: 'later-same', why: 'You used the debt-to-equity of TODAY for the new plan. After the change the firm has another mix of debt and equity, so the risk for the shareholders is another one too. Only the debt-to-equity of the new plan belongs in this cell.', fix: 'New cost of equity = WACC + (WACC − borrowing rate) × NEW debt-to-equity.' },
+  ],
+  'unlevered-value': (ex, d, ref) => {
+    const r = (/D1\/([A-Z]\d+)/.exec(ref.cells.D2) || [])[1], t = (/1-([A-Z]\d+)/.exec(ref.cells.D1) || [])[1], B = d.at(/^EBIT/), F = 'Firm value = net income / required return.', FR = 'Use the required return as it is.'; if (!r || !t) return [];
+    return [
+      { alt: { E9: `=${r}`, D2: '=D1/E9' }, names: { E9: 'Return that the shareholders require' }, lib: [
+        one6('own-return-taxed', 'E9', `=${r}*(1-${t})`, 'You took the tax off the required return. The tax is already taken off in the net income. The return is what the shareholders want AFTER the firm has paid its tax, so it stays as it is. With both lowered, the tax drops out of the value again.', FR),
+        one6('own-return-grossed', 'E9', `=${r}/(1-${t})`, 'You made the required return bigger because of the tax. The tax is already taken off in the net income, so now it counts twice.', FR),
+        one6('own-return-plus', 'E9', `=1+${r}`, 'You used 1 plus the return. That moves ONE payment back one year. The firm earns the profit every year for ever, so divide by the return alone.', FR),
+        one6('own-return-minus-tax', 'E9', `=${r}-${t}`, 'You subtracted the tax rate from the return. The two are percents of different things: the tax is a part of the profit, the return is what the owners want on their money.', FR),
+        one6('own-return-hundred', 'E9', `=${r}*100`, 'You used the percent as a whole number, so the value is 100 times too small.', FR),
+        one6('own-return-times', 'D2', '=D1*E9', 'You multiplied by the return. A profit that comes every year for ever is DIVIDED by the return.', F),
+      ] },
+      ...kept6(ref, ['D1'], 'D1'),
+      { alt: { E10: `=${B}*${t}`, D1: `=${B}-E10` }, names: { E10: 'Tax: EBIT times the tax rate' }, lib: [
+        one6('own-tax-rest', 'E10', `=${B}*(1-${t})`, 'You multiplied by 1 minus the tax rate. That is the part the firm keeps, not the tax.', 'Tax = EBIT × tax rate.'),
+        one6('own-tax-divided', 'E10', `=${B}/(1+${t})`, 'You divided by 1 plus the tax rate. The tax is simply a share of the EBIT.', 'Tax = EBIT × tax rate.'),
+        one6('own-tax-added', 'D1', `=${B}+E10`, 'You added the tax. The firm must pay it, so take it off.', 'Net income = EBIT − tax.'),
+      ] },
+    ];
+  },
+  'tax-vs-no-tax': (ex, d) => [
+    { patch: 'a-ke-debt-profit', why: 'You ADDED the two rates inside the bracket. The shareholders gain from debt only because the firm earns more on the money than it pays for it. That gain is the DIFFERENCE between the old cost of equity and the interest rate, so the interest rate must be subtracted.', fix: 'Cost of equity = old cost of equity + (old cost of equity − interest rate) × debt / equity.' },
+  ],
+};
+Object.entries(more6).forEach(([id, g]) => { const f = more2[id]; more2[id] = (ex, d, ref) => [...(f ? f(ex, d, ref) : []), ...g(ex, d, ref)]; });
+// ---- end of round 6 ----
 export default extend(lib, more, more2);

@@ -14,18 +14,22 @@ const same = (u, v, rel = 1e-9) => isNum(u) && isNum(v) && Math.abs(u - v) <= re
 const val = (raw, c) => { try { return new SheetModel(raw).value(c); } catch (_) { return NaN; } };
 
 // the question numbers moved a little (same rule as the repair check in explain.js)
-function moved(data, seed, ints) {
+function moved(data, seed, ints, amp = 1) {
   let k = seed; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647);
   const pd = {};
   Object.keys(data).forEach((c) => {
     const r = String(data[c]), pct = /%\s*$/.test(r), v = parseFloat(r.replace('%', ''));
     if (!isFinite(v) || !/^\s*-?[\d.]+\s*%?\s*$/.test(r)) { pd[c] = r; return; }
     if (!pct && Number.isInteger(v) && Math.abs(v) < 100 && !(ints && v !== 0 && (ints === 1 ? Math.abs(v) === 1 : Math.abs(v) !== 12))) { pd[c] = r; return; }
-    const g0 = 0.02 + 0.06 * rnd(), nv = v * (!pct && v > 0.9 && v < 1 ? 1 - g0 : 1 + g0); pd[c] = pct ? `${+nv.toFixed(6)}%` : String(+nv.toPrecision(10));
+    const g0 = (0.02 + 0.06 * rnd()) * amp, nv = v * (!pct && v > 0.9 && v < 1 ? 1 - g0 : 1 + g0); pd[c] = pct ? `${+nv.toFixed(6)}%` : String(+nv.toPrecision(10));
   });
   return pd;
 }
 
+const pairText = (e) => /\+/.test(String(e.id || '')) || /two mistakes|two things|an earlier step/i.test(String(e.why || ''));
+// a text about a number typed with a slip is only true when a number is typed in the cell (or in a cell it is made of)
+const TYPO = /digits? (?:\w+ )?(?:changed|swapped)|swapped digits|typing mistake|typed [^.]* by hand/i;
+const typedUp = (raw, data, c) => chainOf(raw, c).filter((q) => data[q] === undefined).some((q) => { const r = String(raw[q] ?? '').trim(); return r !== '' && findAfter(r, 'A-Z$\\d.:', '\\d+(?:\\.\\d+)?%?(?!\\()').some((t) => ![0, 1, 2, 12, 100, 365].includes(parseFloat(t))); });
 const wrongV = new WeakMap(); // the wrong numbers of a library, worked out once
 
 // the library entries for one answer that the student's sheet shows, in the order of the solution's steps
@@ -35,9 +39,11 @@ export function libMatch({ raw, data, ref, ai, ansRef }) {
   const base = { ...data, ...ref.cells }, rAns = ref.answers[ai];
   const order = Object.keys(ref.cells), deps = new Set(chainOf(base, rAns));
   const mine = chainOf(raw, ansRef).filter((c) => data[c] === undefined && String(raw[c] ?? '')[0] === '=');
-  const S = new SheetModel(raw), M = new SheetModel(base);
+  const S = new SheetModel(raw), M = new SheetModel(base), S0v = () => { try { return S.value(ansRef); } catch (_) { return NaN; } };
   const sv = Object.fromEntries(mine.map((c) => [c, (() => { try { return S.value(c); } catch (_) { return NaN; } })()]));
-  const pds = [moved(data, 7), moved(data, 13)];
+  // with other cash flows there may be no rate at all (IRR gives an error): then move the numbers only a little
+  const mAns = (pd) => val({ ...base, ...pd }, rAns), sAns = (pd) => val({ ...raw, ...pd }, ansRef), soft = [7, 13].map((s) => { const pd = moved(data, s); return isNum(mAns(pd)) && (isNum(sAns(pd)) || !isNum(S0v())) ? pd : [s, 29, 31, 37].map((q) => moved(data, q, 0, 0.15)).find((d) => isNum(mAns(d)) && isNum(sAns(d))) || pd; });
+  const pds = soft;
   const svP = pds.map((pd) => { const S2 = new SheetModel({ ...raw, ...pd }); return Object.fromEntries(mine.map((c) => [c, (() => { try { return S2.value(c); } catch (_) { return NaN; } })()])); });
   const MP = pds.map((pd) => new SheetModel({ ...base, ...pd }));
   const rightVal = (v, vp) => order.some((R) => { try { return same(M.value(R), v) && MP.every((m, i) => same(m.value(R), vp[i], 1e-7)); } catch (_) { return false; } });
@@ -53,7 +59,7 @@ export function libMatch({ raw, data, ref, ai, ansRef }) {
     const wv = stacked ? val({ ...base, ...over }, e.step) : plainV(e), cv = right0(e.step);
     if (!isNum(wv) || same(wv, cv, 1e-7) || !vals.some((v) => same(v, wv))) return null;
     const cs = mine.filter((q) => !used.has(q) && same(sv[q], wv) && pds.every((pd, i) => same(svP[i][q], val({ ...base, ...pd, ...over }, e.step), 1e-7)));
-    if (!cs.length) return null;
+    if (!cs.length || (TYPO.test(String(e.why || '')) && !cs.some((q) => typedUp(raw, data, q)))) return null;
     // the wrong number is also the RIGHT number of another step: the student's cell for that step shows it too, so
     // only a cell that builds on another such cell (a copy one step too far) or the answer cell itself is the mistake
     let c = cs[0];
@@ -71,11 +77,29 @@ export function libMatch({ raw, data, ref, ai, ansRef }) {
   const fullOf = (hits, worlds = pds, ap = ansP) => { const all = Object.assign({}, ...hits.map(overOf)); return same(val({ ...base, ...all }, rAns), ansV) && worlds.every((pd, i) => same(val({ ...base, ...pd, ...all }, rAns), ap[i], 1e-7)); };
   const late = () => Date.now() - t0 > 400, none = new Set();
   const cand = entries.map((e) => cellFor(e, none, null)).filter(Boolean);
+  // several known mistakes give this same number in the same cell: the one that is written like the formula of the student
+  const looks = (list) => {
+    const h0 = list[0], l = list.filter((h) => h.cell === h0.cell && h.step === h0.step && (h === h0 || !pairText(h))).slice(0, 8); if (l.length < 2 || pairText(h0) || l.every((h) => h.why === h0.why) || !/[A-Z]\$?\d/.test(String(raw[h0.cell])) || /^=\s*-?\$?[A-Z]\$?\d+\s*$/.test(String(raw[h0.cell]))) return h0;
+    const d = l.map((h) => { try { const f = mapFormula({ ...ref, cells: { ...ref.cells, ...overOf(h) } }, data, raw, h.step, h.cell); return f ? steps2(String(raw[h.cell]), f).d + (/~/.test(String(h.id)) && h !== h0 ? 2 : 0) : 99; } catch (_) { return 99; } }), k = d.indexOf(Math.min(...d));
+    if (globalThis.__XP_LOOKS && k) globalThis.__XP_LOOKS(raw[h0.cell], l.map((h, i) => [h.id, d[i]]));
+    return d[k] <= 3 && d[0] - d[k] >= 3 ? l[k] : h0; // clearly nearer, else the order of the list
+  };
+  // one text about two mistakes, while the first of the two sits in a cell of its own: two mistakes, each in its own cell
+  const split = (h, firm) => {
+    if (globalThis.__XP_SPLIT === 0) return null;
+    const up = new Set(chainOf(raw, h.cell).filter((c) => c !== h.cell));
+    // two helper cells are wrong and the cell below them is fine: with both put right, the answer is right
+    const ups = cand.filter((q) => up.has(q.cell) && !pairText(q) && !fullOf([q])).slice(0, 12), puts = (l) => same(val({ ...raw, ...Object.fromEntries(l.map((q) => [q.cell, String(q.right)])) }, ansRef), right0(rAns), 1e-7);
+    for (const q of ups) for (const g of ups) { if (late()) break; if (q.cell === g.cell || q.step === g.step || order.indexOf(q.step) > order.indexOf(g.step) || !puts([q, g]) || !fullOf([q, g])) continue; return { hits: [q, g], full: true }; }
+    if (!pairText(h)) return null;
+    for (const q of cand) { if (late()) break; if (!up.has(q.cell) || q.step === h.step || fullOf([q]) || pairText(q)) continue; for (const e of entries) { if (e.step !== h.step || e.id === h.id || pairText(e) || late()) continue; const g = cellFor(e, new Set([q.cell]), overOf(q)); if (g && g.cell === h.cell && fullOf([q, g])) return { hits: [q, g], full: true }; } }
+    return null;
+  };
   // one mistake that explains everything. If several do: the one that also holds when the whole numbers move
   const one = cand.filter((h) => fullOf([h]));
   if (one.length) {
-    if (one.length > 1) { const w2 = [moved(data, 53, 1), moved(data, 41, 2)], a2 = w2.map((pd) => val({ ...raw, ...pd }, ansRef)), firm = one.filter((h) => fullOf([h], w2, a2)); if (firm.length) return { hits: [firm[0]], full: true, firm: true }; }
-    { const w2 = [moved(data, 53, 1), moved(data, 41, 2)]; return { hits: [one[0]], full: true, firm: fullOf([one[0]], w2, w2.map((pd) => val({ ...raw, ...pd }, ansRef))) }; }
+    if (one.length > 1) { const w2 = [moved(data, 53, 1), moved(data, 41, 2)], a2 = w2.map((pd) => val({ ...raw, ...pd }, ansRef)), firm = one.filter((h) => fullOf([h], w2, a2)); if (firm.length) return split(looks(firm), true) || { hits: [looks(firm)], full: true, firm: true }; }
+    { const w2 = [moved(data, 53, 1), moved(data, 41, 2)]; const h = looks(one), firm = fullOf([h], w2, w2.map((pd) => val({ ...raw, ...pd }, ansRef))); return split(h, firm) || { hits: [h], full: true, firm }; }
   }
   // the first mistake found on every step, from the first step to the last; later ones also on top of the earlier ones
   const greedy = (skip) => {
@@ -99,12 +123,86 @@ export function libMatch({ raw, data, ref, ai, ansRef }) {
   return g0.length ? { hits: g0, full: false } : null;
 }
 
+// One mistake is found in a cell (hit). The step in that cell builds on earlier steps: does the student have a cell for one of
+// them that is wrong too? Only when that cell shows exactly the number of a known mistake (also with moved numbers), when no
+// other cell has the right number, and when the repaired formula then uses it. A cell that the wrong formula uses already is
+// left out: the found mistake was worked out with it. Returns that second hit or null.
+export function alsoWrong({ raw, data, ref, ai, ansRef, hit }) {
+  try {
+    if (pairText(hit) || /~/.test(String(hit.id)) || !Array.isArray(ref.lib)) return null; const base = { ...data, ...ref.cells }, t0 = Date.now(), need = new Set(chainOf(base, hit.step)), order = Object.keys(ref.cells), at = (X, c) => { try { return X.value(c); } catch (_) { return NaN; } };
+    const S = new SheetModel(raw), M = new SheetModel(base), pds = [moved(data, 7), moved(data, 13)], SP = pds.map((pd) => new SheetModel({ ...raw, ...pd })), MP = pds.map((pd) => new SheetModel({ ...base, ...pd })), goal = at(M, ref.answers[ai]), givenV = Object.keys(data).map((c) => at(M, c)).filter(isNum);
+    const cs = Object.keys(raw).filter((c) => data[c] === undefined && c !== hit.cell && String(raw[c])[0] === '=' && /[A-Z]\$?\d/.test(String(raw[c])) && !chainOf(raw, c).includes(hit.cell) && isNum(at(S, c))).slice(0, 25), under = new Set(chainOf(raw, hit.cell)), isRight = (R) => cs.some((c) => same(at(S, c), at(M, R)));
+    const wrong = cs.filter((c) => { const v = at(S, c); return !under.has(c) && ![0, 1].includes(v) && !givenV.some((g) => same(g, v)) && !order.some((R) => same(at(M, R), v)); }); if (!wrong.length) return null;
+    if (!wrongV.has(ref.lib)) wrongV.set(ref.lib, new Map()); const memo = wrongV.get(ref.lib);
+    for (const R of order) {
+      if (R === hit.step || !need.has(R) || isRight(R)) continue; const list = [];
+      for (const e of ref.lib) {
+        if (!e || e.step !== R || pairText(e) || (typeof e.wrong !== 'string') || Date.now() - t0 > 250) continue; if (!memo.has(e)) memo.set(e, val({ ...base, [R]: e.wrong }, R));
+        const w = memo.get(e); if (!isNum(w)) continue; const c = wrong.find((q) => same(at(S, q), w) && pds.every((pd, i) => same(at(SP[i], q), val({ ...base, ...pd, [R]: e.wrong }, R), 1e-7))); if (c) list.push({ ...e, cell: c, value: w, right: at(M, R), cells: [] });
+      }
+      if (!list.length) continue; const c = list[0].cell, l = list.filter((x) => x.cell === c).slice(0, 6);
+      const d = l.length < 2 ? [0] : l.map((h) => { const f = mapFormula({ ...ref, cells: { ...ref.cells, [R]: h.wrong } }, data, raw, R, c); return f ? steps2(String(raw[c]), f).d : 99; }), q = l[d.indexOf(Math.min(...d))];
+      const f1 = mapFormula(ref, data, raw, R, c); if (!f1) continue; const r1 = { ...raw, [c]: f1 }, f2 = mapFormula(ref, data, r1, hit.step, hit.cell); if (!f2 || !chainOf({ ...r1, [hit.cell]: f2 }, hit.cell).includes(c)) continue;
+      if (!same(val({ ...r1, [hit.cell]: f2 }, ansRef), goal, 1e-7) || !pds.every((pd, i) => same(val({ ...r1, [hit.cell]: f2, ...pd }, ansRef), at(MP[i], ref.answers[ai]), 1e-7))) continue;
+      return q;
+    }
+  } catch (_) {} return null;
+}
+
+// A wrong step typed as a plain number (or worked out from typed numbers): no test with moved numbers is possible. When the
+// number is exactly what a known mistake gives, and the whole answer follows from it, read the cell as that mistake.
+// Returns { cell, was, v, set, id } or null. Several different mistakes with this number: null, no guess.
+export function typedSlip({ raw, data, refs, ai, ansRef }) {
+  if (!ansRef || Object.keys(data).some((c) => String(raw[c] ?? '') !== String(data[c]))) return null;
+  const S = new SheetModel(raw), D = new SheetModel(data), t0 = Date.now(), at = (X, c) => { try { return X.value(c); } catch (_) { return NaN; } }, givenV = Object.keys(data).map((c) => at(D, c)).filter(isNum);
+  const cs = chainOf(raw, ansRef).filter((c) => data[c] === undefined && String(raw[c] ?? '').trim() !== '' && !/[A-Z]\$?\d/i.test(String(raw[c])) && isNum(at(S, c))).slice(0, 5); if (!cs.length) return null;
+  const pds = [moved(data, 7), moved(data, 13)]; let found = null;
+  for (const c of cs) {
+    const v = at(S, c), txt = String(raw[c]).trim(), pct = /%$/.test(txt), plain = txt[0] !== '=', dec = plain ? ((txt.replace('%', '').split('.')[1] || '').length + (pct ? 2 : 0)) : 15, digits = String(+Math.abs(v).toPrecision(12)).replace(/^0\.0*|\.|e.*$/g, '').length;
+    const zeros = (String(Math.abs(v)).match(/0+$/) || [''])[0].length;
+    const common = [0, 1, 2, 12, 100].includes(Math.abs(v)) || givenV.some((g) => same(g, v)), hit = (w) => isNum(w) && w !== 0 && (same(w, v) || (plain && digits >= 3 && Math.abs(w - v) <= 0.5001 * 10 ** -dec) || (plain && Number.isInteger(v) && digits - zeros >= 4 && Math.abs(w - v) <= 0.5001 * 10 ** zeros)) || (w === 0 && v === 0);
+    const good = [];
+    for (const ref of refs) {
+      if (!ref || !Array.isArray(ref.lib) || !ref.answers || !ref.answers[ai]) continue;
+      const base = { ...data, ...ref.cells }, M = new SheetModel(base), ansM = at(M, ref.answers[ai]), deps = new Set(chainOf(base, ref.answers[ai]));
+      // the right number, only rounded: that is another mistake
+      if (plain && Object.keys(ref.cells).some((R) => { const w = at(M, R); return isNum(w) && w !== v && Math.abs(w - v) <= Math.max((dec ? 1.0001 : 0.5001) * 10 ** -dec, 0.004 * Math.abs(w)) && same(val({ ...raw, [c]: String(w) }, ansRef), ansM, 1e-7); })) return null;
+      for (const e of ref.lib) {
+        if (Date.now() - t0 > 350 || !e || !deps.has(e.step) || (typeof e.wrong !== 'string' && !(e.over && typeof e.over[e.step] === 'string'))) continue;
+        const over = e.over && typeof e.over === 'object' ? e.over : { [e.step]: e.wrong };
+        if (!wrongV.has(ref.lib)) wrongV.set(ref.lib, new Map()); const memo = wrongV.get(ref.lib); if (!memo.has(e)) memo.set(e, val({ ...base, ...over }, e.step));
+        const w = memo.get(e), r = at(M, e.step); if (!hit(w) || same(w, r, 1e-7)) continue;
+        if (!same(val({ ...raw, [c]: String(r) }, ansRef), ansM, 1e-7)) continue; // with the right number of this step the answer is not right: another mistake too, or another step
+        const f = mapFormula({ ...ref, cells: { ...ref.cells, ...over } }, data, raw, e.step, c); if (!f || !/[A-Z]\$?\d/.test(f)) continue;
+        const raw2 = { ...raw, [c]: f }; if (!same(val(raw2, c), w, 1e-7)) continue;
+        const m = libMatch({ raw: raw2, data, ref, ai, ansRef }); if (!m || !m.full || m.hits.length !== 1 || m.hits[0].cell !== c) continue;
+        good.push({ e: m.hits[0], ref, f, sig: pds.map((pd) => val({ ...raw2, ...pd }, c)), exact: same(w, v) });
+      }
+      if (good.length) break;
+    }
+    if (!good.length) continue;
+    const g = good.some((x) => x.exact) ? good.filter((x) => x.exact) : good, whys = new Set(g.map((x) => x.e.why));
+    if (whys.size > 1 && (common || g.some((x) => !x.sig.every((u, i) => same(u, g[0].sig[i], 1e-7))))) continue;
+    if (found) return null;
+    found = { cell: c, was: txt, v, set: { [c]: g[0].f }, id: g[0].e.id, step: g[0].e.step };
+  }
+  return found;
+}
+
 // the model formula of a step, written with the student's own cells where they show the same step, else worked
 // out from the question's numbers
 const inside = (n, R) => { const a = String(n.a || '').replace(/\$/g, ''), b = String(n.b || '').replace(/\$/g, ''); if (!a || !b) return false; const c = R.charCodeAt(0), r = +R.slice(1); return c >= Math.min(a.charCodeAt(0), b.charCodeAt(0)) && c <= Math.max(a.charCodeAt(0), b.charCodeAt(0)) && r >= Math.min(+a.slice(1), +b.slice(1)) && r <= Math.max(+a.slice(1), +b.slice(1)); };
 const zeros = (d) => Object.fromEntries(Object.entries(d).map(([c, r], i) => [c, String(r).trim() === '0' ? String(0.037 + 0.011 * i) : r]));
 // a formula that compares or subtracts a part with itself (G7=G7, B3-B3)
 const selfie = (f) => { let bad = false; (function walk(q) { if (!q) return; if (q.k === 'bin' && '=<>=-/'.includes(q.op) && q.l.k !== 'num' && ser(q.l) === ser(q.r)) bad = true; [q.l, q.r, q.e, ...(q.args || [])].forEach(walk); })(ast(f)); return bad; };
+// the same formula, written plainer: minus (minus B3 times x) is B3 times x, and COUNT(B3:B7)-1-2 is just 2
+const plainer = (t, data) => {
+  const kids = (q, f) => (q.k === 'bin' ? { ...q, l: f(q.l), r: f(q.r) } : q.k === 'neg' || q.k === 'pct' ? { ...q, e: f(q.e) } : q.k === 'fn' ? { ...q, args: q.args.map(f) } : q);
+  const strip1 = (q) => (q.k === 'neg' ? q.e : q.k === 'bin' && '*/'.includes(q.op) && strip1(q.l) ? { ...q, l: strip1(q.l) } : null);
+  const count = (q) => (q.k === 'num' ? 1 : q.k === 'bin' && '+-'.includes(q.op) ? (count(q.l) < 0 || count(q.r) < 0 ? -99 : count(q.l) + count(q.r)) : q.k === 'fn' && q.name === 'COUNT' && q.args.length === 1 && q.args[0].k === 'range' ? 0 : -99);
+  const go = (q) => { if (q.k === 'neg') { const x = strip1(q.e); if (x) return go(x); } if (q.k === 'bin' && count(q) >= 2 && ser(q).includes('COUNT')) { const v = val({ ...data, Z199: '=' + ser(q) }, 'Z199'); if (Number.isInteger(v) && v >= 0) return { k: 'num', v }; } return kids(q, go); };
+  return go(t);
+};
 export function mapFormula(ref, data, raw, step, avoid, plain = false) {
   if (plain) return mapTry(ref, data, raw, step, avoid, new Set(Object.keys(raw)));
   const f = mapTry(ref, data, raw, step, avoid, new Set()); if (!f || !selfie(f)) return f;
@@ -156,17 +254,21 @@ function mapTry(ref, data, raw, step, avoid, shy) {
     };
     // a part of the formula that a cell of the student already shows (B1-D3 is the cell with the shares bought back)
     const part = (n, d) => {
-      if (n.k !== 'bin' || d === 0 || !'+-*/^'.includes(n.op)) return null;
+      if (d === 0 || (n.k === 'bin' ? !'+-*/^'.includes(n.op) : n.k === 'fn' ? /^(IF|COUNT|NA|MAX|MIN)$/.test(n.name) : n.k !== 'neg')) return null;
       const f = '=' + ser(n); if (!/[A-Z]\d/.test(f)) return null;
       const w = [base, ...pds.map((pd) => ({ ...base, ...pd }))].map((b, i) => [val({ ...b, Z199: f }, 'Z199'), i ? SP[i - 1] : S]);
-      if (!isNum(w[0][0]) || [n.l, n.r].some((x) => same(val({ ...base, Z199: '=' + ser(x) }, 'Z199'), w[0][0]))) return null; // minus 0, times 1: keep the part
-      return cand.find((q) => !shy.has(q) && w.every(([v, X]) => !isNum(v) || same(at(X, q), v, 1e-7))) || null;
+      if (!isNum(w[0][0])) return null;
+      const dull = (n.k === 'bin' ? [n.l, n.r] : []).some((x) => same(val({ ...base, Z199: '=' + ser(x) }, 'Z199'), w[0][0])), hits = cand.filter((q) => !shy.has(q) && w.every(([v, X]) => !isNum(v) || same(at(X, q), v, 1e-7)));
+      if (!dull) { const small = n.k === 'bin' && n.l.k === 'ref' && n.r.k === 'ref' && [n.l, n.r].every((x) => data[x.v] !== undefined || find(x.v)); return hits.find((q) => !small || steps2(String(raw[q]), f).d <= 3) || null; } // D2-B3 is plainer than another cell that is always the same
+      // minus 0, times 1: keep the part, unless the student's cell is made of all the same numbers
+      const us = chainOf({ ...base, Z199: f }, 'Z199').filter((x) => data[x] !== undefined && isNum(at(M, x))).sort().join(); return hits.find((q) => uses(raw, q) === us) || null;
     };
     const go = (n, d, top) => {
       if (d > 8) throw 0;
       if (n.k === 'ref') { const R = n.v.replace(/\$/g, ''); if (ref.cells[R] === undefined || data[R] !== undefined) return n; const c = find(R); if (c) return { k: 'ref', v: c }; const cnt = at(M, R); if (Number.isInteger(cnt) && cnt > 2 && cnt < 100 && /COUNT/.test(ref.cells[R]) && new RegExp(`(?:^|[^A-Z$\\d.])${cnt}(?![\\d.%])`).test(String((avoid && raw[avoid]) || ''))) return { k: 'num', v: cnt }; const t = ast(String(ref.cells[R])); if (!t) throw 0; return go(t, d + 1); }
       if (n.k === 'range') { const inRange = Object.keys(ref.cells).some((R) => data[R] === undefined && inside(n, R)); if (!inRange) return n; const r = range(n, '', d); return r; }
       if (n.k === 'bin') { const c = top ? null : part(n, 1); if (c) return { k: 'ref', v: c }; return { ...n, l: go(n.l, d), r: go(n.r, d) }; }
+      if (!top && (n.k === 'neg' || n.k === 'fn') && !(n.k === 'neg' && (n.e.k === 'ref' || n.e.k === 'num'))) { const c = part(n, 1); if (c) return { k: 'ref', v: c }; }
       if (n.k === 'neg' || n.k === 'pct') return { ...n, e: go(n.e, d) };
       if (n.k === 'fn' && n.name === 'SUM' && n.args.length === 1 && n.args[0].k === 'range') { const inRange = Object.keys(ref.cells).some((R) => data[R] === undefined && inside(n.args[0], R)); if (!inRange) return n; const r = range(n.args[0], 'SUM', d); return r.sum || { ...n, args: [r] }; }
       // IF(test, IF(test, x, 0), 0) picks the one year that counts: for this sheet only x is needed
@@ -175,7 +277,7 @@ function mapTry(ref, data, raw, step, avoid, shy) {
       return n;
     };
     const t = ast(String(ref.cells[step])); if (!t) return null;
-    let f = tidy('=' + ser(go(t, 0, true)));
+    let f = tidy('=' + ser(plainer(go(t, 0, true), data)));
     // B9, C9, C10, C11, C12: the one cell outside the column takes the cell above C9 when that shows the same step
     const used = [...new Set((f.replace(/\$/g, '').match(/[A-Z]\d{1,3}(?![\d(])/g) || []).filter((c) => data[c] === undefined))], odd = used[0], more = used.slice(1);
     if (more.length > 2 && !f.includes('$') && more.every((c, i) => c === nxt(more[0], 0, i)) && odd[0] !== more[0][0]) { const up = nxt(more[0], 0, -1); if (cand.includes(up) && same(svals[up], svals[odd]) && SP.every((m, i) => { const v = at(m, odd); return i === 4 || !isNum(v) || same(at(m, up), v, 1e-7); })) f = swapAfter(f, 'A-Z', `${odd}(?!\\d)`, up); }

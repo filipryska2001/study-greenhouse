@@ -71,6 +71,10 @@ const draw = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'c-all3', at: 'c', wrong: '{q.1}+{q.2}+{q.3}', why: 'You added all three probabilities, so your second border is 1. Every random number is below 1, so the third bill can never come out.', fix: 'The second border needs only the first two probabilities added.' },
+        { id: 'c-half', at: 'c', wrong: '({q.1}+{q.2})/2', why: 'You took the average of the first two probabilities. A border is the sum: all cases up to and including the second bill.', fix: 'Add the first two probabilities and do not divide.' },
+        { id: 'c-diff', at: 'c', wrong: '1-{q.1}', why: 'This is the chance of the second and third bill together. The border must count from the start of the list.', fix: 'Add the first two probabilities.' },
         // round 3 of the repairs
         { id: 'z-first', at: 'z', wrong: '{d.1}', why: 'You took the first bill. But the random number of this run is not below the first border, so the first bill does not happen in this run. How likely a bill is on average does not decide it. The random number does.', fix: 'Go through the list from the first bill to the last and add up the probabilities. Take the first bill whose added-up border is above the random number.' },
         // more (round 8)
@@ -123,6 +127,13 @@ const draw = {
         { id: 'z-m5', at: 'z', wrong: 'AVERAGE({d})', why: 'This is the plain average of the three bills.', fix: 'One run gets one bill from the list. Compare the random number with the borders.' },
         { id: 'z-m6', at: 'z', wrong: 'MAX({d})', why: 'You always take the largest bill.', fix: 'Compare the random number with the borders.' },
         { id: 'z-m7', at: 'z', wrong: '{d.1}*{u3}', why: 'You multiplied the bill by the random number.', fix: 'One run gets one bill from the list. Compare the random number with the borders.' },
+        // round 5
+        { id: 'z-second', at: 'z', wrong: '{d.2}+0', why: 'Your result is the second bill. That is right only when the random number lies between the first border and the second one. Here it does not.', fix: 'The borders are the first probability, and the first two added. Compare the third random number with them.' },
+        { id: 'z-third', at: 'z', wrong: '{d.3}+0', why: 'Your result is the third bill. That is right only when the random number is above the first two probabilities added. Here it is not.', fix: 'The borders are the first probability, and the first two added. Compare the third random number with them.' },
+        { id: 'z-prod', at: 'z', wrong: '{d.1}*{q.1}', why: 'You multiplied the first bill by its probability. That is one part of an average. One run needs one real bill.', fix: 'Compare the random number with the added-up probabilities and take that bill.' },
+        { id: 'y-sum', at: 'y', wrong: '{m}+{u2}', why: 'You added the random number to the mean. The random number is a chance between 0 and 1, not a number of items.', fix: 'Turn it into a demand with NORM.INV(random number, mean, standard deviation).' },
+        { id: 'x-plus', at: 'x', wrong: '{a}+{u1}', why: 'You added the random number itself to the lowest cost. It is a share of the way, not an amount in DKK.', fix: 'Multiply the distance between the two costs by the random number first.' },
+        { id: 'x-high', at: 'x', wrong: '{b}+({b}-{a})*{u1}', why: 'You started at the highest cost and went up from there. So the cost lies above the highest one.', fix: 'Start at the lowest cost.' },
       ],
       meaning: (v) => `In this run one unit costs ${n(v('x'), 2)}, the demand is about ${n(v('y'), 0)} and the repair bill is ${n(v('z'), 0)}. For cost and demand, a u below 0.5 gives a value below the middle, and a u above 0.5 gives a value above it. The repair bill can only be one of the three numbers in the list. In the next run, new random numbers give new values.`,
     };
@@ -164,6 +175,13 @@ const runs = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'd-z', at: 'd', wrong: (i) => `NORM.S.INV({u.${i}})*{$sd}`, why: 'This is only the distance from the mean, so many of your demands are below 0.', fix: 'Add the mean demand, or use NORM.INV with the random number, the mean and the standard deviation.' },
+        { id: 'd-minus', at: 'd', wrong: (i) => `{$m}-NORM.S.INV({u.${i}})*{$sd}`, why: 'You subtracted the distance from the mean. Its sign is already inside, so high and low demands have changed places.', fix: 'Add it to the mean.' },
+        { id: 'd-dist', at: 'd', wrong: (i) => `NORM.DIST({u.${i}},{$m},{$sd},TRUE)`, why: 'You used DIST. It turns a value into a chance. Here you go the other way: from the random number to a demand.', fix: 'Use NORM.INV.' },
+        { id: 'pl-9', at: 'pl', wrong: 'COUNTIF({g},"<0")/(COUNT({g})-1)', why: 'You divided by one less than the number of runs. That is only for a variance.', fix: 'Divide by the number of runs.' },
+        { id: 'pl-less', at: 'pl', wrong: '(COUNTIF({g},"<0")-1)/COUNT({g})', why: 'You counted one loss too few.', fix: 'Let COUNTIF count all profits below 0.' },
+        { id: 'pl-more', at: 'pl', wrong: '(COUNTIF({g},"<0")+1)/COUNT({g})', why: 'You counted one loss too many.', fix: 'Let COUNTIF count only the profits below 0.' },
         // more (round 8)
         { id: 'g-avgc', at: 'g', wrong: (i) => `({$p}-({$a}+{$b})/2)*{d.${i}}-{$f}`, why: 'You used the average cost in every run. Then the simulation does not show that the cost is uncertain.', fix: 'Use the simulated cost of the same row.' },
         { id: 'g-fixm', at: 'g', wrong: (i) => `{$p}*{d.${i}}-{c.${i}}*{$m}-{$f}`, why: 'You paid for the mean demand in every run, but sold the simulated demand.', fix: 'Use the demand of the same row for both: price minus cost, times demand.' },
@@ -247,6 +265,22 @@ const report = {
         { kind: 'choice', make: (v) => { const o = [[`We will earn ${s(v('av'), 0)}.`, 'This sounds sure, but the result can be very different.'], [`We earn ${s(v('av'), 0)} on average, and there is a chance of ${p(v('pl'), 0)} of losing money.`, 'It gives the average and the risk, in words a manager understands.'], [`The profit is at least ${s(v('q'), 0)}.`, 'It can be lower. In about 5% of the cases it is.']]; return choose('Which sentence belongs in the report?', [...o.slice(turn), ...o.slice(0, turn)], (4 - turn) % 3, { how: 'A good report gives the usual result and also the risk. It does not promise something that is not sure.' }); } }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          // round 5
+          { alt: { P1: fill('SUM({x})'), P2: fill('COUNT({x})'), [at.av]: '=P1/P2' }, names: { P1: 'Sum of all runs', P2: 'Number of runs' },
+            lib: [
+              { id: 'both-last', step: 'P1', over: { P1: fill('SUM({x.1}:{x.19})'), P2: fill('COUNT({x.1}:{x.19})') }, why: 'Your ranges end one row too early. So the last run is missing in the sum and also in the number of runs.', fix: 'Let the range in the sum and the range in the count both go down to the last run.' },
+              { id: 'both-first', step: 'P1', over: { P1: fill('SUM({x.2}:{x.20})'), P2: fill('COUNT({x.2}:{x.20})') }, why: 'Your ranges start one row too late. So the first run is missing in the sum and also in the number of runs.', fix: 'Let the range in the sum and the range in the count both start at the first run.' },
+              { id: 'sum-last', step: 'P1', wrong: fill('SUM({x.1}:{x.19})'), why: 'The range of the sum ends one row too early, so the last run is missing.', fix: 'Let the range go down to the last run.' },
+              { id: 'sum-first', step: 'P1', wrong: fill('SUM({x.2}:{x.20})'), why: 'The range of the sum starts one row too late, so the first run is missing.', fix: 'Let the range start at the first run.' },
+              { id: 'cnt-19', step: 'P2', wrong: fill('COUNT({x})-1'), why: 'You counted one run too few.', fix: 'Count all the runs in the list.' },
+              { id: 'cnt-21', step: 'P2', wrong: fill('COUNT({x})+1'), why: 'You counted one row too many. The first row holds only the heading, not a run.', fix: 'Count only the rows with a number.' } ] },
+          { alt: { P3: fill('COUNTIF({x},"<0")'), [at.pl]: fill('P3/COUNT({x})') }, names: { P3: 'Number of runs with a loss' },
+            lib: [
+              { id: 'hand-less', step: 'P3', wrong: fill('COUNTIF({x},"<0")-1'), why: 'You counted one loss too few. One result below 0 was missed. It can also be a very small loss.', fix: 'Do not count by eye. Let COUNTIF count all results below 0.' },
+              { id: 'hand-more', step: 'P3', wrong: fill('COUNTIF({x},"<0")+1'), why: 'You counted one loss too many.', fix: 'Do not count by eye. Let COUNTIF count all results below 0.' },
+              { id: 'hand-less2', step: 'P3', wrong: fill('COUNTIF({x},"<0")-2'), why: 'You counted two losses too few.', fix: 'Do not count by eye. Let COUNTIF count all results below 0.' },
+              { id: 'hand-avg', step: 'P3', wrong: fill('COUNTIF({x},"<"&{av})'), why: 'You counted the runs below the average. But a run can be below the average and still earn money.', fix: 'Count only the results below 0.' },
+              { id: 'hand-pos', step: 'P3', wrong: fill('COUNTIF({x},">0")'), why: 'You counted the runs with a profit.', fix: 'Count the results below 0.' } ] },
           { alt: { N1: fill('SUMPRODUCT(({x}-{av})^2)'), N2: '=N1/19', [at.sd]: '=SQRT(N2)' },
             names: { N1: 'Sum of the squared distances from the average', N2: 'Variance: the sum divided by the number of runs minus 1' },
             lib: [
@@ -266,6 +300,14 @@ const report = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'av-21', at: 'av', wrong: 'SUM({x})/(COUNT({x})+1)', why: 'You divided by one more than the number of runs. The first row of the list is only the heading, so it is not a run.', fix: 'Divide by the number of runs, or use AVERAGE.' },
+        { id: 'pl-21', at: 'pl', wrong: 'COUNTIF({x},"<0")/(COUNT({x})+1)', why: 'You divided by one more than the number of runs. The first row of the list is only the heading, so it is not a run.', fix: 'Divide by the number of runs.' },
+        { id: 'pl-less', at: 'pl', wrong: '(COUNTIF({x},"<0")-1)/COUNT({x})', why: 'You counted one loss too few. One result below 0 was missed. It can also be a very small loss.', fix: 'Do not count by eye. Let COUNTIF count all results below 0.' },
+        { id: 'sd-last', at: 'sd', wrong: 'STDEV.S({x.1}:{x.19})', why: 'Your range ends one row too early, so the last run is missing.', fix: 'Let the range go down to the last run.' },
+        { id: 'sd-first', at: 'sd', wrong: 'STDEV.S({x.2}:{x.20})', why: 'Your range starts one row too late, so the first run is missing.', fix: 'Let the range start at the first run.' },
+        { id: 'q-top', at: 'q', wrong: 'MAX({x})-0.05*(MAX({x})-MIN({x}))', why: 'You went 5% down from the best run. The 5th percentile lies at the other end, near the worst runs.', fix: 'Use PERCENTILE.INC with the whole list and 0.05.' },
+        { id: 'q-last', at: 'q', wrong: 'PERCENTILE.INC({x.1}:{x.19},0.05)', why: 'Your range ends one row too early, so the last run is missing.', fix: 'Let the range go down to the last run.' },
         // round 3 of the repairs
         { id: 'sd-meandist', at: 'sd', wrong: 'SUMPRODUCT(ABS({x}-{av}))/COUNT({x})', why: 'You took the average distance from the average, without squaring the distances. This is another measure of spread. In the standard deviation each distance is squared first, so far away runs count more.', fix: 'Use STDEV.S with all the runs. It squares the distances, averages them for a sample and takes the root.' },
         { id: 'sd-meandist1', at: 'sd', wrong: 'SUMPRODUCT(ABS({x}-{av}))/(COUNT({x})-1)', why: 'You averaged the distances from the average without squaring them. In the standard deviation each distance is squared first, so far away runs count more.', fix: 'Use STDEV.S with all the runs. It squares the distances, averages them for a sample and takes the root.' },
@@ -350,6 +392,13 @@ const ci = {
         { ...pick(r, 'What does the interval tell you?', [['Where the true average profit probably is', 'It is about the average, not about one single result.'], ['Where 95% of all profits are', 'Single results vary much more than that.'], ['That the profit is 95% sure', 'It says nothing about one single result.'], ['That 95% of the runs were correct', 'All runs are correct. They are just random.']], { how: 'Look at the title: how sure is the <b>average</b>? The interval is made from the average and its margin.' }) }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          // round 5
+          { alt: { P1: '=1.96', [at.m]: fill('P1*{s}/SQRT({n})'), [at.N]: fill('ROUNDUP((P1*{s}/{E})^2,0)') }, names: { P1: 'The number for 95%: 1.96' },
+            lib: [[1.645, 'You used 1.645. With this number 5% is left out on one side only, or 5% on each side, and that is a 90% interval. Here you look at both sides of the average, so only 2.5% may be left out on each side.'], [1.64, 'You used 1.64. With this number 5% is left out on each side, and that is a 90% interval. Here only 2.5% may be left out on each side.'], [1.65, 'You used 1.65. With this number 5% is left out on each side, and that is a 90% interval. Here only 2.5% may be left out on each side.'], [2, 'You used 2, the rounded number. The question works with the exact number for 95%.'], [2.58, 'You used 2.58. This is the number for 99%.'], [2.576, 'You used 2.576. This is the number for 99%.'], [2.33, 'You used 2.33. This is the number for 98% with two sides, or 99% with one side.'], [3, 'You used 3. This covers almost everything (99.7%), not 95%.'], [0.95, 'You used 0.95, the percentage itself. The formula needs how many standard errors you go to each side.'], [1.95, 'You used 1.95. The number for 95% is not the same as the percentage. It only looks like it.'], [0.05, 'You used 0.05, the chance that is left out. The formula needs how many standard errors you go to each side.']].map(([z, why]) => ({ id: 'z-' + z, step: 'P1', wrong: fill(`${z}+0*{n}`), why, fix: 'Use 1.96 for a 95% interval.' })) },
+          { alt: { P2: fill('{E}'), [at.N]: fill('ROUNDUP((1.96*{s}/P2)^2,0)') }, names: { P2: 'The wanted margin: how far the interval may go to each side' },
+            lib: [
+              { id: 'e-half', step: 'P2', wrong: fill('{E}/2'), why: 'You halved the wanted margin, as if it were the full width of the interval. But plus and minus this number already means one side.', fix: 'Use the wanted margin as it is.' },
+              { id: 'e-double', step: 'P2', wrong: fill('2*{E}'), why: 'You doubled the wanted margin to get the full width. But the formula needs one side only.', fix: 'Use the wanted margin as it is.' } ] },
           { alt: { M1: fill('{s}/SQRT({n})'), [at.m]: '=1.96*M1' }, names: { M1: 'Standard error: standard deviation divided by the root of the number of runs' },
             lib: [
               { id: 'se-n', step: 'M1', wrong: fill('{s}/{n}'), why: 'You divided by the number of runs without a root.', fix: 'Divide by the square root of the number of runs.' },
@@ -364,6 +413,16 @@ const ci = {
         ];
       },
       slips: [
+        // round 5
+        ...[[1.65, 'for 90%, or for one side only'], [1.64, 'for 90%, or for one side only'], [2.576, 'for 99%'], [2.33, 'for 98%, or for 99% on one side only'], [1.28, 'for 80%, or for 90% on one side only']].flatMap(([z, t]) => [
+          { id: 'm-z' + z, at: 'm', wrong: `${z}*{s}/SQRT({n})`, why: `You used ${z}. This number is ${t}. The question asks for 95%, with 2.5% left out on each side.`, fix: 'Use 1.96.' },
+          { id: 'N-z' + z, at: 'N', wrong: `ROUNDUP((${z}*{s}/{E})^2,0)`, why: `You used ${z}. This number is ${t}. The question asks for 95%, with 2.5% left out on each side.`, fix: 'Use 1.96.' }]),
+        { id: 'N-msd', at: 'N', wrong: 'ROUNDUP((1.96*{m}/{E})^2,0)', why: 'You put the margin of now in the place of the standard deviation. But the margin is already divided by the root of the runs, and 1.96 is in it too.', fix: 'Use the standard deviation of the runs.' },
+        { id: 'N-se', at: 'N', wrong: 'ROUNDUP(({m}/{E})^2,0)', why: 'You compared the two margins and squared. This says how many times as many runs you need, not how many runs.', fix: 'Multiply it by the runs you have now, or use (1.96 × standard deviation ÷ wanted margin)².' },
+        // round 5
+        { id: 'N-same', at: 'N', wrong: 'ROUND((1.96*{s}/{m})^2,0)', why: 'You put the margin of now into the formula. So you only get back the runs you already have.', fix: 'Divide by the margin that the boss wants, not by the margin you have now.' },
+        { id: 'N-exact', at: 'N', wrong: '(1.96*{s}/{E})^2', why: 'The formula is right, but you did not round. A part of a run is not possible.', fix: 'Round up to the next whole run with ROUNDUP.' },
+        { id: 'N-ratio2', at: 'N', wrong: 'ROUNDUP({n}*({E}/{m})^2,0)', why: 'You divided the two margins the wrong way round. A smaller margin needs more runs, but your number is smaller than now.', fix: 'Take the margin of now divided by the wanted margin, squared, times the runs of now.' },
         // more (round 8)
         { id: 'm-164', at: 'm', wrong: '1.645*{s}/SQRT({n})', why: 'You used 1.645. This number is for 90%, or for only one side. A 95% interval leaves 2.5% out on each side.', fix: 'Use 1.96.' },
         { id: 'm-164b', at: 'm', wrong: 'NORM.S.INV(0.95)*{s}/SQRT({n})', why: 'You put 0.95 into NORM.S.INV. This leaves 5% on one side only. A 95% interval leaves 2.5% out on each side.', fix: 'Use 1.96, which is NORM.S.INV(0.975).' },
@@ -452,6 +511,11 @@ const flaw = {
         const R = [1, 2, 3, 4, 5, 6, 7, 8], put = (c, f) => Object.fromEntries(R.map((i) => [`${c}${i + 5}`, f(i)])), day = (w) => (i) => `${w}, day ${i}`;
         const g = (f) => Object.fromEntries(R.map((i) => [at[`g.${i}`], f(i)]));
         return [
+          // round 5
+          { alt: { P1: fill('MIN({ad},{k})'), [at.own]: fill('({p}-{c})*P1-{f}') }, names: { P1: 'Boxes the owner expects to sell: the smaller of average demand and kitchen limit' },
+            lib: [
+              { id: 'own-cutfirst', step: 'P1', wrong: fill('AVERAGE(MIN({d.1},{k}),MIN({d.2},{k}),MIN({d.3},{k}),MIN({d.4},{k}),MIN({d.5},{k}),MIN({d.6},{k}),MIN({d.7},{k}),MIN({d.8},{k}))'), why: 'You cut each day at the kitchen limit first and then took the average. This gives the true average of the boxes sold. But the owner thinks simpler: average demand first, and then the limit.', fix: 'Take the average of the demand as it is. Then compare this one number with the limit.' },
+              { id: 'own-lim', step: 'P1', wrong: fill('MAX({ad},{k})'), why: 'You took the larger of average demand and kitchen limit. But the kitchen cannot sell more than it makes.', fix: 'Take the smaller of the two.' } ] },
           { alt: { ...put('M', (i) => fill(`MIN({d.${i}},{$k})`)), ...g((i) => fill(`({$p}-{$c})*M${i + 5}-{$f}`)) }, names: put('M', day('Boxes sold: the smaller of demand and limit')),
             lib: [
               { id: 'sold-max', step: 'M6', over: put('M', (i) => fill(`MAX({d.${i}},{$k})`)), why: 'You took the larger of demand and kitchen limit as the boxes sold. But the kitchen cannot sell more than it makes, and not more than people ask for.', fix: 'Take the smaller of the two on every day: MIN(demand, limit).' },
@@ -472,6 +536,9 @@ const flaw = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'ad-seven', at: 'ad', wrong: 'SUM({d})/7', why: 'You divided by one less than the number of days. That is only for a variance.', fix: 'Divide by all eight days, or use AVERAGE.' },
+        { id: 'ad-lim', at: 'ad', wrong: '{k}+0', why: 'This is the kitchen limit, not what people ask for.', fix: 'Take the average of the eight demands.' },
         // round 3 of the repairs
         { id: 'g-nodollar', at: 'g', wrong: (i) => `({$p}-{$c})*MIN({d.${i}},B${i})-{$f}`, why: 'The first day is right, but the kitchen limit has no $ signs. So when you filled the formula down, the limit moved one cell down in every row.', fix: 'Lock the kitchen limit with $ signs in the first row and fill the formula down again.' },
         // more (round 8)
@@ -502,7 +569,6 @@ const flaw = {
         { id: 'ad-m1', at: 'ad', wrong: 'SUM({d})', why: 'You added all the days, but you did not divide by the number of days.', fix: 'Use AVERAGE.' },
         { id: 'ad-m2', at: 'ad', wrong: 'MEDIAN({d})', why: 'This is the middle day, not the average.', fix: 'Use AVERAGE.' },
         { id: 'ad-m3', at: 'ad', wrong: '(MIN({d})+MAX({d}))/2', why: 'You took the middle between the quietest and the busiest day. The other days are left out.', fix: 'Use the average of all days.' },
-        { id: 'ad-m4', at: 'ad', wrong: 'AVERAGE(MIN({d.1},{k}),MIN({d.2},{k}),MIN({d.3},{k}),MIN({d.4},{k}),MIN({d.5},{k}),MIN({d.6},{k}),MIN({d.7},{k}),MIN({d.8},{k}))', why: 'You cut the busy days at the kitchen limit before you took the average. The owner averages the demand as it is.', fix: 'First the average demand, then the limit. Cut each day only for the true average profit.' },
         { id: 'ad-m5', at: 'ad', wrong: 'AVERAGE({d.1},{d.2},{d.3},{d.4},{d.5},{d.6},{d.7})', why: 'You left out the last day.', fix: 'Use all the days in the list.' },
         { id: 'ad-m6', at: 'ad', wrong: 'MAX({d})', why: 'This is the busiest day.', fix: 'Use the average of all days.' },
         { id: 'own-m1', at: 'own', wrong: '{p}*MIN({ad},{k})-{f}', why: 'You forgot what the boxes cost to make.', fix: 'Use price minus cost for each box.' },
@@ -530,6 +596,9 @@ const flaw = {
         { id: 'gap-m4', at: 'gap', wrong: '({own}-{av})/8', why: 'You divided by the number of days. The two profits are already for one day.', fix: 'Subtract only.' },
         { id: 'gap-m5', at: 'gap', wrong: '{ad}-{k}', why: 'You compared the demand with the limit.', fix: 'Compare the two profits.' },
         { id: 'gap-m6', at: 'gap', wrong: '{own}+{av}', why: 'You added the two profits.', fix: 'Subtract the true average from the owner’s number.' },
+        // round 5
+        ...(() => { const c = {}; x.forEach((v) => { c[v] = (c[v] || 0) + 1; }); const top = Math.max(...Object.values(c)), m = +Object.keys(c).filter((k) => c[k] === top)[0], i = x.indexOf(m); return top > 1 ? [{ id: 'ad-mode', at: 'ad', wrong: `{d.${i + 1}}+0`, why: 'You took a demand that comes more than once in the list. But the average must use all eight days.', fix: 'Use AVERAGE with all days.' }] : []; })(),
+        { id: 'own-limavg', at: 'own', wrong: '({p}-{c})*AVERAGE({ad},{k})-{f}', why: 'You took the middle between average demand and kitchen limit as the boxes sold.', fix: 'Take the smaller of the two: the kitchen cannot make more than its limit.' },
       ],
       meaning: (v) => `On busy days the kitchen is full and the extra demand is lost. On quiet days the profit falls with every box you do not sell. The good days cannot make up for the bad ones, so the true average is lower: ${n(v('av'), 0)} a day, not ${n(v('own'), 0)}. The owner should plan with ${n(v('av'), 0)}.`,
     };

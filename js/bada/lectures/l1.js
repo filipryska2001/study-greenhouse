@@ -64,9 +64,18 @@ const profitModel = {
       answers: [{ label: 'Revenue', of: 'rev', kind: 'money' }, { label: 'Total cost', of: 'cost', kind: 'money', how: 'Add two things: the cost that is always there, and the cost of each box times the number of boxes.' }, { label: 'Profit', of: 'prof', kind: 'money', how: 'Take the total cost away from the revenue.' }, { label: 'Unit margin (per box)', of: 'mar', kind: 'money', how: 'Look at one single box. What is left of its price when its own food and packing are paid?' }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          // round 5
+          // four weeks, each with its share of the boxes and of the monthly cost
+          { alt: { ...Object.fromEntries([1, 2, 3, 4].flatMap((i) => [['M' + i, fill('{q}/4')], ['N' + i, fill(`{f}/4+{v}*M${i}`)]])), [at.cost]: '=SUM(N1:N4)' },
+            names: { ...Object.fromEntries([1, 2, 3, 4].flatMap((i) => [['M' + i, `Boxes in week ${i}: a quarter of the month`], ['N' + i, `Cost of week ${i}: a quarter of the rent and staff plus the food and packing of this week`]])), [at.cost]: 'Total cost: the cost of the four weeks added up' },
+            lib: [
+              { id: 'week-rent', step: 'N1', over: Object.fromEntries([1, 2, 3, 4].map((i) => ['N' + i, fill(`{f}+{v}*M${i}`)])), why: 'You put the rent and staff of the whole month into every week. So they are counted four times in the total.', fix: 'Give each week only a quarter of the monthly rent and staff. You can also add the monthly amount once at the end.' },
+              { id: 'week-norent', step: 'N1', over: Object.fromEntries([1, 2, 3, 4].map((i) => ['N' + i, fill(`{v}*M${i}`)])), why: 'The weeks have only the food and packing. The rent and staff are missing.', fix: 'Add the rent and staff of the month once: a quarter of them in each week.' },
+              { id: 'week-all', step: 'N1', over: Object.fromEntries([1, 2, 3, 4].map((i) => ['N' + i, fill('{f}/4+{v}*{q}')])), why: 'You counted the boxes of the whole month in every week. So the food and packing are counted four times.', fix: 'Use only the boxes of that week.' } ] },
           { alt: { M1: fill('{v}*{q}'), [at.cost]: fill('{f}+M1') },
             names: { M1: 'Food and packing for all boxes: cost per box times boxes sold' },
             lib: [
+              { id: 'food-one', step: 'M1', wrong: fill('{v}'), why: 'This is the food and packing for one box only. The step “times the boxes sold” is missing.', fix: 'Multiply it by the boxes sold.' },
               { id: 'food-price', step: 'M1', wrong: fill('{p}*{q}'), why: 'You used the price per box instead of the food and packing.', fix: 'Multiply the food and packing per box by the boxes sold.' },
               { id: 'food-minus', step: at.cost, wrong: fill('M1-{f}'), why: 'You subtracted the rent and staff.', fix: 'They are a cost too, so add them.' } ] },
           { alt: { M1: fill('({p}-{v})*{q}'), [at.prof]: fill('M1-{f}') },
@@ -77,6 +86,13 @@ const profitModel = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'cost-4rent', at: 'cost', wrong: '4*{f}+{v}*{q}', why: 'You counted the rent and staff four times, once for every week. But the amount in the question is for the whole month.', fix: 'Add the rent and staff only once.' },
+        { id: 'cost-week', at: 'cost', wrong: '{f}/4+{v}*{q}', why: 'You used only a quarter of the rent and staff, as for one week. But the boxes are the sales of a whole month.', fix: 'Add the full monthly amount once.' },
+        { id: 'rev-week', at: 'rev', wrong: '{p}*{q}/4', why: 'This is the money of one week. The question asks for the whole month.', fix: 'Multiply the price by all boxes of the month.' },
+        { id: 'cost-2rent', at: 'cost', wrong: '2*{f}+{v}*{q}', why: 'You counted the rent and staff twice.', fix: 'They are paid once a month, so add them only once.' },
+        { id: 'prof-2v', at: 'prof', wrong: '({p}-2*{v})*{q}-{f}', why: 'You took off the food and packing twice. Once inside the margin or the revenue, and once more in the total cost.', fix: 'Take the full revenue (price times boxes) minus the total cost.' },
+        { id: 'prof-perbox', at: 'prof', wrong: '{p}-{v}-{f}/{q}', why: 'This is the profit of one box. The question asks for the whole month.', fix: 'Take the revenue of all boxes minus the total cost.' },
         // more (round 8)
         ...[...String(q)].map((_, i, a) => (i && a[i] !== a[i - 1] ? +[...a.slice(0, i - 1), a[i], a[i - 1], ...a.slice(i + 1)].join('') : 0)).filter((x) => x > 99).flatMap((x) => [
           { id: 'rev-copy' + x, at: 'rev', wrong: `${price}*${x}`, why: `The formula is fine, but it works with a wrong number. In your copy of the boxes sold two digits have changed places: ${x} must be ${q}.`, fix: 'Point to the cell with the boxes sold instead of typing the number again.' },
@@ -151,6 +167,15 @@ const breakEven = {
       answers: [{ label: 'Break-even tickets', of: 'be' }, { label: 'Profit of the plan', of: 'prof', kind: 'money', how: 'Use the unit margin again. All tickets together earn margin × tickets. Then pay the fixed cost once.' }, { label: 'How far sales can fall (in % of the plan)', of: 'safe', kind: 'pct', how: 'Take the distance from the plan down to break-even. Write it as a share of the plan.' }],
       more: (at, fill) => { // other layouts (round 7)
         return [
+          // round 5
+          { alt: { P1: fill('{q}'), [at.prof]: fill('{mar}*P1-{f}') }, names: { P1: 'Tickets sold in the plan' },
+            lib: [
+              { id: 'sold-be', step: 'P1', wrong: fill('{be}'), why: 'You took the break-even tickets as the tickets sold. With this number the profit is always zero.', fix: 'The plan is to sell more. Use the planned tickets.' },
+              { id: 'sold-above', step: 'P1', wrong: fill('{q}-{be}'), why: 'These are only the tickets above break-even. You still subtract the hall and teacher later, so this cost is paid twice.', fix: 'Use all planned tickets here.' } ] },
+          { alt: { P2: fill('{q}-{be}'), [at.safe]: fill('P2/{q}') }, names: { P2: 'Tickets you can lose: planned tickets minus break-even tickets' },
+            lib: [
+              { id: 'dist-turn', step: 'P2', wrong: fill('{be}-{q}'), why: 'You subtracted the wrong way round.', fix: 'Take planned tickets minus break-even tickets.' },
+              { id: 'dist-be', step: 'P2', wrong: fill('{be}'), why: 'These are the tickets you must sell, not the ones you can lose.', fix: 'Take planned tickets minus break-even tickets.' } ] },
           { alt: { M1: fill('{f}/{q}'), M2: fill('M1+{v}'), M3: fill('{p}-M2'), [at.prof]: fill('M3*{q}') },
             names: { M1: 'Share of the hall and teacher in one planned ticket: fixed cost divided by planned tickets', M2: 'Full cost of one planned ticket: its share of the hall and teacher plus its materials', M3: 'Profit on one planned ticket: price minus full cost', [at.prof]: 'Profit of the plan: profit on one ticket times planned tickets' },
             lib: [
@@ -175,6 +200,14 @@ const breakEven = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'mar-price', at: 'mar', wrong: '{p}', why: 'This is only the ticket price. The materials that each guest uses are not taken off yet.', fix: 'Take the materials per guest off the ticket price.' },
+        { id: 'mar-mat', at: 'mar', wrong: '{v}', why: 'This is only what one guest costs. The margin is what is left of the ticket price after that.', fix: 'Take the materials per guest off the ticket price.' },
+        { id: 'mar-turn', at: 'mar', wrong: '{v}-{p}', why: 'You subtracted the wrong way round.', fix: 'Take the ticket price minus the materials.' },
+        { id: 'mar-share', at: 'mar', wrong: '{p}-{v}-{f}/{q}', why: 'You also took off a share of the hall and teacher. But the margin is there to pay this cost, so it would count twice later.', fix: 'Take only the materials off the ticket price.' },
+        { id: 'mar-markup', at: 'mar', wrong: '({p}-{v})/{v}', why: 'You divided by the materials. This is the extra as a share of the cost, not an amount in DKK.', fix: 'Stop after ticket price minus materials.' },
+        { id: 'mar-allf', at: 'mar', wrong: '{p}-{v}-{f}', why: 'You took the whole hall and teacher off one single ticket.', fix: 'Take only the materials of one guest off the ticket price.' },
+        { id: 'mar-ratio', at: 'mar', wrong: '{p}/{v}', why: 'You divided the price by the materials. This is a ratio, not an amount in DKK.', fix: 'Subtract the materials from the ticket price.' },
         // round 3 of the repairs
         { id: 'be-full', at: 'be', wrong: '{f}/({f}/{q}+{v})', why: 'You divided by the full cost of one ticket: its share of the hall and teacher plus its materials. But what pays the hall and teacher is the money that a ticket leaves, not what a ticket costs.', fix: 'Divide the hall and teacher by the unit margin: ticket price minus materials.' },
         { id: 'be-aftershare', at: 'be', wrong: '{f}/({p}-{v}-{f}/{q})', why: 'You took a share of the hall and teacher off each ticket first, and then let the rest pay the hall and teacher again. So this cost is counted twice.', fix: 'Take only the materials off the ticket price. Then divide the hall and teacher by what is left.' },
@@ -220,6 +253,12 @@ const breakEven = {
         { id: 'safe-m3', at: 'safe', wrong: '{q}/{be}', why: 'You divided the plan by break-even.', fix: 'Take the difference between the two, and divide it by the planned tickets.' },
         { id: 'safe-m4', at: 'safe', wrong: '({be}-{q})/{q}', why: 'The size is right, but the sign is the wrong way round.', fix: 'Take the planned tickets minus the break-even tickets.' },
         { id: 'safe-m5', at: 'safe', wrong: '{mar}/{p}', why: 'This is the unit margin as a share of the price.', fix: 'The question is about tickets: planned minus break-even, divided by planned.' },
+        // round 5
+        { id: 'be-copyplan', at: 'be', wrong: '({f}+{prof})/{mar}', why: 'You added the profit of the plan to the fixed cost. This only gives back the planned tickets. At break-even the profit is zero.', fix: 'Divide only the fixed cost by the unit margin.' },
+        { id: 'prof-share', at: 'prof', wrong: '{mar}*{q}-{f}/{q}', why: 'You took off the share of the hall and teacher of only one ticket.', fix: 'All tickets are in the margin, so subtract the full fixed cost once.' },
+        { id: 'prof-perguest', at: 'prof', wrong: '{mar}-{f}/{q}', why: 'This is the profit on one ticket. The question asks for the whole plan.', fix: 'Take the unit margin times all planned tickets, then subtract the fixed cost.' },
+        { id: 'safe-money', at: 'safe', wrong: '{prof}/({mar}*{q}+{f})', why: 'You divided the profit by margin and cost added together. The question asks how many tickets of the plan you can lose.', fix: 'Take planned minus break-even tickets, and divide by the planned tickets.' },
+        { id: 'safe-one', at: 'safe', wrong: '({q}-{be}-1)/{q}', why: 'You took off one ticket too many. The distance from the plan to break-even is just planned minus break-even tickets.', fix: 'Leave out the extra 1.' },
       ],
       meaning: (v2) => `The first ${s(v2('be'), 0)} tickets only pay the costs. If sales end more than ${p(v2('safe'), 1)} below the plan, the firm loses money. So the plan is safe only if ${f} is quite sure to sell at least ${s(v2('be'), 0)} tickets.`,
     };
@@ -340,6 +379,16 @@ const discount = {
           lib: [] },
       ],
       slips: [
+        // round 5
+        { id: 'p2-old', at: 'p2', wrong: '{c.2}', why: 'You kept the price of the middle row. But the bigger order reaches the last step of the table.', fix: 'Use the price of the last row.' },
+        { id: 'p2-avg', at: 'p2', wrong: 'AVERAGE({c.1}:{c.3})', why: 'You took the average of the three prices. But all boxes of one order get one price.', fix: 'Use the price of the last row.' },
+        { id: 'p2-mid', at: 'p2', wrong: '({c.2}+{c.3})/2', why: 'You took the middle of two prices. But all boxes of one order get one price.', fix: 'Use the price of the last row.' },
+        { id: 'p2-sum', at: 'p2', wrong: '{c.2}+{c.3}', why: 'You added two prices. Only one of them counts for an order.', fix: 'Use the price of the last row.' },
+        { id: 'p2-per', at: 'p2', wrong: '{c.3}/{big}', why: 'You divided the price by the boxes. But the table gives the price of one box already.', fix: 'Use the price of the last row as it is.' },
+        { id: 'p1-diff', at: 'p1', wrong: '{c.1}-{c.2}', why: 'This is only the discount of the second row, not the price you pay.', fix: 'Use the price of the last row that is not above your order.' },
+        { id: 'p1-step', at: 'p1', wrong: '{t.2}', why: 'You read the first column of the table, the order size. The prices stand in the second column.', fix: 'In VLOOKUP the last number must be 2.' },
+        { id: 'p2-step', at: 'p2', wrong: '{t.3}', why: 'You read the first column of the table, the order size. The prices stand in the second column.', fix: 'In VLOOKUP the last number must be 2.' },
+        { id: 'save-extra', at: 'save', wrong: '{k1}-{k2}+({big}-{q})*{p2}', why: 'You added a value for the extra boxes. The question compares only what the firm pays.', fix: 'Take the first cost minus the second cost.' },
         // more (round 8)
         { id: 'k2-n1', at: 'k2', wrong: '{c.2}*{big}', why: 'You used the price of the middle row for the bigger order. But “order size from” means that the lowest price starts exactly at this number of boxes.', fix: 'Use the price of the last row for the bigger order.' },
         { id: 'k2-n2', at: 'k2', wrong: '{c.1}*{big}', why: 'You used the first price of the table for the bigger order. But this order is large enough for the lowest price.', fix: 'Use the price of the last row.' },
@@ -410,6 +459,12 @@ const whatIf = {
         const R = [1, 2, 3, 4, 5], y = +at['p.1'].slice(1) - 1, col = (c, f) => Object.fromEntries(R.map((i) => [c + (y + i), fill(f(i))])), nm = (c, t) => Object.fromEntries(R.map((i) => [c + (y + i), t.replace('#', i)]));
         const pr = (f) => Object.fromEntries(R.map((i) => [at[`pr.${i}`], fill(f(i, y + i))]));
         return [
+          // round 5
+          { alt: { ...col('N', (i) => `{$c}*{q.${i}}+{$f}`), ...pr((i, w) => `{p.${i}}*{q.${i}}-N${w}`) },
+            names: nm('N', 'Total cost, row #: cost of the covers plus the web shop'),
+            lib: [
+              { id: 'shop-in-total', step: at['pr.1'], over: pr((i, w) => `{p.${i}}*{q.${i}}-N${w}-{$f}`), why: 'You subtracted the web shop twice. It is already inside your total cost, and then you took it off once more.', fix: 'Take the revenue minus the total cost, and stop there. Correct the other rows in the same way.' },
+              { id: 'covers-in-total', step: at['pr.1'], over: pr((i, w) => `({p.${i}}-{$c})*{q.${i}}-N${w}`), why: 'You paid for the covers twice. You took their cost off the price already, and it is in the total cost again.', fix: 'Take the full revenue (price times units) minus the total cost. Correct the other rows in the same way.' } ] },
           { id: 'q-chain', step: at['q.3'], over: Object.fromEntries(R.map((i) => [at[`q.${i}`], fill(i === 1 ? '{$a}-{$b}*{p.1}' : `{q.${i - 1}}-{$b}*{p.${i}}`)])), why: 'From the second row on you started from the units of the row above. So the units lost at the earlier prices are taken off again and again.', fix: 'Every row is its own plan. Start each row from the units at price 0.' },
           ...ps_.flatMap((pp, k) => { const u = (i) => a - b * ps_[i], ds = [...String(u(k))]; return ds.map((_, i) => (i && ds[i] !== ds[i - 1] ? +[...ds.slice(0, i - 1), ds[i], ds[i - 1], ...ds.slice(i + 1)].join('') : 0)).filter(Boolean).map((x) => ({ id: `q-typo${k}-${x}`, step: at[`pr.${k + 1}`], over: { ...Object.fromEntries(ps_.map((_, i) => [at[`q.${i + 1}`], `=${i === k ? x : u(i)}`])), [at[`pr.${k + 1}`]]: fill(`({p.${k + 1}}-{$c})*${x}-{$f}`) }, why: `You typed the units sold as numbers. In the row with the price ${pp} two digits have changed places: ${x} must be ${u(k)}.`, fix: 'Do not type the units. Let the sheet work out the units with the rule from the text: units at price 0 minus units lost per 1 DKK times the price.' })); }),
 
@@ -433,12 +488,21 @@ const whatIf = {
         ];
       },
       slips: [
+        // round 5
+        { id: 'pr-shop2', at: 'pr', wrong: (i) => `({p.${i}}-{$c})*{q.${i}}-2*{$f}`, why: 'You subtracted the web shop twice. It is paid only once a week.', fix: 'When it is already in your total cost, do not take it off again.' },
+        { id: 'pr-covers2', at: 'pr', wrong: (i) => `({p.${i}}-2*{$c})*{q.${i}}-{$f}`, why: 'You paid for the covers twice: once in the margin, and once more in the cost.', fix: 'Take off the cost of the covers only once.' },
+        { id: 'best-top3', at: 'best', wrong: 'MAX({pr.1}:{pr.3})', why: 'This is the largest profit of the first three rows only. The last two rows were not looked at, and there the profit is higher.', fix: 'The range must go down to the last price.' },
+        { id: 'best-top2', at: 'best', wrong: 'MAX({pr.1}:{pr.2})', why: 'This is the largest profit of the first two rows only. The other rows were not looked at.', fix: 'The range must have all five prices in it.' },
+        { id: 'best-low3', at: 'best', wrong: 'MAX({pr.3}:{pr.5})', why: 'This is the largest profit of the last three rows only. The first rows were not looked at, and there the profit is higher.', fix: 'The range must start at the first price.' },
+        { id: 'bp-top3', at: 'bp', wrong: 'INDEX({p},MATCH(MAX({pr.1}:{pr.3}),{pr},0))', why: 'This is the best price of the first three rows only. In the last two rows there is a price with a higher profit.', fix: 'Compare the profits of all five prices.' },
+        { id: 'bp-profit', at: 'bp', wrong: '{best}+0', why: 'This is the best profit, not the price that gives it.', fix: 'Read the price in the same row.' },
+        { id: 'bp-rev', at: 'bp', wrong: 'INDEX({p},MATCH(MAX({q}),{q},0))', why: 'You chose the price where most covers are sold. But at this low price each cover earns little.', fix: 'Choose the price with the largest profit.' },
         // round 3 of the repairs
         { id: 'best-first', at: 'best', wrong: '{pr.1}', why: 'This is the profit in the first row, at the lowest price. The lowest price sells the most covers, but the most covers do not give the highest profit: each cover leaves only a little money.', fix: 'Compare the profits of all five rows and take the largest one.' },
         { id: 'best-last', at: 'best', wrong: '{pr.5}', why: 'This is the profit in the last row, at the highest price. The highest price earns the most on one cover, but it also sells the fewest covers.', fix: 'Compare the profits of all five rows and take the largest one.' },
         // more (round 8)
         { id: 'q-n2', at: 'q', wrong: (i) => `{$a}-{$b}*({p.${i}}-{$c})`, why: 'You multiplied the lost units by the margin (price minus cost). But the customers only see the price.', fix: 'Use the price itself in the rule for the units.' },
-        { id: 'q-n3', at: 'q', wrong: (i) => `{$a}-{$b}*({p.${i}}-{$p.1})`, why: 'You counted the lost units from the first price. But the rule starts at a price of 0.', fix: 'Multiply the lost units by the whole price of the row.' },
+        { id: 'q-n3', at: 'q', wrong: (i) => `{$a}-{$b}*({p.${i}}-{$p.1})`, why: 'You counted the lost units from the first price. But the number of units in the question is for a price of 0, so the first price has lost units too.', fix: 'Multiply the units lost per 1 DKK by the whole price of the row, not by the difference to the first price.' },
         { id: 'q-n4', at: 'q', wrong: (i) => `{$a}-{p.${i}}/{$b}`, why: 'You divided the price by the units lost per 1 DKK. But every 1 DKK loses that many units.', fix: 'Multiply the units lost per 1 DKK by the price.' },
         { id: 'q-n5', at: 'q', wrong: (i) => `{$a}-{$b}*{$c}+0*{p.${i}}`, why: 'You used the cost of a cover instead of the price in the rule for the units.', fix: 'Use the price of the row.' },
         { id: 'pr-n1', at: 'pr', wrong: (i) => `{p.${i}}*{q.${i}}-{$f}-{$c}*{$q.1}`, why: 'You paid for the covers of the first row in every row. But at a higher price you buy fewer covers.', fix: 'Use the units of the same row for the cost.' },

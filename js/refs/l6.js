@@ -160,14 +160,16 @@ export default {
       cells: {
         D1: `=1/(1+${de})`,
         D2: `=${de}/(1+${de})`,
-        D3: `=(${wacc}-D1*${re})/D2`,
+        K1: `=${wacc}-D1*${re}`,
+        D3: '=K1/D2',
         D4: `=D3/(1-${t})`,
       },
       answers: ['D4'],
       names: {
         D1: 'Equity weight E/V: 1 divided by (1 plus the debt-equity ratio)',
         D2: 'Debt weight D/V: the debt-equity ratio divided by (1 plus the debt-equity ratio)',
-        D3: 'After-tax cost of debt: the WACC minus the equity part (equity weight times cost of equity), divided by the debt weight',
+        K1: 'Debt part of the WACC: the WACC minus the equity part (equity weight times cost of equity)',
+        D3: 'After-tax cost of debt: the debt part of the WACC divided by the debt weight',
         D4: 'Pre-tax cost of debt: the after-tax cost of debt divided by (1 minus the tax rate)',
       },
     };
@@ -181,14 +183,16 @@ export default {
       D1: `=1/(1+${de})`,
       D2: `=${de}/(1+${de})`,
       D3: kdAT,
-      D4: `=(${wacc}-D2*D3)/D1`,
+      K1: `=${wacc}-D2*D3`,
+      D4: '=K1/D1',
     },
     answers: ['D4'],
     names: {
       D1: 'Equity weight E/V: 1 divided by (1 plus the debt-equity ratio)',
       D2: 'Debt weight D/V: the debt-equity ratio divided by (1 plus the debt-equity ratio)',
       D3: d.has(/After-tax cost of debt/) ? 'After-tax cost of debt: it is given and already after tax, so use it as it is' : 'After-tax cost of debt: the pre-tax cost of debt times (1 minus the tax rate)',
-      D4: 'Cost of equity: the WACC minus the debt part (debt weight times after-tax cost of debt), divided by the equity weight',
+      K1: 'Equity part of the WACC: the WACC minus the debt part (debt weight times after-tax cost of debt)',
+      D4: 'Cost of equity: the equity part of the WACC divided by the equity weight',
     },
   };
 },
