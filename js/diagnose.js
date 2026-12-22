@@ -257,6 +257,7 @@ const round = (x) => { const a = Math.abs(x); return a === 0 || sigDigits(+a.toP
 // one clock for everything that runs for one explanation (set by explain.js)
 let STOP = Infinity;
 export const setStop = (t) => { STOP = t; };
+export const late = (extra = 0) => Date.now() > STOP + extra; // is the time up? (extra: a little more time, in ms)
 function editsOf(cx, raw, opts = {}) {
   const out = [], seenRaw = new Map();
   const chain = chainOf(raw, cx.ansRef), model = new Trial(raw);
@@ -281,6 +282,7 @@ function editsOf(cx, raw, opts = {}) {
       for (const r of f.refs) if (!isNum(V(r)) && !(V(r) && V(r).error)) return true;
       return false; };
     const add = (kind, cost, newRaw, say, extra = {}) => {
+      if (late()) return; // a very long formula: use what was found so far
       if (extra.m && !cx.mOK(extra.m)) cost += 1.3;
       const meta = typeof newRaw === 'object' ? newRaw : null;
       newRaw = String(newRaw);
@@ -360,6 +362,7 @@ function editsOf(cx, raw, opts = {}) {
       add('shift', 1.9, '=' + ser(ast(txt)), () => `<b>The formula points ${dirs}.</b> Every cell it uses is shifted by one. It should be <code>${esc(txt)}</code>. This often happens when a formula is copied or filled from the cell next to it: check each cell it points to.`);
     });
     all.forEach(({ n, path, ctx }) => {
+      if (late()) return;
       // the digits of ROUND only say how many decimals to keep: never a place for a finance mistake
       if (ctx.fn && /^ROUND/.test(ctx.fn.name) && ctx.direct && ctx.fn.args[1] === n) return;
       if (n.k === 'fn' && /^ROUND(UP|DOWN)?$/.test(n.name) && n.args.length === 2) add('round', 0.9, mk(path, n.args[0]), () => `<b>Rounded too early.</b> ${n.name}(…, ${esc(ser(n.args[1]))}) cuts the number to ${esc(ser(n.args[1]))} decimals, and every later step then works with the cut number. Keep all decimals in your cells: use <code>${esc(ser(n.args[0]))}</code> without ${n.name}. Round only the number you write down at the end.`);
@@ -526,7 +529,7 @@ function editsOf(cx, raw, opts = {}) {
       const term = ctx.root || (ctx.bin && (ctx.bin.op === '+' || ctx.bin.op === '-')) || (ctx.direct && ctx.fn) || factor;
       if (term && !opts.lightOnly && n.k !== 'range' && n.k !== 'empty' && isNum(v)) {
         const me = ctx.root ? 'your result' : `the part <code>${esc(ser(n))}</code>`, Me = ctx.root ? 'Your result' : `The part <code>${esc(ser(n))}</code>`;
-        const W = (kind, cost, nn, say, xr) => (isNum(v) && [0, 1, -1].includes(v) && kind !== 'max0') ? null : add(kind, cost + (ctx.root ? 0 : 0.3), mk(path, nn), say, { wrap: true, risky: !!xr, inner: !ctx.root });
+        const W = (kind, cost, nn, say, xr) => late() || (isNum(v) && [0, 1, -1].includes(v) && kind !== 'max0') ? null : add(kind, cost + (ctx.root ? 0 : 0.3), mk(path, nn), say, { wrap: true, risky: !!xr, inner: !ctx.root });
         const one = N(1);
         if (!factor) {
         W('minus1', 2, B('-', n, one), () => `<b>Subtract 1 at the end.</b> ${Me} is a growth factor like 1.08. It says how many times bigger the money gets. The rate is only the part above 1, so take away 1.`);

@@ -10,7 +10,7 @@
 import { SheetModel, parseLiteral } from './sheet.js';
 import { esc } from './core.js';
 import { moved, wide, wideAll } from './rootcause.js';
-import { ast, ser, nodes, put, refsOf, chainOf, nf, dataOf } from './diagnose.js';
+import { ast, ser, nodes, put, refsOf, chainOf, nf, dataOf, late } from './diagnose.js';
 
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const same = (u, v, rel = 1e-8) => isNum(u) && isNum(v) && Math.abs(u - v) <= rel * Math.max(1e-6, Math.abs(v));
@@ -152,7 +152,7 @@ export function dirtAfter(raw, set, data, ref, ansRef) {
 // ---------- main ----------
 // ref: { cells, answers, names } from the exercise's reference sheet. cx: the context from diagnose.makeCx (labels).
 export function alignFix({ raw, data, ansRef, ai, a, ref, cx, budgetMs = 900 * (globalThis.__XP_SLOW || 1) }) {
-  const t0 = Date.now(), over = () => Date.now() - t0 > budgetMs;
+  const t0 = Date.now(), over = () => Date.now() - t0 > budgetMs || late(100);
   if (!ref || !ref.cells || !ref.answers || !ref.answers[ai] || !ansRef) return null;
   // the model sheet: the given data plus the model's cells
   const M = new Sheet({ ...data, ...ref.cells });
@@ -268,8 +268,10 @@ export function alignFix({ raw, data, ansRef, ai, a, ref, cx, budgetMs = 900 * (
       const digits = new Set(); if (root) nodes(root).forEach(({ n }) => { if (n.k === 'fn' && /^ROUND/.test(n.name) && n.args[1]) digits.add(n.args[1]); });
       const places = root ? nodes(root).filter(({ n }) => n.k !== 'range' && n.k !== 'empty' && !digits.has(n)) : [{ n: { k: 'num', v: v0 }, path: [], typed: true }];
       places.forEach(({ n, path, typed }) => {
+        if (over()) return;
         const x0 = root ? S.ev(n) : v0;
         ps.forEach((p) => {
+          if (over()) return;
           if (same(p.v, x0, 1e-12)) return;
           if (n.k === 'ref' && p.node.k === 'ref' && p.node.v === n.v) return;
           if (p.node.k === 'ref' && p.node.v === c) return; // a cell cannot use itself

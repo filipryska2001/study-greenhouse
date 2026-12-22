@@ -70,11 +70,16 @@ export function solve(f, guess = 0.1) {
     if (!isFinite(d) || d === 0) break;
     let nx = x - y / d;
     if (nx <= -0.999999) nx = (x - 0.999999) / 2;
-    if (Math.abs(nx - x) < 1e-12) return nx;
+    if (Math.abs(nx - x) < 1e-12) { if (nx > -0.99999) return nx; break; } // stuck at -100%: that is the edge, not an answer
     x = nx;
   }
-  // bisection over a wide bracket
-  let lo = -0.99, hi = 10, flo = f(lo), fhi = f(hi);
+  // bisection: walk from -90% to 1000% in small steps and take the change of sign closest to the guess
+  let lo = -0.99, hi = 10, flo = f(lo), fhi = f(hi), best = Infinity;
+  for (let a = -0.9, fa = f(a); a < 10;) {
+    const b = a + (a < 1 ? 0.013 : 0.2), fb = f(b);
+    if (isFinite(fa) && isFinite(fb) && fa * fb < 0 && Math.abs(a - guess) < best) { best = Math.abs(a - guess); lo = a; hi = b; flo = fa; fhi = fb; }
+    a = b; fa = fb;
+  }
   if (!isFinite(flo) || !isFinite(fhi) || flo * fhi > 0) return NaN;
   for (let i = 0; i < 200; i++) {
     const mid = (lo + hi) / 2, fm = f(mid);

@@ -41,12 +41,42 @@ try {
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   if (localStorage.getItem('rfl-motion') === 'off') document.documentElement.classList.add('nomotion');
 } catch (e) {}
-// The start page loads only what it shows. When the page opens inside the course (a lecture, an exercise, the exam),
-// the lecture and spreadsheet files are asked for right away, so they download side by side with the rest.
-try {
-  if (/^#\/?(l|exam|finance)(\/|$)/.test(location.hash)) {
-    ['sheet', 'fin', 'ribbon', 'sheetmenu', 'sheetpics', 'sheetink', 'sheetfind', 'lectures/h', 'lectures/l1', 'lectures/l2', 'lectures/l3', 'lectures/l4', 'lectures/l5', 'lectures/l6', 'lectures/l7', 'lectures/l8', 'lectures/l9'].forEach(function (f) {
-      var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'js/' + f + '.js'; document.head.appendChild(l);
-    });
-  }
-} catch (e) {}
+// The start page loads only what it shows. When the page opens inside a course (a lecture, an exercise, the exam),
+// the files of that course are asked for right away, so they download side by side with the rest.
+(function () {
+  var at = (/^#\/?(l|exam|finance|bada|ima)(\/|$)/.exec(location.hash) || [])[1], files = [];
+  var many = function (path, n) { for (var i = 1; i <= n; i++) files.push(path + i); };
+  if (at && at !== 'ima') files.push('sheet', 'fin', 'ribbon', 'sheetmenu', 'sheetpics', 'sheetink', 'sheetfind', 'lectures/h');
+  if (at === 'l' || at === 'exam' || at === 'finance') many('lectures/l', 9);
+  if (at === 'exam') files.push('exam', 'exam-problems');
+  if (at === 'bada') { files.push('bada/kit', 'solver'); many('bada/lectures/l', 12); }
+  if (at === 'ima') { files.push('ima/page', 'ima/bank', 'ima/kit'); many('ima/units/u', 14); }
+  files.forEach(function (f) {
+    var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'js/' + f + '.js'; document.head.appendChild(l);
+  });
+})();
+// If a file of the site got lost on the way, the page would stay empty. Reload once by itself; if that does not help, say so.
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    var tried = true; // no reload when this browser cannot remember that it has tried
+    try {
+      if (window.APPOK) { sessionStorage.removeItem('rfl-again'); return; }
+      tried = sessionStorage.getItem('rfl-again'); sessionStorage.setItem('rfl-again', '1');
+    } catch (e) { if (window.APPOK) return; tried = true; }
+    if (!tried) {
+      // Right after an update the browser can still hold some old files for up to 10 minutes, and old and new files do
+      // not fit together. So get every script fresh from the server first, then reload.
+      var again = function () { location.reload(); };
+      try {
+        var urls = performance.getEntriesByType('resource').map(function (e) { return e.name; })
+          .filter(function (u, i, all) { return u.indexOf(location.origin + '/') === 0 && /\.js(\?|$)/.test(u) && all.indexOf(u) === i; });
+        setTimeout(again, 8000);
+        Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); })).then(again);
+      } catch (e) { again(); }
+      return;
+    }
+    var app = document.getElementById('app'), p = document.createElement('p');
+    p.textContent = 'The page could not load completely. Check your internet and reload the page. If that does not help, update your browser.';
+    app.textContent = ''; app.appendChild(p);
+  }, 300);
+});

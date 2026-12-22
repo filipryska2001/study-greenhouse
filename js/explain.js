@@ -10,6 +10,7 @@ import { helper, layouts } from './refs/helper.js';
 import { libMatch, mapFormula, linkNumbers, linkFormula } from './libcheck.js';
 import { rootCause, sturdy, moveUp, steps2, copySlip, untype, shift, spoilsRight, lockRows, rowMates, shift as shiftOf, moved, wide, wideAll, helperSlip, firmFix } from './rootcause.js';
 import { sumDiff, partText, ideaText, guessLine, bigIdea } from './reasons.js';
+import { findAfter, swapAfter } from './rx.js';
 
 // the model solution sheet of an exercise (refs/l<n>.js), or null
 // dir: the folder of a course other than Finance, e.g. 'bada/'
@@ -206,7 +207,7 @@ export function explain(ex, ai, model, typed, dataRaw, refSheet = null) {
   // numbers of the question typed in another size (28 for 28%): the known mistakes with typed numbers fit only the sheet as it was written
   if (ref0 !== refSheet && /^[A-Z]\d{1,3}$/.test(String(typed || '').replace(/[=$\s]/g, '').toUpperCase())) try {
     const c0 = String(typed).replace(/[=$\s]/g, '').toUpperCase(), D = new SheetModel(dataRaw), gv = Object.keys(dataRaw).map((c) => D.value(c)).filter((v) => typeof v === 'number' && v !== 0 && ![1, 2, 12, 100].includes(v));
-    const typedNo = chainOf({ ...model.raw }, c0).filter((c) => dataRaw[c] === undefined).some((c) => (String(model.raw[c]).match(/(?<![A-Z$\d.:])\d+(?:\.\d+)?%?(?!\()/g) || []).map((t) => (t.endsWith('%') ? parseFloat(t) / 100 : +t)).some((v) => ![0, 1, 2, 12, 100].includes(v) && gv.some((g) => [1, 100, 0.01].some((k) => Math.abs(g * k - v) <= 1e-9 * Math.abs(v)))));
+    const typedNo = chainOf({ ...model.raw }, c0).filter((c) => dataRaw[c] === undefined).some((c) => findAfter(model.raw[c], 'A-Z$\\d.:', '\\d+(?:\\.\\d+)?%?(?!\\()').map((t) => (t.endsWith('%') ? parseFloat(t) / 100 : +t)).some((v) => ![0, 1, 2, 12, 100].includes(v) && gv.some((g) => [1, 100, 0.01].some((k) => Math.abs(g * k - v) <= 1e-9 * Math.abs(v)))));
     if (typedNo) { const full = (R) => [R, ...(R.alts || [])].some((r) => { const m = libMatch({ raw: { ...model.raw }, data: dataRaw, ref: r, ai, ansRef: c0 }); return m && m.full; }); if (!full(refSheet) && full(ref0)) refSheet = ref0; }
   } catch (_) {}
   setStop(Date.now() + 1100 * (globalThis.__XP_SLOW || 1));
@@ -276,7 +277,9 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
   const t = String(typed || '').trim(), m = t.match(/^=?\$?([A-Za-z])\$?(\d{1,3})$/);
   let ansCell = m ? cells[(m[1] + m[2]).toUpperCase()] || null : null, typedC = [];
   if (!m) { typedC = candidates(parseAnswer(t), a.kind); ansCell = work.find((c) => typedC.some((u) => near(c.v, u, 0.006) && Math.abs(c.v - u) <= 0.006 * Math.max(1, Math.abs(u)))) || null; }
-  const myValue = ansCell && typeof ansCell.v === 'number' ? ansCell.v : typedC.length ? typedC[typedC.length - 1] : null;
+  // a rate typed without the % sign: 0.5 can be 50% or 0.5%. It is 50% when that is clearly the size of the right answer.
+  const p0 = m ? null : parseAnswer(t), asPart = a.kind === 'pct' && p0 && !p0.error && !p0.pct && p0.alt === undefined && Math.abs(p0.v) <= 1 && p0.v / a.value > 0.2 && p0.v / a.value < 5;
+  const myValue = ansCell && typeof ansCell.v === 'number' ? ansCell.v : asPart ? p0.v : typedC.length ? typedC[typedC.length - 1] : null;
 
   // 4. what is already right
   const found = relevant.filter((c) => c !== myCp).map((c) => ({ c, cell: cellFor(c) })).filter((x) => x.cell);
@@ -398,7 +401,7 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
   // happen to be equal, LN(1) = 0 ...). Test every repair on the same sheet with slightly changed question numbers:
   // it must still give what the model solution gives there.
   // a repair that does nothing in one of its parts: ×100%, ÷100%, B3-B3, B3/B3, --, MAX(B4-B4,0)
-  const noop = (set) => Object.values(set).some((r) => { const x = String(r).replace(/\s|\$/g, '').toUpperCase(); return /[*/]100%/.test(x) || /--/.test(x) || /(?<![A-Z])([A-Z]{1,2}\d+)([-/])\1(?![\d])/.test(x) || /[*/]1(?![\d.%])/.test(x) || /\+0(?![\d.])/.test(x); });
+  const noop = (set) => Object.values(set).some((r) => { const x = String(r).replace(/\s|\$/g, '').toUpperCase(); return /[*/]100%/.test(x) || /--/.test(x) || /(?:^|[^A-Z])([A-Z]{1,2}\d+)([-/])\1(?![\d])/.test(x) || /[*/]1(?![\d.%])/.test(x) || /\+0(?![\d.])/.test(x); });
   // a typed number put right (0.1 -> 0.1%) stays a typed number: it cannot move along when the question's numbers move
   const typedFix = (set) => Object.values(set).every((r) => String(r)[0] !== '=' && givenNums.some((g) => { const v = parseFloat(r) / (/%\s*$/.test(String(r)) ? 100 : 1); return Math.abs(g - v) <= 1e-9 * Math.max(1e-6, Math.abs(g)); }));
   const robust = (set) => {
@@ -408,7 +411,7 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
     const dataCells = Object.keys(dataRaw);
     if (dataCells.some((c) => String(model.raw[c] ?? '') !== String(dataRaw[c]))) return true; // the student moved or changed the data: no fair test
     const givens = dataCells.map((c) => parseFloat(String(dataRaw[c]).replace('%', ''))).filter((v) => isFinite(v) && Math.abs(v) > 1 && ![12, 100, 365, 360].includes(Math.abs(v)));
-    const typedIn = Object.entries({ ...model.raw, ...set }).some(([c, r]) => typeof r === 'string' && r[0] === '=' && (r.match(/(?<![A-Z$\d.])\d+(\.\d+)?/g) || []).some((t) => givens.includes(+t)));
+    const typedIn = Object.entries({ ...model.raw, ...set }).some(([c, r]) => typeof r === 'string' && r[0] === '=' && [...r.matchAll(/(?:^|[^A-Z$\d.])(\d+(?:\.\d+)?)/g)].some((t) => givens.includes(+t[1])));
     if (typedIn) return true; // numbers of the question typed into a formula would not move with the data
     for (const seed of (globalThis.__XP_R5 !== 0 ? [7, 13, 29, 41, 53] : [7, 13])) {
       const ints = seed >= 41; // the last two tests also move whole numbers (strike = price 80, 2 shares, ...)
@@ -433,7 +436,7 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
   // the mistake is there. Move it there when the sheet then still gives the right answer, also with changed numbers.
   const lucky = (set) => { try {
     // numbers of the question typed into the formulas do not move along: no fair test
-    const big = new Set(givenNums.map(Math.abs).filter((v) => v > 12 && v !== 100 && v !== 365)); if (chainOf({ ...model.raw, ...set }, ansCell.ref).some((c) => dataRaw[c] === undefined && (`${set[c] ?? ''} ${model.raw[c]}`.match(/(?<![A-Z$\d.])\d+(\.\d+)?/g) || []).some((t) => big.has(+t) || !Number.isInteger(+t)))) return false;
+    const big = new Set(givenNums.map(Math.abs).filter((v) => v > 12 && v !== 100 && v !== 365)); if (chainOf({ ...model.raw, ...set }, ansCell.ref).some((c) => dataRaw[c] === undefined && [...`${set[c] ?? ''} ${model.raw[c]}`.matchAll(/(?:^|[^A-Z$\d.])(\d+(?:\.\d+)?)/g)].some((t) => big.has(+t[1]) || !Number.isInteger(+t[1])))) return false;
     return !typedFix(set) && !!(refSheet && ansCell) && sturdy({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref, set, fair: true }) === false || Object.keys(set).some((c) => c !== ansCell.ref && dataRaw[String(model.raw[c]).replace(/[=$\s]/g, '')] !== undefined && /\^/.test(String(set[c]))) || spoilsRight({ raw: { ...model.raw }, data: dataRaw, ref: refSheet, set }); } catch (_) { return false; } };
   const rightAt = (set) => { try { const mv = new SheetModel({ ...dataRaw, ...refSheet.cells }).value(refSheet.answers[ai]), sv = new SheetModel({ ...model.raw, ...set }).value(ansCell.ref); return typeof mv === 'number' && typeof sv === 'number' && Math.abs(mv - sv) <= 1e-6 * Math.max(1, Math.abs(mv)); } catch (_) { return false; } };
   const modelVals = (() => { try { const M = new SheetModel({ ...dataRaw, ...(refSheet ? refSheet.cells : {}) }); return refSheet ? Object.keys(refSheet.cells).map((c) => M.value(c)).filter((v) => typeof v === 'number') : []; } catch (_) { return []; } })();
@@ -730,7 +733,7 @@ function explainSheet(ex, ai, model, typed, dataRaw, refSheet) {
   // one cell in the formula of X is the wrong one: another cell of the student makes the whole answer right
   const pointer = (X, bad) => {
     const f = String(model.raw[X]).replace(/\s/g, ''), ups = Object.keys(model.raw).filter((c) => dataRaw[c] === undefined && c !== X && String(model.raw[c])[0] === '=' && !chainOf({ ...model.raw }, c).includes(X)).slice(0, 20), good = [];
-    for (const b of [...new Set(bad)]) { const re = new RegExp(`(?<![A-Z$\\d:])\\$?${b[0]}\\$?${b.slice(1)}(?![\\d:(])`, 'g'); if ((f.match(re) || []).length !== 1) continue; for (const y of ups) { if (y === b || new RegExp(`(?<![A-Z$])\\$?${y[0]}\\$?${y.slice(1)}(?!\\d)`).test(f)) continue; const g = f.replace(re, y), set = { [X]: g }; if (rightAt(set) && ![0, 1].includes(model.value(y)) && sturdy({ raw: { ...model.raw, ...(untype({ raw: { ...model.raw, ...set }, data: dataRaw, ref: refSheet, ansRef: ansCell.ref }) || {}) }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref, set }) === true) good.push({ cell: X, raw: g, was: b, now: y }); } }
+    for (const b of [...new Set(bad)]) { const re = ['A-Z$\\d:', `\\$?${b[0]}\\$?${b.slice(1)}(?![\\d:(])`]; if (findAfter(f, ...re).length !== 1) continue; for (const y of ups) { if (y === b || new RegExp(`(?:^|[^A-Z$])\\$?${y[0]}\\$?${y.slice(1)}(?!\\d)`).test(f)) continue; const g = swapAfter(f, ...re, y), set = { [X]: g }; if (rightAt(set) && ![0, 1].includes(model.value(y)) && sturdy({ raw: { ...model.raw, ...(untype({ raw: { ...model.raw, ...set }, data: dataRaw, ref: refSheet, ansRef: ansCell.ref }) || {}) }, data: dataRaw, ref: refSheet, ai, ansRef: ansCell.ref, set }) === true) good.push({ cell: X, raw: g, was: b, now: y }); } }
     return good.length === 1 ? good[0] : null;
   };
   let ptr = null;

@@ -6,6 +6,7 @@
 import { SheetModel } from './sheet.js';
 import { chainOf, ast, ser, nodes, put, Trial, tidy } from './diagnose.js';
 import { mapFormula } from './libcheck.js';
+import { swapAfter } from './rx.js';
 
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const same = (u, v) => isNum(u) && isNum(v) && Math.abs(u - v) <= 1e-7 * Math.max(1e-6, Math.abs(v));
@@ -395,7 +396,7 @@ export function helperSlip({ raw, data, ref, ai, ansRef, only = null, isStep = n
     });
   }
   // divided by the boxes here and multiplied by the boxes again one cell later: that only patches the number
-  const undo = (p) => { const n = p.nn; if (n.k !== 'bin' || !'*/'.includes(n.op)) return false; if (n.r.k === 'bin' && n.r.op === '+' && n.r.l.k === 'num' && n.r.r.k === 'ref') { const y = bare(n.r.r.v); return chain.some((c) => c !== p.h && chainOf(raw, c).includes(p.h) && chainOf(raw, c).some((q) => q !== p.h && !chainOf(raw, p.h).includes(q) && new RegExp(`(?<![A-Z])${y}(?!\\d)`).test(bare(String(raw[q]))) || new RegExp(`(?<![A-Z])${y}(?!\\d)`).test(bare(String(raw[c]))))); } if (n.r.k !== 'ref') return false; const y = bare(n.r.v), e = n.op === '/' ? `(\\*${y}(?!\\d)|(?<![A-Z])${y}\\*)` : `/${y}(?!\\d)`, re = new RegExp(e); return chain.some((c) => c !== p.h && chainOf(raw, c).includes(p.h) && re.test(bare(String(raw[c])).replace(/\s/g, ''))); };
+  const undo = (p) => { const n = p.nn; if (n.k !== 'bin' || !'*/'.includes(n.op)) return false; if (n.r.k === 'bin' && n.r.op === '+' && n.r.l.k === 'num' && n.r.r.k === 'ref') { const y = bare(n.r.r.v); return chain.some((c) => c !== p.h && chainOf(raw, c).includes(p.h) && chainOf(raw, c).some((q) => q !== p.h && !chainOf(raw, p.h).includes(q) && new RegExp(`(?:^|[^A-Z])${y}(?!\\d)`).test(bare(String(raw[q]))) || new RegExp(`(?:^|[^A-Z])${y}(?!\\d)`).test(bare(String(raw[c]))))); } if (n.r.k !== 'ref') return false; const y = bare(n.r.v), e = n.op === '/' ? `(\\*${y}(?!\\d)|(?:^|[^A-Z])${y}\\*)` : `/${y}(?!\\d)`, re = new RegExp(e); return chain.some((c) => c !== p.h && chainOf(raw, c).includes(p.h) && re.test(bare(String(raw[c])).replace(/\s/g, ''))); };
   plans.sort((x, y) => x.cost - y.cost); const tried = new Set();
   for (const p of plans) {
     if (Date.now() - t0 > budgetMs || (good.length && p.cost > good[0].cost + 1)) break;
@@ -406,11 +407,11 @@ export function helperSlip({ raw, data, ref, ai, ansRef, only = null, isStep = n
       const node = (t, path) => path.reduce((q, k) => (q == null ? q : q.k === 'fn' ? q.args[k] : q[k]), t);
       if (p.mk) { sets.push(each((c, t) => p.mk(node(t, p.path)))); return; }
       if (p.sw) sets.push(each(() => p.nn), each((c) => { const [a, b] = cols(c); return RF(shift(p.sw[1], a, b)); }));
-      else { const was = new Set((String(raw[p.h]).match(/\$[A-Z]\$\d+/g) || []).map(bare)), k0 = ser(p.nn).replace(/(?<![A-Z$])[A-Z]\d{1,3}(?![\d(])/g, (x) => (was.has(x) ? `$${x[0]}$${x.slice(1)}` : x)); // the formula tree has no $ signs
-        sets.push(each((c) => { const [a, b] = cols(c), g = ast('=' + shift(k0, a, b)); return g; })); const fx = nums.filter((y) => !has0(p, y) && k0.includes(y)); if (fx.length) sets.push(each((c) => { const [a, b] = cols(c); return ast('=' + shift(k0.replace(new RegExp(`(?<![A-Z$])${fx[0]}(?!\\d)`, 'g'), (x) => `$${x[0]}$${x.slice(1)}`), a, b)); })); }
+      else { const was = new Set((String(raw[p.h]).match(/\$[A-Z]\$\d+/g) || []).map(bare)), k0 = swapAfter(ser(p.nn), 'A-Z$', '[A-Z]\\d{1,3}(?![\\d(])', (x) => (was.has(x) ? `$${x[0]}$${x.slice(1)}` : x)); // the formula tree has no $ signs
+        sets.push(each((c) => { const [a, b] = cols(c), g = ast('=' + shift(k0, a, b)); return g; })); const fx = nums.filter((y) => !has0(p, y) && k0.includes(y)); if (fx.length) sets.push(each((c) => { const [a, b] = cols(c); return ast('=' + shift(swapAfter(k0, 'A-Z$', `${fx[0]}(?!\\d)`, (x) => `$${x[0]}$${x.slice(1)}`), a, b)); })); }
     };
     if (p.mates.length) p.dirs.filter((l) => l.length <= 30).forEach(grow); else if (p.mk && p.byHand.length && !only) grow(p.byHand);
-    if (!p.mates.length && p.sw && !only) { const more = cand.filter((c) => c !== p.h && new RegExp(`(?<![A-Z$])${p.sw[0]}(?!\\d)`).test(bare(String(raw[c])))); const all = (c) => bare(String(raw[c])).replace(new RegExp(`(?<![A-Z$])${p.sw[0]}(?!\\d)`, 'g'), p.sw[1]); if (!below2(raw, p.h, p.sw[1])) sets.push(Object.fromEntries([p.h, ...more].map((c) => [c, all(c)]))); }
+    if (!p.mates.length && p.sw && !only) { const more = cand.filter((c) => c !== p.h && new RegExp(`(?:^|[^A-Z$])${p.sw[0]}(?!\\d)`).test(bare(String(raw[c])))); const all = (c) => swapAfter(bare(String(raw[c])), 'A-Z$', `${p.sw[0]}(?!\\d)`, p.sw[1]); if (!below2(raw, p.h, p.sw[1])) sets.push(Object.fromEntries([p.h, ...more].map((c) => [c, all(c)]))); }
     for (const set of sets) {
       if (!set || Object.values(set).some((x) => !x || x.includes('undefined'))) continue; const id = JSON.stringify(set); if (tried.has(id)) continue; tried.add(id);
       if (Object.keys(set).some((c) => { const r2 = { ...raw, ...set }; return (bare(set[c]).match(/[A-Z]\d{1,3}(?![\d(])/g) || []).some((x) => x === c || (isF1(x) && chainOf(r2, x).includes(c))); })) continue;
@@ -419,7 +420,7 @@ export function helperSlip({ raw, data, ref, ai, ansRef, only = null, isStep = n
       { const y = bare(set[p.h]).slice(1); if (/^[A-Z]\d+$/.test(y) && isF1(y) && /[-+*/^(]/.test(String(raw[y]))) continue; } // only a copy of another cell of the student: then this cell was meant for something else
       const A = new Trial({ ...raw, ...set }), B = new Trial({ ...raw, ...set, ...ds[0] }), m = inModel(tv(A, p.h), tv(B, p.h)) || steps.some((R) => same(tv(A, p.h), tv(M0, R)) && same(tv(B, p.h), tv(M1, R)));
       const nxt = tv(new Trial({ ...raw, ...set, ...moved(data, 53, 1) }), ansRef), g2 = tv(new Trial({ ...base, ...moved(data, 53, 1) }), want), ints = !isNum(g2) || same(nxt, g2);
-      const plain = Object.fromEntries(Object.entries(set).map(([c, x]) => [c, x.includes('$') ? x : tidy(x.replace(/(?<![\d.*/^])1\*(?=[A-Z(])/g, ''))])); if (!fine(plain)) Object.assign(plain, set);
+      const plain = Object.fromEntries(Object.entries(set).map(([c, x]) => [c, x.includes('$') ? x : tidy(swapAfter(x, '\\d.*/^', '1\\*(?=[A-Z(])', ''))])); if (!fine(plain)) Object.assign(plain, set);
       if (Object.keys(plain).length > 1) { const S7 = new Trial({ ...raw, ...ds[0] }), N7 = new Trial({ ...raw, ...plain, ...ds[0] }), off = Object.keys(plain).filter((c) => same(tv(S7, c), tv(N7, c))); if (off.length < Object.keys(plain).length) { const o2 = { ...plain }; off.forEach((c) => delete o2[c]); if (fine(o2)) off.forEach((c) => delete plain[c]); } }
       const c0 = plain[p.h] !== undefined ? p.h : Object.keys(plain)[0];
       good.push({ cell: c0, raw: plain[c0], set: plain, known: m, cost: p.cost + (m ? 0 : 0.8) + (ints ? 0 : 0.5) + (Object.keys(set).length > 1 ? 0.2 : p.mates.length ? 1 : 0), step: ([0, 1].includes(tv(A, c0)) ? null : steps.find((R) => same(tv(A, c0), tv(M0, R)) && same(tv(B, c0), tv(M1, R)))) || null }); good.sort((x, y) => x.cost - y.cost);
@@ -427,7 +428,7 @@ export function helperSlip({ raw, data, ref, ai, ansRef, only = null, isStep = n
   }
   return good.length ? { ...good[0], others: new Set(good.map((g) => g.cell)).size } : null;
 }
-const has0 = (p, y) => new RegExp(`(?<![A-Z])${y[0]}${y.slice(1)}(?!\\d)`).test(ser(p.t).replace(/\$/g, ''));
+const has0 = (p, y) => new RegExp(`(?:^|[^A-Z])${y[0]}${y.slice(1)}(?!\\d)`).test(ser(p.t).replace(/\$/g, ''));
 const below2 = (raw, h, y) => chainOf(raw, y).includes(h);
 
 // does a repair hold when ALL numbers of the question move a lot, also the small ones (75, 45)? null = no fair test

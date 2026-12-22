@@ -148,6 +148,10 @@ export function buildRibbon(view, FUNC_HELP) {
     const rr = rb.getBoundingClientRect(), br = btn.getBoundingClientRect();
     menu.style.left = `${Math.max(0, Math.min(br.left - rr.left, rr.width - menu.offsetWidth - 4))}px`;
     menu.style.top = `${br.bottom - rr.top + 4}px`;
+    // the lower part would be cut off by the check bar: bring the menu into view first
+    const box = rb.closest('.rightcol'), room = box && getComputedStyle(box).overflowY === 'auto' ? box.getBoundingClientRect().bottom : innerHeight;
+    const over = menu.getBoundingClientRect().bottom + 8 - room;
+    if (over > 0 && box) box.scrollBy({ top: over, behavior: 'instant' });
     menu.onclick = (e) => { const it = e.target.closest('[data-v]'); if (!it) return; closeMenu(); onPick(it.dataset.v); };
   };
   document.addEventListener('mousedown', (e) => { if (!rb.isConnected) return; if (!rb.contains(e.target)) closeMenu(); });

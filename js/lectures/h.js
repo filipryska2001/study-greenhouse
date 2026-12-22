@@ -46,9 +46,10 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const fmts = (v) => [n(v), n(v, 0), n(v, 4), (v * 100).toFixed(2) + '%', (v * 100).toFixed(4) + '%', ...[2, 3, 4, 5].map((d) => (+v.toFixed(d)).toLocaleString('en-US', { maximumFractionDigits: d }))];
 const stepList = (steps) => `<ol>${steps.map((st) => `<li>${st.t}${st.x ? ` <code>${esc(st.x)}</code>` : ''}</li>`).join('')}</ol>`;
 // ---- hint 3 from the model solution sheet (refs/l<n>.js), the same steps "Explain my mistake" checks against ----
-const CELL = /(?<![A-Za-z0-9_$.])\$?([A-H])\$?(\d{1,3})(?::\$?([A-H])\$?(\d{1,3}))?(?![A-Za-z0-9_(])/g;
+// no lookbehind here: Safari before 16.4 refuses the whole file. Group 1 is the sign before the cell, give it back.
+const CELL = /(^|[^A-Za-z0-9_$.])\$?([A-H])\$?(\d{1,3})(?::\$?([A-H])\$?(\d{1,3}))?(?![A-Za-z0-9_(])/g;
 function cellsIn(f) {
-  const out = []; String(f).replace(CELL, (m, c1, r1, c2, r2) => { if (!c2) { out.push(c1 + r1); return m; }
+  const out = []; String(f).replace(CELL, (m, pre, c1, r1, c2, r2) => { if (!c2) { out.push(c1 + r1); return m; }
     for (let c = c1.charCodeAt(0); c <= c2.charCodeAt(0); c++) for (let r = +r1; r <= +r2; r++) out.push(String.fromCharCode(c) + r); return m; });
   return out;
 }
@@ -87,7 +88,7 @@ export function refHints(ex, ref) {
     const items = mine.map((c) => {
       const [title, rest] = nameOf(c), legend = [];
       const one = (q) => { if (num.has(q)) return `[step ${num.get(q)}]`; if (!needsOld.includes(callIt(q))) needsOld.push(callIt(q)); return `[${callIt(q)}]`; };
-      const f = String(ref.cells[c]).replace(CELL, (m, c1, r1, c2) => {
+      const f = String(ref.cells[c]).replace(CELL, (whole, pre, c1, r1, c2) => pre + ((m) => {
         const all = cellsIn(m).filter((q) => ref.cells[q] !== undefined || raw[q] !== undefined);
         const own = all.filter((q) => ref.cells[q] !== undefined);
         if (own.length) {
@@ -105,7 +106,7 @@ export function refHints(ex, ref) {
           needs.push(c2 ? `${esc(l1)}${l2 && l2 !== l1 ? ' … ' + esc(l2) : ''} (cells ${m})` : `${esc(l1)}${l1 ? ' ' : ''}(cell ${m}) = ${esc(shown(raw[m.replace(/\$/g, '')]))}`);
         }
         return m;
-      });
+      })(whole.slice(pre.length)));
       const f12 = f.replace(/\((?:3\*4|2\*6)\)/g, '12');
       return `<li><b>${esc(title)}</b>${rest ? `: ${esc(rest)}` : ''} <code>${esc(f12)}</code>${legend.length ? `<br><span class="muted small">${legend.join(' · ')}</span>` : ''}</li>`;
     });

@@ -4,7 +4,7 @@
 import { SITE } from './site.js';
 import { rng, parseAnswer, candidates, close, fmtAnswer } from './core.js';
 import { withNotes } from './plain.js';
-import { SheetModel, parseLiteral, parse, closeBrackets, cleanFmt, FUNC_HELP } from './sheet.js';
+import { SheetModel, parseLiteral, parse, decimalDots, closeBrackets, cleanFmt, FUNC_HELP } from './sheet.js';
 import { cleanPics, getPic } from './sheetpics.js';
 
 // reads the picture files (from this browser's storage) for every sheet that has pictures
@@ -214,12 +214,12 @@ function htmlToLines(html) {
 }
 const plain = (html) => htmlToLines(html).join(' ');
 
-// Excel needs a prefix for newer functions, and commas as separators
-// (formulas here have no text in quotes, so upper case is safe: Excel wants PV, not pv)
 // the course a lecture belongs to (set when it loads, js/courses.js)
 const unit = (l) => l.course?.unit || 'Lecture', courseOf = (l) => l.course?.short || l.course?.name || 'Finance';
 const slugOf = (l) => courseOf(l).replace(/[^A-Za-z0-9]+/g, '-');
-const toExcelFormula = (raw) => raw.slice(1).toUpperCase().replace(/(\d),(\d)/g, (m, a, b) => (raw.includes(';') ? `${a}.${b}` : m)).replace(/;/g, ',').replace(/\bNORM\.S\.DIST\(/gi, '_xlfn.NORM.S.DIST(').replace(/\b(VAR|STDEV)\.(S|P)\(/gi, '_xlfn.$1.$2(').replace(/\b(NORM\.DIST|NORM\.INV|NORM\.S\.INV|PERCENTILE\.INC)\(/gi, '_xlfn.$1(');
+// Excel needs a prefix for newer functions, commas as separators and names in capitals (PV, not pv). Text in quotes stays as it is.
+const inExcel = (part) => part.toUpperCase().replace(/;/g, ',').replace(/\b(NORM\.S\.DIST|VAR\.S|VAR\.P|STDEV\.S|STDEV\.P|NORM\.DIST|NORM\.INV|NORM\.S\.INV|PERCENTILE\.INC)\(/g, '_xlfn.$1(');
+const toExcelFormula = (raw) => decimalDots(raw.slice(1)).split(/("(?:[^"]|"")*")/).map((part, i) => (i % 2 ? part : inExcel(part))).join('');
 
 function resolveAnswer(txt, model) {
   const t = String(txt ?? '').trim();
