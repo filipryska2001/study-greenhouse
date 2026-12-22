@@ -253,7 +253,6 @@ const report = {
               { id: 'hand-20', step: 'N2', wrong: '=N1/20', why: 'You divided by the number of runs. That is for a full population. The runs are only a sample.', fix: 'Divide by the number of runs minus 1.' },
               { id: 'hand-raw', step: 'N1', wrong: fill('SUMPRODUCT({x}^2)'), why: 'You squared the profits themselves, not their distance from the average.', fix: 'First subtract the average from each run, then square.' },
               { id: 'hand-med', step: 'N1', wrong: fill('SUMPRODUCT(({x}-MEDIAN({x}))^2)'), why: 'You measured the distances from the middle run, not from the average.', fix: 'Subtract the average from each run.' },
-              { id: 'hand-noroot', step: at.sd, wrong: '=N2', why: 'This is the variance. The root is missing.', fix: 'Take the square root.' },
               { id: 'hand-noavg', step: at.sd, wrong: '=SQRT(N1)', why: 'You took the root of the whole sum. The squared distances were never averaged.', fix: 'Divide the sum by the number of runs minus 1 first.' },
               { id: 'hand-rootfirst', step: at.sd, wrong: '=SQRT(N1)/19', why: 'You took the root before you divided.', fix: 'Divide the sum by the number of runs minus 1 first. Take the root at the end.' } ] },
           { alt: { M1: fill('COUNTIF({x},"<0")'), M2: fill('COUNT({x})'), M3: fill('SUM({x})'), [at.pl]: '=M1/M2', [at.av]: '=M3/M2' }, names: { M1: 'Number of runs with a loss', M2: 'Number of runs', M3: 'Sum of all runs' },
@@ -292,8 +291,9 @@ const report = {
         { id: 'q-small5', at: 'q', wrong: 'SMALL({x},5)', why: 'You took the fifth smallest run. But 5% of the runs is not five runs.', fix: 'Use PERCENTILE.INC with the whole list and 0.05.' },
         { id: 'q-share', at: 'q', wrong: '0.95*{av}', why: 'You took 95% of the average profit. A percentile is a border in the sorted list of runs.', fix: 'Use PERCENTILE.INC with the whole list and 0.05.' },
         { at: 'sd', wrong: 'STDEV.P({x})', why: 'STDEV.P is for a full population.', fix: 'The runs are a sample, so use STDEV.S.' },
-        { at: 'sd', wrong: 'VAR.S({x})', why: 'This is the variance.', fix: 'The standard deviation is its square root. Use STDEV.S.' },
+        { at: 'sd', wrong: 'VAR.S({x})', why: 'This is the variance: the average of the squared distances. The root is missing.', fix: 'The standard deviation is the square root of the variance. Use STDEV.S.' },
         { at: 'pl', wrong: 'COUNTIF({x},"<0")', why: 'This is the number of losses, not the share.', fix: 'Divide it by the number of runs.' },
+        { id: 'q-exc', at: 'q', wrong: 'SMALL({x},1)+0.05*(SMALL({x},2)-SMALL({x},1))', why: 'This is the number that PERCENTILE.EXC gives. This course uses PERCENTILE.INC. The two functions count the places in the sorted list in a slightly different way, so they give different numbers.', fix: 'Use PERCENTILE.INC with the whole list and 0.05.' },
         { at: 'q', wrong: 'PERCENTILE.INC({x},0.95)', why: 'This is the 95th percentile: a very good case.', fix: 'Use 0.05 for the bad side.' },
         { at: 'q', wrong: 'MIN({x})', why: 'This is the worst run of all.', fix: 'The 5th percentile is a little above it. Use PERCENTILE.INC with 0.05.' },
         // more (round 7)
@@ -460,7 +460,11 @@ const flaw = {
           { alt: { ...put('M', (i) => fill(`MIN({d.${i}},{$k})`)), O1: '=AVERAGE(M6:M13)', [at.av]: fill('({p}-{c})*O1-{f}') }, names: { ...put('M', day('Boxes sold: the smaller of demand and limit')), O1: 'Average number of boxes sold' },
             lib: [
               { id: 'o-sum', step: 'O1', wrong: '=SUM(M6:M13)', why: 'You added the boxes of all days, but the kitchen cost is for one day.', fix: 'Use the average number of boxes sold.' },
+              { id: 'av-f8', step: at.av, wrong: fill('({p}-{c})*O1-{f}/8'), why: 'You subtracted only one eighth of the kitchen cost, as if it paid for all 8 days. But the kitchen costs this amount on every single day.', fix: 'Subtract the full kitchen cost of one day from the average.' },
               { id: 'av-nof', step: at.av, wrong: fill('({p}-{c})*O1'), why: 'You forgot the cost of the kitchen.', fix: 'Subtract the kitchen cost of one day.' } ] },
+          { alt: { ...put('M', (i) => fill(`({$p}-{$c})*MIN({d.${i}},{$k})`)), [at.av]: fill('AVERAGE(M6:M13)-{f}') }, names: { ...put('M', day('Money from the boxes sold, before the kitchen cost')), [at.av]: 'True average profit: the average of the days minus the kitchen cost of one day' },
+            lib: [
+              { id: 'days-f8', step: at.av, wrong: fill('AVERAGE(M6:M13)-{f}/8'), why: 'You subtracted only one eighth of the kitchen cost, as if it paid for all 8 days. But the kitchen costs this amount on every single day.', fix: 'Subtract the full kitchen cost of one day from the average.' } ] },
           { alt: { N1: fill('{p}-{c}'), [at.own]: fill('N1*MIN({ad},{k})-{f}'), ...g((i) => fill(`$N$1*MIN({d.${i}},{$k})-{$f}`)) }, names: { N1: 'What one box earns: price minus cost' },
             lib: [
               { id: 'n-price', step: 'N1', wrong: fill('{p}+0'), why: 'You forgot what the boxes cost to make.', fix: 'Take price minus cost.' },

@@ -544,6 +544,13 @@ export function stepNamesOf(data, ref) {
     return out;
   } catch (_) { return []; }
 }
+// the question's numbers moved a lot, the whole numbers too (12, 0 and 1 stay): "your cell X is right" is only said when
+// the cell follows here as well
+export function strong(data, seed) {
+  const pd = wide(data, seed); let k = seed + 23; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647); rnd(); rnd();
+  Object.keys(data).forEach((c) => { const r = String(data[c]).trim(), v = Number(r); if (r !== '' && Number.isInteger(v) && Math.abs(v) >= 2 && Math.abs(v) < 100 && v !== 12) { const w = Math.max(2, Math.round(Math.abs(v) * (0.55 + 0.9 * rnd()))); pd[c] = String(v < 0 ? -w : w); } });
+  return pd;
+}
 export function stepPath(raw, data, ref, ai, ansRef = null, bad = []) {
   try {
     const base = { ...data, ...ref.cells }, M = new Sheet(base), S = new Sheet(raw), rAns = ref.answers[ai];
@@ -558,8 +565,11 @@ export function stepPath(raw, data, ref, ai, ansRef = null, bad = []) {
     // a cell built from other numbers of the question than the step: it must follow the step in many more tests
     let many = null; const sameData = (c, q) => dataOf(raw, c, data) === dataOf(base, q, data);
     const deep = (c, q) => { if (!fair || still(c) || sameData(c, q)) return true; many = many || [3, 5, 7, 11, 13, 17].map((n) => wideAll(data, n * 7919)).map((d) => [new Sheet({ ...base, ...d }), new Sheet({ ...raw, ...d })]); return many.every(([A, X]) => { const w = A.num(q), u = X.num(c); return !isNum(w) || !isNum(u) || same(u, w, 1e-7); }); };
+    // a cell that is wrong, or that is built on a wrong cell, is never "done right"
+    const dirty = (c) => bad.includes(c) || (bad.length > 0 && chainOf(raw, c).some((x) => bad.includes(x)));
+    let hard = null; const firm = (c, q) => { if (!fair || still(c)) return true; hard = hard || [19, 23, 31, 37].map((n) => strong(data, n * 7919)).map((d) => [new Sheet({ ...base, ...d }), new Sheet({ ...raw, ...d })]); return hard.every(([A, X]) => { const w = A.num(q), u = X.num(c); return !isNum(w) || !isNum(u) || same(u, w, 1e-7) || Math.sign(w) !== Math.sign(M.num(q)) || Math.sign(u) !== Math.sign(S.num(c)); }); };
     return deps.map((q) => {
-      const v = M.num(q), eq = (c) => data[c] === undefined && !used.has(c) && String(raw[c])[0] === '=' && same(S.num(c), v, 1e-9), ok = (c) => eq(c) && !bad.includes(c) && follows(c, q) && deep(c, q);
+      const v = M.num(q), eq = (c) => data[c] === undefined && !used.has(c) && String(raw[c])[0] === '=' && same(S.num(c), v, 1e-9), ok = (c) => eq(c) && !dirty(c) && follows(c, q) && deep(c, q) && firm(c, q);
       // a cell on the way to the student's own answer first: another cell may show the same number by chance
       const mine = (mineChain.find(ok) || (mineChain.length ? null : Object.keys(raw).find(ok)));
       if (mine) used.add(mine);
