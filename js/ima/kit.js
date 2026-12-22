@@ -100,7 +100,7 @@ export function checkCalc(q, cands) {
   const hit = (v) => cands.some((c) => (whole(q) ? Math.abs(c - v) < 1e-6 : near(c, v, q.dp)));
   if (hit(q.value)) return { ok: true, msg: `Correct: ${fmt(q)}` };
   const S = q.steps, end = S[S.length - 1].v;
-  if (q.up && cands.some((c) => Math.abs(c - end) < 0.6)) return { ok: false, msg: 'Almost. The calculation is right, but you cannot ask a part of a person. Always round <b>up</b> to the next whole number.' };
+  if (q.up && cands.some((c) => c > end - 1 && c < q.value)) return { ok: false, msg: 'Almost. The calculation is right, but you cannot ask a part of a person. Always round <b>up</b> to the next whole number.' };
   // a typed number with more decimals must also fit the typical mistake more exactly
   const decs = (c) => (String(+(+c).toFixed(6)).split('.')[1] || '').length;
   const hitM = (v) => cands.some((c) => (whole(q) ? Math.abs(c - v) < 1e-6 : Math.abs(c - v) <= Math.max(1.1 * 10 ** -Math.min(4, Math.max(q.dp, decs(c))), 0.002 * Math.abs(v)) + 1e-12));
@@ -127,12 +127,12 @@ export function hintsFor(q) {
 }
 
 // ---- a calculation turned into multiple choice for the timed test (the real test is multiple choice).
-// The wrong options are the answers that typical mistakes give. ----
+// The wrong options are the answers that typical mistakes give. They are at least 12% apart, because no calculator is allowed. ----
 export function asChoice(q, r) {
   const list = [{ v: q.value, ok: true, why: `Correct: ${fmt(q)}` }];
   const add = (v, why) => {
     if (list.length >= 4 || !isFinite(v) || (v < 0 && q.value >= 0)) return;
-    if (list.some((o) => fmt(q, o.v) === fmt(q, v) || Math.abs(o.v - v) < 0.04 * Math.max(Math.abs(o.v), Math.abs(v), 0.05))) return;
+    if (list.some((o) => fmt(q, o.v) === fmt(q, v) || Math.abs(o.v - v) < 0.12 * Math.max(Math.abs(o.v), Math.abs(v), 0.05))) return;
     list.push({ v, ok: false, why });
   };
   (q.mist || []).forEach(([v, why]) => add(v, why));
