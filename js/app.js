@@ -208,6 +208,16 @@ function feedbackBar(innerButtons) {
     <div class="fbmsg"><span class="fbicon" id="fbicon"></span><div><b id="fbtitle">Work it out, then check your answer</b><div class="fbtext" id="fbtext"><span class="kbd">Enter ↵</span> checks from any answer box</div></div></div>
     <div class="fbbtns">${innerButtons}</div></div></div>`;
 }
+// Double click on Check: the second click lands on "Next", which has just come up in the same place, and the student never sees
+// the answer. So the second click of a double click (or double tap) does nothing on a button that was not there for the first one.
+let barHit = { id: '', at: 0 };
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest?.('#fbbar button, #fbbar a');
+  if (!b || !ev.detail) return; // detail 0: pressed with the keyboard
+  const now = performance.now(), twice = ev.detail > 1 || (ev.pointerType === 'touch' && now - barHit.at < 350);
+  if (twice && barHit.id && barHit.id !== b.id) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+  barHit = { id: b.id, at: now };
+}, true);
 function setFeedback(kind, title, text) {
   const bar = document.getElementById('fbbar');
   if (!bar) return;
