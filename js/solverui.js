@@ -97,11 +97,17 @@ export function showSolver(view) {
     hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', () => hd.removeEventListener('pointermove', mv), { once: true });
   });
   const bye = () => d.close(); window.addEventListener('hashchange', bye);
+  // the phone was turned, or the browser window got smaller: a dragged window must not stay outside the screen
+  const back = () => { const r = d.getBoundingClientRect(); if (r.top > innerHeight - 40 || r.left > innerWidth - 80) d.style.inset = d.style.left = d.style.top = ''; }; window.addEventListener('resize', back);
   // New numbers, the next question: the sheet of this window is gone from the page, so the window must go too
   const gone = new MutationObserver(() => { if (!view.fbar.isConnected) d.close(); }); gone.observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
   const opener = document.activeElement;
-  d.addEventListener('close', () => { gone.disconnect(); if (d.contains(document.activeElement) && opener?.isConnected) opener.focus({ preventScroll: true }); window.removeEventListener('hashchange', bye); d.remove(); if (dlg === d) dlg = null; });
-  d.show(); d.querySelector('[data-k="objective"]').focus({ preventScroll: true });
+  d.addEventListener('close', () => { gone.disconnect(); if (d.contains(document.activeElement) && opener?.isConnected) opener.focus({ preventScroll: true }); window.removeEventListener('hashchange', bye); window.removeEventListener('resize', back); d.remove(); if (dlg === d) dlg = null; });
+  d.show();
+  // a touch screen: do not open the keyboard before the student taps a box
+  if (matchMedia('(hover: none) and (pointer: coarse)').matches) { d.tabIndex = -1; d.focus({ preventScroll: true }); } else d.querySelector('[data-k="objective"]').focus({ preventScroll: true });
+  // phone, tablet: the window stands at the bottom, so bring the sheet to the top of the screen, above it
+  if (innerWidth <= 980 && innerHeight > 500) window.scrollBy(0, view.fbar.getBoundingClientRect().top - (document.querySelector('.top')?.getBoundingClientRect().bottom || 0) - 6);
   if (!st.objective && cellsOf(view.sel) && String(view.model.get(view.sel))[0] === '=') { set('objective', view.sel); d.querySelector('[data-k="objective"]').value = view.sel; }
 }
 

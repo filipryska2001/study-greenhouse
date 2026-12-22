@@ -1533,8 +1533,9 @@ dialog.solverdlg { width: min(440px, 96vw); right: 12px; max-height: calc(100vh 
 dialog.solverdlg.wide { width: min(560px, 96vw); }
 .svbody > *, .svrep { min-width: 0; }
 .svwarn { background: var(--sage2); color: var(--sage-ink); border-radius: 10px; padding: 8px 12px; }
+@media (max-width: 980px) and (min-height: 501px) { dialog.solverdlg, dialog.solverdlg.wide { inset: auto 12px 12px auto; max-height: 56vh; } }
 @media (max-width: 600px) { dialog.solverdlg, dialog.solverdlg.wide { inset: auto 8px 8px; width: auto; max-height: 62vh; } }
-.solverdlg .fdhead { position: sticky; top: 0; z-index: 1; background: inherit; }
+.solverdlg .fdhead { position: sticky; top: 0; z-index: 3; background: inherit; }
 .svbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-size: .88rem; }
 .svrow { display: grid; grid-template-columns: 100px 1fr; gap: 8px; align-items: center; }
 .svf { display: flex; min-width: 0; }
@@ -1556,6 +1557,11 @@ dialog.solverdlg.wide { width: min(560px, 96vw); }
 .svrep th, .svrep td { border-bottom: 1px solid var(--line2); padding: 5px 7px; text-align: right; }
 .svrep th { color: var(--muted); font-weight: 600; vertical-align: bottom; }
 .svrep th:nth-child(-n+2), .svrep td:nth-child(-n+2) { text-align: left; }
+.svrep td:nth-child(2) { min-width: 104px; }
+@media (hover: none) and (pointer: coarse) { /* fingers: bigger targets, and 16px so that an iPhone does not zoom in */
+  .svf input, .svtarget, .svbody select { font-size: 16px; } .svcon { grid-template-columns: 1fr 1fr 36px; } .svcon select { grid-column: 2 / 4; } .svcon .svf:nth-of-type(2) { grid-column: 1 / 3; }
+  .svpick { min-width: 40px; } .svto label { padding: 5px 0; } .solverdlg input[type=radio], .solverdlg input[type=checkbox] { width: 20px; height: 20px; vertical-align: -4px; } .solverdlg .fdx { width: 36px; height: 36px; }
+}
 
 /* lessons with small drawings (js/bada/kit.js: chart, tree) and written answers */
 .lesson .recapbody { max-width: 760px; }
@@ -1680,3 +1686,15 @@ html.workview .exstrip .exdot { flex: 1 1 0; min-width: 0; }
 .skip:focus { top: 12px; }
 main h1:focus { outline: none; } /* a new page puts the reader at its title; that is no button */
 button.chip { font-family: inherit; line-height: inherit; }
+/* phones: undo, redo and fold stay inside the ribbon (a phone has no Ctrl Z) */
+@media (max-width: 430px) { .rbtabs { gap: 0; padding: 4px 4px 0; flex-wrap: wrap; } .rbtabs button[data-tab] { font-size: .76rem; padding: 6px 3px 7px; } .rbtabs .rbundo, .rbtabs .rbfold { padding: 5px 4px; min-width: 22px; text-align: center; } }
+@media (min-width: 385px) and (max-width: 430px) { .rbtabs button[data-tab] { padding: 6px 5px 7px; } .rbtabs .rbundo, .rbtabs .rbfold { min-width: 26px; } }
+/* phones: the plant on the first card must not stand on the words "Mastered (solved 3x)" */
+@media (max-width: 620px) { .sechead:has(.legend) + .lecgrid { margin-top: 40px; } }
+/* fingers: own tap colour instead of the browser's bright blue; 16px in written answers, or an iPhone zooms in */
+html { -webkit-tap-highlight-color: color-mix(in srgb, var(--sage) 16%, transparent); }
+@media (hover: none) and (pointer: coarse) { textarea { font-size: 16px !important; } }
+/* phones: the green bar after "own words" answers is tall: no keyboard tip there, and room under the page so that it covers nothing */
+@media (max-width: 700px) { .fbbtns .btn { text-align: center; } .keytip { display: none; } body.hasbar:has(.fbbar.ok) main { padding-bottom: 245px; } }
+/* phones: smaller plants on the buttons of the bar, so that they do not stand on the text above */
+@media (max-width: 700px) { .fbbar .btn.primary::after { width: 20px; height: 20px; top: -13px; } .fbbar .btn.primary::before { width: 24px; height: 24px; left: -8px; top: -9px; } }

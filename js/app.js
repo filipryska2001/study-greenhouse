@@ -1060,7 +1060,7 @@ function renderExercise(l, e) {
       const m = mastery(p);
       if (m.lv === 3 && wasLv < 3) setTimeout(() => toast(`${LEAF} <b>Mastered:</b> ${esc(e.title)}`), 400);
       if (goal) setTimeout(() => toast(`<b>Daily goal reached!</b> ${streak()} day streak.`), 900);
-      setFeedback('ok', own ? 'Now compare your answers' : goal ? 'Daily goal reached!' : pick(PRAISE), `${own ? 'Tick the points you had. Did you miss some? Say the answer again with them. ' : ''}${m.lv === 3 ? `Mastered. You solved it ${+p.correct || 0} times. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> for more practice` : `Solved ${+p.correct || 0}× so far. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> to lock it in`}${nextEx ? ', or press Enter to move on' : ''}.`);
+      setFeedback('ok', own ? 'Now compare your answers' : goal ? 'Daily goal reached!' : pick(PRAISE), `${own ? 'Tick the points you had. Did you miss some? Say the answer again with them. ' : ''}${m.lv === 3 ? `Mastered. You solved it ${+p.correct || 0} times. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> for more practice` : `Solved ${+p.correct || 0}× so far. Try <a href="#" id="again">new ${ex.quiz ? 'questions' : 'numbers'}</a> to lock it in`}${nextEx ? '<span class="keytip">, or press Enter to move on</span>' : ''}.`);
       const ag = document.getElementById('again'); if (ag) ag.onclick = (ev) => { ev.preventDefault(); newNumbers(); };
       if (!own) document.getElementById('solution').classList.remove('hidden'); // the good answers already stand under each box
       checkBtn.classList.add('hidden'); goNext.classList.remove('hidden');
