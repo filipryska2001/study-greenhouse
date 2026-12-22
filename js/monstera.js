@@ -17,7 +17,6 @@ const HALF = [
   { slots: [[.03, -.02, .27, .024], [.14, .19, .22, .034], [.28, .42, .21, .036], [.43, .64, .22, .034], [.58, .83, .24, .029], [.75, .98, .32, .02]], shut: 2 },
   { slots: [[.06, .07, .25, .029], [.2, .3, .21, .036], [.35, .53, .21, .036], [.5, .74, .23, .032], [.66, .91, .27, .024]], shut: 1 },
 ];
-
 // Gives the leaf as path data. The leaf is about 1.3 long and 1.06 wide, the stalk joins at 0, 0 and the tip points to +x.
 // flip = mirror it, fine = false leaves out the small holes (for tiny drawings)
 export function monsteraLeaf({ flip = false, fine = true } = {}) {
