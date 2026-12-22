@@ -71,7 +71,9 @@ export function parseAnswer(str) {
 // Compare a typed value with the correct one.
 // kind: 'money' | 'pct' | 'num' | 'years'
 // dp: optional number of decimals the answer is asked for (e.g. 4 for a variance like 0.0321)
+// dp 0 = a whole number that must be exact ("round up to a whole run"): 228, not 227.6 and not 227
 export function close(user, correct, kind, dp) {
+  if (dp === 0) return Math.abs(user - correct) < 0.01;
   const relTol = kind === 'pct' ? 0.003 : 0.002;
   const absTol = dp ? 0.6 * 10 ** -dp : kind === 'pct' ? 0.00006 : kind === 'money' ? 0.015 : 0.0051;
   const d = Math.abs(user - correct);

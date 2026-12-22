@@ -200,7 +200,7 @@ export function buildRibbon(view, FUNC_HELP) {
     if (a === 'decUp' || a === 'decDown') { view.stepDecimals(a === 'decUp' ? 1 : -1); return sync(); }
     if (a === 'autosum') return view.autoSum('SUM');
     if (a === 'fx') return fxDialog();
-    if (a === 'solver') return view.showSolver();
+    if (a === 'solver') return view.showSolver()?.catch(() => window.alert('The Solver could not load. Check your internet and try again.'));
     if (a === 'inkclear') return view.clearInk();
   });
 

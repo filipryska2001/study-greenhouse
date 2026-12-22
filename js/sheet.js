@@ -416,6 +416,7 @@ export class SheetModel {
     for (const [k, v] of Object.entries(raw || {})) if (/^[A-Z]([1-9]\d?|1\d\d|200)$/.test(k) && ((typeof v === 'string' && v.length <= 2000) || (typeof v === 'number' && Number.isFinite(v)))) this.raw[k] = v;
     this.cache = {};
   }
+  static cleanMerges(list) { return cleanMerges(list); } // also for the Excel download
   set(ref, value) { if (value === '' || value == null) delete this.raw[ref]; else this.raw[ref] = value; this.cache = {}; }
   get(ref) { return this.raw[ref] ?? ''; }
   clear() { this.raw = {}; this.cache = {}; }
@@ -462,7 +463,7 @@ export class SheetModel {
       case 'pct': return num(this.evalAst(n.e, stack)) / 100;
       case 'bin': {
         const L = this.evalAst(n.l, stack), Rr = this.evalAst(n.r, stack);
-        if (n.op === '&') return String([L].flat()[0] ?? '') + String([Rr].flat()[0] ?? '');
+        if (n.op === '&') { const t = String([L].flat()[0] ?? '') + String([Rr].flat()[0] ?? ''); if (t.length > 32767) err('#VALUE!'); return t; } // Excel's limit for one cell; without it =A1&A1 filled down freezes the page
         // two blocks (or a block and a number) work cell by cell, as in =SUMPRODUCT((B2:B5-C2:C5)*D2:D5)
         if (Array.isArray(L) || Array.isArray(Rr)) return blockOp(n.op, L, Rr);
         // text can only be compared: =IF(B2="yes",1,0). Like Excel, capital letters do not matter
@@ -613,6 +614,18 @@ export function series(cells) {
   return st === null ? null : (i) => m[0][1] + String(Math.abs(v[0] + st * i)).padStart(w, '0');
 }
 
+// merged areas from a file or a backup: only real ones inside the sheet, and never two on top of each other
+function cleanMerges(list) {
+  const taken = new Set(), out = [];
+  for (const g of Array.isArray(list) ? list : []) {
+    if (!g || ![g.c1, g.r1, g.c2, g.r2].every((x) => Number.isInteger(x) && x >= 0) || g.c2 >= COLS.length || g.r2 >= ROWS || g.c1 > g.c2 || g.r1 > g.r2 || (g.c2 === g.c1 && g.r2 === g.r1)) continue;
+    const cells = []; for (let r = g.r1; r <= g.r2; r++) for (let c = g.c1; c <= g.c2; c++) cells.push(r * 26 + c);
+    if (cells.some((k) => taken.has(k))) continue;
+    cells.forEach((k) => taken.add(k)); out.push({ c1: g.c1, r1: g.r1, c2: g.c2, r2: g.r2 });
+  }
+  return out;
+}
+
 // ---------- UI ----------
 export class SheetView {
   // opts.sizes = { cols: {0: px}, rows: {0: px} } and opts.onSizes(sizes): column widths and row heights, remembered by the page
@@ -623,12 +636,13 @@ export class SheetView {
     this.onChange = (raw) => { saveRaw(raw); this.record(); };
     this.sel = 'A1'; this.inputs = {};
     this.need = {}; this.fit = {}; this.fitMin = 0; // column widths for long numbers, see fitNumbers()
-    this.sizes = { cols: { ...(opts.sizes?.cols || {}) }, rows: { ...(opts.sizes?.rows || {}) } };
+    const px = (o, max) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([k, v]) => [k, Math.min(max, v)])); // saved data: only real sizes
+    this.sizes = { cols: px(opts.sizes?.cols, 900), rows: px(opts.sizes?.rows, 400) };
     this.onSizes = opts.onSizes || (() => {});
     // cell formats from the ribbon: { B2: { b, i, u, al, nf, dp, sym, fill, color, bt, bb, bl, br } }
     this.fmt = {};
     Object.entries(opts.fmt || {}).forEach(([k, v]) => { if (/^[A-Z]\d{1,3}$/.test(k) && v && typeof v === 'object') this.fmt[k] = cleanFmt(v); });
-    this.merges = Array.isArray(opts.fmt?._m) ? opts.fmt._m.filter((g) => g && [g.c1, g.r1, g.c2, g.r2].every((x) => Number.isInteger(x) && x >= 0) && g.c2 < COLS.length && g.r2 < ROWS && (g.c2 > g.c1 || g.r2 > g.r1)).map((g) => ({ c1: g.c1, r1: g.r1, c2: g.c2, r2: g.r2 })) : [];
+    this.merges = cleanMerges(opts.fmt?._m);
     const saveFmt = opts.onFmt || (() => {});
     this.images = cleanPics(opts.fmt?._img); // pictures floating on the sheet
     this.ink = cleanInk(opts.fmt?._ink); // drawings from the Draw tab
@@ -1799,7 +1813,7 @@ export class SheetView {
     return refName(c, r);
   }
   showFind(tab) { showFind(this, tab); }
-  showSolver() { import('./solverui.js').then((m) => m.showSolver(this)); } // loaded when it is first used
+  showSolver() { return import('./solverui.js').then((m) => m.showSolver(this)); } // loaded when it is first used
   sort(desc) { sortBlock(this, desc); }
 
   goTo(ref) {
@@ -1883,7 +1897,7 @@ export class SheetView {
     this.model.raw = {}; this.model.cache = {};
     Object.entries(data.raw).forEach(([ref, v]) => this.model.set(ref, v));
     this.fmt = {}; Object.entries(data.fmt).forEach(([ref, f]) => { const c = cleanFmt(f); if (Object.keys(c).length) this.fmt[ref] = c; });
-    this.merges = data.merges;
+    this.merges = cleanMerges(data.merges);
     if (data.sheet !== 'CSV') { this.sizes.cols = { ...data.sizes.cols }; this.sizes.rows = { ...data.sizes.rows }; } // a CSV file has no sizes: keep the ones you have
     let c = data.maxC, r = data.maxR;
     Object.keys(this.fmt).forEach((ref) => { const [cc, rr] = splitRef(ref); c = Math.max(c, cc); r = Math.max(r, rr); });
