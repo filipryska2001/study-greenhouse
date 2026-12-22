@@ -835,7 +835,7 @@ function renderTest(l) {
   // Enter goes on to the next question once this one is submitted (the inputs are locked by then)
   document.onkeydown = (ev) => {
     if (ev.key !== 'Enter' || ev.repeat || nextBtn.classList.contains('hidden')) return;
-    if (ev.target !== document.body) return; // not the keypress that submitted, and not while typing elsewhere
+    if (ev.target !== document.body && ev.target.tagName !== 'H1') return; // (a new page has the focus on its title) not the keypress that submitted, and not while typing elsewhere
     ev.preventDefault(); nextBtn.click();
   };
   nextBtn.onclick = () => {
