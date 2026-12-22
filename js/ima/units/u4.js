@@ -13,7 +13,8 @@ export default {
       <p>A test helps you decide. You start with two statements:</p>
       <ul><li>The <b>null hypothesis (H0)</b>: "There is no difference." Think of it as "nothing going on".</li>
       <li>The <b>alternative hypothesis (H1)</b>: "There is a difference." This is normally what you hope to show.</li></ul>
-      <p>You act as if H0 is true and ask: how strange would my data be then? If it would be very strange, you <b>reject H0</b>.</p>` },
+      <p>You act as if H0 is true and ask: how strange would my data be then? If it would be very strange, you <b>reject H0</b>. That means you no longer believe it.</p>
+      <p>You will often read the word <b>effect</b>. It means that something is going on: a difference between groups, or a link between two things. H0 says that there is no effect.</p>` },
     { t: 'The p-value', c: '4-pmean', h: `
       <p>The <b>p-value</b> is the chance to get a result like yours (or even stronger) <b>if H0 is true</b>, so if there is really nothing going on.</p>
       <ul><li><b>Small p</b> (below 0.05): this would be rare by luck. You reject H0. The result is <b>significant</b>.</li>
@@ -22,15 +23,18 @@ export default {
       <div class="imaex">Memory line: "If p is low, H0 must go."</div>
       <p>Careful: p is <b>not</b> the chance that H0 is true. And a big p does not prove that there is no difference. Maybe your sample was just too small.</p>` },
     { t: 't-value and confidence interval', c: '4-ci', h: `
-      <p>Most tests calculate a <b>t-value</b>: the result divided by its <b>standard error</b>. The standard error says how much the result would jump around if you asked new people again and again.</p>
-      <p>A big t means the result is big compared with the noise. For normal survey sizes, these are the limits (two-sided):</p>
+      <p>Most tests calculate a <b>t-value</b>: the result divided by its <b>standard error</b>. The standard error says how much the result would jump around if you asked new people again and again. This jumping by luck is also called <b>noise</b>.</p>
+      <div class="imaex">The difference is 0.3 and its standard error is 0.1: t = 0.3 ÷ 0.1 = 3. The result is three times as big as the noise.</div>
+      <p>A big t means the result is big compared with the noise. For normal survey sizes, these are the limits for a two-sided test:</p>
       <div class="imatw"><table class="data"><tr><th>Level</th><th>t must be above</th></tr><tr><td>10%</td><td>1.65</td></tr><tr><td><b>5%</b></td><td><b>1.96</b></td></tr><tr><td>1%</td><td>2.58</td></tr></table></div>
-      <p>A <b>95% confidence interval</b> gives a range of likely values for the true result. Easy rule: if <b>zero is not inside</b> the range, the result is significant at 5%.</p>` },
+      <p>If t has a minus sign, leave the sign out when you compare. t = −2.41 counts as 2.41, so it is significant at 5%. The minus only shows the direction.</p>
+      <p>A <b>two-sided</b> test looks in both directions: higher or lower. This is the normal choice. A <b>one-sided</b> test looks in one direction only, for example "Germans are <i>more</i> satisfied". Its limit is lower (1.65 at the 5% level), so it is easier to pass. That is why you may only use it when theory gives you the direction <b>before</b> you see the data.</p>
+      <p>A <b>95% confidence interval</b> gives a range of likely values for the true result. [0.1; 0.5] means from 0.1 to 0.5. Zero would mean "no effect". So the easy rule is: if <b>zero is not inside</b> the range, the result is significant at 5%.</p>` },
     { t: 'Two ways to be wrong', c: '4-type1', h: `
       <ul><li><b>Type I error</b>: you say there is an effect, but there is none. A <b>false alarm</b>. The risk is alpha, normally 5%.</li>
       <li><b>Type II error</b>: there is an effect, but you do not find it. You <b>missed</b> it. The risk is called beta.</li></ul>
       <p><b>Power</b> is the chance to find an effect that is really there. Power = 1 − beta. A usual goal is <b>80%</b>.</p>
-      <p>You get more power with a <b>bigger sample</b>, a bigger effect, or a less strict alpha.</p>
+      <p>You get more power with a <b>bigger sample</b>, a bigger effect, or a less strict alpha (10% and not 5%). More people means less noise, so a real effect is easier to see.</p>
       <div class="imaex">A smoke alarm: it rings but nothing burns = Type I. It burns but the alarm is quiet = Type II.</div>` },
     { t: 'Significant is not the same as important', c: '4-big', h: `
       <p>With a very big sample, even a tiny difference gets a small p-value. If 50,000 people answer, 5.41 against 5.38 can be significant. But no manager cares about 0.03 points.</p>
@@ -38,12 +42,15 @@ export default {
       <ul><li><b>Significance</b> (p-value): is it real?</li><li><b>Effect size</b>: is it big enough to matter?</li></ul>` },
     { t: 'Which test fits?', c: '4-which', h: `
       <div class="imatw"><table class="data imat"><tr><th>You want to compare</th><th>Test</th></tr>
-      <tr><td>The mean of 2 different groups</td><td>Independent t-test</td></tr>
+      <tr><td>The mean of 2 different groups</td><td>Independent t-test (t-test for two groups)</td></tr>
       <tr><td>The same people before and after</td><td>Paired t-test</td></tr>
       <tr><td>The mean of 3 or more groups</td><td>ANOVA</td></tr>
       <tr><td>Two variables with names (country and brand)</td><td>Chi-square test</td></tr>
       <tr><td>Two variables with numbers</td><td>Correlation or regression</td></tr></table></div>
-      <p>ANOVA only tells you that <b>at least one</b> group is different. To find out which one, you do a <b>post hoc test</b>.</p>` },
+      <p>A <b>correlation</b> (unit 3) says how strongly two things move together. A <b>regression</b> (unit 5) draws a line, so you can also predict one thing from the other.</p>
+      <p>The H0 of <b>ANOVA</b> (analysis of variance) is: all groups have the same mean. If p is small, you reject this. Then you only know that <b>at least one</b> group is different. To find out which one, you do a <b>post hoc test</b> (post hoc = afterwards). It compares the groups two by two.</p>
+      <p>Every test goes the same way:</p>
+      <ol><li>Write H0 and H1.</li><li>Choose the level. This rule comes first, so that nothing you do later can change it.</li><li>Choose the test that fits.</li><li>Calculate the test and the p-value.</li><li>Compare p with the level.</li><li>Say what it means for the firm.</li></ol>` },
   ],
   items: [
     mc('4-h0', 'You want to know if Danes and Spaniards differ in trust. What is the null hypothesis?', 'Danes and Spaniards have the same trust', [
@@ -68,7 +75,7 @@ export default {
       'Zero is not inside the range. So "no effect" is not a likely value.', 'Look for the range without zero in it.'),
     cal('4-t', 't-value', (r) => {
       const e = r.step(0.12, 0.45, 0.01), s = r.pick([0.05, 0.06, 0.08, 0.09, 0.11, 0.12]), hi = Math.floor(e / s + 1e-9) + 1, n = Math.ceil(e / s - 1e-9) - 1;
-      return { q: `An effect is estimated at <b>${e}</b>, and its standard error is <b>${s}</b>. What is the t-value?`, label: 't-value', dp: 3, steps: [{ t: 'Divide the effect by its standard error', x: `${e} / ${s}` }],
+      return { q: `An effect is estimated at <b>${e}</b>, and its standard error is <b>${s}</b>. What is the t-value?`, label: 't-value', dp: 3, steps: [{ t: 'Divide the effect by its standard error. If the result is above 1.96, the effect is significant at the 5% level', x: `${e} / ${s}` }],
         mist: uniq([[s / e, 'You turned it around. It is the effect divided by the standard error.'], [e * s, 'You multiplied. You must divide the effect by the standard error.'], [e - s, 'You subtracted. You must divide the effect by the standard error.']]),
         limits: [n, hi, `Ask yourself how many times the standard error fits into the effect. ${n} × ${s} = ${num(n * s)} and ${hi} × ${s} = ${num(hi * s)}. The effect ${num(e)} lies between them, so t must lie between ${n} and ${hi}.`],
         hints: ['A t-value shows how big the effect is compared with the noise.', `Effect = ${e}. Standard error (the noise) = ${s}.`] }; }),
@@ -121,12 +128,12 @@ export default {
       ['All four countries are different', 'This says too much. Maybe only one country is different from the rest, and then you get a small p too.'],
       ['The first country is the highest', 'ANOVA does not tell you which country is higher. For that you look at the means and do a post hoc test (it compares the countries two by two).'],
       ['The four countries are the same', '"All the same" is the null hypothesis. p = 0.01 is below 0.05, so you reject it.']],
-      'ANOVA only says that they are not all the same. Use a post hoc test (an extra test after the ANOVA) to find out which ones differ.', 'What is the null hypothesis of ANOVA?'),
+      'ANOVA only says that they are not all the same. Use a post hoc test (an extra test after the ANOVA) to find out which ones differ.', 'The null hypothesis of ANOVA is: all groups have the same mean. A small p says that this is not true. Does it also say which group differs?'),
     mc('4-onesided', 'When may you use a one-sided test?', 'When theory gives the direction before you see the data', [
       ['When the two-sided test did not give a small p-value', 'This is cheating. You may not change the test after you have seen the result.'],
       ['When there are more than three groups to compare', 'For three or more groups you need ANOVA. One-sided or two-sided is another question: do you expect one direction, like "higher"?'],
       ['When the sample is too small for any other test', 'A one-sided test does not repair a small sample. For that you need more people. The reason must be a direction that you expect from theory.']],
-      'A one-sided test only looks in one direction ("higher"). You must have a good reason for it before you start.', 'It is about the direction, and about when you decide.'),
+      'A one-sided test only looks in one direction ("higher"). You must have a good reason for it before you start.', 'One-sided means that you only look in one direction, for example "higher". When must you know this direction?'),
     read('4-ttable', 'Read a t-test table', (r) => {
       const c = r.shuffle([['Trust', 5.41, 4.88, 0.004], ['Price', 4.12, 4.05, 0.61], ['Service', 5.02, 5.33, 0.031]]);
       const noFor = ([, g, p, pv]) => (pv >= 0.05
@@ -134,7 +141,7 @@ export default {
         : { [g > p ? 1 : 0]: `You mixed up the two countries. Germany has ${f2(g)} and Poland has ${f2(p)}.`, 2: `The difference may look small to you (${f2(g)} and ${f2(p)}), but p decides if it is clear.` });
       return { q: 'Solsikke Bikes compares German and Polish customers. The level is 5%. What does each row say?', table: table(['', 'Germany (mean)', 'Poland (mean)', 'p-value'], c.map((x) => [x[0], f2(x[1]), f2(x[2]), f3(x[3])])),
         parts: c.map((x) => ({ label: x[0], o: ['Germany higher', 'Poland higher', 'No clear difference'], a: x[3] >= 0.05 ? 2 : x[1] > x[2] ? 0 : 1, no: noFor(x), why: x[3] >= 0.05 ? `p = ${f3(x[3])} is above 0.05. The small difference can be luck.` : `p = ${f3(x[3])} is below 0.05, and ${x[1] > x[2] ? 'Germany' : 'Poland'} has the higher mean.` })), hint: 'Look at p first. Only if p is below 0.05, look at which mean is higher.' }; }),
-    order('4-steps', 'The steps of a test', 'Put the steps of a hypothesis test in the right order.', ['Write H0 and H1', 'Choose the level, for example 5%', 'Choose the right test', 'Calculate the test and the p-value', 'Compare p with the level', 'Say what it means for the firm'], 'The level is your rule, so you fix it first, before the test and before the result. Otherwise you could bend the rule to fit your wish. Then you calculate, compare, and say what it means.', 'The rules of the game are set before you look at the result.', [
+    order('4-steps', 'The steps of a test', 'Put the steps of a hypothesis test in the right order.', ['Write H0 and H1', 'Choose the level, for example 5%', 'Choose the right test', 'Calculate the test and the p-value', 'Compare p with the level', 'Say what it means for the firm'], 'The level is your rule, so you fix it first, before the test and before the result. Otherwise you could bend the rule to fit your wish. Then you calculate, compare, and say what it means.', 'First the two statements. Then the rule (the level), then the tool (the test). Only after that comes the result.', [
       [0, 1, 'You chose the level before you wrote H0 and H1. First you must know what you test. Then you say how strict you are.'],
       [1, 2, 'You chose the test before the level. In this course you fix the level first, together with the hypotheses. Then you pick the test that fits the data.'],
       [2, 3, 'You calculated before you chose the test. The test tells you which formula to use, so choose it first.'],

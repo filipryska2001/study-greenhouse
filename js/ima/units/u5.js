@@ -13,39 +13,42 @@ export default {
       <p>Regression explains one outcome (<b>Y</b>, the dependent variable) with one or more predictors (<b>X</b>, the independent variables).</p>
       ${scatter('line')}
       <p>The line is: <b>Y = b0 + b1 × X</b></p>
-      <ul><li><b>b0</b> (the constant): the value of Y when X is 0.</li><li><b>b1</b> (the coefficient): how much Y changes when X goes up by <b>1</b>.</li></ul>
-      <div class="imaex">Loyalty = 1.2 + 0.6 × trust. A customer with trust 5 gets 1.2 + 0.6 × 5 = 4.2.</div>` },
+      <ul><li><b>b0</b> (the constant): the value of Y when X is 0.</li><li><b>b1</b> (the coefficient): how much Y changes when X goes up by <b>1</b>. In tables it is often just called b.</li></ul>
+      <div class="imaex">Loyalty = 1.2 + 0.6 × trust. A customer with trust 5 gets 1.2 + 0.6 × 5 = 1.2 + 3 = 4.2. Multiply first, then add.</div>` },
     { t: 'How the line is found', c: '5-resid', h: `
-      <p>The line never hits all dots. The distance between a dot and the line is the <b>residual</b>: what really happened minus what the line says.</p>
+      <p>The line never hits all dots. The distance between a dot and the line is the <b>residual</b>: what really happened minus what the line says. If the line says 4.2 and the customer really has 5, the residual is 5 − 4.2 = 0.8.</p>
       <p>The method <b>OLS</b> (ordinary least squares) picks the line where the squared residuals together are as small as possible. That is why it is called "least squares".</p>
       <p>With several predictors, each coefficient tells the effect of one predictor <b>while the others stay the same</b>.</p>` },
     { t: 'How good is the model? R²', c: '5-r2', h: `
       <p><b>R²</b> tells how much of the differences in Y the model explains. It goes from 0 to 1.</p>
       <div class="imaex">R² = 0.45: the model explains 45% of the differences in loyalty between customers. The other 55% comes from things that are not in the model.</div>
       <p>Trap: R² never goes down when you add a predictor, even a useless one. So use <b>adjusted R²</b> to compare models. It takes away some points for every extra predictor.</p>
-      <p>Adjusted R² = 1 − (1 − R²) × (n − 1) ÷ (n − k − 1), where n = people and k = predictors.</p>` },
+      <p>Adjusted R² = 1 − (1 − R²) × (n − 1) ÷ (n − k − 1), where n = people and k = predictors.</p>
+      <p>Why does this work? Every extra predictor makes the bottom part (n − k − 1) smaller. So the fraction gets bigger, you take away more, and adjusted R² goes down. Only a useful predictor raises R² enough to make up for this.</p>
+      <div class="imaex">R² = 0.50, n = 101, k = 5: 100 ÷ 95 = 1.053. Then 1 − 0.50 × 1.053 = 0.474. This is a bit lower than 0.50.</div>` },
     { t: 'Which predictor matters most?', c: '5-beta', h: `
-      <p>First check if each predictor is <b>significant</b> (p below 0.05). The <b>F-test</b> does the same for the whole model together.</p>
-      <p>To compare predictors, use the <b>standardized</b> coefficients (<b>beta</b>). Normal coefficients depend on the unit. Euro and years cannot be compared. Betas have no unit, so the biggest one (without the sign) is the strongest predictor.</p>` },
+      <p>First check if each predictor is <b>significant</b> (p below 0.05). As in unit 4, p is the chance to get a result like this by luck if there is really no effect. So below 0.05, luck is not a good explanation. The <b>F-test</b> does the same for the whole model together.</p>
+      <p>To compare predictors, use the <b>standardized</b> coefficients (<b>beta</b>). Normal coefficients depend on the unit. Euro and years cannot be compared. Betas have no unit, so the biggest one (without the sign) is the strongest predictor. (This beta is not the beta from unit 4, the risk of a Type II error. They only share the name.)</p>` },
     { t: 'When predictors are too much alike', c: '5-vifwhat', h: `
-      <p><b>Multicollinearity</b> means that two or more predictors tell nearly the same story, like "years of driving" and "age". Then the model cannot tell which one does the work. Coefficients become shaky and can even get the wrong sign.</p>
-      <p>You check it with the <b>VIF</b>: VIF = 1 ÷ (1 − R²), where this R² shows how well the <i>other predictors</i> explain this predictor.</p>
-      <ul><li>VIF below <b>3</b>: fine.</li><li>Between 3 and 5: be careful.</li><li>VIF of <b>5</b> or more: a real problem.</li></ul>
-      <p>In general books on regression you also meet the limit 10. In this course, with the PLS-SEM book, remember 3 and 5.</p>
+      <p><b>Multicollinearity</b> means that two or more predictors tell nearly the same story, like "years of driving" and "age". Then the model cannot tell which one does the work. Coefficients become shaky (they change a lot if you ask new people) and can even get the wrong sign.</p>
+      <p>You check it with the <b>VIF</b> (variance inflation factor): VIF = 1 ÷ (1 − R²), where this R² shows how well the <i>other predictors</i> explain this predictor.</p>
+      <ul><li>VIF below <b>3</b>: fine.</li><li>From 3, but below 5: be careful.</li><li>VIF of <b>5</b> or more: a real problem.</li></ul>
+      <p>In general books on regression you also meet the limit 10. This course uses the limits from the book on PLS-SEM, the main method from unit 7 on. So remember 3 and 5.</p>
       <p>Solutions: drop one of the two, or join them into one measure.</p>` },
     { t: 'What must be right before you trust it', c: '5-hetero', h: `
       <ul><li>The link is about a <b>straight line</b>.</li>
-      <li>The residuals are <b>independent</b> of each other.</li>
-      <li>The spread of the residuals is the same everywhere. If it grows (a fan shape in the plot), this is called <b>heteroskedasticity</b>.</li>
-      <li>The residuals are about <b>normal</b>. This matters mostly in small samples.</li>
+      <li>The residuals are <b>independent</b> of each other: the error for one person tells you nothing about the error for the next. This goes wrong if you ask the same person many times.</li>
+      <li>The spread of the residuals is the same everywhere. If it grows (a fan shape in the plot), this is called <b>heteroskedasticity</b>. Then the standard errors (how much a coefficient jumps around by luck) are wrong, and so are the p-values. The usual fix is <b>robust standard errors</b>: a way to calculate them that still works with uneven spread.</li>
+      <li>The residuals are about <b>normal</b>: they follow the bell shape, with many small errors and few big ones. This matters mostly in small samples.</li>
       <li>No strong <b>multicollinearity</b>.</li></ul>
-      <p>Groups like countries go in as <b>dummy variables</b>: 1 = yes, 0 = no. With four countries you need <b>three</b> dummies. The country you leave out is the one you compare with.</p>` },
+      <p>Groups like countries go in as <b>dummy variables</b>: 1 = yes, 0 = no. With four countries you need <b>three</b> dummies. The country you leave out is the one you compare with. If all three dummies are 0, the customer comes from that country.</p>
+      <p>Regression shows a link, but it does not prove a <b>cause</b>. For a cause, X must also come before Y, and no third thing may explain both. Example: good service could raise both trust and loyalty. Then trust and loyalty move together, even if trust itself changes nothing.</p>` },
   ],
   items: [
     cal('5-predict', 'Use the line to predict', (r) => {
       const b0 = r.step(0.5, 1.6, 0.1), b1 = r.step(0.3, 0.6, 0.05), b2 = r.step(0.1, 0.3, 0.05), t = r.int(3, 6), q = r.int(2, 5), [B0, B1, B2] = [b0, b1, b2].map((x) => num(x));
       return { q: `Your regression gives:<br><b>Loyalty = ${B0} + ${B1} × trust + ${B2} × quality</b><br>A customer has trust <b>${t}</b> and quality <b>${q}</b>. Which loyalty does the model expect?`, label: 'Expected loyalty', dp: 2,
-        steps: [{ t: 'Trust part: coefficient × trust', x: `${B1} * ${t}` }, { t: 'Quality part: coefficient × quality', x: `${B2} * ${q}` }, { t: 'Add the constant and both parts', x: `${B0} + {1} + {2}` }],
+        steps: [{ t: 'Trust part: coefficient × trust', x: `${B1} * ${t}` }, { t: 'Quality part: coefficient × quality', x: `${B2} * ${q}` }, { t: 'Add the constant and both parts. This is the loyalty the line expects', x: `${B0} + {1} + {2}` }],
         mist: uniq([[b1 * t + b2 * q, `You forgot the constant ${B0}. Add it at the end.`], [(b0 + b1) * t + b2 * q, 'You added the constant to the coefficient first. Multiply first, then add.'], [b0 + b1 * q + b2 * t, `You swapped trust and quality. Trust ${t} goes with ${B1}, and quality ${q} goes with ${B2}.`],
           [b0 + b1 * t, `You forgot the quality part. Add ${B2} × ${q} too.`], [b0 + b2 * q, `You forgot the trust part. Add ${B1} × ${t} too.`], [b0 + b1 + b2, `You only added the coefficients. First multiply each one by the customer's number: ${B1} × ${t} and ${B2} × ${q}.`]], [b1 * t, b2 * q]),
         limits: [+B0, +num(b0 + (b1 + b2) * Math.max(t, q)), `Loyalty must be above the constant ${B0}, because you add two parts to it. It must be below ${num(b0 + (b1 + b2) * Math.max(t, q))}, because this is the result if both numbers were ${Math.max(t, q)}.`],
@@ -61,7 +64,7 @@ export default {
       'It is what the line gets wrong for one person. OLS makes the squared residuals together as small as possible.', 'It is the distance between a dot and the line.'),
     cal('5-residcalc', 'Calculate a residual', (r) => {
       const b0 = r.pick([0.8, 1.2, 1.5]), b1 = r.pick([0.5, 0.6, 0.7]), x = r.int(2, 6), y = r.int(3, 6), yh = b0 + b1 * x;
-      return { q: `The line is <b>loyalty = ${b0} + ${b1} × trust</b>. A customer with trust <b>${x}</b> has a real loyalty of <b>${y}</b>. What is the residual?`, label: 'Residual', dp: 2, steps: [{ t: 'Find the value from the line', x: `${b0} + ${b1} * ${x}` }, { t: 'Take the real value minus the value from the line', x: `${y} - {1}` }],
+      return { q: `The line is <b>loyalty = ${b0} + ${b1} × trust</b>. A customer with trust <b>${x}</b> has a real loyalty of <b>${y}</b>. What is the residual?`, label: 'Residual', dp: 2, steps: [{ t: 'Find the value from the line', x: `${b0} + ${b1} * ${x}` }, { t: 'Take the real value minus the value from the line. Above 0 means more loyal than the line says, below 0 means less loyal', x: `${y} - {1}` }],
         mist: uniq([[yh - y, 'You turned it around. It is the real value minus the value from the line.'], [y - b1 * x, `You forgot the constant. The line gives ${b0} + ${b1} × ${x}, and you take all of it away.`], [y - (b0 + b1) * x, `You added ${b0} and ${b1} first. Multiply first (${b1} × ${x}), then add ${b0}.`],
           [y + yh, 'You added the two values. A residual is a distance, so take the real value minus the value from the line.'], [y - x, `You took loyalty minus trust. First find the loyalty that the line gives for trust ${x}, then take the real loyalty minus this value.`]], [yh]),
         limits: [+num(y - b0 - x), +num(y - b0), `The part ${b1} × ${x} is more than 0 and less than ${x}. So the line gives a value between ${b0} and ${num(b0 + x)}, and the residual must lie between ${num(y - b0 - x).replace('-', '−')} and ${num(y - b0)}.`],
@@ -73,7 +76,7 @@ export default {
     cal('5-adjr2', 'Adjusted R²', (r) => {
       const R = r.step(0.3, 0.65, 0.01), n = r.pick([61, 81, 101, 121]), k = r.int(3, 8);
       return { q: `A regression has <b>R² = ${R}</b>, <b>n = ${n}</b> people and <b>k = ${k}</b> predictors. What is the adjusted R²?`, label: 'Adjusted R²', dp: 3,
-        steps: [{ t: 'Find the part that is not explained', x: `1 - ${R}` }, { t: 'Find the penalty: (n − 1) ÷ (n − k − 1)', x: `(${n} - 1) / (${n} - ${k} - 1)` }, { t: 'Multiply the two', x: '{1} * {2}' }, { t: 'Take 1 minus this', x: '1 - {3}' }],
+        steps: [{ t: 'Find the part that is not explained', x: `1 - ${R}` }, { t: 'Find the penalty: (n − 1) ÷ (n − k − 1). It is a bit above 1 and grows with every extra predictor', x: `(${n} - 1) / (${n} - ${k} - 1)` }, { t: 'Multiply the two', x: '{1} * {2}' }, { t: 'Take 1 minus this. Now it is the explained part, after the penalty', x: '1 - {3}' }],
         mist: uniq([[1 - (1 - R) * (n - 1) / (n - k), `The bottom part is n − k − 1 = ${n - k - 1}, not n − k.`], [1 - (1 - R) * (n - k - 1) / (n - 1), 'You turned the fraction around. n − 1 goes on top.'], [1 - R * (n - 1) / (n - k - 1), 'You used R² instead of 1 − R² in the bracket.'], [R, 'This is the normal R². You still have to take away something for the extra predictors.']], [1 - R, (1 - R) * (n - 1) / (n - k - 1)]),
         limits: [0, +num(R), `Adjusted R² must be a bit lower than R², so here below ${num(R)}. With these numbers it also stays above 0.`],
         hints: ['Adjusted R² takes away some points for every predictor. So it must be a bit lower than R².', `R² = ${R}, n = ${n} people, k = ${k} predictors. Formula: 1 − (1 − R²) × (n − 1) ÷ (n − k − 1).`] }; }),
@@ -94,7 +97,7 @@ export default {
       'Other predictors can explain this one almost fully. Then the model cannot tell them apart.', 'VIF looks at the predictors only.'),
     cal('5-vif', 'VIF from R²', (r) => {
       const R = r.pick([0.42, 0.55, 0.64, 0.7, 0.75, 0.82, 0.85, 0.88]), [lo, hi] = R < 0.5 ? [1, 2] : R < 0.75 ? [2, 4] : R > 0.75 ? [4, 10] : [2, 10];
-      return { q: `You check the predictor "trust". The other predictors explain it with <b>R² = ${R}</b>. What is the VIF of trust?`, label: 'VIF', dp: 2, steps: [{ t: 'Take 1 minus R². This is called the tolerance', x: `1 - ${R}` }, { t: 'Take 1 divided by the tolerance', x: '1 / {1}' }],
+      return { q: `You check the predictor "trust". The other predictors explain it with <b>R² = ${R}</b>. What is the VIF of trust?`, label: 'VIF', dp: 2, steps: [{ t: 'Take 1 minus R². This is called the tolerance', x: `1 - ${R}` }, { t: 'Take 1 divided by the tolerance. Below 3 is fine, 5 or more is a real problem', x: '1 / {1}' }],
         mist: uniq([[1 / R, 'You divided 1 by R². It is 1 divided by (1 − R²).'], [1 / (1 - R * R), 'R² is already squared. Do not square it again.'], [R / (1 - R), 'You put R² on top. The top number is always 1.']]),
         limits: [lo, hi, `R² = 0 gives a VIF of 1, 0.50 gives 2${R === 0.75 ? '' : ', 0.75 gives 4'} and 0.90 gives 10. Your R² is ${R}, so the VIF must lie between ${lo} and ${hi}.`],
         hints: ['VIF shows how much this predictor overlaps with the others. More overlap gives a higher VIF.', `R² = ${R} is how well the other predictors explain trust. Formula: 1 ÷ (1 − R²).`] }; }),
@@ -107,7 +110,7 @@ export default {
       ['Multicollinearity', 'Multicollinearity means that predictors overlap. You see it in the VIF, not in a plot of the residuals.'],
       ['Straight-lining', 'Straight-lining means that a person gives the same answer everywhere in a survey. The fan shape is about the errors of the line.'],
       ['Perfect fit', 'With a perfect fit all dots lie on the line, and all residuals are 0. Here the residuals even get bigger.']],
-      'The spread of the errors is not the same everywhere. Then p-values can be wrong. Robust standard errors can help. They are calculated in a way that still works with uneven spread.', 'The spread (skedasticity) is different (hetero).'),
+      'The spread of the errors is not the same everywhere. Then p-values can be wrong. Robust standard errors can help. They are calculated in a way that still works with uneven spread.', 'Look for the word that means "uneven spread". Hetero = different, skedasticity = spread.'),
     mcg('5-dummy', 'Dummy variables', (r) => {
       const k = r.int(3, 6);
       return { q: `You want to use "country" as a predictor, with <b>${k}</b> countries. How many dummy variables do you need?`, right: String(k - 1), wrong: [[String(k), 'You made a dummy for every country. That is one too many. Leave one country out, and compare the others with it.'], ['1', `One dummy is only 1 or 0, so it can only separate two groups. Here you have ${k} countries.`], [String(k + 1), 'You added one, but you must take one away. You need one <b>less</b> than the number of groups.']],
@@ -116,14 +119,14 @@ export default {
       ['Yes, because the p-value is small', 'A small p-value only says that luck alone is not a good explanation for the link. It does not say what causes what.'],
       ['Yes, because the R² is above zero', 'R² shows how much of the differences the model explains. It does not say what causes what, and "above zero" is true for almost every model.'],
       ['No, a regression never finds a link', '"No" is right, but the reason is wrong. A regression does find links, and here it found one. It just does not prove the cause.']],
-      'It shows that they move together. For a cause, trust must also come before loyalty, and no third thing (like good service) may explain both.', 'Think of the three rules for a cause in unit 1.'),
+      'It shows that they move together. For a cause, trust must also come before loyalty, and no third thing (like good service) may explain both.', 'A cause needs three things: X and Y move together, X comes before Y, and no third thing explains both. Which of them does a regression show?'),
     read('5-table', 'Read a regression table', (r) => {
-      const rows = r.shuffle([['Trust', 0.42, 0.38, 0.001, 1.6], ['Quality', 0.31, 0.21, 0.018, 2.1], ['Price', -0.05, -0.04, 0.48, 1.3], ['Service', 0.12, 0.09, 0.21, 6.4]]), names = rows.map((x) => x[0]), R = r.pick([0.38, 0.44, 0.52]);
+      const rows = r.shuffle([['Trust', 0.42, 0.38, 0.001, 1.9], ['Quality', 0.31, 0.21, 0.018, 4.6], ['Price', -0.05, -0.04, 0.48, 1.3], ['Service', 0.12, 0.09, 0.21, 6.4]]), names = rows.map((x) => x[0]), R = r.pick([0.38, 0.44, 0.52]);
       const neg = (x) => f2(x).replace('-', '−'), noFor = (right, text) => Object.fromEntries(rows.map((x, i) => [i, text(x)]).filter(([i]) => names[i] !== right));
       const RO = ['38%', '42%', '44%', '52%'], ra = RO.indexOf(`${Math.round(R * 100)}%`), rno = Object.fromEntries(['0.38 is the beta of trust. It shows how strong one predictor is, not how much the whole model explains.', '0.42 is the coefficient b of trust. It shows how much loyalty goes up when trust goes up by 1. It is not a share.', '0.44 does not stand anywhere in this output. Look for R², it stands above the table.', '0.52 does not stand anywhere in this output. Look for R², it stands above the table.'].map((t, i) => [i, t]).filter(([i]) => i !== ra));
       return { q: `The outcome is loyalty. R² = ${R}. The level is 5%.`, table: table(['Predictor', 'b', 'Beta', 'p-value', 'VIF'], rows.map((x) => [x[0], f2(x[1]), f2(x[2]), f3(x[3]), x[4].toFixed(1)])),
-        parts: [{ label: 'Which predictor is the strongest?', o: names, a: names.indexOf('Trust'), no: noFor('Trust', (x) => ({ Quality: 'Quality has a beta of 0.21. That is only the second biggest.', Price: `Price has a beta of ${neg(x[2])}. That is the closest to 0, so price is the weakest.`, Service: 'Service has a beta of only 0.09. Its VIF is high (6.4), but VIF shows overlap and not strength.' })[x[0]]), why: 'Trust has the biggest beta (0.38) and is significant.' }, { label: 'How many predictors are significant?', o: ['1', '2', '3', '4'], a: 1, no: { 0: 'You found only one, but there is one more. Both 0.001 and 0.018 are below 0.05.', 2: 'You counted one too many. Two p-values are above 0.05: 0.480 (price) and 0.210 (service).', 3: 'You counted all rows. A predictor is only significant if its p-value is below 0.05, and two of them are not.' }, why: 'Trust (0.001) and quality (0.018) are below 0.05. Price and service are not.' }, { label: 'Which one overlaps too much with the others?', o: names, a: names.indexOf('Service'), no: noFor('Service', (x) => `${x[0]} has a VIF of ${x[4].toFixed(1)}. That is below 3, so the overlap is no problem.`), why: 'Service has a VIF of 6.4. Anything from 5 is a real problem.' }, { label: 'How much of loyalty does the model explain?', o: ['38%', '42%', '44%', '52%'], a: ra, no: rno, why: `R² = ${R}. So the model explains ${Math.round(R * 100)}% of the differences in loyalty.` }],
-        hint: 'Strength: beta. Significant: p below 0.05. Overlap: VIF. Explained: R².' }; }),
+        parts: [{ label: 'Which predictor is the strongest?', o: names, a: names.indexOf('Trust'), no: noFor('Trust', (x) => ({ Quality: 'Quality has a beta of 0.21. That is only the second biggest.', Price: `Price has a beta of ${neg(x[2])}. That is the closest to 0, so price is the weakest.`, Service: 'Service has a beta of only 0.09. Its VIF is high (6.4), but VIF shows overlap and not strength.' })[x[0]]), why: 'Trust has the biggest beta (0.38) and is significant.' }, { label: 'How many predictors are significant?', o: ['1', '2', '3', '4'], a: 1, no: { 0: 'You found only one, but there is one more. Both 0.001 and 0.018 are below 0.05.', 2: 'You counted one too many. Two p-values are above 0.05: 0.480 (price) and 0.210 (service).', 3: 'You counted all rows. A predictor is only significant if its p-value is below 0.05, and two of them are not.' }, why: 'Trust (0.001) and quality (0.018) are below 0.05. Price and service are not.' }, { label: 'Which one overlaps too much with the others?', o: names, a: names.indexOf('Service'), no: noFor('Service', (x) => `${x[0]} has a VIF of ${x[4].toFixed(1)}. That is below 3, so the overlap is no problem.`), why: 'Service has a VIF of 6.4. Anything from 5 is a real problem. Quality (4.6) is close to the limit, so service and quality probably say nearly the same.' }, { label: 'How much of loyalty does the model explain?', o: ['38%', '42%', '44%', '52%'], a: ra, no: rno, why: `R² = ${R}. So the model explains ${Math.round(R * 100)}% of the differences in loyalty.` }],
+        hint: 'Strongest: the biggest beta, without the sign. Significant: p below 0.05. Overlap: a VIF of 5 or more. Explained: R² as a percent. The column b holds the normal coefficients.' }; }),
   ],
   cards: [
     ['What does a coefficient b tell you?', 'How much Y changes when X goes up by 1 and the other predictors stay the same.'],

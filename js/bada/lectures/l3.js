@@ -12,6 +12,7 @@ const recap = `
 <h3>EVPI: the value of a crystal ball</h3>
 <div class="formulas">
   <div><b>Perfect information</b> tells you for sure what will happen, <b>before</b> you decide. Then you always pick the best decision for that case.</div>
+  <div><b>EMV</b> (expected monetary value) is the average payoff from Topic 2: probability × payoff, added up. <b>EV</b> (expected value) also means an average. <b>EVPI</b> = expected value of perfect information. A <b>state</b> is something that can happen, such as rain or sun. The sign <b>Σ</b> means “add up for all states”.</div>
   <div class="fx">EV with perfect information = Σ probability × best payoff in that state</div>
   <div class="fx">EVPI = EV with perfect information − best EMV without information</div>
   <div>EVPI is the <b>most</b> any information can be worth. Never pay more than this for a study.</div>
@@ -19,20 +20,29 @@ const recap = `
 <h3>Small example</h3>
 ${table(['', 'Rain 40%', 'Sun 60%', 'EMV'], [['Umbrellas', 50, 10, 26], ['Ice cream', '−20', 60, 28], ['Best in this state', 50, 60, '']])}
 <div class="formulas">
-  <div>Without information: ice cream, EMV 28. With a crystal ball: 0.4 × 50 + 0.6 × 60 = 56. EVPI = 56 − 28 = <b>28</b>.</div>
+  <div>The profit depends on the weather. EMV of umbrellas: 0.4 × 50 + 0.6 × 10 = 26. EMV of ice cream: 0.4 × (−20) + 0.6 × 60 = 28.</div>
+  <div>Without information you take ice cream, EMV 28. With a crystal ball you sell umbrellas when it rains (50) and ice cream when it is sunny (60): 0.4 × 50 + 0.6 × 60 = 56. EVPI = 56 − 28 = <b>28</b>.</div>
 </div>
 <h3>Real tests make mistakes: Bayes</h3>
 <div class="formulas">
   <div>A real study only gives a <b>signal</b>, and it is sometimes wrong. <b>Prior</b> = the chance before the test. <b>Posterior</b> = the chance after you have seen the signal.</div>
+  <div><b>P( )</b> means “the chance of”. <b>P(A if B)</b> means “the chance of A when you already know B”.</div>
   <div class="fx">P(signal) = Σ P(signal if state) × P(state)</div>
   <div class="fx">P(state if signal) = P(signal if state) × P(state) ÷ P(signal)</div>
   <div>Easy way: think of 1,000 cases. Say 300 markets are good, and the test says “good” for 80% of them: 240. Of the 700 bad markets it says “good” by mistake for 10%: 70. So “good” is said 310 times, and it is true 240 times: 240 ÷ 310 = <b>77%</b>.</div>
+  <div>Is a state very <b>rare</b>, such as a rare disease? Then most “yes” signals can be mistakes, even with a good test. A small error in a very large group is still many cases.</div>
 </div>
 <h3>EVSI: the value of a real test</h3>
 <div class="formulas">
   <div><b>1.</b> For each signal, use the posterior chances to work out the EMV of each decision. Keep the best one.<br><b>2.</b> Average these over the signals, with the chance of each signal. This is the EV with the test.</div>
+  <div><b>EVSI</b> = expected value of sample information. A “sample” is a small look at the world, such as a test or a survey.</div>
   <div class="fx">EVSI = EV with the test (if it were free) − best EMV without it</div>
-  <div>Pay for the test only if its price is below EVSI. <b>Efficiency</b> = EVSI ÷ EVPI: how close the test is to a crystal ball.</div>
+  <div>Pay for the test only if its price is below EVSI. <b>Efficiency</b> = EVSI ÷ EVPI: how close the test is to a crystal ball. EVSI is never larger than EVPI, so efficiency is never above 100%.</div>
+  <div><b>Example</b> with the 1,000 markets above. A launch earns 100 in a good market and loses 50 in a bad one. Not launching gives 0.</div>
+  <div>Without the test: 0.3 × 100 − 0.7 × 50 = −5. That is below 0, so do not launch. The best EMV is 0.</div>
+  <div>The test says “good” (chance 31%): the EMV of launching is 240 ÷ 310 × 100 − 70 ÷ 310 × 50 = 66.1. That is above 0, so launch. The test says “bad” (chance 69%): only 60 of these 690 markets are good, so the EMV is below 0. Do not launch, and get 0.</div>
+  <div>EV with the test = 0.31 × 66.1 + 0.69 × 0 = 20.5. EVSI = 20.5 − 0 = <b>20.5</b>. EVPI = 0.3 × 100 − 0 = 30. Efficiency = 20.5 ÷ 30 = <b>68%</b>.</div>
+  <div>Shortcut: you win 100 in 24% of all cases (good, and “good”) and lose 50 in 7% (bad, but “good”). 0.24 × 100 − 0.07 × 50 = 20.5. It is the same number, because P(signal) is first divided away and then multiplied back.</div>
 </div>
 ${tree({ d: '', kids: [['buy test', { c: '', best: 1, kids: [['says good', { d: '', kids: [['launch', { e: 'P(good if “good”)' }], ['stop', { e: '0' }]] }], ['says bad', { d: '', kids: [['launch', { e: 'P(good if “bad”)' }], ['stop', { e: '0' }]] }]] }], ['no test', { e: 'best EMV without it' }]] }, 560)}
 <p class="tip">EVPI and EVSI can never be negative. If you get a minus, you probably compared with the wrong EMV. Always subtract the <b>best</b> EMV without information.</p>`;
@@ -49,9 +59,9 @@ const evpi = {
       data: [['', 'Few', 'Normal', 'Many'], ['Probability', K('pr.1', p1), K('pr.2', p2), K('pr.3', p3)], ...[A, Bb, C].map((x, i) => [nm[i], ...x.map((v, j) => K(`${'abc'[i]}.${j + 1}`, v))])],
       steps: [
         ...nm.map((x, i) => S(`e${i + 1}`, `EMV: ${x.toLowerCase()}`, `SUMPRODUCT({pr},{${'abc'[i]}})`, 'payoffs times probabilities', 'n2')),
-        S('best', 'Best EMV without information', 'MAX({e1}:{e3})', 'you must pick one row', 'n2'),
+        S('best', 'Best EMV without information', 'MAX({e1}:{e3})', 'you must pick one row for all summers, so take the largest EMV', 'n2'),
         ...['few', 'normal', 'many'].map((x, j) => S(`m${j + 1}`, `Best payoff with ${x} tourists`, `MAX({a.${j + 1}}:{c.${j + 1}})`, 'the largest number in this column')),
-        S('ev', 'EV with perfect information', '{pr.1}*{m1}+{pr.2}*{m2}+{pr.3}*{m3}', 'the best payoffs, averaged', 'n2'),
+        S('ev', 'EV with perfect information', '{pr.1}*{m1}+{pr.2}*{m2}+{pr.3}*{m3}', 'the best payoff of each column times its probability, added up', 'n2'),
         S('evpi', 'EVPI', '{ev}-{best}', 'what knowing for sure adds', 'n2'),
       ],
       answers: [{ label: 'Best EMV without information (1,000 DKK)', of: 'best' }, { label: 'EV with perfect information (1,000 DKK)', of: 'ev', how: 'Go down each column and find its best payoff. Then take the average of those three with the probabilities.' }, { label: 'EVPI (1,000 DKK)', of: 'evpi', how: 'What does the crystal ball add to the best you can do alone?' }],
@@ -109,7 +119,7 @@ const evpi = {
         { id: 'evpi-m9', at: 'evpi', wrong: '{ev}-{e1}', why: 'You subtracted the EMV of 1 boat.', fix: 'Subtract the largest of the three EMVs.' },
       ],
       check: (v) => new Set([v('e1'), v('e2'), v('e3')].map((x) => x.toFixed(1))).size === 3,
-      meaning: (v) => `Even a perfect forecast is only worth ${s(v('evpi'), 2)} thousand DKK. If somebody asks more for a study, say no at once.`,
+      meaning: (v) => `Without a forecast, the firm should ${nm[[v('e1'), v('e2'), v('e3')].indexOf(v('best'))].toLowerCase()}, because that has the best EMV. Even a perfect forecast is only worth ${s(v('evpi'), 2)} thousand DKK. If somebody asks more for a study, the firm should say no at once.`,
     };
   },
 };
@@ -199,18 +209,18 @@ const evsi = {
       vars: `P(good) = ${ps(pg)} · “go” if good = ${ps(tp)} · “go” if bad = ${ps(fp)} · gain = ${n(win, 0)} · loss = ${n(lose, 0)} · price of the study = ${fee}`,
       data: [['Chance of a good market', K('g', pg)], ['Gain in a good market', K('w', win)], ['Loss in a bad market', K('l', lose)], ['Study says go, if good', K('t', tp)], ['Study says go, if bad', K('u', fp)], ['Price of the study', K('fee', fee)]],
       steps: [
-        S('go0', 'EMV of launching now', '{g}*{w}-(1-{g})*{l}', 'a normal EMV', 'n2'),
+        S('go0', 'EMV of launching now', '{g}*{w}-(1-{g})*{l}', 'chance of a good market times the gain, minus chance of a bad market times the loss. The chance of a bad market is 1 − the chance of a good one. The loss is typed without a minus, so you subtract it.', 'n2'),
         S('best', 'Best EMV without the study', 'MAX({go0},0)', 'you can always choose not to launch, which gives 0', 'n2'),
         S('pgo', 'P(study says go)', '{g}*{t}+(1-{g})*{u}', 'right “go” plus wrong “go”', 'pct'),
         S('post', 'P(good if go)', '{g}*{t}/{pgo}', 'Bayes: the share of “go” that is right', 'pct'),
-        S('ego', 'EMV of launching after “go”', '{post}*{w}-(1-{post})*{l}', 'the same EMV, with the new chance', 'n2'),
-        S('ev', 'EV with the study', '{pgo}*MAX({ego},0)+(1-{pgo})*0', '“go”: launch. “Stop”: do nothing and get 0.', 'n2'),
+        S('ego', 'EMV of launching after “go”', '{post}*{w}-(1-{post})*{l}', 'the same formula as in the first step, but with the new chance of a good market', 'n2'),
+        S('ev', 'EV with the study', '{pgo}*MAX({ego},0)+(1-{pgo})*0', 'average over the two signals. “Go”: launch. “Stop”: do nothing and get 0. The chance of “stop” is 1 − P(go).', 'n2'),
         S('evsi', 'EVSI', '{ev}-{best}', 'what the study adds, before its price', 'n2'),
       ],
       // the study must be able to change the decision, and after "stop" it must really be right not to launch
       check: (v) => { const q = v('pgo'), bad = pg * (1 - tp) / (1 - q); return v('ego') > 5 && bad * win - (1 - bad) * lose < -5 && v('evsi') > 2 && Math.abs(v('evsi') - fee) > 1.5; },
       answers: [{ label: 'Best EMV without the study', of: 'best' }, { label: 'P(good if the study says “go”)', of: 'post', kind: 'pct', how: 'This is Bayes again. All “go” answers: right ones plus wrong ones. Which share is right?' }, { label: 'EV with the study (before its price)', of: 'ev', how: 'Work out the EMV of launching with the new chance. You only launch when the study says “go”, so multiply by P(go). After “stop” you get 0.' }, { label: 'EVSI', of: 'evsi', how: 'Compare the EV with the study with the best you can do without it.' },
-        { kind: 'choice', make: (v) => { const y = v('evsi') > fee; return choose(`Should the firm buy the study for ${fee}?`, [['Yes, buy it', y ? 'It is worth more than it costs.' : 'It costs more than the EVSI.'], ['No, decide without it', y ? 'The EVSI is higher than the price, so the study pays for itself.' : 'The EVSI is lower than the price.']], y ? 0 : 1); } }],
+        { kind: 'choice', make: (v) => { const y = v('evsi') > fee; return choose(`Should the firm buy the study for ${fee}?`, [['Yes, buy it', y ? 'It is worth more than it costs.' : 'It costs more than the EVSI.'], ['No, decide without it', y ? 'The EVSI is higher than the price, so the study pays for itself.' : 'The EVSI is lower than the price.']], y ? 0 : 1, { how: 'Compare the EVSI with the price of the study. Buy it only if the EVSI is higher.' }); } }],
       more: (at, fill) => { // other layouts (round 7)
         return [
           { alt: { M1: fill('{g}*{t}'), M2: fill('(1-{g})*{u}'), [at.pgo]: '=M1+M2', [at.post]: fill('M1/{pgo}'), M3: fill('1-{post}'), [at.ego]: fill('{post}*{w}-M3*{l}') },
@@ -276,7 +286,7 @@ const evsi = {
         { id: 'evsi-m5', at: 'evsi', wrong: '{ev}+{best}', why: 'You added the two values.', fix: 'EVSI is what the study adds: subtract.' },
         { id: 'evsi-m6', at: 'evsi', wrong: '{ev}/{best}', why: 'You divided the two values.', fix: 'EVSI is a difference in money: subtract.' },
       ],
-      meaning: (v) => `Never pay more than ${s(v('evsi'), 1)} thousand DKK for this study.`,
+      meaning: (v) => (v('evsi') > fee ? `The study adds ${s(v('evsi'), 1)} thousand DKK on average and costs only ${fee} thousand. So buy it, and launch only if it says “go”. Never pay more than the EVSI.` : `The study adds only ${s(v('evsi'), 1)} thousand DKK on average, but it costs ${fee} thousand. So do not buy it. Without the study, ${v('go0') > 0 ? 'launch, because the EMV of launching is above 0' : 'do not launch, because the EMV of launching is not above 0'}.`),
     };
   },
 };
@@ -288,20 +298,20 @@ const efficiency = {
     const ev = (t, u) => pg * t * win - (1 - pg) * u * lose, base = Math.max(0, pg * win - (1 - pg) * lose);
     return {
       text: `<p>${who} can buy an old house, repair it and sell it. If the house is sound, this gives ${win}. If it has hidden damage, it costs ${lose}. Not buying gives 0. ${ps(pg)} of such houses are sound. (All money in 1,000 DKK.)</p><p>Two experts can look at the house first. <b>Anna</b> says “buy” for ${ps(t1)} of the sound houses, and by mistake for ${ps(u1)} of the damaged ones. <b>Bo</b> says “buy” for ${ps(t2)} of the sound houses, and by mistake for ${ps(u2)} of the damaged ones. ${who} always does what the expert says.</p><p>Find the EVPI, the EVSI of each expert, and the efficiency of the better one.</p>`,
-      how: 'With an expert you earn the gain when the house is sound <b>and</b> the expert says “buy”. You take the loss when it is damaged <b>and</b> the expert says “buy”. A perfect expert would say “buy” for all sound houses and never for a damaged one.',
-      vars: `P(sound) = ${ps(pg)} · gain = ${win} · loss = ${lose} · Anna: ${ps(t1)} right, ${ps(u1)} wrong · Bo: ${ps(t2)} right, ${ps(u2)} wrong`,
+      how: 'A perfect expert would say “buy” for all sound houses and never for a damaged one. So the EV with perfect information is P(sound) × gain. Then subtract the best you can do without an expert: buy without help, or do nothing and get 0.',
+      vars: `P(sound) = ${ps(pg)} · gain = ${win} · loss = ${lose} · Anna says “buy” for ${ps(t1)} of the sound houses and ${ps(u1)} of the damaged ones · Bo says “buy” for ${ps(t2)} of the sound houses and ${ps(u2)} of the damaged ones`,
       data: [['Chance the house is sound', K('g', pg)], ['Gain if sound', K('w', win)], ['Loss if damaged', K('l', lose)], ['', 'Anna', 'Bo'], ['Says buy, if sound', K('t1', t1), K('t2', t2)], ['Says buy, if damaged', K('u1', u1), K('u2', u2)]],
       steps: [
-        S('base', 'Best EMV without an expert', 'MAX({g}*{w}-(1-{g})*{l},0)', 'buy without help, or do nothing', 'n2'),
+        S('base', 'Best EMV without an expert', 'MAX({g}*{w}-(1-{g})*{l},0)', 'buy without help, or do nothing and get 0. Take the better one.', 'n2'),
         S('per', 'EV with perfect information', '{g}*{w}', 'buy only the sound houses, and never lose', 'n2'),
         S('evpi', 'EVPI', '{per}-{base}', 'the most any expert can be worth', 'n2'),
-        S('v1', 'EVSI of Anna', '{g}*{t1}*{w}-(1-{g})*{u1}*{l}-{base}', 'EV with her advice minus the best EMV without', 'n2'),
-        S('v2', 'EVSI of Bo', '{g}*{t2}*{w}-(1-{g})*{u2}*{l}-{base}', 'the same with his numbers', 'n2'),
+        S('v1', 'EVSI of Anna', '{g}*{t1}*{w}-(1-{g})*{u1}*{l}-{base}', 'chance of “sound and buy” times the gain, minus chance of “damaged but buy” times the loss, minus the best EMV without an expert. This is the shortcut from the lesson. You do not need P(buy) first.', 'n2'),
+        S('v2', 'EVSI of Bo', '{g}*{t2}*{w}-(1-{g})*{u2}*{l}-{base}', 'the same with the two numbers of Bo', 'n2'),
         S('eff', 'Efficiency of the better expert', 'MAX({v1},{v2})/{evpi}', 'EVSI as a share of EVPI', 'pct'),
       ],
       check: () => ev(t1, u1) - base > 1 && ev(t2, u2) - base > 1 && Math.abs(ev(t1, u1) - ev(t2, u2)) > 1 && [[t1, u1], [t2, u2]].every(([t, u]) => pg * (1 - t) * win < (1 - pg) * (1 - u) * lose),
-      answers: [{ label: 'EVPI', of: 'evpi' }, { label: 'EVSI of Anna', of: 'v1', how: 'Gain part: P(sound) × P(buy if sound) × gain. Loss part: P(damaged) × P(buy if damaged) × loss. Then subtract the best EMV without an expert.' }, { label: 'EVSI of Bo', of: 'v2', how: 'Same formula, with Bo’s two numbers.' }, { label: 'Efficiency of the better expert', of: 'eff', kind: 'pct', how: 'How large is the better EVSI, compared with the EVPI?' },
-        { ...pick(r, 'What does an efficiency of 60% mean?', [['The expert is worth 60% of what a perfect forecast is worth', 'EVSI ÷ EVPI = 0.6.'], ['The expert is right in 60% of the cases', 'That is not what efficiency measures.'], ['You should pay 60% of the gain', 'The most you should pay is the EVSI.'], ['The house is sound with a chance of 60%', 'That is a probability of a state, not the value of a test.']]) }],
+      answers: [{ label: 'EVPI', of: 'evpi' }, { label: 'EVSI of Anna', of: 'v1', how: 'You win when the house is sound <b>and</b> Anna says “buy”. You lose when it is damaged <b>and</b> she still says “buy”. Gain part: P(sound) × P(buy if sound) × gain. Loss part: P(damaged) × P(buy if damaged) × loss. Then subtract the best EMV without an expert.' }, { label: 'EVSI of Bo', of: 'v2', how: 'Same formula, with Bo’s two numbers.' }, { label: 'Efficiency of the better expert', of: 'eff', kind: 'pct', how: 'How large is the better EVSI, compared with the EVPI?' },
+        { ...pick(r, 'What does an efficiency of 60% mean?', [['The expert is worth 60% of what a perfect forecast is worth', 'EVSI ÷ EVPI = 0.6.'], ['The expert is right in 60% of the cases', 'That is not what efficiency measures.'], ['You should pay 60% of the gain', 'The most you should pay is the EVSI.'], ['The house is sound with a chance of 60%', 'That is a probability of a state, not the value of a test.']], { how: 'Look at the formula: efficiency = EVSI ÷ EVPI. What stands on top, and what stands below?' }) }],
       more: (at, fill) => { // other layouts (round 7)
         return [
           { alt: { M1: fill('{g}*{t1}*{w}-(1-{g})*{u1}*{l}'), M2: fill('{g}*{t2}*{w}-(1-{g})*{u2}*{l}'), [at.v1]: fill('M1-{base}'), [at.v2]: fill('M2-{base}') },
@@ -361,7 +371,7 @@ const efficiency = {
         { id: 'eff-m12', at: 'eff', wrong: 'MAX({v1},{v2})/{w}', why: 'You divided by the gain.', fix: 'Divide by the EVPI, the most any expert can be worth.' },
         { id: 'eff-m13', at: 'eff', wrong: '(MAX({v1},{v2})+{base})/{per}', why: 'You compared the full EVs, with the money you can earn without an expert still inside.', fix: 'Compare only what the information adds: EVSI divided by EVPI.' },
       ].filter((x) => base > 0 || !/^(\{per\}|\{g\}\*\{t\d\}\*\{w\}-\(1-\{g\}\)\*\{u\d\}\*\{l\})$/.test(x.wrong)),
-      meaning: 'It is not only about being right often. A mistake that costs a lot of money matters more than a mistake that costs little.',
+      meaning: (v) => { const a = v('v1') > v('v2'); return `${a ? 'Anna' : 'Bo'} is the better expert, if both cost the same. Never pay more than ${s(v(a ? 'v1' : 'v2'), 1)} thousand DKK for this advice. The efficiency of ${p(v('eff'), 1)} means: the advice is worth ${p(v('eff'), 1)} of what a perfect forecast is worth. It does not say how often the expert is right.`; },
     };
   },
 };

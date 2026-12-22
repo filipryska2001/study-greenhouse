@@ -9,23 +9,25 @@ export default {
       <div class="imatw"><table class="data imat"><tr><th>Part</th><th>What</th><th>Help allowed</th><th>Grade</th></tr>
       <tr><td><b>1</b></td><td>1 hour multiple choice, on campus, during the semester</td><td>None</td><td>Pass or fail</td></tr>
       <tr><td><b>2</b></td><td>Group report like a journal article (about 16 pages plus appendix), then 10 minutes oral, alone</td><td>All</td><td>7-point scale</td></tr></table></div>
-      <p>Part 1 counts 1 ECTS and part 2 counts 9 ECTS. Units 1 to 13 train you for part 1. This unit is for part 2. Always check the newest rules on the course page.</p>` },
+      <p>Part 1 counts 1 ECTS and part 2 counts 9 ECTS. In part 1 you have no help, so learn the important numbers by heart, like 0.50 for AVE or 0.05 for p. Units 1 to 13 train you for part 1. This unit is for part 2. Always check the newest rules on the SDU course page.</p>` },
     { t: 'The parts of an article', c: '14-where', h: `
       <ol><li><b>Abstract</b>: the whole story in a few lines</li><li><b>Introduction</b>: the problem, why it matters, your question, what is new</li><li><b>Theory and hypotheses</b>: what we know, and what you expect</li><li><b>Method</b>: who, how, which questions, which analysis and why</li><li><b>Results</b>: only the facts, first measurement and then structure</li><li><b>Discussion</b>: what it means, advice for firms, limits, next steps</li><li><b>References</b> and appendix</li></ol>
       <p>Keep results and opinions apart. In <b>Results</b> you write what you found. In <b>Discussion</b> you write what you think it means.</p>` },
     { t: 'What a PLS-SEM part must show', c: '14-must', h: `
-      <ul><li><b>Why PLS-SEM</b>, and the program with its version</li><li>Sample: size, how you found the people, missing answers</li><li>The settings: number of bootstrap samples, type of interval</li><li><b>Reflective</b>: loadings, alpha, ρA, ρc, AVE, HTMT</li><li><b>Formative</b>: redundancy analysis, VIF, weights with p-values</li><li><b>Structure</b>: VIF, paths with p-values or intervals, R², f², PLSpredict</li><li><b>NCA</b>: plots, ceiling line, d, p, bottleneck table</li></ul>
+      <ul><li><b>Why PLS-SEM</b>, and the program with its version</li><li>Sample: size, how you found the people, missing answers</li><li>The settings: number of bootstrap samples, type of interval. Then others can repeat your study</li><li><b>Reflective</b>: loadings, alpha, ρA, ρc, AVE, HTMT</li><li><b>Formative</b>: redundancy analysis, VIF, weights with p-values</li><li><b>Structure</b>: VIF, paths with p-values or intervals, R², f², PLSpredict</li><li><b>NCA</b>: plots, ceiling line, d, p, bottleneck table</li></ul>
       <p>Say "supported" or "not supported" about a hypothesis. Never "proven".</p>
-      <div class="imaex">A good sentence: "Trust has a positive and significant effect on loyalty (β = 0.38, p = 0.001), so H2 is supported. The effect is medium (f² = 0.19)."</div>` },
+      <div class="imaex">A good sentence: "Trust has a positive and significant effect on loyalty (β = 0.38, p = 0.001), so H2 is supported. The effect is medium (f² = 0.19)."<br>β (beta) is the path coefficient. H2 is your second hypothesis.</div>
+      <p><b>"Effect" or "linked to"?</b> For a hypothesis or an arrow in the model, "effect" is the normal word. It is the name for the path. But when you say what your study shows about the real world, be careful. With one survey at one time you do not know what came first. Then write "trust is linked to loyalty", not "trust causes loyalty".</p>` },
     { t: 'Honest limits make you stronger', c: '14-limit', h: `
       <p>Every study has weak points. Name them yourself, and say what they mean:</p>
       <ul><li>Convenience sample: "Our results may not be true for all customers."</li><li>One survey at one time: "We cannot prove what causes what."</li><li>Few countries: "It may be different in other cultures."</li></ul>
-      <p>Do not hide a hypothesis that failed. A result that is not significant is still a result.</p>` },
+      <p>Do not hide a hypothesis that failed. A result that is not significant is still a result. And do not change the hypothesis or the 5% level after you saw the numbers.</p>` },
     { t: 'Ten minutes alone: the oral', c: '14-oral', h: `
       <p>You wrote the report as a group, but you are alone in the room. So you must be able to explain <b>every</b> part, also what the others did.</p>
       <p>A simple way to answer:</p>
       <ol><li>Say what you did.</li><li>Say <b>why</b> you did it and not something else.</li><li>Say what the weak point is.</li></ol>
-      <p>Train with the <b>oral questions</b> on the course page. Say your answer out loud before you open the model answer.</p>` },
+      <p>For "why", link the method to your goal and your model. "It is easy" or "we learned it" is not a reason.</p>
+      <p>Train with the <a href="#/ima/oral"><b>Oral questions</b></a> in this app. Say your answer out loud before you open the model answer.</p>` },
   ],
   items: [
     mc('14-exam', 'Which help may you use in the multiple-choice test (part 1)?', 'None', [['Only the book', 'No book is allowed. In part 1 you may use no help at all.'], ['All kinds of help', 'You mixed up the two parts. All help is allowed for the report (part 2), but not for the test (part 1).'], ['One page of notes', 'Not even one page. The course page says that part 1 is without any help.']], 'Part 1 is without aids. So you must know the important numbers by heart, like 0.50 for AVE or 0.05 for p. Use the "Numbers by heart" cards.', 'Why does this app have cards for learning by heart?'),

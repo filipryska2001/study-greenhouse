@@ -9,26 +9,39 @@ const recap = `
   <div><b>Leverage</b> means that a firm uses debt (borrowed money) as well as equity (the owners' money).</div>
   <div><b>EBIT</b> is the profit before interest and tax are paid. <b>D</b> is the value of the debt, <b>E</b> is the value of the equity, and <b>V</b> = D + E is the value of the whole firm.</div>
   <div><b>R<sub>D</sub></b> is the interest rate on the debt. <b>R<sub>E</sub></b> is the return the shareholders require (cost of equity). <b>R<sub>U</sub></b> is the cost of equity the firm has when it has <i>no</i> debt (also written R<sub>A</sub> or R<sub>0</sub>). <b>t</b> is the corporate tax rate.</div>
+  <div><b>WACC</b> (weighted average cost of capital) is the average return that lenders and owners together want. Each part counts by its share of the firm: E/V for equity and D/V for debt.</div>
+  <div><b>From D/E to shares of the firm</b>: E/V = 1 / (1 + D/E) and D/V = (D/E) / (1 + D/E). Why: if D/E = 1.5, there is 1.5 of debt for each 1 of equity. That is 2.5 in total, so equity is 1/2.5 = 40% of the firm and debt is 1.5/2.5 = 60%.</div>
+  <div><b>M&amp;M</b> stands for Modigliani and Miller, two economists who asked if debt changes the value of a firm. A <b>proposition</b> is one of their results.</div>
+  <div><b>Business risk</b> comes from the business itself, for example sales that go up and down. <b>Financial risk</b> is the extra risk for shareholders when the firm has debt, because the interest must be paid first.</div>
 </div>
 <h3>Leverage and shareholders</h3>
 <div class="formulas">
   <div><b>EPS</b> (earnings per share) = (EBIT − interest) × (1 − t) / number of shares. Debt makes EPS swing more: higher in good years, lower in bad years.</div>
-  <div><b>Break-even EBIT</b>: the EBIT where two ways of financing give the same EPS. Set EBIT/N<sub>1</sub> = (EBIT − interest)/N<sub>2</sub> and solve for EBIT. N is the number of shares in each plan.</div>
+  <div><b>Break-even EBIT</b>: the EBIT where two ways of financing give the same EPS. Set EBIT/N<sub>1</sub> = (EBIT − interest)/N<sub>2</sub> and solve for EBIT. N<sub>1</sub> is the number of shares without debt and N<sub>2</sub> is the smaller number of shares in the debt plan. The solution is EBIT = interest × N<sub>1</sub> / (N<sub>1</sub> − N<sub>2</sub>).</div>
   <div><b>Homemade leverage</b>: an investor can copy a firm with debt. Borrow privately and buy shares in the firm without debt, with the same debt–equity ratio as the firm. Because investors can do this themselves, the firm's choice of financing cannot change its value when there are no taxes.</div>
 </div>
 <h3>M&amp;M without taxes</h3>
 <div class="formulas">
+  <div>M&amp;M start with a <b>perfect capital market</b>: no taxes, no fees for trading, no costs when a firm gets into money trouble, and everybody has the same information and can borrow at the same rate. The things that are missing here are called <b>frictions</b>.</div>
   <div><b>Proposition I</b>: V<sub>L</sub> = V<sub>U</sub>. The firm is worth the same with debt (L = levered) and without debt (U = unlevered).</div>
   <div><b>Proposition II</b>: R<sub>E</sub> = R<sub>A</sub> + (R<sub>A</sub> − R<sub>D</sub>) × D/E. More debt makes the shares riskier, so shareholders ask for more. The WACC stays the same and equals R<sub>A</sub>.</div>
+  <div><b>Dividend policy</b> means how much of its profit the firm pays out, and when. In a perfect capital market it does not change how rich the shareholders are. If a firm pays a dividend of 5 per share, the share is worth 5 less. A shareholder who wants cash can also sell a few shares. Value comes from good investments.</div>
 </div>
 <h3>M&amp;M with corporate taxes</h3>
 <div class="formulas">
   <div><b>Value with no debt</b>: V<sub>U</sub> = EBIT × (1 − t) / R<sub>U</sub>. The same after-tax profit every year for ever is a perpetuity, so you divide by the rate.</div>
-  <div><b>Proposition I</b>: V<sub>L</sub> = V<sub>U</sub> + t × D. Interest is deducted before tax, so debt saves tax. The yearly saving is t × R<sub>D</sub> × D, and all future savings are worth t × D today. This is called the tax shield.</div>
+  <div><b>Proposition I</b>: V<sub>L</sub> = V<sub>U</sub> + t × D. Interest is <b>tax-deductible</b> (it is subtracted from the profit before the tax is calculated), so debt saves tax. Dividends are not. The yearly saving is t × R<sub>D</sub> × D, and all future savings are worth t × D today. This is called the tax shield.</div>
   <div>Equity after borrowing: E = V<sub>L</sub> − D</div>
-  <div><b>Proposition II</b>: R<sub>E</sub> = R<sub>U</sub> + (R<sub>U</sub> − R<sub>D</sub>) × (D/E) × (1 − t)</div>
+  <div><b>Proposition II</b>: R<sub>E</sub> = R<sub>U</sub> + (R<sub>U</sub> − R<sub>D</sub>) × (D/E) × (1 − t). Solved for R<sub>U</sub>: R<sub>U</sub> = [R<sub>E</sub> + R<sub>D</sub> × (D/E) × (1 − t)] / [1 + (D/E) × (1 − t)].</div>
   <div><b>WACC</b> = (E/V) × R<sub>E</sub> + (D/V) × R<sub>D</sub> × (1 − t). It falls when debt rises. Check: V<sub>L</sub> = EBIT(1 − t)/WACC.</div>
-  <div><b>Beta</b>: β<sub>E</sub> = β<sub>U</sub> × [1 + (1 − t) × D/E]. This formula assumes that the debt itself has a beta of zero. To move to a new debt level, first take the old debt out with the old D/E (unlever). Then put the new debt in with the new D/E (relever).</div>
+  <div><b>Beta</b> (β) shows how much a share moves with the market. A beta of 1.5 means: when the market goes up or down 1%, the share moves about 1.5% on average. β<sub>E</sub> is the beta of the shares today. β<sub>U</sub> is the beta they would have if the firm had no debt. It is also called the asset beta.</div>
+  <div><b>Beta and debt</b>: β<sub>E</sub> = β<sub>U</sub> × [1 + (1 − t) × D/E], so β<sub>U</sub> = β<sub>E</sub> / [1 + (1 − t) × D/E]. This formula assumes that the debt itself has a beta of zero. To move to a new debt level, first take the old debt out with the old D/E (unlever). Then put the new debt in with the new D/E (relever).</div>
+</div>
+<h3>Why not only debt?</h3>
+<div class="formulas">
+  <div>In the M&amp;M model with taxes, more debt is always better. Real firms have limits. <b>Financial distress</b> means that a firm has trouble paying its debts. <b>Bankruptcy</b> means that it cannot pay them, and a court decides what happens to the firm.</div>
+  <div>This costs money (<b>distress costs</b>): lawyers must be paid, customers and suppliers leave, and good projects are dropped. The more debt, the higher the chance of these costs.</div>
+  <div><b>Trade-off theory</b>: a firm compares the tax saved by debt with the expected distress costs. It should borrow more only as long as the extra tax saving is bigger than the extra distress costs. So the best amount of debt is more than nothing, but not as much as possible.</div>
 </div>
 <p class="tip">R<sub>U</sub> is the cost of capital of the firm <i>with no debt</i>. If the text says "the firm has no debt and its cost of equity is 12%", that 12% is R<sub>U</sub>. After the firm borrows, the cost of equity is a new and higher number.</p>
 `;
@@ -60,10 +73,10 @@ const homemade = {
       ],
       steps: [
         { t: `First find what is left for the shareholders of ${fl} after interest. Net income = ${n(ebit, 0)} − ${ps(rd)} × ${n(D, 0)} = ${n(ebit - rd * D, 0)}` },
-        { t: `The investor owns shares worth ${n(X, 0)} out of ${n(E, 0)}, so the investor gets that part of the net income: ${n(ebit - rd * D, 0)} × ${n(X, 0)} / ${n(E, 0)}`, v: n(cash) },
+        { t: `The investor owns shares worth ${n(X, 0)} out of ${n(E, 0)}, so the investor gets that part of the net income (EBIT minus interest): (${n(ebit, 0)} − ${ps(rd)} × ${n(D, 0)}) × ${n(X, 0)} / ${n(E, 0)}`, v: n(cash) },
         { t: `The return is the cash received divided by the money invested: ${n(cash)} / ${n(X, 0)}`, v: p(ret) },
-        { t: `To copy the firm, borrow in the same proportion as the firm. Its D/E is ${s(D / E, 3)}, so borrow ${n(X, 0)} × ${s(D / E, 3)}`, v: n(borrow) },
-        { t: `Check that it works: buy ${n(X + borrow, 0)} of shares in ${fu}. They earn ${n((X + borrow) * reU)}. Pay interest of ${n(borrow * rd)} on your loan. You keep ${n((X + borrow) * reU - borrow * rd)}, the same cash as before.` },
+        { t: `To copy the firm, borrow in the same proportion as the firm. Its D/E is ${n(D, 0)} / ${n(E, 0)}, so borrow ${n(X, 0)} × ${n(D, 0)} / ${n(E, 0)}`, v: n(borrow) },
+        { t: `Check that it works: use your own ${n(X, 0)} and the borrowed ${n(borrow)} to buy shares in ${fu} for ${n(X + borrow)} in total. ${fu} is worth ${n(V, 0)} and earns ${n(ebit, 0)}, so your shares earn ${n(X + borrow)} × ${n(ebit, 0)} / ${n(V, 0)} = ${n((X + borrow) * reU)}. Pay interest of ${ps(rd)} × ${n(borrow)} = ${n(borrow * rd)} on your loan. You keep ${n((X + borrow) * reU - borrow * rd)}, the same cash as before.` },
         { t: `${fu} has no debt, so its shareholders get the whole EBIT. Cost of equity = EBIT / V = ${n(ebit, 0)} / ${n(V, 0)}`, v: p(reU) },
       ],
     };
@@ -84,8 +97,8 @@ const breakEven = {
       vars: `N<sub>1</sub> = ${n(N, 0)} shares today · shares bought back = ${n(D, 0)} / ${n(P, 0)} = ${n(D / P, 0)}, so N<sub>2</sub> = ${n(N2, 0)} shares in the debt plan · interest = ${ps(rd)} × ${n(D, 0)} = ${n(rd * D, 0)} · EBIT = ${n(ebit, 0)} · tax rate t = 0`,
       data: [['Shares outstanding', N], ['Share price', P], ['New debt', D], ['Interest rate', ps(rd)], ['Expected EBIT', ebit]],
       answers: [
-        { label: 'EPS with no debt', value: e1, kind: 'money', mistakes: [] },
-        { label: 'EPS with the debt plan', value: e2, kind: 'money', mistakes: [
+        { label: 'Earnings per share (EPS) with no debt', value: e1, kind: 'money', mistakes: [] },
+        { label: 'Earnings per share (EPS) with the debt plan', value: e2, kind: 'money', mistakes: [
           { value: (ebit - rd * D) / N, msg: 'You divided by the old number of shares. The firm buys back shares with the borrowed money, so there are fewer shares. Shares bought back = debt / share price.' },
           { value: ebit / N2, msg: 'You forgot the interest. With the debt plan the firm pays interest on the new debt first. Subtract it from EBIT before you divide by the shares.' }] },
         { label: 'Break-even EBIT', value: be, kind: 'money', mistakes: [{ value: rd * D, msg: 'That is only the yearly interest. Break-even is where the EPS is the same in both plans. Solve EBIT/N1 = (EBIT − interest)/N2 for EBIT.' }] },
@@ -93,8 +106,8 @@ const breakEven = {
       steps: [
         { t: `With no debt there is no interest, so all of EBIT is shared by all the shares. EPS = ${n(ebit, 0)} / ${n(N, 0)}`, v: n(e1, 4) },
         { t: `With the debt plan, first count the shares that are left: ${n(N, 0)} − ${n(D, 0)}/${n(P, 0)} = ${n(N2, 0)}. Then subtract the interest and divide: EPS = (${n(ebit, 0)} − ${n(rd * D, 0)}) / ${n(N2, 0)}`, v: n(e2, 4) },
-        { t: `Break-even means both EPS are equal: EBIT/${n(N, 0)} = (EBIT − ${n(rd * D, 0)})/${n(N2, 0)}. Solve for EBIT: EBIT = ${n(rd * D, 0)} × ${n(N, 0)} / (${n(N, 0)} − ${n(N2, 0)})`, v: n(be) },
-        { t: `The expected EBIT is ${ebit > be ? 'above' : 'below'} the break-even level, so debt ${ebit > be ? 'raises' : 'lowers'} the EPS here. At break-even the firm earns exactly the interest rate on its assets: ${n(be, 0)} / ${n(N * P, 0)} = ${ps(rd)}.` },
+        { t: `Break-even means both EPS are equal: EBIT/${n(N, 0)} = (EBIT − ${n(rd * D, 0)})/${n(N2, 0)}. Solve for EBIT in three small steps. Multiply both sides by both share numbers, so nothing is divided any more: EBIT × ${n(N2, 0)} = (EBIT − ${n(rd * D, 0)}) × ${n(N, 0)}. Move everything with EBIT to one side: EBIT × (${n(N, 0)} − ${n(N2, 0)}) = ${n(rd * D, 0)} × ${n(N, 0)}. Then divide: EBIT = ${n(rd * D, 0)} × ${n(N, 0)} / (${n(N, 0)} − ${n(N2, 0)})`, v: n(be) },
+        { t: `The expected EBIT is ${ebit > be ? 'above' : 'below'} the break-even level, so debt ${ebit > be ? 'raises' : 'lowers'} the EPS here. If the managers trust this forecast, ${ebit > be ? 'the debt plan gives the shareholders more per share. But if EBIT falls below the break-even level, it gives them less' : 'staying without debt gives the shareholders more per share. The debt plan is only better if EBIT rises above the break-even level'}. Why this level? The whole firm is worth ${n(N, 0)} shares × ${n(P, 0)} = ${n(N * P, 0)}. At break-even it earns ${n(be, 0)} / ${n(N * P, 0)} = ${ps(rd)} on that value, which is exactly the interest rate on the debt.` },
       ],
     };
   },
@@ -114,12 +127,12 @@ const mm2NoTax = {
       answers: [
         { label: 'Cost of equity now', value: re, kind: 'pct', mistakes: [{ value: ra + (ra - rd) * wd, msg: 'You used the debt share of the whole firm (D/V). The formula needs debt divided by equity (D/E). Find it as debt share / equity share.' }] },
         { label: `Cost of equity with ${ps(wd2)} debt`, value: re2, kind: 'pct', mistakes: [{ value: ra + (ra - rd) * wd2, msg: 'You used the debt share of the whole firm (D/V). The formula needs D/E: debt share / equity share.' }] },
-        { label: 'WACC with more debt', value: ra, kind: 'pct', mistakes: [] },
+        { label: 'Average cost of capital (WACC) with more debt', value: ra, kind: 'pct', mistakes: [] },
       ],
       steps: [
         { t: `First turn the shares of financing into D/E: ${wd} / ${+(1 - wd).toFixed(2)} = ${s(de, 4)}. Then put it in the formula: R<sub>E</sub> = ${ps(ra)} + (${ps(ra)} − ${ps(rd)}) × ${s(de, 4)}`, v: p(re) },
         { t: `Do the same with more debt. D/E = ${wd2} / ${+(1 - wd2).toFixed(2)} = ${s(de2, 4)}, so R<sub>E</sub> = ${ps(ra)} + (${ps(ra)} − ${ps(rd)}) × ${s(de2, 4)}`, v: p(re2) },
-        { t: `Now check the WACC: ${+(1 - wd2).toFixed(2)} × ${p(re2)} + ${wd2} × ${ps(rd)}. Equity costs more, but there is less of it, and the two effects cancel. Without taxes the WACC never changes.`, v: p(ra) },
+        { t: `Without taxes the WACC does not change. Equity costs more now, but there is less of it and more of the cheap debt, so the two effects cancel. Check it with equity share × cost of equity + debt share × interest rate: ${+(1 - wd2).toFixed(2)} × ${p(re2)} + ${wd2} × ${ps(rd)}`, v: p(ra) },
       ],
     };
   },
@@ -149,8 +162,8 @@ const unleveredEbit = {
       vars: `V<sub>U</sub> = ${n(E, 0)} million (the shares are the whole firm) · R<sub>U</sub> = WACC = ${ps(ru)} · t (tax rate) = 0 in (a) and ${ps(t)} in (b) · unknown: EBIT`,
       data: [['Equity value (m)', E], ['WACC', ps(ru)], ['Tax rate in (b)', ps(t)]],
       answers: [
-        { label: 'EBIT without taxes (millions)', value: e0, kind: 'money', mistakes: [] },
-        { label: `EBIT with ${ps(t)} tax (millions)`, value: e1, kind: 'money', mistakes: [{ value: e0 * (1 - t), msg: 'You multiplied by (1 − t), which makes EBIT smaller. With taxes the owners keep only (1 − t) of EBIT, so EBIT must be bigger to give the same value. Divide by (1 − t).' }, { value: e0, msg: 'That is the answer without taxes. With taxes the owners get EBIT × (1 − t), so EBIT = V × R / (1 − t).' }] }],
+        { label: 'Profit before interest and tax (EBIT) without taxes (millions)', value: e0, kind: 'money', mistakes: [] },
+        { label: `Profit before interest and tax (EBIT) with ${ps(t)} tax (millions)`, value: e1, kind: 'money', mistakes: [{ value: e0 * (1 - t), msg: 'You multiplied by (1 − t), which makes EBIT smaller. With taxes the owners keep only (1 − t) of EBIT, so EBIT must be bigger to give the same value. Divide by (1 − t).' }, { value: e0, msg: 'That is the answer without taxes. With taxes the owners get EBIT × (1 − t), so EBIT = V × R / (1 − t).' }] }],
       steps: [{ t: `Without taxes the owners get the whole EBIT, and value = EBIT / R. Turn it around: EBIT = V × R = ${n(E, 0)} × ${ru}`, v: n(e0) }, { t: `With taxes the owners must still get ${n(e0)} after tax. So EBIT × (1 − ${t}) = ${n(e0)}, which gives EBIT = ${n(e0)} / ${+(1 - t).toFixed(2)}`, v: n(e1) }],
     };
   },
@@ -165,18 +178,18 @@ const taxShield = {
       text: `<p>${f} earns an EBIT (profit before interest and tax) of ${n(ebit, 0)} million a year. It pays ${ps(t)} corporate tax. It has a debt of ${n(D, 0)} million that it will keep for ever, at ${ps(rd)} interest.</p>
 <p>(a) How much tax does the debt save each year? (b) What are all the future tax savings worth today? (c) How much cash goes to shareholders and lenders together each year? (All in millions.)</p>`,
       how: `Interest is taken off the profit before tax is calculated. So every krone of interest saves t kroner of tax. The saving each year is t × interest. This is called the tax shield. The debt stays for ever, so the saving comes every year for ever (a perpetuity). Its value today is the yearly saving divided by the interest rate: (t × R<sub>D</sub> × D) / R<sub>D</sub> = t × D.`,
-      vars: `D (debt) = ${n(D, 0)} · R<sub>D</sub> (interest rate) = ${ps(rd)}, so interest = ${n(rd * D)} · t (tax rate) = ${ps(t)} · EBIT = ${n(ebit, 0)} (you only need it for part c)`,
+      vars: `D (debt) = ${n(D, 0)} · R<sub>D</sub> (interest rate) = ${ps(rd)}, so interest = ${n(rd * D)} · t (tax rate) = ${ps(t)} · EBIT = ${n(ebit, 0)} (you only need it for the last question: the cash to shareholders and lenders)`,
       data: [['EBIT (m)', ebit], ['Tax rate', ps(t)], ['Debt (m)', D], ['Interest rate', ps(rd)]],
       answers: [
         { label: 'Yearly tax saving (millions)', value: t * rd * D, kind: 'money', mistakes: [{ value: rd * D, msg: 'That is the interest the firm pays. The tax saved is only a part of it: tax rate × interest.' }, { value: rd * D * (1 - t), msg: 'That is what the interest costs the firm after the tax saving. The saving itself is t × interest.' }] },
-        { label: 'PV of the tax shield (millions)', value: t * D, kind: 'money', mistakes: [{ value: t * rd * D, msg: 'That is the saving for one year. The saving comes every year for ever. Divide it by the interest rate, which gives t × D.' }] },
+        { label: 'Present value (PV) of the tax shield (millions)', value: t * D, kind: 'money', mistakes: [{ value: t * rd * D, msg: 'That is the saving for one year. The saving comes every year for ever. Divide it by the interest rate, which gives t × D.' }] },
         { label: 'Cash to shareholders + lenders (millions)', value: toAllL, kind: 'money', mistakes: [{ value: niL, msg: 'That is only what the shareholders get (net income). The lenders also get cash: add the interest.' }, { value: toAllU, msg: 'That is the cash if the firm had no debt. With debt the firm pays less tax, so the investors get more. Add the yearly tax saving.' }] },
       ],
       steps: [
         { t: `First find the interest: ${ps(rd)} × ${n(D, 0)} = ${n(rd * D)}. The firm does not pay tax on this amount, so the tax saved is ${t} × ${n(rd * D)}`, v: n(t * rd * D) },
         { t: `The saving comes every year for ever. Its value today (present value, PV) is the saving divided by the interest rate: ${s(t * rd * D, 6)} / ${rd}. This is the same as t × D = ${t} × ${n(D, 0)}`, v: n(t * D) },
         { t: `Shareholders get the net income: (${n(ebit, 0)} − ${n(rd * D)}) × (1 − ${t}) = ${n(niL)}. Lenders get the interest of ${n(rd * D)}. Add the two`, v: n(toAllL) },
-        { t: `Without debt the investors would only get ${n(toAllU)}. The difference is the yearly tax saving of ${n(t * rd * D)}.` },
+        { t: `Without debt there is no interest, so the investors would only get EBIT after tax: ${n(ebit, 0)} × (1 − ${t}) = ${n(toAllU)}. The difference is the yearly tax saving of ${n(t * rd * D)}.` },
       ],
     };
   },
@@ -192,7 +205,7 @@ const mm2Tax = {
       text: `<p>${f} has a debt–equity ratio of ${de}. Its WACC (the average cost of its financing) is ${ps(wacc)}. Its cost of debt before tax is ${ps(rd)}. The corporate tax rate is ${ps(t)}.</p>
 <p>(a) What is the cost of equity (the return shareholders require)? (b) What would the cost of equity be if the firm had no debt? (c) What would the cost of equity be with a debt–equity ratio of ${de2}?</p>`,
       how: `You need three formulas, one after the other. (a) Take the WACC formula and solve it for R<sub>E</sub>, the only unknown. (b) Take M&amp;M II with taxes, R<sub>E</sub> = R<sub>U</sub> + (R<sub>U</sub> − R<sub>D</sub>)(D/E)(1 − t), and solve it for R<sub>U</sub>, the cost of equity with no debt. (c) Use the same formula the normal way with the new D/E. To change the amount of debt you must always go through R<sub>U</sub> first.`,
-      vars: `D/E = ${de}, so equity is E/V = ${s(1 / (1 + de), 4)} of the firm and debt is D/V = ${s(de / (1 + de), 4)} · WACC = ${ps(wacc)} · R<sub>D</sub> = ${ps(rd)} (before tax) · t (tax rate) = ${ps(t)} · the cost of equity "with no debt" is R<sub>U</sub>`,
+      vars: `D/E = ${de}, so for each 1 of equity there is ${de} of debt, ${1 + de} in total. Equity is E/V = 1/${1 + de} = ${s(1 / (1 + de), 4)} of the firm and debt is D/V = ${de}/${1 + de} = ${s(de / (1 + de), 4)} · WACC = ${ps(wacc)} · R<sub>D</sub> = ${ps(rd)} (before tax) · t (tax rate) = ${ps(t)} · the cost of equity "with no debt" is R<sub>U</sub>`,
       data: [['Debt-equity ratio', de], ['WACC', ps(wacc)], ['Pre-tax cost of debt', ps(rd)], ['Tax rate', ps(t)], ['New debt-equity ratio', de2]],
       answers: [
         { label: 'Cost of equity now', value: re, kind: 'pct', mistakes: [{ value: (wacc - de / (1 + de) * rd) * (1 + de), msg: 'You used the cost of debt before tax. Interest saves tax, so the WACC uses the cost of debt after tax: R<sub>D</sub> × (1 − t).' }] },
@@ -200,9 +213,10 @@ const mm2Tax = {
         { label: `Cost of equity at D/E = ${de2}`, value: re2, kind: 'pct', mistakes: [{ value: ru + (ru - rd) * de2, msg: 'You left out the tax factor. With taxes the formula ends with × (1 − t).' }] },
       ],
       steps: [
-        { t: `Start from WACC = E/V × R<sub>E</sub> + D/V × R<sub>D</sub> × (1 − t). You know everything except R<sub>E</sub>, so solve for it: R<sub>E</sub> = (${ps(wacc)} − ${s(de / (1 + de), 4)} × ${ps(rd)} × ${+(1 - t).toFixed(2)}) / ${s(1 / (1 + de), 4)}`, v: p(re) },
-        { t: `Now take the debt out. M&amp;M II says R<sub>E</sub> = R<sub>U</sub> + (R<sub>U</sub> − R<sub>D</sub>) × ${de} × ${+(1 - t).toFixed(2)}. Solve it for R<sub>U</sub>: R<sub>U</sub> = (R<sub>E</sub> + R<sub>D</sub> × ${s(de * (1 - t), 4)}) / (1 + ${s(de * (1 - t), 4)})`, v: p(ru) },
+        { t: `Start from WACC = E/V × R<sub>E</sub> + D/V × R<sub>D</sub> × (1 − t). You know everything except R<sub>E</sub>, so solve for it. Subtract the debt part from the WACC, then divide by E/V: R<sub>E</sub> = (${ps(wacc)} − ${s(de / (1 + de), 4)} × ${ps(rd)} × ${+(1 - t).toFixed(2)}) / ${s(1 / (1 + de), 4)}`, v: p(re) },
+        { t: `Now take the debt out. M&amp;M II says R<sub>E</sub> = R<sub>U</sub> + (R<sub>U</sub> − R<sub>D</sub>) × ${de} × ${+(1 - t).toFixed(2)}. The number at the end is ${de} × ${+(1 - t).toFixed(2)} = ${s(de * (1 - t), 4)}. R<sub>U</sub> stands in two places, so open the bracket: R<sub>E</sub> = R<sub>U</sub> + ${s(de * (1 - t), 4)} × R<sub>U</sub> − ${s(de * (1 - t), 4)} × R<sub>D</sub>. Together that is (1 + ${s(de * (1 - t), 4)}) × R<sub>U</sub> − ${s(de * (1 - t), 4)} × R<sub>D</sub>. Add the R<sub>D</sub> part on both sides, then divide: R<sub>U</sub> = (R<sub>E</sub> + R<sub>D</sub> × ${s(de * (1 - t), 4)}) / (1 + ${s(de * (1 - t), 4)})`, v: p(ru) },
         { t: `Now put the new debt in. Use the same formula with D/E = ${de2}: R<sub>E</sub> = ${p(ru)} + (${p(ru)} − ${ps(rd)}) × ${de2} × ${+(1 - t).toFixed(2)}`, v: p(re2) },
+        { t: `What it means: ${de2 > de ? 'more' : 'less'} debt makes the shares ${de2 > de ? 'riskier' : 'safer'}, so the shareholders ask for ${de2 > de ? 'more' : 'less'}: ${p(re2)} at D/E = ${de2}, compared with ${p(re)} at D/E = ${de}. With no debt at all they would ask for ${p(ru)}.` },
       ],
     };
   },
@@ -228,7 +242,7 @@ const recap2 = {
           { value: ru + (ru - rd) * (D / E), msg: 'You left out the tax factor. With taxes the M&M II formula ends with × (1 − t).' },
           { value: ru + (ru - rd) * (D / vl) * (1 - t), msg: 'You divided the debt by the whole firm value (D/V). The formula needs debt divided by equity (D/E).' },
           { value: ru + (ru - rd) * (D / (vu - D)) * (1 - t), msg: 'You used the wrong equity value in D/E. Use the new equity, which is V<sub>L</sub> − D.' }] },
-        { label: 'New WACC', value: wacc, kind: 'pct', mistakes: [{ value: E / vl * re + D / vl * rd, msg: 'You used the cost of debt before tax. Interest saves tax, so multiply the cost of debt by (1 − t).' }, { value: ru, msg: 'That is the old cost of capital. With taxes the WACC falls when the firm adds debt, because debt saves tax.' }] },
+        { label: 'New average cost of capital (WACC)', value: wacc, kind: 'pct', mistakes: [{ value: E / vl * re + D / vl * rd, msg: 'You used the cost of debt before tax. Interest saves tax, so multiply the cost of debt by (1 − t).' }, { value: ru, msg: 'That is the old cost of capital. With taxes the WACC falls when the firm adds debt, because debt saves tax.' }] },
       ],
       steps: [
         { t: `Start with the firm as it is today, with no debt. The owners get the profit after tax every year for ever, so divide it by their required return: V<sub>U</sub> = ${n(ebit, 0)} × (1 − ${t}) / ${ru}`, v: n(vu) },
@@ -237,6 +251,7 @@ const recap2 = {
         { t: `Debt makes the shares riskier, so shareholders now require more. Use M&amp;M II with taxes: R<sub>E</sub> = ${ps(ru)} + (${ps(ru)} − ${ps(rd)}) × (${n(D, 0)} / ${n(E)}) × (1 − ${t})`, v: p(re) },
         { t: `The WACC is the average cost of equity and debt, weighted by their shares of the firm value. Debt costs less after tax: WACC = ${s(E / vl, 4)} × ${p(re)} + ${s(D / vl, 4)} × ${ps(rd)} × (1 − ${t})`, v: p(wacc) },
         { t: `Check your work with the WACC not rounded: EBIT × (1 − t) / WACC = ${n(ebit * (1 - t))} / ${s(wacc, 8)} = ${n(ebit * (1 - t) / wacc)}. This equals V<sub>L</sub>, so the numbers fit together.` },
+        { t: `What it means: under these assumptions the plan is good for the owners. The firm is worth ${n(vl)} million and not ${n(vu)} million, and the WACC falls from ${ps(ru)} to ${p(wacc)}. The only reason is the tax that the debt saves.` },
       ],
     };
   },
@@ -288,13 +303,14 @@ const betaRelever = {
         { label: 'Unlevered (asset) beta', value: bu, kind: 'num', mistakes: [{ value: be / (1 + de), msg: 'You left out the tax factor. The formula is β<sub>U</sub> = β<sub>E</sub> / (1 + (1 − t) × D/E).' }, { value: be / (1 + (1 - t) * de2), msg: 'You used the new debt–equity ratio. The beta was measured with the <b>old</b> ratio, so take the debt out with the old one.' }] },
         { label: 'Equity beta at the new D/E', value: b2, kind: 'num', mistakes: [{ value: be * (1 + (1 - t) * de2), msg: 'You started from the old share beta, which still includes the old debt. Start from the beta with no debt (β<sub>U</sub>) and put the new debt in.' }] },
         { label: 'New cost of equity', value: re, kind: 'pct', mistakes: [{ value: rf + be * mrp, msg: 'You used the old beta in the CAPM. The debt level has changed, so use the new beta you just found.' }] },
-        { label: 'New WACC', value: wacc, kind: 'pct', mistakes: [{ value: re / (1 + de2) + rd * de2 / (1 + de2), msg: 'You used the cost of debt before tax. Interest saves tax, so multiply the cost of debt by (1 − t).' }] },
+        { label: 'New average cost of capital (WACC)', value: wacc, kind: 'pct', mistakes: [{ value: re / (1 + de2) + rd * de2 / (1 + de2), msg: 'You used the cost of debt before tax. Interest saves tax, so multiply the cost of debt by (1 − t).' }] },
       ],
       steps: [
-        { t: `First take the old debt out of the beta, using the old D/E: β<sub>U</sub> = ${be} / (1 + (1 − ${t}) × ${de})`, v: s(bu, 4) },
+        { t: `First take the old debt out of the beta, using the old D/E. The formula β<sub>E</sub> = β<sub>U</sub> × [1 + (1 − t) × D/E] is turned around, so you divide: β<sub>U</sub> = ${be} / (1 + (1 − ${t}) × ${de})`, v: s(bu, 4) },
         { t: `Then put the new debt in, using the new D/E: new β<sub>E</sub> = ${s(bu, 4)} × (1 + (1 − ${t}) × ${de2})`, v: s(b2, 4) },
         { t: `Use the CAPM with the new beta to get what shareholders require: R<sub>E</sub> = ${ps(rf)} + ${s(b2, 4)} × ${ps(mrp)}`, v: p(re) },
-        { t: `Turn D/E = ${de2} into weights: equity is E/V = ${s(1 / (1 + de2), 4)} of the firm and debt is D/V = ${s(de2 / (1 + de2), 4)}. Then take the weighted average, with debt after tax: WACC = ${s(1 / (1 + de2), 4)} × ${p(re)} + ${s(de2 / (1 + de2), 4)} × ${ps(rd)} × (1 − ${t})`, v: p(wacc) },
+        { t: `Turn D/E = ${de2} into weights. For each 1 of equity there is ${de2} of debt, ${1 + de2} in total. So equity is E/V = ${s(1 / (1 + de2), 4)} of the firm and debt is D/V = ${s(de2 / (1 + de2), 4)}. Then take the weighted average, with debt after tax: WACC = ${s(1 / (1 + de2), 4)} × ${p(re)} + ${s(de2 / (1 + de2), 4)} × ${ps(rd)} × (1 − ${t})`, v: p(wacc) },
+        { t: `What it means: with more debt the shares move more with the market (beta goes from ${be} to ${s(b2, 4)}). So the shareholders ask for a higher return than before.` },
       ],
     };
   },

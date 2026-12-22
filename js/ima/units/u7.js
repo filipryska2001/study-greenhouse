@@ -15,6 +15,7 @@ export default {
     { t: 'Many links in one model', c: '7-why', h: `
       <p>A regression has one outcome. Real life is a chain: quality makes people satisfied, and satisfied people become loyal. <b>Structural equation modeling (SEM)</b> tests such a chain in <b>one</b> model.</p>
       ${pathModel(CASE, ARR, { cap: 'The path model of Solsikke Bikes. Each circle is a construct. Each arrow is a hypothesis.', label: 'Quality and Service point to Satisfaction, and Satisfaction points to Loyalty' })}
+      <p>In the results, every arrow gets a number. It is called the <b>path coefficient</b>, or just the <b>path</b>. It shows how strong the link is, normally between −1 and 1. Close to 0 = weak, 0.50 = strong. A minus means: when one goes up, the other goes down.</p>
       <p>SEM can also work with things you cannot see directly (constructs), and it takes into account that survey answers are never perfect.</p>
       <p><b>PLS-SEM</b> is one kind of SEM. PLS stands for <i>partial least squares</i>. Its goal is to explain as much as possible of the outcomes (a high R²).</p>` },
     { t: 'Read the picture', c: '7-endo', h: `
@@ -31,26 +32,33 @@ export default {
       ${measureFig()}
       <ul><li><b>Reflective</b>: the construct <b>causes</b> the answers. If somebody is satisfied, all three answers go up. The questions can replace each other.</li>
       <li><b>Formative</b>: the parts <b>build</b> the construct. Fast delivery does not mean that the staff are kind. If you drop one part, you lose a piece of the meaning.</li></ul>
-      <div class="imaex"><b>Test yourself:</b> if one goes up, must the others go up too? Yes = reflective. No = formative.<br><b>Example:</b> being drunk. Reflective: "I walk strangely", "I speak unclearly". Formative: number of beers, number of wines.</div>` },
+      <div class="imaex"><b>Test yourself:</b> if one goes up, must the others go up too? Yes = reflective. No = formative.<br><b>Another example:</b> being drunk. Reflective: "I walk strangely", "I speak unclearly". Formative: number of beers, number of wines.</div>
+      <p><b>How many questions?</b> For facts (age, sales) one question is enough. For feelings, use several. Then you can check if the answers agree with each other, so if the measure is reliable. With only one question there is nothing to compare.</p>` },
     { t: 'PLS-SEM or CB-SEM?', c: '7-cbsem', h: `
-      <p>The other kind of SEM is <b>CB-SEM</b> (covariance-based), known from the programs AMOS and LISREL.</p>
+      <p>The other kind of SEM is <b>CB-SEM</b> (covariance-based), known from the programs AMOS and LISREL. A <b>covariance</b> is like a correlation: it shows how two questions move together. CB-SEM tries to copy the table of all these covariances as well as possible. If your theory can copy the real table, the theory fits the data.</p>
       <div class="imatw"><table class="data imat"><tr><th>Use PLS-SEM when</th><th>Use CB-SEM when</th></tr>
       <tr><td>You want to predict and find the key drivers</td><td>You want to test or confirm a theory</td></tr>
       <tr><td>The model has formative constructs</td><td>You need a test of the fit of the whole model</td></tr>
       <tr><td>The model is big, or data is not normal</td><td>Error terms are allowed to be linked</td></tr>
       <tr><td>You need the scores of the constructs later</td><td>The model has loops</td></tr></table></div>
-      <p>"I have few people" is <b>not</b> a good reason alone. PLS-SEM can run with small samples, but a small sample is still a weak sample.</p>` },
+      <p>"I have few people" is <b>not</b> a good reason alone. PLS-SEM can run with small samples, but a small sample is still a weak sample.</p>
+      <p>Three words from the table:</p>
+      <ul><li><b>Fit of the whole model</b> (global fit): how close the table from your model is to the table from the real data.</li>
+      <li><b>Error term</b>: the part of an answer that the model cannot explain, like the residual in unit 5. Two error terms are <b>linked</b> if they go up and down together, for example because two questions use nearly the same words.</li>
+      <li><b>Score</b>: one number per person for each construct, made from the answers of this person. You can use it later like a normal column of data.</li></ul>` },
     { t: 'How many people do you need?', c: '7-tenrule', h: `
-      <p>The old <b>10-times rule</b>: take the construct with the <b>most arrows</b> pointing at it, and multiply by 10. Three arrows: 30 people. It is easy, but the book calls it only a rough guide. It often gives too few people.</p>
-      <p>Better is the <b>inverse square root method</b>. You ask: what is the smallest path that I want to be able to find? For a 5% level and 80% power:</p>
+      <p>The old <b>10-times rule</b>: take the construct with the <b>most arrows</b> pointing at it, and multiply by 10. Three arrows: 30 people. In a formative construct the arrows from the questions point at it too, so look also at the number of its questions. In a reflective construct these arrows go out, so they do not count. The rule is easy, but the book calls it only a rough guide. It often gives too few people.</p>
+      <p>Better is the <b>inverse square root method</b>. You ask: what is the smallest path that I want to be able to find? For a 5% level and 80% power (you find a real path in 8 of 10 studies):</p>
       <p><b>n &gt; (2.486 ÷ smallest path)²</b></p>
+      <p>You do not calculate 2.486. It is a fixed number that belongs to 5% and 80%. Another level has another number.</p>
       <div class="imaex">Smallest path 0.20: 2.486 ÷ 0.20 = 12.43. Squared: 154.5. So you need 155 people.</div>
       <p>Small effects need many people. For a path of 0.10 you need more than 600.</p>` },
     { t: 'What the computer does', c: '7-order', h: `
-      <p>In the program (SmartPLS or R) you draw the model and press start. The PLS algorithm goes back and forth between two views, until the numbers stop changing. This is called <b>convergence</b>. It must happen before the limit of <b>300 rounds</b>.</p>
+      <p>In the program (SmartPLS or R) you draw the model and press start. The PLS algorithm first makes a score for each construct from its own questions. Then it looks at the constructs next to it and makes the scores better. It repeats these two steps until the numbers almost stop changing. This is called <b>convergence</b>. It must happen before the limit of <b>300 rounds</b>.</p>
       <p>Then you check the results <b>in this order</b>:</p>
       <ol><li>The <b>measurement</b> model: do my questions measure well?</li><li>The <b>structural</b> model: what do the arrows say?</li></ol>
-      <p>If the ruler is broken, you do not use what you measured. So never look at the arrows first.</p>` },
+      <p>If the ruler is broken, you do not use what you measured. So never look at the arrows first. Extra questions come after these two steps. One example is <b>mediation</b>: an effect that goes through a construct in the middle (unit 11).</p>
+      <p><b>The whole way:</b> draw the arrows from your theory, choose how to measure each construct, collect and check the data, run the algorithm, check the measurement, check the arrows, draw your conclusions.</p>` },
   ],
   items: [
     mc('7-why', 'What can SEM do that one normal regression cannot?', 'Test a whole chain of links at once', [
@@ -104,7 +112,7 @@ export default {
         ['Your model has a loop: A to B to C and back to A', 1, 'CB-SEM can work with loops.', 'PLS-SEM does not allow loops. The arrows between the constructs may never lead back to the start.'],
         ['You want to use the scores of the constructs in a later analysis', 0, 'PLS-SEM gives you a score for every person.', 'CB-SEM does not give one clear score for each person on a construct. So you have nothing safe to use later.'],
         ['You need to let error terms be linked with each other', 1, 'Only CB-SEM can do this.', 'An error term is the part of an answer that the construct does not explain. PLS-SEM does not let you link these parts.']]).slice(0, 4);
-      return { q: 'Which method fits better?', parts: all.map(([label, a, why, no]) => ({ label, o: ['PLS-SEM', 'CB-SEM'], a, no: { [1 - a]: no }, why })), hint: 'PLS-SEM: predict, drivers, formative, scores. CB-SEM: confirm a theory, global fit, loops, linked errors.' }; }),
+      return { q: 'Which method fits better?', parts: all.map(([label, a, why, no]) => ({ label, o: ['PLS-SEM', 'CB-SEM'], a, no: { [1 - a]: no }, why })), hint: 'PLS-SEM: predict, drivers, formative, scores. CB-SEM: confirm a theory, test the fit of the whole model, loops, linked error terms.' }; }),
     mc('7-badreason', 'Which reason alone is <b>not</b> a good reason to choose PLS-SEM?', 'I only got a few answers', [
       ['My model has formative constructs', 'This is a good reason, because PLS-SEM handles formative constructs easily. You had to find the one that is <b>not</b> good.'],
       ['I want to predict the outcome', 'This is a good reason, because PLS-SEM is made for prediction. You had to find the one that is <b>not</b> good.'],
@@ -112,11 +120,11 @@ export default {
       'PLS-SEM can run with few people, but it cannot make a weak sample strong. You still need enough people to find your effects.', 'Which one sounds like an excuse?'),
     mcg('7-tenrule', '10-times rule', (r) => {
       const [a, b, c] = r.shuffle([2, 4, 6, 3, 5, 7]).slice(0, 3), m = Math.max(a, b, c), sum = a + b + c;
-      return { q: `In your model, <b>${a}</b> arrows point at satisfaction, <b>${b}</b> at trust and <b>${c}</b> at loyalty. All constructs are reflective. How many people does the 10-times rule ask for?`, right: `${m * 10}`, wrong: [[`${sum * 10}`, `You used all ${sum} arrows together. Only the construct with the <b>most</b> arrows counts, and that is ${m}.`], [`${m}`, `You found the right construct (${m} arrows), but you forgot to multiply by 10.`], [`${Math.min(a, b, c) * 10}`, 'This is the construct with the fewest arrows. Use the one with the most.']],
+      return { q: `In your model, <b>${a}</b> arrows point at satisfaction, <b>${b}</b> at trust and <b>${c}</b> at loyalty. All constructs are reflective, so the arrows between a construct and its questions do not count. How many people does the 10-times rule ask for?`, right: `${m * 10}`, wrong: [[`${sum * 10}`, `You used all ${sum} arrows together. Only the construct with the <b>most</b> arrows counts, and that is ${m}.`], [`${m}`, `You found the right construct (${m} arrows), but you forgot to multiply by 10.`], [`${Math.min(a, b, c) * 10}`, 'This is the construct with the fewest arrows. Use the one with the most.']],
         why: `The most arrows at one construct: ${m}. Times 10 = ${m * 10}. Remember that this is only a rough guide.`, hint: 'Find the construct with the most arrows pointing at it.' }; }),
     cal('7-inverse', 'Inverse square root method', (r) => {
       const p = r.pick([0.12, 0.15, 0.18, 0.2, 0.22, 0.25, 0.3]), w = Math.floor(2.486 / p);
-      return { q: `The smallest path you want to find is <b>${p}</b>. You use a 5% level and 80% power, so the constant is <b>2.486</b>. How many people do you need at least?`, label: 'Number of people', dp: 0, up: true, steps: [{ t: 'Divide the constant by the smallest path', x: `2.486 / ${p}` }, { t: 'Square it and round up to a whole person', x: '{1}^2' }],
+      return { q: `The smallest path you want to find is <b>${p}</b>. You use a 5% level and 80% power, so the constant is <b>2.486</b>. How many people do you need at least?`, label: 'Number of people', dp: 0, up: true, steps: [{ t: 'Divide the constant by the smallest path', x: `2.486 / ${p}` }, { t: 'Square it and round up to a whole person. With fewer people you could easily miss a path of this size', x: '{1}^2' }],
         mist: uniq([[Math.ceil(2.486 / p), 'You forgot to square. Square the number, then round up.'], [Math.ceil((2.486 * p) ** 2), 'You multiplied. Divide 2.486 by the path, then square the result.'], [Math.ceil(2.486 / p / p), 'You squared only the path. Divide first, then square the whole result.'], [Math.ceil(2.486 ** 2 / p), 'You squared only 2.486. Divide first, then square the whole result.'], [Math.ceil(2 * 2.486 / p), 'You multiplied by 2. Squaring means that you multiply the number by itself.']]),
         limits: [w * w, (w + 1) ** 2, `2.486 ÷ ${p} lies between ${w} and ${w + 1}. So the square must lie between ${w} × ${w} = ${w * w} and ${w + 1} × ${w + 1} = ${(w + 1) ** 2}.`],
         hints: ['Small paths are hard to see, so they need more people. The path is therefore at the bottom of the fraction.', `Constant = 2.486 (for 5% and 80% power). Smallest path = ${p}. Formula: (constant ÷ path)².`] }; }),

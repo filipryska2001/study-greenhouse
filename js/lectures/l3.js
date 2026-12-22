@@ -8,27 +8,28 @@ const recap = `
 <h3>Words you need</h3>
 <div class="formulas">
   <div>A <b>bond</b> is a loan that investors give to a company or a state. <b>Face value</b> (or par): the amount paid back at the end, here 1,000. <b>Coupon</b>: the interest the bond pays each year = coupon rate × face value. <b>Maturity</b>: the number of years until the face value is paid back.</div>
-  <div><b>Yield to maturity (YTM)</b>: the yearly return investors want from the bond today. You use it as the discount rate. It changes with the market. The coupon never changes.</div>
+  <div><b>Yield to maturity (YTM)</b>: the yearly return investors want from the bond today. You use it as the discount rate. It changes with the market. The coupon never changes. <b>Default</b> means that the borrower does not pay what it owes. If investors fear a default, they want a higher yield.</div>
   <div>A <b>dividend</b> is the cash a company pays per share. <b>Required return (R)</b>: the yearly return investors want from the share. <b>g</b>: how fast the dividend grows per year.</div>
 </div>
 <h3>Chapter 6: Bonds</h3>
 <div class="formulas">
-  <div><b>Bond price</b> = what all future payments are worth today. That is the present value (PV) of the coupons (equal yearly payments, so an annuity) plus the PV of the face value: P = C × [1 − 1/(1 + r)<sup>T</sup>] / r + F / (1 + r)<sup>T</sup> &nbsp; Excel: <code>=-PV(r, T, C, F)</code></div>
-  <div><b>Semi-annual coupons</b> (paid twice a year): count everything in half-years. Use half the coupon (C/2), half the yield (r/2) and twice the number of periods (2T). The YTM you report per year is 2 × the half-year rate.</div>
+  <div><b>Bond price</b> = what all future payments are worth today. That is the present value (PV) of the coupons (equal yearly payments, so an annuity) plus the PV of the face value: P = C × [1 − 1/(1 + r)<sup>T</sup>] / r + F / (1 + r)<sup>T</sup> &nbsp; Excel: <code>=-PV(r, T, C, F)</code><br>P = price today, C = yearly coupon in money, F = face value, T = years to maturity, r = the YTM as a decimal (7% is 0.07).</div>
+  <div><b>Semi-annual coupons</b> (paid twice a year): count everything in half-years. Use half the coupon (C/2), half the yield (r/2) and twice the number of periods (2T). “Compounded semi-annually” means the same for the yield: half of the yearly rate counts for each half-year. The YTM you report per year is 2 × the half-year rate.</div>
   <div>If the YTM is higher than the coupon rate, the bond pays too little interest, so it sells at a <b>discount</b> (price below 1,000). If the YTM is lower than the coupon rate, it sells at a <b>premium</b> (price above 1,000). If they are equal, the price is exactly 1,000 (par).</div>
   <div><b>Finding the yield to maturity</b>: you know the price and look for the rate that makes the PV of the payments equal to that price. Excel: <code>=RATE(T, C, -P, F)</code>. <b>Current yield</b> = annual coupon / price.</div>
   <div><b>Interest-rate risk</b>: when yields go up, bond prices go down, and the other way round. A bond with many years left moves much more than a short one. As the end date gets closer, the price moves towards 1,000 ("pull to par").</div>
-  <div><b>Zero-coupon bond</b> (pays no coupons, only the face value at the end): P = F / (1 + r/2)<sup>2T</sup>. This course counts in half-years for zeros. The price rises every year. That rise counts as interest ("imputed interest"), and the company can deduct it from its taxable income.</div>
-  <div><b>Fisher effect</b>: the <b>nominal</b> rate R is the rate you see at the bank. The <b>real</b> rate r is what you earn after prices have gone up (inflation h). (1 + R) = (1 + r)(1 + h), so r = (1 + R)/(1 + h) − 1.</div>
+  <div><b>Zero-coupon bond</b> (pays no coupons, only the face value at the end): P = F / (1 + r/2)<sup>2T</sup>. This course counts in half-years for zeros. The price rises every year. That rise counts as interest ("imputed interest"), and the company can deduct it from its taxable income. So the tax saving in a year = the rise in price that year × the number of bonds × the tax rate.</div>
+  <div><b>Fisher effect</b>: the <b>nominal</b> rate R is the rate you see at the bank. The <b>real</b> rate r is what you earn after prices have gone up (inflation h). (1 + R) = (1 + r)(1 + h), so r = (1 + R)/(1 + h) − 1. (Here r is the real rate, not the yield of a bond.)</div>
+  <div><b>Saving for a goal in today's money</b>: use the real rate r. The yearly saving is C = FV × r / [(1 + r)<sup>T</sup> − 1]. This is the savings payment from lecture 2 &nbsp; Excel: <code>=PMT(r, T, 0, -FV)</code>. The answer is also in today's money. So the kroner you really put in rise with inflation every year.</div>
 </div>
 <h3>Chapter 7: Shares</h3>
 <div class="formulas">
   <div><b>Same dividend forever</b> (zero growth): P<sub>0</sub> = D / R</div>
-  <div><b>Dividend growth model (Gordon)</b>, for a dividend that grows at the same rate g forever: P<sub>0</sub> = D<sub>1</sub> / (R − g) = D<sub>0</sub>(1 + g) / (R − g). D<sub>0</sub> is the dividend just paid, D<sub>1</sub> is the dividend next year. It also works when g is negative (falling dividends). R must be larger than g.</div>
+  <div><b>Dividend growth model (Gordon)</b>, also called a <b>growing perpetuity</b> (payments that grow and never stop), for a dividend that grows at the same rate g forever: P<sub>0</sub> = D<sub>1</sub> / (R − g) = D<sub>0</sub>(1 + g) / (R − g). D<sub>0</sub> is the dividend just paid, D<sub>1</sub> is the dividend next year. It also works when g is negative (falling dividends). R must be larger than g.</div>
   <div>Price in year t: P<sub>t</sub> = D<sub>t+1</sub> / (R − g) = P<sub>0</sub>(1 + g)<sup>t</sup>. The price grows at the same rate as the dividend.</div>
   <div><b>Required return</b> has two parts: R = D<sub>1</sub>/P<sub>0</sub> + g. D<sub>1</sub>/P<sub>0</sub> is the <b>dividend yield</b> (cash you get, as a share of the price). g is the <b>capital-gains yield</b> (how much the price rises).</div>
-  <div><b>Two-stage growth</b> (fast growth for T years, then slow growth forever): (1) write down each dividend of the fast years and discount it to today. (2) At year T, growth becomes constant, so use Gordon there: P<sub>T</sub> = D<sub>T+1</sub> / (R − g<sub>2</sub>). (3) Discount P<sub>T</sub> back T years and add it.</div>
-  <div><b>Required return that changes over time</b>: start at the end, where the rate no longer changes, and use Gordon there. Then go backwards block by block. Discount each block with the rate that applies in those years.</div>
+  <div><b>Two-stage growth</b> (fast growth for T years, then slow growth forever; the fast growth is also called <b>supernormal</b> growth, because it is higher than normal): (1) write down each dividend of the fast years and discount it to today. (2) At year T, growth becomes constant, so use Gordon there: P<sub>T</sub> = D<sub>T+1</sub> / (R − g<sub>2</sub>). (3) Discount P<sub>T</sub> back T years and add it.</div>
+  <div><b>Required return that changes over time</b>: start at the end, where the rate no longer changes, and use Gordon there. Then go backwards block by block. Discount each block with the rate that applies in those years. Excel's NPV gives the value <b>one year before</b> its first cash flow. So if the first one is the dividend of year 4, you get a value at year 3.</div>
 </div>
 <p class="tip">The Gordon formula always has <b>next</b> year's dividend on top. If the text says "just paid", that dividend is D<sub>0</sub>. Multiply it by (1 + g) first to get D<sub>1</sub>.</p>
 `;
@@ -77,7 +78,7 @@ const bondSemi = {
     const P = bond(c, y, T, 1000, 2);
     return {
       text: `<p>A bond has a face value of 1,000, a coupon rate of ${ps(c)} paid <b>semi-annually</b>, and ${T} years to maturity. The yield to maturity is ${ps(y)} (quoted per year, compounded semi-annually). What is the price?</p>`,
-      how: `The words "paid semi-annually" (twice a year) are the signal. It is the normal bond formula: present value of the coupons plus present value of the face value. But you count in half-years: half the coupon, half the yield, and twice as many periods.`,
+      how: `The words "paid semi-annually" (twice a year) are the signal. It is the normal bond formula: present value of the coupons plus present value of the face value. But you count in half-years: half the coupon, half the yield, and twice as many periods. “Compounded semi-annually” says the same about the yield: half of the yearly rate counts for each half-year.`,
       vars: `C per period = ${ps(c)} × 1,000 / 2 = ${n(c * 500)} · r per period = ${ps(y)} / 2 · number of periods = 2 × ${T} = ${2 * T} · F = 1,000`,
       data: [['Face value', 1000], ['Coupon rate (per year)', ps(c)], ['Years', T], ['YTM (per year)', ps(y)], ['Coupons per year', 2]],
       answers: [{ label: 'Bond price', value: P, kind: 'money', mistakes: [
@@ -176,6 +177,7 @@ const ytm = {
         { t: `Let the spreadsheet search for the rate that makes the present value of ${semi ? `${2 * T} half-year coupons of ${n(c * 500)}` : `${T} coupons of ${n(c * 1000, 0)}`} plus 1,000 equal to ${n(P)}`, x: `=RATE(${T * m}, ${+(c * 1000 / m).toFixed(2)}, -${P}, 1000)`, v: p(per, 4) + (semi ? ' per half-year' : '') },
         ...(semi ? [{ t: `RATE gave a rate per half-year. The yield to maturity is given per year, so multiply by 2: 2 × ${p(per, 4)}`, v: p(y) }] : []),
         { t: `Current yield = yearly coupon / price = ${n(c * 1000, 0)} / ${n(P)}`, v: p(cy) },
+        { t: P < 1000 ? 'The price is below 1,000. You get the coupons, and you also gain because 1,000 is paid back at the end. So the yield to maturity is higher than the current yield.' : P > 1000 ? 'The price is above 1,000. You get the coupons, but you lose a little because only 1,000 is paid back at the end. So the yield to maturity is lower than the current yield.' : 'The price is exactly 1,000. You gain or lose nothing at the end, so both yields equal the coupon rate.' },
       ],
     };
   },
@@ -204,9 +206,9 @@ const zeros = {
       steps: [
         { t: `A zero only pays 1,000 at the end. Discount it in half-years: 1,000 / (1 + ${y}/2)^${2 * T}`, v: n(P) },
         { t: `Each zero brings in only its price today. Number of zeros = money needed / price = ${n(X, 0)} / ${n(P, 6)}`, v: n(N, 0) },
-        { t: 'At the end the company pays 1,000 for every zero: number × 1,000', v: n(rep, 0) },
+        { t: `At the end the company pays 1,000 for every zero. Use the number of zeros with its decimals, not the rounded one. (A real company would sell whole bonds, but the course keeps the decimals.) Total repayment = ${n(N, 3)} × 1,000`, v: n(rep, 0) },
         { t: `After one year there are two half-years fewer left: price = 1,000 / (1 + ${y}/2)^${2 * T - 2} = ${n(P1, 4)}. The rise in price is the interest for the year (imputed interest): ${n(P1, 4)} − ${n(P, 4)} = ${n(P1 - P, 4)} per bond` },
-        { t: `The company can deduct this interest, so it saves tax: number of zeros × ${n(P1 - P, 4)} × ${ps(t)}. With all decimals this is the same as ${n(X, 0)} × ((1 + ${y}/2)^2 − 1) × ${t}`, v: n(save) },
+        { t: `The company can deduct this interest, so it saves tax: number of zeros × ${n(P1 - P, 4)} × ${ps(t)}. There is also a quick way. The company owes ${n(X, 0)} today, and this debt grows by ${y}/2 two times in a year. That growth is the interest, and you multiply it by the tax rate. With all decimals both ways give the same: ${n(X, 0)} × ((1 + ${y}/2)^2 − 1) × ${t}`, v: n(save) },
       ],
     };
   },
@@ -219,8 +221,8 @@ const fisher = {
     const rr = (1 + R) / (1 + h) - 1, c = -F.pmt(rr, T, 0, X);
     return {
       text: `<p>You want ${n(X, 0)} <b>in today's purchasing power</b> when you retire in ${T} years. Your investments earn a nominal ${ps(R)} per year and inflation is expected to be ${ps(h)} per year.</p>
-<p>What is the real rate of return, and how much must you save at the end of each year in real terms?</p>`,
-      how: `"In today's purchasing power" means the target is a <b>real</b> amount: it is measured in what money can buy today. So you must also use the <b>real</b> rate (the return after inflation), which you get from the Fisher formula. After that it is a normal savings problem: you know the amount you want at the end (future value) and look for the yearly payment.`,
+<p>What is the real rate of return, and how much must you save at the end of each year in real terms (also measured in today's money)?</p>`,
+      how: `"In today's purchasing power" means the target is a <b>real</b> amount: it is measured in what money can buy today. So you must also use the <b>real</b> rate (the return after inflation), which you get from the Fisher formula. After that it is a normal savings problem: you know the amount you want at the end (future value) and look for the yearly payment. In Excel, PMT finds it. The answer is a real amount too.`,
       vars: `R (nominal) = ${ps(R)} · h (inflation) = ${ps(h)} · FV = ${n(X, 0)} · T = ${T} · payment = unknown`,
       data: [['Target (real)', X], ['Years', T], ['Return on investments', ps(R)], ['Inflation', ps(h)]],
       answers: [
@@ -234,6 +236,7 @@ const fisher = {
       steps: [
         { t: `First take inflation out of the return (Fisher). Real rate = (1 + ${R}) / (1 + ${h}) − 1`, v: p(rr, 4) },
         { t: `Now find the yearly saving that grows to the target. Use the real rate, because the target is in today's money: FV × r / [(1 + r)^T − 1]`, x: `=PMT((1+${R})/(1+${h})-1, ${T}, 0, -${X})`, v: n(c) },
+        { t: `What this means: each year you put in an amount that can buy as much as ${n(c)} can buy today. Prices rise, so the kroner amount rises by ${ps(h)} every year. The first deposit, one year from now, is ${n(c * (1 + h))}.` },
       ],
     };
   },
@@ -264,7 +267,7 @@ const gordon = {
       steps: [
         { t: `The dividend was just paid, so first find next year's dividend: D1 = ${n(D0)} × (1 + ${g < 0 ? `(${g})` : g})`, v: n(D1, 4) },
         { t: `Price today = next year's dividend / (required return − growth): P0 = ${n(D1, 4)} / (${R} − ${g < 0 ? `(${g})` : g})`, v: n(P0) },
-        { t: `The return has two parts. Dividend yield (cash) = D1 / P0 = ${p(D1 / P0)}. Capital-gains yield (price change) = g = ${p(g)}. Together they give ${p(R)}, the required return.` },
+        { t: `The return has two parts. Dividend yield (cash) = D1 / P0 = ${p(D1 / P0)}. Capital-gains yield (price change) = g = ${p(g)}. Together they give ${p(R)}, the required return.${neg ? ' The capital-gains yield is negative because the dividend falls every year, so the share price falls too.' : ''}` },
         { t: `The price grows at the same rate as the dividend: P${k} = P0 × (1 + g)^${k}`, v: n(Pk) },
       ],
     };
@@ -375,7 +378,7 @@ const changingR = {
   gen(r) {
     const D0 = r.step(0.4, 4, 0.05), g = r.step(0.03, 0.06, 0.005);
     const R3 = +(g + r.step(0.04, 0.06, 0.01)).toFixed(4), R2 = +(R3 + 0.02).toFixed(4), R1 = +(R2 + 0.02).toFixed(4);
-    const D = (t) => D0 * Math.pow(1 + g, t);
+    const D = (t) => D0 * Math.pow(1 + g, t), d4 = (t) => +n(D(t), 4).replace(/,/g, '');
     const P6 = D(7) / (R3 - g);
     const P3 = D(4) / (1 + R2) + D(5) / Math.pow(1 + R2, 2) + (D(6) + P6) / Math.pow(1 + R2, 3);
     const P0 = D(1) / (1 + R1) + D(2) / Math.pow(1 + R1, 2) + (D(3) + P3) / Math.pow(1 + R1, 3);
@@ -392,9 +395,9 @@ const changingR = {
       ],
       steps: [
         { t: `Write down the dividends D1 to D7 (each one is the one before × (1 + ${g})): ${[1, 2, 3, 4, 5, 6, 7].map((t) => n(D(t), 4)).join(', ')}` },
-        { t: `After year 6 the rate no longer changes, so Gordon works there. Use the dividend of year 7: P6 = D7 / (R − g) = ${n(D(7), 4)} / (${R3} − ${g})`, v: n(P6) },
-        { t: `Go back to year 3. Discount D4, D5, D6 and the price P6 with the rate for years 4 to 6: P3 = D4/(1 + ${R2}) + D5/(1 + ${R2})² + (D6 + P6)/(1 + ${R2})³`, x: `=NPV(${R2}, ${+D(4).toFixed(4)}, ${+D(5).toFixed(4)}, ${+D(6).toFixed(4)} + ${+P6.toFixed(4)})`, v: n(P3) },
-        { t: `Go back to today. Discount D1, D2, D3 and the price P3 with the rate for years 1 to 3: P0 = D1/(1 + ${R1}) + D2/(1 + ${R1})² + (D3 + P3)/(1 + ${R1})³`, x: `=NPV(${R1}, ${+D(1).toFixed(4)}, ${+D(2).toFixed(4)}, ${+D(3).toFixed(4)} + ${+P3.toFixed(4)})`, v: n(P0) },
+        { t: `After year 6 the rate no longer changes, so Gordon works there. Use the dividend of year 7. That is D0 × (1 + g)^7, so ${n(D0)} × ${+(1 + g).toFixed(4)}^7: P6 = D7 / (R − g) = ${n(D(7), 4)} / (${R3} − ${g})`, v: n(P6) },
+        { t: `Go back to year 3. Discount D4, D5, D6 and the price P6 with the rate for years 4 to 6. (You get each dividend in the same way: D4 is D0 × (1 + g)^4, and so on. Excel's NPV gives the value one year before its first cash flow. That is D4 here, so you get a value at year 3.) P3 = D4/(1 + ${R2}) + D5/(1 + ${R2})² + (D6 + P6)/(1 + ${R2})³`, x: `=NPV(${R2}, ${d4(4)}, ${d4(5)}, ${d4(6)} + ${+P6.toFixed(4)})`, v: n(P3) },
+        { t: `Go back to today. Discount D1, D2, D3 and the price P3 with the rate for years 1 to 3: P0 = D1/(1 + ${R1}) + D2/(1 + ${R1})² + (D3 + P3)/(1 + ${R1})³`, x: `=NPV(${R1}, ${d4(1)}, ${d4(2)}, ${d4(3)} + ${+P3.toFixed(4)})`, v: n(P0) },
       ],
     };
   },

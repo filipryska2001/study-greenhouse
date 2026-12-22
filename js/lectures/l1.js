@@ -4,34 +4,45 @@ import { firm, person, withHints } from './h.js';
 import REFS from '../refs/l1.js';
 
 const recap = `
+<h3>Words you need</h3>
+<div class="formulas">
+  <div><b>Assets</b>: everything the firm owns. <b>Current assets</b> (CA) become cash within a year. They are cash, <b>inventory</b> (goods that wait to be sold) and <b>receivables</b> (money that customers still owe the firm). <b>Fixed assets</b> are used for many years, such as buildings and machines.</div>
+  <div><b>Liabilities</b>: everything the firm owes. <b>Current liabilities</b> (CL) must be paid within a year.</div>
+  <div><b>Depreciation</b>: buildings and machines lose value every year. The firm writes this loss down as a cost. But it pays nobody for it, so no cash leaves the firm. <b>Net fixed assets</b> is what is left of their value after depreciation.</div>
+  <div><b>COGS</b>: what it cost to make or buy the goods that were sold. <b>SG&amp;A</b>: the cost of selling and of running the office.</div>
+</div>
 <h3>Chapter 3: Financial statements and cash flow</h3>
 <div class="formulas">
-  <div><b>Equity</b> (what belongs to the owners) = Total assets − Total liabilities. The market value of equity cannot go below 0: max(TA − TL, 0).</div>
+  <div><b>The goal of a firm</b> in finance: make the owners' shares worth as much as possible today. A high profit this year, high sales or low debt are not goals in themselves.</div>
+  <div><b>Equity</b> (what belongs to the owners) = Total assets − Total liabilities. (TA = total assets, TL = total liabilities.)</div>
+  <div>The <b>balance sheet</b> is a list of what the firm owns and what it owes on one day. A number from this list is called a <b>book value</b>. The book value of equity can be below 0.</div>
+  <div>The <b>market value</b> is what something is worth to investors today. The market value of equity cannot go below 0, because the owners of a company do not have to pay its debts with their own money. If the shares trade on a stock exchange: market value of equity = number of shares × share price. If you only know what the assets and the debts are worth today: market value of equity = max(TA − TL, 0), so TA − TL, but never less than 0.</div>
   <div><b>Income statement</b>: Sales − COGS − SG&amp;A − Depreciation = <b>EBIT</b>; EBIT − Interest = <b>EBT</b>; EBT − Taxes = <b>Net income</b>. EBIT is profit before interest and tax. EBT is profit before tax. If EBT is below 0, the tax is 0 (no refund).</div>
-  <div><b>Operating cash flow</b> (cash from the daily business): OCF = EBIT + Depreciation − Taxes. Depreciation is added back because no cash left the firm.</div>
-  <div><b>Net working capital</b>: NWC = Current assets − Current liabilities. Change: ΔNWC = NWC this year − NWC last year.</div>
-  <div><b>Net capital spending</b> (money spent on fixed assets) = Net fixed assets at the end − Net fixed assets at the start + Depreciation</div>
+  <div><b>Operating cash flow</b> (cash from the daily business): OCF = EBIT + Depreciation − Taxes. Depreciation is added back because no cash left the firm. Net income is not the same as cash. For example, a sale counts at once, even if the customer pays later.</div>
+  <div><b>Net working capital</b>: NWC = Current assets − Current liabilities. Change: ΔNWC = NWC this year − NWC last year. A plus means more cash is tied up in the daily business. A minus means cash was set free.</div>
+  <div><b>Net capital spending</b> (money spent on fixed assets) = Net fixed assets at the end − Net fixed assets at the start + Depreciation. You add depreciation because it made the end number smaller, but nothing was sold.</div>
   <div><b>Cash flow identity</b>: the cash the firm's assets produce goes to its lenders and its owners. CF from assets = OCF − Net capital spending − ΔNWC = CF to creditors + CF to shareholders</div>
-  <div>CF to creditors (lenders) = Interest − Net new borrowing. CF to shareholders (owners) = Dividends − Net new equity.</div>
+  <div>CF to creditors (lenders) = Interest − Net new borrowing. CF to shareholders (owners) = Dividends − Net new equity. Net new borrowing = new loans − loans paid back. Net new equity = money from selling new shares − money spent on buying back own shares. Keep the sign: a minus means that this group gave the firm more cash than it got.</div>
 </div>
 <h3>Ratios and Du Pont</h3>
 <div class="formulas">
-  <div><b>Can the firm pay its short-term bills?</b> Current = CA/CL; Quick = (CA − Inventory)/CL; Cash ratio = Cash/CL</div>
-  <div><b>How hard do the assets work?</b> Total asset turnover = Sales/TA; Inventory turnover = COGS/Inventory; Receivables turnover = Sales/Receivables</div>
+  <div><b>Can the firm pay its short-term bills?</b> Current = CA/CL; Quick = (CA − Inventory)/CL; Cash ratio = Cash/CL. A current ratio above 1 means that the current assets cover the short-term bills.</div>
+  <div><b>How hard do the assets work?</b> Total asset turnover = Sales/TA; Inventory turnover = COGS/Inventory; Receivables turnover = Sales/Receivables. Inventory is counted at what the goods <b>cost</b>, so it goes with COGS. Receivables are counted at the <b>selling price</b>, so they go with sales. The answer is a number of times per year: how often the inventory is sold, or how often customers pay their bills.</div>
   <div><b>How much debt does the firm use?</b> Total debt (TD) = TA − TE, so it includes the current liabilities. Total debt ratio = TD/TA; D/E = TD/TE; Equity multiplier = TA/TE = 1 + D/E; Times interest earned = EBIT/Interest</div>
   <div><b>How profitable is it?</b> Profit margin = NI/Sales; ROA = NI/TA; ROE = NI/TE</div>
   <div><b>Du Pont</b>: ROE = Profit margin × Total asset turnover × Equity multiplier</div>
-  <div><b>Tobin's Q</b> = (Market value of equity + Book value of debt) / Book value of total assets. Market value of equity = number of shares × share price.</div>
+  <div><b>Tobin's Q</b> = (Market value of equity + Book value of debt) / Book value of total assets. It compares what investors pay for the firm with what its assets are worth on the balance sheet.</div>
 </div>
 <h3>Chapter 4: Time value of a single sum</h3>
 <div class="formulas">
   <div><b>Future value</b> (what money today grows to): FV = PV × (1 + r)<sup>t</sup> &nbsp; Excel: <code>=FV(r, t, 0, -PV)</code></div>
   <div><b>Present value</b> (what a future amount is worth today): PV = FV / (1 + r)<sup>t</sup> &nbsp; Excel: <code>=PV(r, t, 0, -FV)</code></div>
   <div><b>Rate</b> (the yearly return): r = (FV/PV)<sup>1/t</sup> − 1 &nbsp; Excel: <code>=RATE(t, 0, -PV, FV)</code></div>
-  <div><b>Periods</b> (how many years it takes): t = ln(FV/PV) / ln(1 + r) &nbsp; Excel: <code>=NPER(r, 0, -PV, FV)</code></div>
+  <div><b>Periods</b> (how many years it takes): t = ln(FV/PV) / ln(1 + r) &nbsp; Excel: <code>=NPER(r, 0, -PV, FV)</code> ln is the natural logarithm. You need it because t is a power: ln((1 + r)<sup>t</sup>) is the same as t × ln(1 + r). So you can divide by ln(1 + r) and t stands alone.</div>
+  <div><b>Rule of 72</b> (a quick guess): the number of years until money doubles ≈ 72 / the rate in percent. At 6% per year it takes about 72 / 6 = 12 years.</div>
   <div><b>Simple interest</b>: FV = PV × (1 + r × t). You only earn interest on the first amount. With <b>compound interest</b> you also earn interest on earlier interest.</div>
 </div>
-<p class="tip">Excel's PV, FV and PMT treat money you pay as negative and money you receive as positive. So the result often comes out negative. Put a minus in front of the amount (or of the result) to get a positive answer.</p>
+<p class="tip">Excel's PV and FV treat money you pay as negative and money you receive as positive. So the result often comes out negative. Put a minus in front of the amount (or of the result) to get a positive answer.</p>
 `;
 
 const T = [0.22, 0.25, 0.28, 0.30];
@@ -56,7 +67,7 @@ const income = {
       vars: `Sales = ${n(S, 0)} · COGS (cost of the goods) = ${n(cogs, 0)} · SG&amp;A (selling and administration) = ${n(sga, 0)} · depreciation = ${n(dep, 0)} · interest = ${n(int, 0)} (you subtract it <b>after</b> EBIT) · t (tax rate) = ${ps(t)}${ebt < 0 ? ' · look at the sign of the profit before tax before you work out the tax' : ''}`,
       data: [['Sales', S], ['Cost of goods sold', cogs], ['Selling and administration', sga], ['Depreciation', dep], ['Interest paid', int], ['Tax rate', ps(t)]],
       answers: [
-        { label: 'EBIT', value: ebit, kind: 'money', mistakes: [
+        { label: 'Profit before interest and tax (EBIT)', value: ebit, kind: 'money', mistakes: [
           { value: ebit - int, msg: 'You subtracted interest. EBIT means earnings <i>before</i> interest and taxes. So leave interest out here. It comes one line later.' },
           { value: ebit + dep, msg: 'You did not subtract depreciation. Depreciation is a cost too, so take it off before you get EBIT. (Your number is called EBITDA.)' }] },
         { label: 'Net income', value: ni, kind: 'money', mistakes: ebt < 0 ? [
@@ -112,6 +123,7 @@ const cfIdentity = {
         { t: `Next, the cash that went to the owners. They got dividends, but they paid in money for new shares. CF to shareholders = Dividends − New equity = ${n(div, 0)} − ${n(neq, 0)}`, v: n(cfs) },
         { t: `The rest of the cash from assets went to the lenders. CF to creditors = CF from assets − CF to shareholders = ${n(cfa, 0)} − ${cfs < 0 ? `(${n(cfs, 0)})` : n(cfs, 0)}`, v: n(cfa - cfs) },
         { t: `Lenders get interest, but they hand over cash when the firm borrows more. CF to creditors = Interest − Net new borrowing. Turn it around: Net new borrowing = Interest − CF to creditors = ${n(int, 0)} − (${n(cfa - cfs, 0)})`, v: n(B) },
+        { t: B > 0 ? `The number is positive. So the firm took ${n(B, 0)} more in new loans than it paid back.` : B < 0 ? `The number is negative. So the firm did not borrow more. It paid back ${n(-B, 0)} more than it took in new loans.` : 'The number is 0. So the firm paid back just as much as it borrowed.' },
       ],
     };
   },
@@ -147,7 +159,7 @@ const twoYear = {
       data: [['Item', 'Year 1', 'Year 2'], ['Current assets', ca1, ca2], ['Net fixed assets', nfa1, nfa2], ['Current liabilities', cl1, cl2], ['Long-term debt', ltd1, ltd2], ['Depreciation, year 2', dep], ['Interest paid, year 2', int], ['New long-term loans, year 2', newDebt]],
       answers: [
         { label: "Owners' equity, year 2", value: e2, kind: 'money', mistakes: [{ value: ca2 + nfa2 - cl2, msg: 'You only subtracted the current liabilities. Long-term debt is also money the firm owes. Subtract it too.' }] },
-        { label: 'Change in NWC', value: dnwc, kind: 'money', mistakes: [{ value: -dnwc, msg: 'You took year 1 minus year 2. A change is always the new year minus the old year: NWC year 2 − NWC year 1.' }] },
+        { label: 'Change in net working capital (NWC)', value: dnwc, kind: 'money', mistakes: [{ value: -dnwc, msg: 'You took year 1 minus year 2. A change is always the new year minus the old year: NWC year 2 − NWC year 1.' }] },
         { label: 'Net capital spending', value: ncs, kind: 'money', mistakes: [{ value: nfa2 - nfa1, msg: 'You forgot depreciation. Depreciation made the fixed assets smaller on paper. So the firm must have spent more than the change you see. Add depreciation: NFA year 2 − NFA year 1 + depreciation.' }, { value: nfa2 - nfa1 - dep, msg: 'You subtracted depreciation. It must be added. Depreciation lowered the fixed assets, so the firm spent that much more to end where it did.' }] },
         { label: 'Long-term debt repaid', value: retired, kind: 'money', mistakes: [{ value: nnb, msg: 'That is the net new borrowing (new loans minus repayments). The question asks for the repayments. Debt repaid = new loans taken − net new borrowing.' }] },
         { label: 'Cash flow to creditors', value: cfc, kind: 'money', mistakes: [{ value: int + nnb, msg: 'You added the new borrowing. When the firm borrows, cash comes <i>from</i> the lenders to the firm. So you subtract it: CF to creditors = interest − net new borrowing.' }] },
@@ -158,6 +170,7 @@ const twoYear = {
         { t: `How much did the firm spend on fixed assets? Take the change in net fixed assets and add depreciation back, because depreciation lowered the number on paper. Net capital spending = NFA₂ − NFA₁ + Depreciation = ${n(nfa2, 0)} − ${n(nfa1, 0)} + ${n(dep, 0)}`, v: n(ncs) },
         { t: `First see how much the long-term debt changed. Net new borrowing = LTD₂ − LTD₁ = ${n(ltd2, 0)} − ${n(ltd1, 0)} = ${n(nnb, 0)}. The firm took more new loans than that, so the rest was repaid. Debt repaid = New loans − Net new borrowing = ${n(newDebt, 0)} − ${nnb < 0 ? `(${n(nnb, 0)})` : n(nnb, 0)}`, v: n(retired) },
         { t: `Lenders received interest. But they gave the firm cash for the net new borrowing, so subtract that. CF to creditors = Interest − Net new borrowing = ${n(int, 0)} − ${nnb < 0 ? `(${n(nnb, 0)})` : n(nnb, 0)}`, v: n(cfc) },
+        { t: `What the signs mean. ${dnwc < 0 ? 'NWC fell, so less cash is tied up in the daily business than a year ago. Keep the minus.' : dnwc > 0 ? 'NWC rose, so more cash is tied up in the daily business than a year ago.' : 'NWC did not change.'} ${cfc < 0 ? 'The cash flow to creditors is negative. The lenders gave the firm more new money than they got in interest. This is not a mistake, so keep the minus.' : cfc > 0 ? 'The cash flow to creditors is positive. The lenders got more cash from the firm than they gave.' : 'The cash flow to creditors is 0. The lenders got just as much cash as they gave.'}${e2 < 0 ? ' The equity is negative. On the balance sheet the firm owes more than it owns.' : ''}` },
       ],
     };
   },
@@ -181,6 +194,23 @@ const RATIOS = [
   { k: 'roa', label: 'Return on assets (ROA)', f: (d) => d.ni / d.ta, kind: 'pct', how: (d) => `NI / TA = ${n(d.ni, 0)} / ${n(d.ta, 0)}` },
   { k: 'roe', label: 'Return on equity (ROE)', f: (d) => d.ni / d.te, kind: 'pct', how: (d) => `NI / TE = ${n(d.ni, 0)} / ${n(d.te, 0)}`, wrong: (d) => [{ value: d.ni / d.ta, msg: 'You divided by total assets. That gives ROA. For ROE (return on equity), divide net income by total equity.' }] },
 ];
+
+// per ratio: why these two numbers, and what the result says in words
+const WHY = {
+  current: ['Compare what becomes cash within a year with the bills of the same year.', (v) => `for each 1 of short-term bills the firm has ${s(v, 2)} of current assets.`],
+  quick: ['Leave the inventory out, because it can take time to sell it.', (v) => `for each 1 of short-term bills the firm has ${s(v, 2)} of current assets, without the inventory.`],
+  cash: ['Count only the cash the firm already has.', (v) => `for each 1 of short-term bills the firm has ${s(v, 2)} in cash.`],
+  tat: ['See how much the firm sells for each 1 of assets.', (v) => `each 1 of assets creates ${s(v, 2)} of sales in a year.`],
+  invt: ['Inventory is counted at what the goods cost. So put COGS on top, not sales.', (v) => `the firm sells and refills its inventory about ${s(v, 1)} times a year.`],
+  rect: ['Receivables are sales that customers have not paid yet. So put sales on top.', (v) => `customers pay their bills about ${s(v, 1)} times a year. So the firm waits about ${n(365 / v, 0)} days for its money (365 days divided by the ratio).`],
+  debt: ['Total debt is the part of the assets that the owners did not pay for: TA − TE.', (v) => `${p(v)} of the assets is paid for with borrowed money and unpaid bills.`],
+  de: ['Total debt is TA − TE. Compare it with the money of the owners.', (v) => `for each 1 of the owners’ money there is ${s(v, 2)} of debt.`],
+  em: ['Compare all assets with the money of the owners.', (v) => `each 1 of the owners’ money carries ${s(v, 2)} of assets.`],
+  tie: ['Interest is paid out of EBIT, so put EBIT on top.', (v) => `EBIT is about ${s(v, 1)} times as big as the interest bill.`],
+  pm: ['See how much of the sales is left after all costs, interest and tax.', (v) => `the firm keeps ${p(v)} of its sales as profit.`],
+  roa: ['Compare the profit with everything the firm owns.', (v) => `the firm earns ${p(v)} on its assets.`],
+  roe: ['Compare the profit with the money of the owners.', (v) => `the owners earn ${p(v)} on their money.`],
+};
 
 const ratios = {
   id: 'ratios', title: 'Financial ratios', ch: 'Ch 3',
@@ -214,13 +244,13 @@ const ratios = {
       vars: chosen.map((x) => `${x.label} = ${inWords(x.how(d).split(' = ')[0])}`).join(' · '),
       data: [['Sales', sales], ['COGS', cogs], ['EBIT', ebit], ['Interest', int], ['Net income', ni], ['Total assets', ta], ['Current assets', ca], ['Inventory', inv], ['Receivables', rec], ['Cash', cash], ['Current liabilities', cl], ['Total equity', te]],
       answers: chosen.map((x) => ({ label: x.label + (x.kind === 'pct' ? ' (%)' : ' (times)'), value: x.f(d), kind: x.kind || 'num', mistakes: x.wrong ? x.wrong(d) : [] })),
-      steps: chosen.map((x) => ({ t: `Divide the two numbers this ratio compares. ${x.label} = ${x.how(d)}`, v: x.kind === 'pct' ? p(x.f(d)) : s(x.f(d), 4) })),
+      steps: chosen.map((x) => ({ t: `${WHY[x.k][0]} ${x.label} = ${x.how(d)}`, v: x.kind === 'pct' ? p(x.f(d)) : s(x.f(d), 4) })).concat({ t: `What the bank can read from this:<br>${chosen.map((x) => `${x.label}: ${WHY[x.k][1](x.f(d))}`).join('<br>')}` }),
     };
   },
 };
 
 const dupont = {
-  id: 'dupont', title: 'Du Pont identity (forward and backward)', ch: 'Ch 3',
+  id: 'dupont', title: 'Du Pont identity: split the ROE, or find net income', ch: 'Ch 3',
   gen(r) {
     if (r.chance(0.5)) {
       const sales = r.step(2000, 9000, 1), ta = Math.round(sales * r.step(0.5, 1.5, 0.01)), de = r.step(0.4, 2, 0.05), roe = r.step(0.08, 0.22, 0.005);
@@ -236,7 +266,7 @@ const dupont = {
         ],
         steps: [
           { t: `For each krone of equity there are ${s(de, 2)} kroner of debt. So each krone of equity carries 1 + ${s(de, 2)} kroner of assets. Equity multiplier = 1 + D/E = 1 + ${s(de, 2)}`, v: s(em, 4) },
-          { t: `Now find the equity. Divide total assets by the equity multiplier. Total equity = TA / EM = ${n(ta, 0)} / ${s(em, 4)}`, v: n(te) },
+          { t: `Now find the equity. Divide total assets by the equity multiplier. Total equity = TA / equity multiplier = ${n(ta, 0)} / ${s(em, 4)}`, v: n(te) },
           { t: `ROE is net income divided by equity. So net income is ROE times equity. Net income = ROE × TE = ${roe} × ${n(te)}`, v: n(ni) },
           { t: `Check with the Du Pont formula. The three parts multiplied must give the ROE you started with. ROE = (NI/Sales) × (Sales/TA) × (TA/TE) = ${p(ni / sales)} × ${s(sales / ta, 4)} × ${s(em, 4)} = ${p(roe)}` },
         ],
@@ -260,6 +290,7 @@ const dupont = {
         { t: `How many kroner of sales does each krone of assets create? Total asset turnover = Sales / TA = ${n(sales, 0)} / ${n(ta, 0)}`, v: s(tat, 4) },
         { t: `How many kroner of assets does each krone of equity carry? Equity multiplier = TA / TE = ${n(ta, 0)} / ${n(te, 0)}`, v: s(em, 4) },
         { t: `Multiply the three parts to get the return on equity. ROE = ${p(pm)} × ${s(tat, 4)} × ${s(em, 4)} (the same as NI / TE)`, v: p(roe) },
+        { t: `Where the return comes from: the firm keeps ${p(pm)} of its sales as profit, and each krone of assets creates ${s(tat, 2)} kroner of sales. Together this gives a return of ${p(pm * tat)} on all assets (ROA). But the owners paid for only a part of the assets. Each krone of equity carries ${s(em, 2)} kroner of assets. So the owners get ${p(roe)}.` },
       ],
     };
   },
@@ -272,9 +303,9 @@ const tobin = {
     const mve = shares * price, q = (mve + debt) / ta;
     const be = ta - debt;
     return {
-      text: `<p>${firm(r)} is listed on the stock exchange. There are ${s(shares, 2)} million shares, and each trades at ${s(price, 2)}. The balance sheet shows total assets of ${n(ta, 0)} million and debt of ${n(debt, 0)} million.</p><p>What is the market value of the equity (in millions), and what is Tobin's Q? Use the book value of the assets as an estimate of what it would cost to replace them, and the book value of debt as its market value.</p>`,
+      text: `<p>${firm(r)} is listed on the stock exchange. There are ${s(shares, 2)} million shares, and each trades at ${s(price, 2)}. The balance sheet shows total assets of ${n(ta, 0)} million and debt of ${n(debt, 0)} million.</p><p>What is the market value of the equity (in millions), and what is Tobin's Q? Use the book value of the assets (the number on the balance sheet) as an estimate of what it would cost to replace them, and the book value of debt as its market value.</p>`,
       how: `Tobin's Q compares two things. On top: what investors pay for the whole firm today. Below: what it would cost to buy all its assets again. What investors pay is the value of all shares (number of shares × share price) plus the debt. Do <b>not</b> use the equity from the balance sheet.`,
-      vars: `Number of shares = ${s(shares, 2)} million · share price = ${s(price, 2)} · debt from the balance sheet = ${n(debt, 0)} million · total assets from the balance sheet = ${n(ta, 0)} million (used as the cost to replace the assets)`,
+      vars: `Number of shares = ${s(shares, 2)} million · share price = ${s(price, 2)} · debt from the balance sheet = ${n(debt, 0)} million · total assets from the balance sheet = ${n(ta, 0)} million (used as the cost to replace the assets)${debt > ta ? '. The debt is bigger than the assets here. That can happen after years with losses. It does not change the formula' : ''}`,
       data: [['Number of shares (m)', shares], ['Share price', price], ['Debt on the balance sheet (m)', debt], ['Total assets on the balance sheet (m)', ta]],
       answers: [
         { label: 'Market value of equity (m)', value: mve, kind: 'money' },
@@ -351,7 +382,7 @@ const solveT = {
     const t = Math.log(fv0 / pv0) / Math.log(1 + rr);
     return {
       text: dbl ? `<p>${person(r)} has ${n(pv0, 0)} in a fund that grows by ${ps(rr)} per year. How many years does it take before the money has doubled (2 decimals)? Compare your answer with the Rule of 72.</p>` : `<p>${person(r)} has saved ${n(pv0, 0)} and dreams of a sailing boat that costs ${n(fv0, 0)}. The savings earn ${ps(rr)} per year and nothing more is added. How many years will it take before the money is enough? Give the exact number of years with 2 decimals (part of a year is fine).</p>`,
-      how: `You know the amount today, the amount wanted and the yearly return. The <b>number of years</b> is missing. Use the single-sum formula FV = PV × (1 + r)<sup>t</sup> and solve it for t. Because t is an exponent, you need the logarithm (LN in Excel): t = ln(FV/PV) / ln(1 + r). In Excel, NPER does this for you.`,
+      how: `You know the amount today, the amount wanted and the yearly return. The <b>number of years</b> is missing. Use the single-sum formula FV = PV × (1 + r)<sup>t</sup> and solve it for t. Because t is an exponent, you need the logarithm (LN in Excel). It brings t down from the exponent: ln(FV/PV) = t × ln(1 + r). So t = ln(FV/PV) / ln(1 + r). In Excel, NPER does this for you.${dbl ? ' The <b>Rule of 72</b> is a quick guess for doubling: 72 divided by the rate in percent.' : ''}`,
       vars: `PV (the amount today) = ${n(pv0, 0)} · FV (the amount wanted) = ${n(fv0, 0)}${dbl ? ', which is double the start' : ''} · r (the yearly return) = ${ps(rr)} · unknown: t (number of years)`,
       data: [['Amount today', pv0], ['Amount wanted', fv0], ['Return per year', ps(rr)]],
       answers: [{ label: 'Years t', value: t, kind: 'years', mistakes: [
@@ -376,8 +407,8 @@ const simpleCompound = {
       vars: `PV (the amount lent today) = ${n(pv0, 0)} · r (the yearly interest) = ${ps(rr)} · t (number of years) = ${t} · contract A = compound interest · contract B = simple interest`,
       data: [['Amount lent', pv0], ['Interest per year', ps(rr)], ['Years', t]],
       answers: [
-        { label: 'FV with compound interest', value: fc, kind: 'money' },
-        { label: 'FV with simple interest', value: fs, kind: 'money', mistakes: [{ value: pv0 * rr * t, msg: 'That is only the interest. The final amount also includes the money that was lent. Add it.' }] },
+        { label: 'Future value (FV) with compound interest', value: fc, kind: 'money' },
+        { label: 'Future value (FV) with simple interest', value: fs, kind: 'money', mistakes: [{ value: pv0 * rr * t, msg: 'That is only the interest. The final amount also includes the money that was lent. Add it.' }] },
         { label: 'Interest on interest', value: fc - fs, kind: 'money' },
       ],
       steps: [

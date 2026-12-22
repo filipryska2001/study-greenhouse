@@ -340,6 +340,11 @@ table.data th { font-weight: 600; color: var(--muted); font-size: .82rem; }
 .solution li { margin-bottom: 12px; }
 .xl { display: inline-block; margin-top: 4px; background: var(--sage2); color: var(--sage-ink); }
 .sv { color: var(--muted); }
+.xlw { margin-top: 4px; line-height: 1.5; }
+.shortn { margin-top: 12px; font-size: .9rem; color: var(--muted); }
+.shortn summary { cursor: pointer; }
+.shortn ul { margin: 6px 0 0; padding-left: 20px; }
+.shortn li { margin: 2px 0; }
 .final { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
 @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

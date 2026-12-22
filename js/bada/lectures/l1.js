@@ -23,21 +23,26 @@ const recap = `
 <div class="formulas">
   <div class="fx">Break-even units = fixed cost ÷ unit margin</div>
   <div>Sell fewer and you lose money. Sell more and you earn money.</div>
+  <div class="fx">Safety margin = (planned units − break-even units) ÷ planned units</div>
+  <div>The <b>safety margin</b> says how many percent your sales can fall below the plan before you lose money.</div>
 </div>
 ${chart({ x: 'units sold', y: 'DKK', series: [{ pts: [[0, 0], [500, 25000]], c: 'sage', name: 'revenue', at: 1, dx: -34, dy: 2 }, { pts: [[0, 9000], [500, 19000]], c: 'clay', name: 'total cost', at: 1, dx: -4, dy: 22 }], marks: [[300, 15000, 'break-even: 300', 8, 18]] })}
 <h3>Small example</h3>
 <div class="formulas">
   <div>A stand sells juice for 50. One juice costs 20 to make. The stand costs 9,000 a month.</div>
-  <div>Unit margin = 50 − 20 = 30. Break-even = 9,000 ÷ 30 = <b>300 juices</b>. With 400 juices the profit is 400 × 30 − 9,000 = <b>3,000</b>.</div>
+  <div>Unit margin = 50 − 20 = 30. Break-even = 9,000 ÷ 30 = <b>300 juices</b>. With 400 juices the profit is 400 × 30 − 9,000 = <b>3,000</b>. If you plan 400 juices, the safety margin is (400 − 300) ÷ 400 = <b>25%</b>.</div>
 </div>
 <h3>What-if and Goal Seek</h3>
 <div class="formulas">
   <div><b>What-if:</b> change one input and look at the output. A list of what-ifs in a table is called a <b>data table</b>.</div>
-  <div><b>Goal Seek</b> works backwards. You say which profit you want, and Excel finds the input that gives it. In simple models you can also turn the formula around yourself.</div>
+  <div><b>Goal Seek</b> works backwards. You say which profit you want, and Excel finds the input that gives it. In Excel: Data &gt; What-If Analysis &gt; Goal Seek. In simple models you can also turn the formula around yourself.</div>
+  <div><b>Solver</b> is a different Excel tool. It looks for the best result, such as the largest profit. You learn it in Topic 7.</div>
+  <div><b>$ signs:</b> when you fill a formula down, B1 becomes B2, B3 and so on. <code>$B$1</code> stays B1 in every row. Use it for an input that all rows share, such as the rent.</div>
 </div>
 <h3>Quantity discounts</h3>
 <div class="formulas">
-  <div>Often the price per unit falls when you buy more. Put the steps in a table and let <code>VLOOKUP(quantity, table, 2)</code> find the price. It takes the last row that is not above your quantity.</div>
+  <div>Often the price per unit falls when you buy more. Put the steps in a table and let <code>VLOOKUP(quantity, table, 2)</code> find the price. It takes the last row that is not above your quantity. The 2 means “the second column”, where the prices stand.</div>
+  <div>Example: 1 to 99 pens cost 5 each, and from 100 pens all pens cost 4 each. Then 90 pens cost 90 × 5 = 450, but 100 pens cost only 100 × 4 = 400. So compare the total costs before you order.</div>
 </div>
 <p class="tip">Before you type a formula, say it in words first: “profit is what comes in minus what goes out”. Then write exactly that.</p>`;
 
@@ -103,7 +108,7 @@ const profitModel = {
         { id: 'mar-m5', at: 'mar', wrong: '{p}-{v}-{f}', why: 'You took the whole rent and staff off one box.', fix: 'The unit margin has only the cost of that one box in it.' },
         { id: 'mar-m6', at: 'mar', wrong: '{p}+{v}', why: 'You added the cost to the price.', fix: 'The margin is what is left: price minus cost.' },
       ],
-      meaning: (v) => `Every extra box adds ${n(v('mar'), 0)} DKK to the profit, because the rent and staff are already paid.`,
+      meaning: (v) => `${v('prof') < 0 ? `The profit is negative, so ${f} loses money with this plan. It must sell more boxes or change the price or the costs.` : `${f} earns ${n(v('prof'), 0)} DKK next month if it sells ${n(q, 0)} boxes.`} Every extra box adds ${n(v('mar'), 0)} DKK to the result, because the rent and staff cost the same with one more box.`,
     };
   },
 };
@@ -118,10 +123,10 @@ const breakEven = {
       vars: `Price = ${n(v + m, 0)} · variable cost = ${n(v, 0)} per guest · fixed cost = ${n(fc, 0)} · planned sales = ${n(q, 0)}`,
       data: [['Ticket price', K('p', v + m)], ['Materials per guest', K('v', v)], ['Hall and teacher', K('f', fc)], ['Planned tickets', K('q', q)]],
       steps: [
-        S('mar', 'Unit margin', '{p}-{v}', 'what one ticket leaves after its own cost', 'money'),
+        S('mar', 'Unit margin', '{p}-{v}', 'what one ticket leaves after its own cost. This money pays the hall and the teacher.', 'money'),
         S('be', 'Break-even tickets', '{f}/{mar}', 'fixed cost divided by the unit margin', 'num'),
         S('prof', 'Profit of the plan', '{mar}*{q}-{f}', 'margin on all tickets minus the fixed cost', 'money'),
-        S('safe', 'Safety margin', '({q}-{be})/{q}', 'the part of the planned sales you can lose', 'pct'),
+        S('safe', 'Safety margin', '({q}-{be})/{q}', 'the part of the planned sales you can lose. Planned tickets minus break-even tickets, as a share of the plan.', 'pct'),
       ],
       answers: [{ label: 'Break-even tickets', of: 'be' }, { label: 'Profit of the plan', of: 'prof', kind: 'money', how: 'Use the unit margin again. All tickets together earn margin × tickets. Then pay the fixed cost once.' }, { label: 'How far sales can fall (in % of the plan)', of: 'safe', kind: 'pct', how: 'Take the distance from the plan down to break-even. Write it as a share of the plan.' }],
       more: (at, fill) => { // other layouts (round 7)
@@ -170,7 +175,7 @@ const breakEven = {
         { id: 'safe-m4', at: 'safe', wrong: '({be}-{q})/{q}', why: 'The size is right, but the sign is the wrong way round.', fix: 'Take the planned tickets minus the break-even tickets.' },
         { id: 'safe-m5', at: 'safe', wrong: '{mar}/{p}', why: 'This is the unit margin as a share of the price.', fix: 'The question is about tickets: planned minus break-even, divided by planned.' },
       ],
-      meaning: (v2) => `The first ${s(v2('be'), 0)} tickets only pay the costs. If sales end more than ${p(v2('safe'), 1)} below the plan, the firm loses money.`,
+      meaning: (v2) => `The first ${s(v2('be'), 0)} tickets only pay the costs. If sales end more than ${p(v2('safe'), 1)} below the plan, the firm loses money. So the plan is safe only if ${f} is quite sure to sell at least ${s(v2('be'), 0)} tickets.`,
     };
   },
 };
@@ -181,16 +186,16 @@ const targetPrice = {
     const who = person(r), v = r.step(60, 300, 10), q = r.step(200, 900, 20), fc = r.step(10, 60, 2) * 1000, now = Math.round((v + (fc / q)) * 1.1 / 5) * 5, goal = Math.round(((now - v) * q - fc + r.step(0.06, 0.18, 0.02) * now * q) / 1000) * 1000;
     return {
       text: `<p>${who} runs a small bike repair shop. A service costs ${n(v, 0)} DKK in parts. The shop costs ${n(fc, 0)} DKK a month. ${who} does ${n(q, 0)} services a month and thinks this number stays the same if the price changes a little. The price today is ${n(now, 0)} DKK.</p><p>What is the profit today? Which price gives a profit of ${n(goal, 0)} DKK a month? How much is that above today's price, in percent?</p>`,
-      how: 'First build the normal profit formula. Then work backwards, as <b>Goal Seek</b> does: how much money must come in to pay all costs <b>and</b> leave the target? Share that over the services.',
+      how: 'Start with today’s numbers. Each service leaves a unit margin: price minus parts. Multiply it by the number of services and take away the shop cost. (In the next box you work backwards from the target, as <b>Goal Seek</b> does.)',
       vars: `Parts = ${n(v, 0)} per service · fixed cost = ${n(fc, 0)} · services = ${n(q, 0)} · target profit = ${n(goal, 0)} · price today = ${n(now, 0)}`,
       data: [['Price today', K('p', now)], ['Parts per service', K('v', v)], ['Shop cost per month', K('f', fc)], ['Services per month', K('q', q)], ['Target profit', K('g', goal)]],
       steps: [
         S('prof', 'Profit today', '({p}-{v})*{q}-{f}', 'unit margin times services, minus the shop cost', 'money'),
         S('need', 'Money that must come in', '{f}+{v}*{q}+{g}', 'all costs plus the target profit', 'money'),
-        S('price', 'Price needed', '{need}/{q}', 'shared over the services', 'money'),
-        S('up', 'Price increase', '{price}/{p}-1', 'new price divided by the old price, minus 1', 'pct'),
+        S('price', 'Price needed', '{need}/{q}', 'shared over the services. Each service must bring in the same part of the money.', 'money'),
+        S('up', 'Price increase', '{price}/{p}-1', 'new price divided by the old price, minus 1. The 1 is the old price itself (100%), so only the increase is left.', 'pct'),
       ],
-      answers: [{ label: 'Profit today', of: 'prof', kind: 'money' }, { label: 'Price that reaches the target', of: 'price', kind: 'money', how: 'Work backwards. Costs plus target profit is the money that must come in. Divide it by the number of services.' }, { label: 'Increase from today (%)', of: 'up', kind: 'pct', how: 'Compare the new price with the old one: new ÷ old − 1.' }],
+      answers: [{ label: 'Profit today', of: 'prof', kind: 'money' }, { label: 'Price that reaches the target', of: 'price', kind: 'money', how: 'Work backwards. How much money must come in to pay all costs <b>and</b> leave the target? Costs plus target profit is the money that must come in. Divide it by the number of services.' }, { label: 'Increase from today (%)', of: 'up', kind: 'pct', how: 'Compare the new price with the old one: new ÷ old − 1. The 1 stands for the old price (100%). Take it away, and only the increase is left.' }],
       more: (at, fill) => { // other layouts (round 7)
         return [
           { alt: { M1: fill('{g}-{prof}'), M2: fill('M1/{q}'), [at.price]: fill('{p}+M2') },
@@ -239,7 +244,7 @@ const targetPrice = {
         { id: 'up-m3', at: 'up', wrong: '({g}-{prof})/{prof}', why: 'This is how much the profit must grow, not the price.', fix: 'Compare the new price with the price of today.' },
         { id: 'up-m4', at: 'up', wrong: '(({f}+{g})/{q})/({p}-{v})-1', why: 'This is how much the margin per service must grow, not the price.', fix: 'Divide the new price by the price of today, and subtract 1.' },
       ],
-      meaning: 'This only works if the number of services really stays the same. In real life a higher price often means fewer customers. You study that in Topic 9.',
+      meaning: (v) => `${who} must raise the price from ${n(now, 0)} to about ${n(v('price'), 2)} DKK to earn ${n(goal, 0)} DKK a month. This only works if the number of services really stays the same. In real life a higher price often means fewer customers. You study that in Topic 9.`,
     };
   },
 };
@@ -254,14 +259,14 @@ const discount = {
       vars: `Order you need = ${n(q, 0)} · bigger order = ${n(b3, 0)} · the price steps start at 1, ${n(b2, 0)} and ${n(b3, 0)}`,
       data: [['Order size from', 'Price per box'], [K('t.1', 1), K('c.1', c1)], [K('t.2', b2), K('c.2', c2)], [K('t.3', b3), K('c.3', c3)], ['Boxes needed', K('q', q)], ['Bigger order', K('big', b3)]],
       steps: [
-        S('p1', 'Price for the order you need', 'VLOOKUP({q},{t.1}:{c.3},2)', 'the last row that is not above the order', 'money'),
+        S('p1', 'Price for the order you need', 'VLOOKUP({q},{t.1}:{c.3},2)', 'VLOOKUP takes the last row that is not above the order', 'money'),
         S('k1', 'Cost of the order you need', '{p1}*{q}', 'price times boxes', 'money'),
         S('p2', 'Price for the bigger order', 'VLOOKUP({big},{t.1}:{c.3},2)', 'now the order reaches the last step', 'money'),
         S('k2', 'Cost of the bigger order', '{p2}*{big}', 'price times boxes', 'money'),
-        S('save', 'Saved by ordering more', '{k1}-{k2}', 'first cost minus second cost', 'money'),
+        S('save', 'Saved by ordering more', '{k1}-{k2}', 'first cost minus second cost. Above 0 means that the bigger order is cheaper.', 'money'),
       ],
       answers: [{ label: `Cost of ${n(q, 0)} boxes`, of: 'k1', kind: 'money' }, { label: `Cost of ${n(b3, 0)} boxes`, of: 'k2', kind: 'money', how: 'Do the same again for the bigger order. It reaches the next price step.' }, { label: 'Saving with the bigger order (minus if it costs more)', of: 'save', kind: 'money', how: 'Cost of the small order minus cost of the big one.' },
-        { make: (v) => choose('What should the firm do, if it can use or store the extra boxes for free?', [['Order the bigger number', v('save') > 0 ? 'More boxes for less money.' : 'The bigger order costs more in total. It is only smart if the extra boxes are worth that money.'], [`Order exactly ${n(q, 0)}`, v('save') > 0 ? 'The bigger order costs less in total, and you even get more boxes.' : 'The lower price per box does not make up for the extra boxes you pay for.']], v('save') > 0 ? 0 : 1), kind: 'choice' }],
+        { make: (v) => choose('What should the firm do, if it has no use for the extra boxes but can store them for free?', [['Order the bigger number', v('save') > 0 ? 'More boxes for less money.' : 'The bigger order costs more in total, and the firm has no use for the extra boxes.'], [`Order exactly ${n(q, 0)}`, v('save') > 0 ? 'The bigger order costs less in total, and you even get more boxes.' : 'The lower price per box does not make up for the extra boxes you pay for.']], v('save') > 0 ? 0 : 1, { how: 'Look at the saving. If it is above 0, the bigger order costs less in total, and you even get more boxes. If it is below 0, you pay more for boxes you do not need.' }), kind: 'choice' }],
       slips: [
         { at: 'p1', wrong: '{c.3}', why: 'You used the lowest price, but the order is just below that step.', fix: `The price ${n(c3, 0)} starts at ${n(b3, 0)} boxes. For ${n(q, 0)} boxes use the row above it.` },
         { at: 'p1', wrong: '{c.1}', why: 'You used the first price.', fix: `The order is above ${n(b2, 0)} boxes, so all boxes get the price of the second row.` },
@@ -288,7 +293,7 @@ const discount = {
         { id: 'save-m5', at: 'save', wrong: '({p1}-{p2})*{big}', why: 'You compared both prices for the bigger number of boxes.', fix: 'Without the bigger order the firm buys fewer boxes. Take the cost of the small order minus the cost of the big one.' },
         { id: 'save-m6', at: 'save', wrong: '({c.1}-{c.3})*{big}', why: 'You compared with the first price.', fix: 'Compare the two orders: the cost of the small one minus the cost of the big one.' },
       ],
-      meaning: 'Just below a price step it often pays to round the order up. Always compare the total cost, not only the price per box.',
+      meaning: (v) => `${v('save') > 0 ? `Order ${n(b3, 0)} boxes. That costs ${n(v('save'), 0)} DKK less, and the firm gets ${b3 - q} extra boxes.` : v('save') < 0 ? `Order exactly ${n(q, 0)} boxes. The bigger order costs ${n(-v('save'), 0)} DKK more, and the firm does not need the ${b3 - q} extra boxes.` : `Both orders cost the same in total. There is nothing to save, so order exactly the ${n(q, 0)} boxes the firm needs.`} Always compare the total cost, not only the price per box.`,
     };
   },
 };
@@ -306,7 +311,7 @@ const whatIf = {
       along: 'p',
       check: (v) => [1, 2, 3, 4, 5].filter((i) => v(`pr.${i}`) === v('best')).length === 1 && v('best') > 0 && v('q.5') > 0,
       steps: [
-        B('q', 5, 'Units sold', (i) => `{$a}-{$b}*{p.${i}}`, 'the rule from the text', 'num'),
+        B('q', 5, 'Units sold', (i) => `{$a}-{$b}*{p.${i}}`, `the rule from the text. For each 1 DKK in the price, the firm sells ${b} units less.`, 'num'),
         B('pr', 5, 'Profit', (i) => `({p.${i}}-{$c})*{q.${i}}-{$f}`, 'unit margin times units, minus the web shop', 'money'),
         S('best', 'Best profit', 'MAX({pr})', 'the largest number in the profit column', 'money'),
         S('bp', 'Best price', 'INDEX({p},MATCH({best},{pr},0))', 'the price in the same row', 'num'),
@@ -364,7 +369,7 @@ const whatIf = {
         { id: 'bp-m2', at: 'bp', wrong: 'MIN({p})', why: 'You took the lowest price, where most covers are sold.', fix: 'Selling most is not the goal. Find the row with the largest profit.' },
         { id: 'bp-m3', at: 'bp', wrong: 'INDEX({q},MATCH({best},{pr},0))', why: 'You read the units in the best row, not the price.', fix: 'Take the number from the price column in the same row.' },
       ],
-      meaning: (v) => `At a low price you sell a lot but earn little on each one. At a high price it is the other way round. In this table ${s(v('bp'), 0)} DKK is the best balance.`,
+      meaning: (v) => `At a low price you sell a lot but earn little on each one. At a high price it is the other way round. In this table ${s(v('bp'), 0)} DKK is the best balance, so choose that price. It gives ${n(v('best'), 0)} DKK a week.${v('pr.1') < 0 ? ` At ${p0} DKK the profit is negative: the firm loses money.` : ''}`,
     };
   },
 };

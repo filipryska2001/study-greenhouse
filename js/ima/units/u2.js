@@ -12,7 +12,7 @@ export default {
     { t: 'Samples where chance decides', c: '2-stratified', h: `
       <p>In a <b>probability sample</b>, chance picks the people, and everybody has a known chance to be picked. This is the best way to be able to speak for the whole population.</p>
       <ul><li><b>Simple random</b>: pull names from a hat.</li>
-      <li><b>Systematic</b>: take every 10th name on the list.</li>
+      <li><b>Systematic</b>: start at a random name, then take every 10th name on the list.</li>
       <li><b>Stratified</b>: split people into groups first (for example countries), then draw at random <b>from every group</b>.</li>
       <li><b>Cluster</b>: split into many small areas (for example shops), pick <b>some areas</b> at random and ask people there.</li></ul>` },
     { t: 'Samples where you decide', c: '2-snowball', h: `
@@ -26,19 +26,30 @@ export default {
       <p>There are two different kinds of error:</p>
       <ul><li><b>Sampling error</b>: by chance your sample is a bit different from the population. A <b>bigger</b> sample makes this smaller.</li>
       <li><b>Bias</b>: something pushes your result to one side again and again. A bigger sample does <b>not</b> help.</li></ul>
-      <p>A common bias is <b>non-response bias</b>: the people who do not answer are different from those who do. A usual check is to compare early and late answers.</p>
-      <div class="imaex"><b>Response rate</b> = answers you can use ÷ people you asked. 240 answers from 1,200 people = 20%.</div>` },
+      <p>A common bias is <b>non-response bias</b>: the people who do not answer are different from those who do. For example, only the happy customers answer.</p>
+      <p>You cannot see what people would have said if they never answer. But people who answer late, after a reminder, almost did not answer. So they are probably a bit like the ones who never do. The usual check is to compare <b>early and late answers</b>. If they look alike, that is a good sign.</p>
+      <div class="imaex"><b>Response rate</b> = answers you can use ÷ people you asked. 240 answers from 1,200 people: 240 ÷ 1,200 = 0.20 = 20%. Empty answers do not count as answers you can use.</div>` },
     { t: 'Write questions that people understand', c: '2-double', h: `
       <ul><li><b>One thing at a time.</b> "The bike is fast and cheap" asks two things. This is a <b>double-barrelled</b> question.</li>
-      <li><b>Do not push.</b> "Do you agree that our great bikes are safe?" is a <b>leading</b> question.</li>
+      <li><b>Do not push.</b> "Do you agree that our great bikes are safe?" is a <b>leading</b> question. It pushes people to say yes.</li>
       <li><b>Use easy words</b> and no "not" inside the question.</li>
-      <li><b>Be exact.</b> "Often" means different things to different people. "How many times last month?" is better.</li>
+      <li><b>Be exact.</b> "Often" is a <b>vague</b> word: it means different things to different people. "How many times last month?" is better.</li>
       <li>Easy questions first. Personal ones (age, income) last.</li></ul>
-      <p>Always do a <b>pretest</b>: let a few people try the survey before you send it out.</p>` },
+      <p>Always do a <b>pretest</b>: let a few people try the survey before you send it out. Then you can still fix unclear questions.</p>
+      <p>The whole plan has six steps:</p>
+      <ol><li>Decide what you want to know.</li>
+      <li>Choose the people you want to ask. This comes before the questions, because the words and the language must fit these people.</li>
+      <li>Write the questions and scales.</li>
+      <li>Translate, and translate back. One person translates the survey, for example from English to Polish. Another person translates it back to English. If the two English texts differ, the translation has a mistake.</li>
+      <li>Pretest, in the languages you will use.</li>
+      <li>Send out the survey.</li></ol>` },
     { t: 'Answer scales, and one hidden trap', c: '2-cmb', h: `
       <p>A <b>Likert scale</b> lets people say how much they agree, often from 1 (not at all) to 7 (fully). Label the scale clearly and give it the same distance on both sides of the middle.</p>
-      <p>The trap is called <b>common method bias</b>. When the same person answers everything, in the same survey, at the same time, the answers can hang together just because of the method. Then a link looks stronger than it is.</p>
-      <p>What helps: promise that answers are anonymous, use different scale types, mix the order, and get the outcome from another source (for example real sales numbers).</p>` },
+      <p>The trap is called <b>common method bias</b>. When the same person answers everything, in the same survey, at the same time, the answers can hang together just because of the method. For example, a person in a good mood gives high numbers everywhere. Then a link looks stronger than it is.</p>
+      <p>The best help: get the <b>outcome</b> from another source. The outcome is the result you want to explain, here loyalty. If trust comes from the survey and loyalty from real sales numbers, the two no longer share the same method.</p>
+      <p>These things also help a bit, but all answers still come from the same person:</p>
+      <ul><li>Promise that answers are <b>anonymous</b> (nobody sees who said what). Then people are more honest.</li>
+      <li>Use different scale types and mix the order of the questions. Then people must think again and do not just repeat their last answer.</li></ul>` },
   ],
   items: [
     mc('2-population', 'Solsikke Bikes wants to know what all its Polish customers think. It asks 300 of them. What are the 300 called?', 'The sample', [
@@ -53,7 +64,7 @@ export default {
       'For example a customer list or a business register. If people are missing on the list, they can never be in your sample.', 'Before you can pick somebody, you need something to pick from.'),
     mc('2-stratified', 'You want to be sure that all four countries are in your sample. You split customers by country and draw 100 at random from each. What is this?', 'Stratified sampling', [
       ['Cluster sampling', 'In cluster sampling you pick only <b>some</b> of the groups. Here you draw from <b>every</b> group.'],
-      ['Quota sampling', 'Quota also has fixed numbers per group, but the people are not drawn at random.'],
+      ['Simple random sampling', 'Then you draw from one big list. A small country could be missing.'],
       ['Systematic sampling', 'Systematic means that you take every 10th (or 20th) name on a list. Here you make groups by country first and then draw at random in each one.']],
       'Groups first, then a random draw from <b>every</b> group. That is stratified.', 'Do you use all the groups or only some? Is it random inside the group?'),
     mc('2-cluster', 'A chain has 200 shops. You pick 15 shops at random and ask all customers who come in. What is this?', 'Cluster sampling', [
@@ -98,7 +109,7 @@ export default {
       'People show you which questions they do not understand, and if the survey takes too long. After you send it, it is too late.', 'What can you still change at this point?'),
     mc('2-cmb', 'Every person answers all questions in one survey at one time. Which problem can this give?', 'Common method bias', [
       ['A too low response rate', 'The response rate is about how many people answer. Here the problem is that all answers come from the same person in the same way.'],
-      ['A formative measure', 'Formative means that the questions together build an idea, like parts of a whole. You meet this in unit 7. It is not a problem with the survey.'],
+      ['A bad translation', 'A bad translation comes from the person who translates, not from asking everything at one time.'],
       ['A cluster sample', 'A cluster sample is a way to pick people, for example 15 shops at random. Here the problem is how people answer, not how you pick them.']],
       'The answers can hang together only because of the shared method. Then the links look stronger than they really are.', 'The same person, the same method, the same time.'),
     mc('2-cmbfix', 'What is the best way to lower common method bias?', 'Get the outcome from another source', [

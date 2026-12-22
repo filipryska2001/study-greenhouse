@@ -243,7 +243,6 @@ export default {
     D3: 'Profitability index: PV of future cash flows divided by the cost',
     D4: 'NPV: PV of future cash flows minus the cost',
   };
-  const map = { 'PV of future cash flows': 'D1', 'Profitability index': 'D3', NPV: 'D4' };
-  return { cells, answers: ex.answers.map((a) => map[a.label]), names };
+  return { cells, answers: ['D1', 'D3', 'D4'], names };
 },
 };
