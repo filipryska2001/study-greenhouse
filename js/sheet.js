@@ -285,6 +285,14 @@ function variance(v, ddof) {
 }
 
 
+// black or white text, whichever reads best on this background colour (#rrggbb)
+const inkOn = (hex) => {
+  const n = parseInt(String(hex).slice(1), 16);
+  if (!isFinite(n)) return '';
+  const l = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * l(n >> 16) + 0.7152 * l((n >> 8) & 255) + 0.0722 * l(n & 255) > 0.18 ? '#1f2a2a' : '#ffffff';
+};
+
 // Function help for autocomplete: signature and a short description.
 export const FUNC_HELP = {
   PV: ['rate, nper, pmt, [fv], [type]', 'Present value of a loan or annuity'],
@@ -587,8 +595,9 @@ export class SheetView {
     const syncScroll = (el, mir) => () => { mir.firstChild.style.transform = `translateX(${-el.scrollLeft}px)`; };
     this.fbar.addEventListener('scroll', syncScroll(this.fbar, this.mirrorF));
     this.fbar.addEventListener('focus', () => { this.startEdit(); this.highlight(); });
-    this.onUp = () => { this.dragging = false; this.selDragging = false; document.documentElement.classList.remove('sheetdrag'); };
+    this.onUp = () => { this.dragging = false; this.selDragging = false; document.removeEventListener('mousemove', this.onEdge); clearInterval(this.edgeT); this.edgeT = 0; document.documentElement.classList.remove('sheetdrag'); };
     document.addEventListener('mouseup', this.onUp);
+    this.onEdge = (e) => { this.edgeXY = [e.clientX, e.clientY]; if (!this.edgeT) this.edgeT = setInterval(() => this.edgeScroll(), 50); };
     this.fref = bar.querySelector('.fref');
 
     const wrap = document.createElement('div');
@@ -697,6 +706,7 @@ export class SheetView {
     this.point = { inp, start, end: pos, text: v.slice(start, pos), anchor: ref };
     this.putPoint(ref);
     this.dragging = true;
+    document.addEventListener('mousemove', this.onEdge);
     return true;
   }
 
@@ -712,6 +722,7 @@ export class SheetView {
     this.clearRange();
     this.clickEdit = ref; // clicked with the mouse: typing adds to what is there instead of wiping it
     this.anchor = ref; this.selDragging = true;
+    document.addEventListener('mousemove', this.onEdge);
     document.documentElement.classList.add('sheetdrag');
   }
 
@@ -1229,6 +1240,19 @@ export class SheetView {
     this.refresh(keepDisplay ? null : undefined);
   }
 
+  // dragging past the edge of the visible sheet scrolls it and marks the cell under the pointer, like Excel
+  edgeScroll() {
+    if (!this.wrap.isConnected) { this.onUp(); return; }
+    const box = this.wrap.closest('.ownscroll') || this.wrap, r = box.getBoundingClientRect(), g = this.wrap.getBoundingClientRect(), [x, y] = this.edgeXY;
+    const dy = y > r.bottom - 4 ? 14 : y < r.top + 14 ? -14 : 0, dx = x > g.right - 4 ? 20 : x < g.left + 10 ? -20 : 0;
+    if (!dy && !dx) return;
+    box.scrollTop += dy; this.wrap.scrollLeft += dx;
+    const px = Math.min(g.right - 6, Math.max(g.left + 40, x)), py = Math.min(r.bottom - 6, Math.max(r.top + 6, y));
+    const cell = document.elementsFromPoint(px, py).find((el) => el.dataset.ref && this.wrap.contains(el));
+    if (!cell) return;
+    if (this.dragging) this.dragTo(cell.dataset.ref); else this.setRange(this.anchor, cell.dataset.ref);
+  }
+
   // ---- autocomplete ----
   suggest(inp) {
     const pos = inp.selectionStart ?? inp.value.length;
@@ -1257,7 +1281,13 @@ export class SheetView {
     // the popup is fixed to the window, so a narrow spreadsheet column never cuts the one-line hint off
     const vw = document.documentElement.clientWidth;
     this.pop.style.left = Math.max(4, Math.min(r.left, vw - this.pop.offsetWidth - 4)) + 'px';
-    this.pop.style.top = (hintOnly ? r.top - this.pop.offsetHeight - 4 : r.bottom + 2) + 'px';
+    // keep the whole list on the screen: under the cell, or above it when there is more room there
+    this.pop.style.maxHeight = '';
+    const vh = document.documentElement.clientHeight, below = vh - r.bottom - 8, above = r.top - 8, need = this.pop.offsetHeight;
+    const up = hintOnly || (need > below && above > below);
+    if (!hintOnly) this.pop.style.maxHeight = Math.max(120, up ? above : below) + 'px';
+    this.pop.style.top = (up ? r.top - this.pop.offsetHeight - 4 : r.bottom + 2) + 'px';
+    this.pop.querySelector('.sug.on')?.scrollIntoView({ block: 'nearest' });
     this.pop.querySelectorAll('.sug').forEach((d) => d.addEventListener('mousedown', (ev) => { ev.preventDefault(); this.acceptSuggest(d.dataset.f); }));
   }
   hideSuggest() { this.pop.classList.add('hidden'); this.sugList = []; this.sugIdx = 0; }
@@ -1401,7 +1431,9 @@ export class SheetView {
     td.style.verticalAlign = f.va === 't' ? 'top' : f.va === 'b' ? 'bottom' : f.va === 'm' ? 'middle' : '';
     td.classList.toggle('va', !!f.va); td.classList.toggle('va-t', f.va === 't'); td.classList.toggle('va-m', f.va === 'm'); td.classList.toggle('va-b', f.va === 'b');
     td.style.background = f.fill || '';
-    inp.style.color = f.color || '';
+    // text without its own colour stays readable on a coloured cell, in the light and the dark theme
+    const ink = f.color || (f.fill ? inkOn(f.fill) : '');
+    inp.style.color = ink;
     inp.style.fontFamily = f.font ? `"${f.font}", sans-serif` : '';
     inp.style.fontSize = f.fs ? `${f.fs}pt` : '';
     const line = (k) => (f[k] === 2 ? '2.5px solid var(--ink)' : f[k] ? '1.5px solid var(--ink)' : '');
@@ -1411,7 +1443,7 @@ export class SheetView {
     let cv = td.querySelector(':scope > .cv');
     if (f.wrap) {
       if (!cv) { cv = document.createElement('span'); cv.className = 'cv'; td.insertBefore(cv, inp); }
-      cv.textContent = inp.value; cv.style.color = f.color || ''; cv.style.fontFamily = inp.style.fontFamily; cv.style.fontSize = inp.style.fontSize;
+      cv.textContent = inp.value; cv.style.color = ink; cv.style.fontFamily = inp.style.fontFamily; cv.style.fontSize = inp.style.fontSize;
       td.classList.add('wrap');
     } else if (cv) { cv.remove(); td.classList.remove('wrap'); }
   }
