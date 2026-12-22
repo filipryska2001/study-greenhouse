@@ -254,9 +254,7 @@ const LIB = {
         'You took the plain average of the two costs. The WACC is a WEIGHTED average: each cost counts as much as its share of the firm, so equity and debt do not count half each.',
         'Multiply each cost by its weight and add: equity weight × cost of equity + debt weight × after-tax cost of debt.');
     add('equity-only', 'D3', `=${re}`,
-        d.has(/Debt-equity ratio/)
-          ? 'Your WACC equals the return shareholders require. Either you left the debt out (the firm is also financed by cheaper debt, so it must be in the average), or you raised the cost of equity again with Modigliani-Miller and left out the tax, which lands on the same number. The required return given is already the levered one.'
-          : 'You used the return shareholders require as the WACC and left the debt out. The firm is also financed by debt, which is cheaper, so it must be in the average.',
+        'Your WACC is just the return shareholders require. That is the cost of EQUITY only. The firm is also financed by debt, which is cheaper, so the WACC must be an average of the two and lie below the cost of equity.',
         'Add the debt part: debt weight × borrowing rate × (1 − tax rate).');
     add('rates-swapped', 'D3', `=D1*${rd}+D2*${re}*(1-${t})`,
         'You swapped the two rates: the equity weight is multiplied by the borrowing rate and the debt weight by the shareholders\' return.',
@@ -271,7 +269,7 @@ const LIB = {
         'In the debt part you multiplied by the equity weight. Each cost must be multiplied by its own weight.',
         'Use the debt weight in the debt part.');
     add('no-tax', 'D3', `=D1*${re}+D2*${rd}`,
-        'The tax saving on debt is missing: you used the borrowing rate before tax (or worked out the after-tax rate but pointed to the pre-tax one). Interest is tax deductible, so debt really costs only the rate times (1 − tax rate).',
+        'The tax saving on debt is missing: you used the borrowing rate before tax. Interest is tax deductible, so debt really costs only the rate times (1 − tax rate).',
         'Multiply the borrowing rate by (1 − tax rate) in the debt part.');
     add('equity-not-weighted', 'D3', `=${re}+D2*${rd}*(1-${t})`,
         'The cost of equity is not multiplied by the equity weight, so it counts in full and the WACC is far too high.',
@@ -295,7 +293,7 @@ const LIB = {
         'You divided the borrowing rate by (1 + tax rate). The cost after tax is the rate times (1 − tax rate).',
         'Multiply the borrowing rate by (1 − tax rate).');
     add('tax-as-points', 'D3', `=D1*${re}+D2*(${rd}-${t})`,
-        'You subtracted the tax rate from the borrowing rate. The tax takes away a PART of the interest, so you must multiply by (1 − tax rate), not subtract percentage points.',
+        'You took off the tax rate times the whole LOAN (the same as taking the tax rate off the borrowing rate in percentage points). Tax is saved only on the INTEREST, so the saving is the tax rate times the interest, which is much smaller.',
         'Use borrowing rate × (1 − tax rate).');
     add('tax-saving-unweighted', 'D3', `=D1*${re}+D2*${rd}-${t}*${rd}`,
         'You took the tax saving (tax rate × borrowing rate) off the whole WACC without multiplying it by the debt weight. The saving only applies to the debt part.',
@@ -365,7 +363,7 @@ const LIB = {
         'You took the equity part off the WACC but did not divide what is left by the debt weight. What is left is debt weight × cost of debt, not the cost of debt itself.',
         'Divide (WACC − equity weight × cost of equity) by the debt weight.');
       add('kd-divide-equity-weight', 'D3', `=(${W}-D1*${re})/D1`,
-        'You divided by the equity weight. What is left after taking the equity part off the WACC is the DEBT part, so you must divide by the debt weight.',
+        'After taking the equity part off the WACC, what is left is the cost of ALL the debt together. In your number it is measured per part of EQUITY. Divide it by the weight of debt to get the cost of the debt itself.',
         'Divide by the debt weight: (WACC − equity weight × cost of equity) / debt weight.');
       add('kd-debt-weight-on-equity', 'D3', `=(${W}-D2*${re})/D2`,
         'You multiplied the cost of equity by the debt weight. The cost of equity must be multiplied by the equity weight.',
@@ -445,7 +443,7 @@ const LIB = {
       'Debt weight = ratio / (1 + ratio) goes with the cost of debt; divide by the equity weight 1 / (1 + ratio).',
       { D1: `=${de}/(1+${de})`, D2: `=1/(1+${de})` });
     add('weights-not-converted', 'D4', `=${W}-${de}*D3`,
-      'Your answer is the WACC minus the debt-equity ratio times the cost of debt. Either you used 1 and the ratio as the weights without turning them into shares of the whole firm, or the brackets are missing so only the debt part was divided by the equity weight (which gives the same number).',
+      'Your answer is the WACC minus the debt-equity ratio times the cost of debt. That counts equity as 1 whole part and debt as the ratio on top of it, so the parts add up to more than 1. The weights must be parts of the WHOLE firm, and then the whole difference is divided by the equity weight.',
       'Use debt weight = ratio / (1 + ratio) and equity weight = 1 / (1 + ratio), and put brackets around the top: =(WACC-debt weight*cost of debt)/equity weight.',
       { D1: '=1', D2: `=${de}` });
     add('no-weights', 'D4', `=${W}-D3`,
@@ -911,8 +909,8 @@ const LIB = {
         why: 'You added the risk adjustment to the cost of equity before weighting. The question adds it to the WACC itself, and only once, for the project\'s rate.',
         fix: 'Work out the plain WACC first, then add the risk adjustment to it in the next step.' },
       { id: 'no-adj', step: 'D4', wrong: '=D3',
-        why: 'You did not add the risk adjustment. The project is riskier than the firm\'s normal business, so its discount rate must be higher than the WACC.',
-        fix: 'Discount rate for the project = WACC + the risk adjustment.' },
+        why: 'Your project rate is only the WACC: the risk adjustment is not in it. The project is riskier than the firm\'s normal business, so its discount rate must be higher than the WACC.',
+        fix: 'Keep the WACC as it is, and add the risk adjustment to it to get the project rate.' },
       { id: 'adj-as-whole', step: 'D4', wrong: '=D3+1',
         why: 'You typed the risk adjustment as a whole number, so Excel added 100% instead of one percent. A percent must be typed with the % sign or as a decimal.',
         fix: 'Click the risk adjustment cell instead of typing the number.' },
@@ -1042,13 +1040,13 @@ const LIB = {
         fix: 'CAPM: treasury bill yield + beta × premium.' },
       { id: 'capm-g-as-beta', step: 'D4', wrong: `=${rf}+${g}*D3`,
         why: 'You used the dividend growth rate where beta belongs. Beta is the share\'s risk compared with the market and is given as its own number.',
-        fix: 'Use the beta cell in the CAPM formula.' },
+        fix: 'Multiply the market premium by the beta of the share.' },
       { id: 'capm-rf-as-beta', step: 'D4', wrong: `=${rf}+${rf}*D3`,
         why: 'You used the treasury bill yield where beta belongs. Beta is the share\'s risk compared with the market and is given as its own number.',
-        fix: 'Use the beta cell in the CAPM formula.' },
+        fix: 'Multiply the market premium by the beta of the share.' },
       { id: 'capm-div-as-beta', step: 'D4', wrong: `=${rf}+${div}*D3`,
         why: 'You used the dividend where beta belongs. Beta is the share\'s risk compared with the market and is given as its own number.',
-        fix: 'Use the beta cell in the CAPM formula.' },
+        fix: 'Multiply the market premium by the beta of the share.' },
       { id: 'avg-sum', step: 'D5', wrong: '=D2+D4',
         why: 'You added the two costs but did not divide. An average of two numbers is their sum divided by 2.',
         fix: 'Average = (dividend model cost + CAPM cost) / 2.' },
@@ -1057,7 +1055,7 @@ const LIB = {
         fix: 'Average = (dividend model cost + CAPM cost) / 2.' },
       { id: 'avg-no-brackets', step: 'D5', wrong: '=D2+D4/2',
         why: 'The brackets are missing, so Excel halves only the CAPM cost and then adds the full dividend-model cost.',
-        fix: 'Put brackets around the sum: (D2 + D4)/2.' },
+        fix: 'Add the two costs of equity first (in brackets), and then divide the total by 2.' },
       { id: 'avg-copy-capm', step: 'D5', wrong: '=D4',
         why: 'You did not take the average: the cell just repeats the CAPM answer. The question asks for the average of both estimates.',
         fix: 'Average = (dividend model cost + CAPM cost) / 2.' },
@@ -1119,7 +1117,7 @@ const MORE = {
       m1('pref-tax-share', 'D6', `=${dp}/${pp}*${t}`, 'You multiplied by the tax rate. Tax plays no part in the cost of preference shares.', P),
       { alt: { H1: `=2*${T}`, H2: `=${c}*${F}`, D1: '=H2/2', D3: `=RATE(H1,D1,-D2,${F})` }, names: { H1: 'Number of half-years: twice the years left', H2: 'Coupon for a whole year: coupon rate times face value', D1: 'Coupon each half-year: the yearly coupon divided by 2' },
         lib: [m1('n-years', 'H1', `=${T}`, 'You counted years. The bond pays twice a year, so the number of payments is 2 × years.', 'Number of half-years = 2 × years.'), m1('n-half', 'H1', `=${T}/2`, 'You divided the years by 2. There are two half-years in every year, so multiply by 2.', 'Number of half-years = 2 × years.')] },
-      { alt: { D1: `=${+(pn(d.raw[c]) * +d.raw[F] / 2).toFixed(8)}`, D2: `=${+(+d.raw[q] / 100 * +d.raw[F]).toFixed(8)}`, D3: `=RATE(${2 * +d.raw[T]},D1,-D2,${d.raw[F]})` }, names: {}, lib: [] },
+      { alt: { D1: `=${+(pn(d.raw[c]) * +d.raw[F] / 2).toFixed(8)}`, D2: `=${+(+d.raw[q] / 100 * +d.raw[F]).toFixed(8)}`, D3: `=RATE(${2 * +d.raw[T]},D1,-D2,${d.raw[F]})` }, names: {}, lib: [m1('coupon-on-price-typed', 'D1', `=${c}*${+(+d.raw[q] / 100 * +d.raw[F]).toFixed(8)}/2`, 'You took the coupon on the bond price today. The coupon is always paid on the FACE value, the amount printed on the bond. The price only decides what you pay for it.', C)] },
       { alt: { H1: `=1-${t}`, D5: '=D4*H1' }, names: { H1: 'Part that is left after tax: 1 minus the tax rate' }, lib: [] },
     ];
   },
@@ -1253,7 +1251,7 @@ const MORE = {
     const C = d.at(/First-year saving/), g = d.at(/^Growth/), de = d.at(/Debt-equity/), re = d.at(/Cost of equity/), rd = d.at(/After-tax cost of debt/), adj = d.at(/Risk adjustment/);
     const E = 'Equity weight = 1 / (1 + ratio); debt weight = ratio / (1 + ratio).', W = 'WACC = equity weight × cost of equity + debt weight × after-tax cost of debt.', A = 'Project rate = WACC + risk adjustment.', P = 'Maximum price = first-year saving / (project rate − growth).';
     return [
-      m1('we-one-minus', 'D1', `=1-${de}`, 'You took the debt-equity ratio off 1, as if it were the weight of debt. The ratio compares debt with EQUITY, not with the whole firm.', E),
+      m1('we-one-minus', 'D1', { D1: `=1-${de}`, D2: `=${de}` }, 'You used the debt-equity ratio as the weight of debt and the rest as the weight of equity. The ratio compares debt with EQUITY, not with the whole firm.', E),
       m1('we-inverted', 'D1', `=1/${de}`, 'You divided 1 by the ratio. That compares equity with debt, not with the whole firm.', E),
       m1('weights-swapped', 'D1', { D1: `=${de}/(1+${de})`, D2: `=1/(1+${de})` }, 'You swapped the two weights: equity got the weight of debt.', E),
       m1('weights-half', 'D1', { D1: '=0.5', D2: '=0.5' }, 'You gave equity and debt the same weight. The weights follow from the debt-equity ratio.', E),
@@ -1455,18 +1453,218 @@ const MORE = {
     return L;
   },
 };
+// ---- more mistakes (second round). They are left out of the pairs below, so that the lists stay short; `pair: 1` keeps one in ----
+const m2 = (...a) => ({ ...m1(...a), solo: 1 });
+const MORE2 = {
+  'cost-of-debt': (ex, d) => {
+    const c = d.at(/^Coupon rate$/), T = d.at(/^Years left$/), q = d.at(/^Bond price/), F = d.at(/^Face value$/), t = d.at(/^Tax rate$/), dp = d.at(/^Preference dividend$/), pp = d.at(/^Preference share price$/);
+    const Y = 'Pre-tax cost of debt = 2 × RATE(2 × years, half-year coupon, −bond price, face value).', A = 'After-tax cost of debt = pre-tax cost of debt × (1 − tax rate).', P = 'Cost of preference shares = yearly dividend / share price.', C = 'Half-year coupon = coupon rate × face value / 2.', K = `${c}*${F}`;
+    const X = 'You used a home-made formula for the yield: the coupon and the gap between face value and price, divided by a price. ';
+    return [
+      m2('h9-part-full-coupon', 'D1', `=${c}*${F}`, 'This is the coupon of a whole year. The bond pays two times a year, so each payment is only half of it.', 'Coupon rate times face value, divided by 2.'),
+      m2('h9-part-price-percent', 'D2', `=${q}`, 'This is the price in percent of the face value. It is not yet an amount of money.', 'Multiply the face value by the price in percent, divided by 100.'),
+      m2('y2-gap-not-spread', 'D4', `=(${K}+${F}-D2)/((${F}+D2)/2)`, X + 'But the whole gap was counted in ONE year. You only get it at the end, after all the years that are left. RATE works this out exactly.', Y),
+      m2('y2-gap-not-spread-price', 'D4', `=(${K}+${F}-D2)/D2`, X + 'But the whole gap was counted in ONE year. You only get it at the end, after all the years that are left. RATE works this out exactly.', Y),
+      m2('y2-approx-reversed', 'D4', `=(${K}-(${F}-D2)/${T})/((${F}+D2)/2)`, 'You used the rule of thumb for a yield, but with the gap the wrong way round. When the price is above face value you LOSE the gap, when it is below you gain it. RATE handles this by itself.', Y),
+      m2('y2-over-average', 'D4', `=${K}/((${F}+D2)/2)`, 'You divided the yearly coupon by the average of price and face value. That leaves out that you get the face value back at the end, not the price you pay today.', Y),
+      m2('y2-total-per-year', 'D4', `=(${K}*${T}+${F}-D2)/D2/${T}`, 'You added up all the money you gain and divided by the years. A yield must also count that later money is worth less, and RATE does that.', Y),
+      m2('y2-coupon-minus-price', 'D4', `=${c}-(${q}/100-1)`, 'You took the premium in the price off the coupon rate. The premium is lost over ALL the years that are left, so the yield lies only a little below the coupon rate.', Y),
+      m2('y2-face-plus-coupon', 'D3', `=RATE(2*${T},D1,-D2,${F}+D1)`, 'You added the last coupon to the face value. RATE already counts a coupon in every period, so the last one is counted twice.', 'RATE(2 × years, half-year coupon, −bond price, face value).'),
+      m2('y2-power-years', 'D4', `=(1+D3)^${T}-1`, 'You let the half-year yield grow for as many periods as there are years. That gives the growth over a long time, not a cost per year.', Y),
+      { ...m2('c2-taxed', 'D1', `=${K}/2*(1-${t})`, 'You took tax off the coupon before you worked out the yield. The first cost must be BEFORE tax: use the full coupon here, and take the tax off once, at the end.', C), pair: 1 },
+      m2('c2-pref', 'D1', `=${c}*${F}/2+${dp}`, 'You added the preference dividend to the coupon. The bond and the preference shares are two sources of money, each with its own cost.', C),
+      m2('a2-tax-half', 'D5', `=D4*(1-${t}/2)`, 'You used only half of the tax rate. The coupons come twice a year, but the tax rate is the same for each of them.', A),
+      m2('a2-after-price', 'D5', `=${c}/(${q}/100)*(1-${t})`, 'You took the tax off coupon divided by price. The cost of debt is the yield, which also counts the face value paid back at the end.', A),
+      m2('p2-net-price', 'D6', `=${dp}/(${pp}-${dp})`, 'You took the dividend off the share price. What you pay for the share today is its full price.', P),
+      m2('p2-gross-price', 'D6', `=${dp}/(${pp}+${dp})`, 'You added the dividend to the share price. What you pay for the share today is its price alone.', P),
+      m2('p2-plus-yield', 'D6', `=${dp}/${pp}+D4`, 'You added the cost of debt. The cost of preference shares stands on its own: dividend divided by price.', P),
+      m2('p2-quarter', 'D6', `=4*${dp}/${pp}`, 'You multiplied the dividend by 4. The dividend in the question is already for the whole year.', P),
+    ];
+  },
+  'cost-of-equity': (ex, d) => {
+    const P = d.at(/Share price/), D0 = d.at(/Latest dividend/), g = d.at(/Dividend growth/), b = d.at(/Beta/), rf = d.at(/Treasury bill yield/), rm = d.at(/Expected market return/);
+    const G = 'Cost of equity = latest dividend × (1 + growth) / share price + growth.', C = 'Cost of equity = Treasury bill yield + beta × (market return − Treasury bill yield).', A = 'Average = (dividend model cost + CAPM cost) / 2.', M = 'Market risk premium = market return − Treasury bill yield.';
+    return [
+      m2('g2-all-grown', 'D2', `=(${D0}/${P}+${g})*(1+${g})`, 'You multiplied the whole sum by (1 + growth), so the growth rate itself was made larger too. Only the DIVIDEND grows by one year. The growth rate is then added as it is.', G),
+      m2('g2-monthly-dividend', 'D2', `=12*D1/${P}+${g}`, 'You multiplied the dividend by 12. The dividend in the question is paid per year.', G),
+      m2('g2-half', 'D2', `=(D1/${P}+${g})/2`, 'You divided by 2, as for an average. Shareholders get both parts, the dividend yield AND the growth, so they are added in full.', G),
+      m2('g2-cum-price', 'D2', `=D1/(${P}-D1)+${g}`, 'You took the dividend off the share price. The return is measured on the full price you pay today.', G),
+      m2('g2-price-plus', 'D2', `=D1/(${P}+D1)+${g}`, 'You added the dividend to the share price. The return is measured on the price you pay today.', G),
+      m2('g2-growth-over-price', 'D2', `=D1/${P}+${g}/(1+${g})`, 'You divided the growth rate by (1 + growth). The growth rate is added as it is.', G),
+      m2('g2-times-beta', 'D2', `=D1/${P}+${b}*${g}`, 'You multiplied the growth rate by beta. Beta belongs to the CAPM; the dividend model uses only dividend, price and growth.', G),
+      { ...m2('k2-rf-off-again', 'D4', `=${rf}+${b}*(D3-${rf})`, 'You took the Treasury bill yield off twice. The market risk premium is already the market return WITHOUT the safe rate, so it goes into the formula as it is.', C), pair: 1 },
+      m2('k2-average-rates', 'D4', `=${b}*(${rf}+${rm})/2`, 'You multiplied beta by the average of the safe rate and the market return. Beta belongs to the DIFFERENCE between them, and the safe rate is added on its own.', C),
+      m2('k2-grown', 'D4', `=(${rf}+${b}*D3)*(1+${g})`, 'You let the CAPM result grow with the dividend growth. The CAPM uses only the safe rate, beta and the market return.', C),
+      m2('k2-growth-as-premium', 'D4', `=${rf}+${b}*${g}`, 'You multiplied beta by the dividend growth. Beta belongs to the market risk premium, market return minus Treasury bill yield.', C),
+      m2('k2-over-beta-all', 'D4', `=(${rf}+D3)/${b}`, 'You divided the market return by beta. A riskier share needs MORE return, and only the premium is multiplied by beta.', C),
+      m2('k2-compound', 'D4', `=(1+${rf})*(1+${b}*D3)-1`, 'You multiplied growth factors. In the CAPM the safe rate and the pay for risk are simply added.', C),
+      m2('m2-relative', 'D3', `=(${rm}-${rf})/${rf}`, 'You worked out by how many percent the market return is larger than the safe rate. The premium is the plain difference between them.', M),
+      m2('m2-one-off', 'D3', `=${rm}*(1-${rf})`, 'You took the safe rate off as a percentage OF the market return. The premium is the plain difference between them.', M),
+      m2('a2-difference', 'D5', '=D4-D2', 'You subtracted one cost from the other. For an average you add the two and divide by 2.', A),
+      m2('a2-with-rf', 'D5', `=(D2+D4+${rf})/3`, 'Your average also takes in the Treasury bill yield. Only the two costs of equity belong in it.', A),
+      m2('a2-beta-weights', 'D5', `=(D2+${b}*D4)/(1+${b})`, 'You used beta as a weight. In a plain average both numbers count the same.', A),
+    ];
+  },
+  'flotation': (ex, d) => {
+    const I = d.at(/Amount needed/), de = d.at(/Debt-equity/), fe = d.at(/Issue cost, shares/), fd = d.at(/Issue cost, bonds/), re = d.at(/Cost of equity/), rd = d.at(/coupon/), t = d.at(/Tax rate/), cf = d.at(/cash flow/i);
+    const F = 'Weighted flotation cost = equity weight × share fee + debt weight × bond fee.', R = 'Amount to raise = amount needed / (1 − weighted flotation cost).', W = 'WACC = equity weight × cost of equity + debt weight × coupon × (1 − tax rate).', N = 'NPV = yearly cash flow / WACC − amount to raise.';
+    const FE = 'The issue fees are paid ONCE, at the start, and they are already inside the amount to raise. The WACC is the cost per YEAR, so the fees do not belong in it. ';
+    return [
+      m2('h9-part-de-as-weight', 'D2', `=${de}`, 'You used the debt-equity ratio as the debt weight. The ratio compares debt with equity. The weight is the part of the WHOLE firm.', 'Debt weight = ratio divided by (1 plus the ratio), which is 1 minus the equity weight.'),
+      m2('h9-part-eq-one-minus', 'D1', { D1: `=1-${de}`, D2: `=${de}` }, 'You used the debt-equity ratio as the debt share, and took it off 1 for the equity. The ratio compares debt with equity, not with the whole firm.', 'Equity weight = 1 divided by (1 plus the ratio). Debt weight = ratio divided by (1 plus the ratio).'),
+      { ...m2('w2-fees-both', 'D5', `=D1*${re}/(1-${fe})+D2*${rd}/(1-${fd})*(1-${t})`, 'You raised the cost of equity and the cost of the bonds for the issue fees. ' + FE.trim(), W), pair: 1 },
+      m2('w2-fee-equity', 'D5', `=D1*${re}/(1-${fe})+D2*${rd}*(1-${t})`, 'You raised the cost of equity for the share fee. ' + FE.trim(), W),
+      m2('w2-fee-debt', 'D5', `=D1*${re}+D2*${rd}/(1-${fd})*(1-${t})`, 'You raised the cost of the bonds for the bond fee. ' + FE.trim(), W),
+      m2('w2-fees-added', 'D5', `=D1*(${re}+${fe})+D2*(${rd}+${fd})*(1-${t})`, 'You added the fees to the yearly costs. ' + FE.trim(), W),
+      m2('w2-fee-added-equity', 'D5', `=D1*(${re}+${fe})+D2*${rd}*(1-${t})`, 'You added the share fee to the cost of equity. ' + FE.trim(), W),
+      m2('n2-ten-years', 'D6', `=${cf}*(1-(1+D5)^-10)/D5-D4`, 'You counted the cash flow for only ten years. The question says it comes for ever, so its value is the yearly cash flow divided by the WACC.', N),
+      m2('n2-thirty-years', 'D6', `=${cf}*(1-(1+D5)^-30)/D5-D4`, 'You counted the cash flow for only thirty years. The question says it comes for ever, so its value is the yearly cash flow divided by the WACC.', N),
+      m2('n2-fee-in-rate', 'D6', `=${cf}/(D5+D3)-D4`, 'You added the flotation cost to the discount rate. ' + FE.trim(), N),
+      m2('n2-coupon-off', 'D6', `=(${cf}-D2*D4*${rd})/D5-D4`, 'You took the interest off the cash flow. The interest is already counted in the WACC, so it would be paid twice.', N),
+      m2('r2-tax', 'D4', `=${I}/(1-D3*(1-${t}))`, 'You took tax off the fee. Here the fees are used as they are given; tax only matters for the interest in the WACC.', R),
+      m2('f2-times-costs', 'D3', `=D1*${fe}*${re}+D2*${fd}*${rd}`, 'You also multiplied by the yearly costs of the money. The flotation cost is only about the fees: weight × fee.', F),
+      { alt: { D1: `=1/(1+${pn(d.raw[de])})`, D2: `=${pn(d.raw[de])}/(1+${pn(d.raw[de])})` }, names: {}, lib: [] }, // only the weights typed as numbers
+    ];
+  },
+  'project-hurdle': (ex, d) => {
+    const rf = d.at(/Risk-free/), p = d.at(/Market risk/), wacc = d.at(/WACC/), R = ['W', 'X', 'Y', 'Z'].map((q) => { const b = d.at(new RegExp('^' + q + '$')), r = +b.slice(1); return { r, b, e: 'C' + r, n: q }; }), W = R[0], Z = R[3];
+    const C = 'Required return = risk-free rate + beta × market risk premium, with the project\'s own beta.', all = (f) => Object.fromEntries(R.map((q) => [`D${q.r}`, f(q)]));
+    const both = (id, f, why) => [m2(id, `D${W.r}`, all(f), why, C), m2(id + '-z', `D${Z.r}`, { [`D${Z.r}`]: f(Z) }, why, C)];
+    const T = 'You divided the expected return by beta and compared it with the premium, but the risk-free rate is still inside the expected return. Take it off first: only the return ABOVE the safe rate is pay for risk.', TF = 'Test (expected return − risk-free rate) / beta against the premium, or the expected return against the required return.';
+    const o = (f) => Object.fromEntries(R.map((q) => [`E${q.r}`, f(q)])), of = (f) => Object.fromEntries(R.map((q) => [`F${q.r}`, f(q)]));
+    return [
+      ...both('c2-expected-plus', (q) => `=${q.e}+${q.b}*${p}`, 'You added the pay for risk to the expected return. The required return does not use the expected return at all: it starts from the risk-free rate.'),
+      ...[['E', 'their own CAPM rates'], ['F', 'the WACC of the firm']].flatMap(([k, t]) => { const sum = `SUM(${k}${W.r}:${k}${Z.r})`, fx = 'Add up the 1s: one for every project that is accepted.'; return [
+        m2(`cnt-rejected-${k}`, `${k}10`, `=4-${sum}`, `You counted the REJECTED projects. The question asks how many are accepted with ${t}, so count the projects that pass the test.`, fx),
+      ]; }),
+      ...both('c2-half', (q) => `=(${rf}+${q.b}*${p})/2`, 'You divided by 2, as for an average. The safe rate and the pay for risk are both needed in full.'),
+      // the test done with return for each unit of beta
+      { alt: Object.fromEntries(R.flatMap((q) => [[`H${q.r}`, `=(${q.e}-${rf})/${q.b}`], [`E${q.r}`, `=IF(H${q.r}>${p},1,0)`]])), names: Object.fromEntries(R.map((q) => [`H${q.r}`, `Project ${q.n}: extra return above the risk-free rate for each unit of beta`])),
+        lib: [
+          m2('h2-no-rf', `H${Z.r}`, Object.fromEntries(R.map((q) => [`H${q.r}`, `=${q.e}/${q.b}`])), T, TF),
+          m2('h2-no-rf-test', 'E10', o((q) => `=IF(${q.e}/${q.b}>${p},1,0)`), T, TF),
+          m2('h2-times', `H${Z.r}`, Object.fromEntries(R.map((q) => [`H${q.r}`, `=(${q.e}-${rf})*${q.b}`])), 'You multiplied the extra return by beta. To see how much a project pays for each unit of beta, divide.', TF),
+        ] },
+    ];
+  },
+  'risk-adjusted': (ex, d) => {
+    const C = d.at(/First-year saving/), g = d.at(/^Growth/), de = d.at(/Debt-equity/), re = d.at(/Cost of equity/), rd = d.at(/After-tax cost of debt/), adj = d.at(/Risk adjustment/);
+    const E = 'Equity weight = 1 / (1 + ratio); debt weight = ratio / (1 + ratio).', W = 'WACC = equity weight × cost of equity + debt weight × after-tax cost of debt.', A = 'Project rate = WACC + risk adjustment.', P = 'Maximum price = first-year saving / (project rate − growth).';
+    const N = { 5: 'five', 10: 'ten', 15: 'fifteen', 20: 'twenty', 25: 'twenty-five', 30: 'thirty', 50: 'fifty' }, lim = Object.keys(N);
+    return [
+      ...lim.map((n) => m2(`p2-first-${n}-years`, 'D5', `=${C}*(1-((1+${g})/(1+D4))^${n})/(D4-${g})`, `You counted the savings of only the first ${N[n]} years. The question says they go on for ever, and the later years together are worth a lot, so stopping gives a price that is too low.`, P)),
+      ...lim.map((n) => m2(`p2-flat-${n}-years`, 'D5', `=${C}*(1-(1+D4)^-${n})/D4`, `You counted the same saving for ${N[n]} years. The savings go on for ever, and they grow every year.`, P)),
+      m2('p2-minus-first', 'D5', `=${C}/(D4-${g})-${C}`, 'You took the first saving off at the end. The price formula already gives the value today of all the savings, with nothing more to take off.', P),
+      m2('p2-extra-year', 'D5', `=${C}/(D4-${g})+${C}`, 'You added the first saving once more. It comes in one year and is already the first payment in the price formula.', P),
+      m2('p2-spread-product', 'D5', `=${C}/(D4*(1-${g}))`, 'You took the growth off as a percentage OF the rate. The growth is taken off in percentage points: rate minus growth.', P),
+      m2('p2-over-growth', 'D5', `=${C}/${g}`, 'You divided by the growth rate alone. Divide by the project rate minus the growth.', P),
+      m2('p2-adj-off-price', 'D5', `=${C}/(D3-${g})*(1-${adj})`, 'You took the risk adjustment off the price as a percentage. The question adds it to the RATE, and that lowers the price much more.', P),
+      m2('p2-debt-cost', 'D5', `=${C}/(${re}+${adj}-${g})`, 'You used the cost of equity plus the risk adjustment as the rate. The project is paid with equity and debt, so start from the WACC.', P),
+      m2('r2-average', 'D4', `=(D3+${adj})/2`, 'You divided by 2, as for an average. The risk adjustment comes on top of the WACC in full.', A),
+      m2('r2-debt-part', 'D4', `=D3+D2*${adj}`, 'Only the debt part got the risk adjustment. The question adds it in full to the WACC.', A),
+      m2('r2-plus-growth-only', 'D4', `=D3+${g}`, 'You added the growth of the savings instead of the risk adjustment. The growth belongs in the price formula.', A),
+      m2('r2-whole', 'D4', `=D3+${adj}*100`, 'You wrote the risk adjustment as a whole number, without the % sign, while the WACC is a real percentage. The two do not fit together.', A),
+      m2('w2-halved', 'D3', `=(D1*${re}+D2*${rd})/2`, 'You divided by 2 at the end. The weights already add up to 1, so nothing more has to be divided.', W),
+      m2('w2-ratio-debt', 'D3', `=D1*${re}+${de}*${rd}`, 'You used the debt-equity ratio as the weight of debt. The ratio compares debt with equity, not with the whole firm.', W),
+      m2('w2-product', 'D3', `=D1*${re}*D2*${rd}`, 'You multiplied the two parts with each other. The two parts of the WACC are added.', W),
+      { alt: { D1: `=1/(1+${pn(d.raw[de])})`, D2: `=${pn(d.raw[de])}/(1+${pn(d.raw[de])})` }, names: {}, lib: [] }, // only the weights typed as numbers
+    ];
+  },
+  'wacc-market': (ex, d) => {
+    const nb = d.at(/^Number of bonds/), c = d.at(/^Coupon rate/), T = d.at(/^Years to maturity/), q = d.at(/^Bond price/), ps = d.at(/^Share price/), b = d.at(/^Beta/), np = d.at(/^Preference shares/), pp = d.at(/^Preference share price/), dp = d.at(/^Preference dividend/), rf = d.at(/^Risk-free rate/), p = d.at(/^Market risk premium/), t = d.at(/^Tax rate/);
+    const E = 'Cost of equity = risk-free rate + beta × market risk premium.', K = 'Pre-tax cost of debt = 2 × RATE(2 × years, half-year coupon, −bond price, face value).', Q = 'Cost of preference shares = yearly dividend / price.', W = 'WACC = each cost × its weight, added up, with only the debt part × (1 − tax rate).', V = 'V = bonds + ordinary shares + preference shares, each at its market value.', H = 'Half-year coupon = coupon rate × face value / 2, without any tax.', PR = `(D1*${q}/100)`;
+    const TX = 'You took the tax off the COUPON before finding the yield. The first cost must be before tax, so RATE needs the full coupon. The tax is taken off once, later, in the debt part of the WACC.';
+    return [
+      { ...m2('k2-coupon-taxed', 'D10', `=${c}*D1/2*(1-${t})`, TX, H), pair: 1 },
+      m2('k2-taxed-coupon-yield', 'D13', `=2*RATE(D11,D10*(1-${t}),-${q}*D1/100,D1)`, TX, K),
+      m2('k2-gap-not-spread', 'D13', `=(${c}*D1+D1-${PR})/((D1+${PR})/2)`, 'You used a home-made yield: the coupon plus the whole gap between face value and price, divided by the average price. The gap comes only at the end, not in one year. RATE works this out exactly.', K),
+      m2('k2-approx', 'D13', `=(${c}*D1+(D1-${PR})/${T})/((D1+${PR})/2)`, 'You used the rule of thumb for a yield. That is only an estimate, because it ignores WHEN the money comes. RATE gives the exact yield.', K),
+      m2('k2-no-face', 'D12', `=RATE(D11,D10,-${q}*D1/100)`, 'You left the face value out of RATE. At the end the bond pays back its face value, and that is the largest payment of all.', K),
+      m2('e2-divided', 'D9', `=${rf}+${p}/${b}`, 'You divided the premium by beta. Beta says how many times the premium counts, so multiply.', E),
+      m2('q2-total', 'D14', `=${dp}/D4`, 'You divided the dividend of ONE share by the value of ALL the preference shares. Both parts must be for one share.', Q),
+      m2('q2-times-number', 'D14', `=${dp}*${np}/${pp}`, 'You divided the dividends of ALL the preference shares by the price of ONE. Both parts must be for one share.', Q),
+    ];
+  },
+  'wacc-solve': (ex, d) => {
+    const w = d.at(/WACC/), de = d.at(/Debt-equity/), t = d.at(/Tax rate/), X = 'Equity weight = 1 / (1 + ratio); debt weight = ratio / (1 + ratio).';
+    const raw = m2('w2-raw-parts', 'D2', { D1: '=1', D2: `=${de}` }, 'You used 1 and the debt-equity ratio straight as the weights. They say how many PARTS of equity and debt there are, but weights must add up to 1. Divide both by the sum of the parts, 1 + ratio.', X);
+    const n4 = (o, c, k) => { try { return +new SheetModel({ ...d.raw, ...o }).value(c).toFixed(k); } catch (_) { return NaN; } }, W1 = { X1: `=1/(1+${de})`, X2: `=${de}/(1+${de})` };
+    if (d.has(/Cost of equity/)) {
+      const re = d.at(/Cost of equity/), A = 'After-tax cost of debt = (WACC − equity weight × cost of equity) / debt weight.', B = 'Pre-tax cost of debt = after-tax cost of debt / (1 − tax rate).';
+      const TT = 'Your number is about the cost of debt AFTER tax. If you tested guesses, your test left the tax out: the debt part of the WACC is weight × cost × (1 − tax rate). The question wants the cost before tax, which is higher.', at = (k) => n4({ ...W1, X3: `=(${w}-X1*${re})/X2` }, 'X3', k);
+      return [raw,
+        ...[4, 3].map((k) => m2(`t2-guess-after-tax-${k}`, 'D4', `=${at(k)}`, TT, B)),
+        ...[`(${w}-D1*${re})`, `${n4({ ...W1, X3: `=${w}-X1*${re}` }, 'X3', 12)}`].map((top, i) => m2(`t2-ratio-plus${i ? '-typed-top' : ''}`, 'D4', `=${top}/${de}*(1+${t})`, 'Two things go wrong here. You divided by the debt-equity ratio, but the debt part must be divided by the WEIGHT of debt, ratio / (1 + ratio). And you multiplied by (1 + tax rate); to undo the tax you divide by (1 − tax rate).', 'Pre-tax cost of debt = (WACC − equity weight × cost of equity) / debt weight / (1 − tax rate).')),
+        m2('k2-plain-average', 'D3', `=2*${w}-${re}`, 'You treated the WACC as the plain average of the two costs. Each cost counts by its weight, and the weights follow from the debt-equity ratio.', A),
+        m2('k2-wacc-below', 'D3', `=(D1*${re})/D2`, 'The WACC is missing here. Start from the WACC and take the equity part off it, then divide by the debt weight.', A),
+        m2('t2-tax-of-wacc', 'D4', `=${w}/(1-${t})`, 'You only divided the WACC by (1 − tax rate). The WACC also holds the cost of equity, so take the equity part off first and divide by the debt weight.', B),
+        m2('t2-is-gap', 'D4', `=${re}-${w}`, 'You took the WACC off the cost of equity. That gap says how much cheaper the mix is than equity, not what the debt costs.', B),
+        { alt: { D1: `=1/(1+${pn(d.raw[de])})`, D2: `=${pn(d.raw[de])}/(1+${pn(d.raw[de])})` }, names: {}, lib: [] }, // only the weights typed as numbers
+      ];
+    }
+    const pre = d.has(/Pre-tax cost of debt/), kd = d.at(pre ? /Pre-tax cost of debt/ : /After-tax cost of debt/), R = 'Cost of equity = (WACC − debt weight × after-tax cost of debt) / equity weight.', kk = pre ? `${kd}*(1-${t})` : kd;
+    return [raw,
+      { alt: { D1: `=1/(1+${pn(d.raw[de])})`, D2: `=${pn(d.raw[de])}/(1+${pn(d.raw[de])})` }, names: {}, lib: [] }, // only the weights typed as numbers
+    ];
+  },
+  'wacc': (ex, d) => {
+    const re = d.at(/Required return/), rd = d.at(/Borrowing rate/), t = d.at(/Tax rate/), W = 'WACC = equity weight × cost of equity + debt weight × borrowing rate × (1 − tax rate).', KD = 'After-tax cost of debt = borrowing rate × (1 − tax rate).';
+    const TI = 'You multiplied the borrowing rate by the tax rate. That is only the part the firm SAVES in tax. It still pays the rest of the interest, 1 minus the tax rate.', CR = 'You crossed the weights: the cost of equity was multiplied by the weight of debt, and the cost of debt by the weight of equity.';
+    return [
+      m2('w2-crossed-tax-itself', 'D3', `=D2*${re}+D1*${rd}*${t}`, 'Two things go wrong here. ' + CR + ' And the borrowing rate was multiplied by the tax rate, which is only the part the firm SAVES; it still pays 1 minus the tax rate.', W),
+      m2('w2-product', 'D3', `=D1*${re}*D2*${rd}*(1-${t})`, 'You multiplied the two parts with each other. The two parts of the WACC are added.', W),
+      m2('w2-rounded', 'D3', `=ROUND(D1*${re}+D2*${rd}*(1-${t}),2)`, 'You rounded the WACC to whole percent. Keep all decimals.', W),
+      m2('w2-divide-weights', 'D3', `=${re}/D1+${rd}*(1-${t})/D2`, 'You divided each cost by its weight. A weighted average multiplies each cost by its weight.', W),
+      m2('w2-difference', 'D3', `=${re}-${rd}*(1-${t})`, 'You subtracted one cost from the other. The WACC is a weighted average of the two.', W),
+      { alt: { H4: `=${re}`, H1: `=${rd}*(1-${t})`, D3: '=D1*H4+D2*H1' }, names: { H4: 'Cost of equity: the return that shareholders require, as given, without any tax', H1: 'After-tax cost of debt: the borrowing rate times (1 minus the tax rate)' },
+        lib: [
+          m2('h2-tax-itself', 'H1', `=${rd}*${t}`, TI, KD),
+          m2('h2-tax-plus', 'H1', `=${rd}*(1+${t})`, 'You raised the borrowing rate by the tax rate. Interest SAVES tax, so debt gets cheaper: multiply by (1 − tax rate).', KD),
+          m2('h2-tax-divided', 'H1', `=${rd}/(1-${t})`, 'You divided by (1 − tax rate). Interest SAVES tax, so debt gets cheaper: multiply.', KD),
+          m2('h2-tax-points', 'H1', `=${rd}-${t}`, 'You took the tax rate off the borrowing rate in percentage points. Tax is saved only on the interest, so it is a PART of the borrowing rate.', KD),
+          m2('h2-crossed', 'D3', '=D2*H4+D1*H1', CR, W),
+        ] },
+      // worked out in money for a firm of 100
+      { alt: { K1: '=100*D1', K2: '=100*D2', K3: `=K1*${re}`, K4: `=K2*${rd}`, K5: `=K4*${t}`, D3: '=(K3+K4-K5)/100' }, names: { K1: 'Equity in a firm of 100: 100 times the equity weight', K2: 'Debt in a firm of 100: 100 times the debt weight', K3: 'Return for the shareholders in money: the equity times the return they require', K4: 'Interest in money: the debt times the borrowing rate', K5: 'Tax saving in money: the interest times the tax rate', D3: 'WACC: all the costs in money after the tax saving, divided by the 100 of the whole firm' },
+        lib: [
+          m2('k2-tax-on-loan', 'K5', `=K2*${t}`, 'You took the tax saving on the whole loan. Paying back a loan saves no tax; only the INTEREST does. So the saving is the tax rate times the interest.', 'Tax saving = interest × tax rate.'),
+          m2('k2-tax-on-all', 'K5', `=(K3+K4)*${t}`, 'You took the tax saving on the shareholders\' return as well. Only the interest saves tax.', 'Tax saving = interest × tax rate.'),
+          m2('k2-tax-added', 'D3', '=(K3+K4+K5)/100', 'You added the tax saving. A saving makes the financing cheaper, so take it off.', 'WACC = (return for shareholders + interest − tax saving) / whole firm.'),
+          m2('k2-tax-forgotten', 'D3', '=(K3+K4)/100', 'You did not take the tax saving off. Interest lowers the tax bill, so the debt costs less than the interest itself.', 'WACC = (return for shareholders + interest − tax saving) / whole firm.'),
+          m2('k2-over-equity', 'D3', '=(K3+K4-K5)/K1', 'You divided by the equity alone. The costs are for the money of the whole firm, equity and debt together.', 'WACC = (return for shareholders + interest − tax saving) / whole firm.'),
+        ] },
+    ];
+  },
+};
+// ==== a slip in a helper cell of the student: named in that cell, not in the later cell that uses it
+const helper = {
+  'cost-of-equity': (d) => [
+    ['D1', d.at(/[Dd]ividend(?!.*growth)/), 'You used the latest dividend. The model needs the dividend of NEXT year, and that one has grown.', 'Next dividend = latest dividend times (1 plus the growth).'],
+  ],
+  'cost-of-debt': (d) => [
+    ['D2', d.at(/^Face value$/), 'You used the face value as the price. The bond trades at another price, which is given in percent of the face value.', 'Multiply the face value by the price in percent, divided by 100.'],
+  ],
+  'flotation': (d) => [
+    ['D1', d.at(/Debt-equity/), 'You used the debt-equity ratio as the equity weight. The ratio compares debt with equity. The weight is the part of the WHOLE firm.', 'Equity weight = 1 divided by (1 plus the ratio).'],
+  ],
+  'wacc-solve': (d) => [
+    ['D1', d.at(/Debt-equity/), 'You used the debt-equity ratio as the equity weight. The ratio compares debt with equity. The weight is the part of the WHOLE firm.', 'Equity weight = 1 divided by (1 plus the ratio).'],
+  ],
+};
+Object.entries(helper).forEach(([id, h]) => { const f = MORE2[id]; MORE2[id] = (ex, d, ref, ...x) => [...(f ? f(ex, d, ref, ...x) : []), ...h(d, ref, ex).filter((e) => ref.cells[e[0]] !== undefined).map(([step, w, why, fix], i) => ({ id: `h9-${step}-${i}`, step, wrong: `=${w}`, why, fix, solo: true, nopair: true }))]; });
 // ---- added to every list above ----
 // 0. MORE: more mistakes and layouts.
 // 1. Two mistakes on one path: a mistake in a later step, worked out on top of a mistake in an earlier step (the later cell
 //    then shows a number that neither mistake gives alone).
 // 2. The same mistake in a sheet where all numbers of the question are typed into the formulas instead of clicked.
 // pairs whose two mistakes cancel out
-const SAME = new Set(['avg-plus-g/after/ddm-minus-g', 'capm-minus/after/mrp-reversed', 'wacc-no-tax/after/kd-after-tax', 'wacc-weights-swapped/after/weights-swapped', 'weights-swapped-in-wacc/after/mv-weights-swapped']);
+const SAME = new Set(['h2-crossed/after/share-weights-swapped', 'h2-crossed/after/mv-weights-swapped', 'h2-crossed/after/weights-swapped', 'k2-tax-forgotten/after/wd-taxed', 'k2-tax-forgotten/after/ratio-taxed', 'avg-plus-g/after/ddm-minus-g', 'capm-minus/after/mrp-reversed', 'wacc-no-tax/after/kd-after-tax', 'wacc-weights-swapped/after/weights-swapped', 'weights-swapped-in-wacc/after/mv-weights-swapped']);
 const refsOf = (f) => String(f).match(/[A-Z]\d+/g) || [];
 const over1 = (e) => (e.over ? e.over : { [e.step]: e.wrong });
 const first = (s) => (String(s).match(/^.*?[.!](?=\s|$)/) || [String(s)])[0];
 const upsOf = (cells, c, seen = new Set()) => { for (const r of refsOf(cells[c])) if (cells[r] !== undefined && !seen.has(r)) { seen.add(r); upsOf(cells, r, seen); } return seen; };
-function pairs(list, cells, skip, raw) {
+// must: only pairs with one of these ids (in another layout the pairs of the normal mistakes are already found in the model layout)
+function pairs(list, cells, skip, raw, must) {
   const up = (c, seen = new Set()) => { for (const r of refsOf(cells[c])) if (cells[r] !== undefined && !seen.has(r)) { seen.add(r); up(r, seen); } return seen; };
   const ups = {}, out = [];
   for (const b of list) {
@@ -1474,6 +1672,7 @@ function pairs(list, cells, skip, raw) {
     const U = ups[b.step] || (ups[b.step] = up(b.step)), ob = over1(b);
     const uses = new Set(); Object.values(ob).forEach((f) => refsOf(f).forEach((r) => { if (cells[r] !== undefined) { uses.add(r); up(r).forEach((q) => uses.add(q)); } }));
     for (const a of list) {
+      if (must && !must.has(a.id) && !must.has(b.id)) continue;
       if (a === b || a.step === b.step || !U.has(a.step) || !uses.has(a.step)) continue;
       const oa = over1(a); if (Object.keys(oa).some((c) => ob[c] !== undefined)) continue;
       if (SAME.has(`${b.id}/after/${a.id}`)) continue;
@@ -1520,19 +1719,24 @@ function typed(list, cells, raw, skip) {
   return { full: one, mixed: mixed.filter((e) => ok1.has(e.id.split('/typed')[0])), all };
 }
 const NOPAIR = { 'project-hurdle': (c) => +c.slice(1) > 9 || !/^D/.test(c) };
+// too rare to be combined with every other mistake (keeps the list short)
+const RARE = { 'wacc-market': /^wacc-(pref-equity-swapped|pref-debt-swapped|pref-unweighted|divided-3|no-debt|half-year-kd|tax-divided|sum-costs|pref-in-equity|coupon-rate)$/ };
 const extend = (id, f) => (ex, d, ref) => {
   const own0 = f(ex, d, ref) || [], more = MORE[id] ? MORE[id](ex, d, ref) : [], ids = new Set();
-  const L = [...own0, ...more].filter((e) => e.alt || (!ids.has(e.id) && ids.add(e.id))), own = L.filter((e) => !e.alt), alts = L.filter((e) => e.alt), skip = NOPAIR[id];
+  const L = [...own0, ...more, ...(MORE2[id] ? MORE2[id](ex, d, ref) : [])].filter((e) => e.alt || (!ids.has(e.id) && ids.add(e.id))), own = L.filter((e) => !e.alt), alts = L.filter((e) => e.alt), skip = NOPAIR[id];
   const lt = later(own, ref.cells, skip);
   const ty = typed([...own, ...lt], ref.cells, d.raw, skip);
   // the first layout is the model itself: it holds the mistakes made here, so that they do not mix with the other layouts;
   // the second one is the model with all numbers typed in
   // the last of the three is the model with the later steps first: one wrong number can belong to two steps, and then the later step gets its turn
-  const all0 = [...own, ...lt, ...pairs(own, ref.cells, skip, d.raw), ...ty.mixed], back = Object.fromEntries(Object.entries(ref.cells).reverse());
+  const all0 = [...own, ...lt, ...pairs(own.filter((e) => (!e.solo || e.pair) && !(RARE[id] && RARE[id].test(e.id))), ref.cells, skip, d.raw), ...ty.mixed], back = Object.fromEntries(Object.entries(ref.cells).reverse());
   // (the list outside the layouts stays empty: it would be added to every layout, also to the typed one, where it does not fit)
   return [{ alt: { ...ref.cells }, names: {}, lib: all0 },
     ...(ty.all ? [{ alt: ty.all, names: {}, lib: ty.full }] : []), { alt: back, names: {}, lib: all0 },
     ...(ty.all ? [{ alt: Object.fromEntries(Object.entries(ty.all).reverse()), names: {}, lib: ty.full }] : []),
-    ...alts.map((a) => { const cells = { ...a.alt }, al = a.lib || []; Object.keys(ref.cells).forEach((c) => { if (cells[c] === undefined) cells[c] = ref.cells[c]; }); return { ...a, lib: [...al, ...own, ...later([...al, ...own], cells, skip), ...pairs([...al, ...own], cells, skip, d.raw)] }; })];
+    ...alts.map((a) => { const cells = { ...a.alt }, al = a.lib || []; Object.keys(ref.cells).forEach((c) => { if (cells[c] === undefined) cells[c] = ref.cells[c]; });
+      // here a cell can stand before the one it follows in the model: a mistake written with a later cell does not fit then
+      const fit = own.filter((e) => { const o = over1(e), w = { ...cells, ...o }; return !upsOf(w, e.step).has(e.step); });
+      return { ...a, lib: [...al, ...fit, ...later([...al, ...fit], cells, skip), ...pairs([...al, ...fit.filter((e) => !e.solo || e.pair)], cells, skip, d.raw, new Set(al.map((e) => e.id)))] }; })];
 };
 export default Object.fromEntries(Object.entries(LIB).map(([id, f]) => [id, extend(id, f)]));

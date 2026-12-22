@@ -33,7 +33,18 @@ export function rate(nperv, pmtv, pvv, fvv = 0, type = 0, guess = 0.1) {
     const g = Math.pow(1 + r, nperv);
     return pvv * g + pmtv * (1 + r * type) * (g - 1) / r + fvv;
   };
-  return solve(f, guess);
+  const r = solve(f, guess);
+  if (r > -0.95) return r;
+  // the search ran away to -100%: look for the real rate nearest to the guess
+  const steps = []; for (let x = -0.9; x <= 10; x += x < 1 ? 0.02 : 0.1) steps.push(x);
+  let best = r, gap = Infinity;
+  for (let i = 1; i < steps.length; i++) {
+    let lo = steps[i - 1], hi = steps[i], a = f(lo); const b = f(hi);
+    if (!isFinite(a) || !isFinite(b) || a * b > 0) continue;
+    for (let k = 0; k < 80; k++) { const m = (lo + hi) / 2, y = f(m); if (a * y <= 0) hi = m; else { lo = m; a = y; } }
+    const x = (lo + hi) / 2; if (Math.abs(x - guess) < gap) { gap = Math.abs(x - guess); best = x; }
+  }
+  return best;
 }
 
 export function npv(r, values) {

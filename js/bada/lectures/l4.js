@@ -84,6 +84,25 @@ const numbers = {
         ];
       },
       slips: [
+        // more (round 8)
+        ...[['a', 'ea', 'sa', 'software'], ['c', 'ec', 'sc', 'new market']].flatMap(([x, e, sd, nm]) => { const D = [1, 2, 3].map((i) => `({${x}.${i}}-{${e}})`); return [
+          { id: `${sd}-abs`, at: sd, wrong: `{p.1}*ABS${D[0]}+{p.2}*ABS${D[1]}+{p.3}*ABS${D[2]}`, why: 'You took the average distance from the EMV, with the signs left out. The standard deviation squares the distances first and takes the square root at the end, so large distances count more.', fix: 'Square each distance, multiply it by its probability, add the three parts, and take the square root.' },
+          { id: `${sd}-psq`, at: sd, wrong: `SQRT(({p.1}*${D[0]})^2+({p.2}*${D[1]})^2+({p.3}*${D[2]})^2)`, why: 'The probability stands inside the square, so it is squared too and counts far too little.', fix: 'Square only the distance. Multiply by the probability outside the square.' },
+          { id: `${sd}-range4`, at: sd, wrong: `(MAX({${x}})-MIN({${x}}))/4`, why: 'You used a rule of thumb: the distance from the lowest to the highest payoff divided by 4. It uses neither the probabilities nor the EMV.', fix: 'Take each distance from the EMV, square it, multiply by the probability, add, and take the square root.' },
+          { id: `${sd}-range6`, at: sd, wrong: `(MAX({${x}})-MIN({${x}}))/6`, why: 'You used a rule of thumb: the distance from the lowest to the highest payoff divided by 6. It uses neither the probabilities nor the EMV.', fix: 'Take each distance from the EMV, square it, multiply by the probability, add, and take the square root.' },
+          { id: `${sd}-div3`, at: sd, wrong: `SQRT(SUMPRODUCT({p},({${x}}-{${e}})^2)/3)`, why: 'You divided by 3 before the root. But the probabilities already make the average, so this makes it too small.', fix: 'Leave the division by 3 out.' },
+          { id: `${sd}-rootdiv3`, at: sd, wrong: `SQRT(SUMPRODUCT({p},({${x}}-{${e}})^2))/3`, why: 'You divided by 3. But the probabilities already make the average.', fix: 'Leave the division by 3 out.' },
+          { id: `${sd}-div2`, at: sd, wrong: `SQRT(SUMPRODUCT({p},({${x}}-{${e}})^2)/2)`, why: 'You divided by 2, one less than the number of years, as for a sample of measured numbers. Here you know the probabilities.', fix: 'Leave the division out: the probabilities make the average.' },
+          { id: `${sd}-half`, at: sd, wrong: `SUMPRODUCT({p},({${x}}-{${e}})^2)/{${e}}`, why: 'You divided the variance by the EMV. This is not a way to undo the square.', fix: 'Take the square root of the variance.' },
+          { id: `${sd}-cv`, at: sd, wrong: `SQRT(SUMPRODUCT({p},({${x}}-{${e}})^2))/{${e}}`, why: 'You divided the standard deviation by the EMV. This is the risk per DKK of average profit, not the standard deviation.', fix: 'Stop after the square root.' },
+          { id: `${sd}-sumroot`, at: sd, wrong: `SQRT({p.1})*ABS${D[0]}+SQRT({p.2})*ABS${D[1]}+SQRT({p.3})*ABS${D[2]}`, why: 'You took the root of each part and then added. The root must be taken once, of the whole sum.', fix: 'Add the three parts first. Then take one square root.' },
+          { id: `${sd}-nomid`, at: sd, wrong: `SQRT({p.1}*${D[0]}^2+{p.3}*${D[2]}^2)`, why: 'You left out the normal year.', fix: 'All three years must be in the sum.' },
+          { id: `${e}-midrange`, at: e, wrong: `(MAX({${x}})+MIN({${x}}))/2`, why: 'You took the middle between the lowest and the highest payoff. This does not use the probabilities.', fix: 'Multiply each payoff by its probability and add the three parts.' },
+          { id: `${e}-nomid`, at: e, wrong: `{p.1}*{${x}.1}+{p.3}*{${x}.3}`, why: 'You left out the normal year.', fix: 'All three years must be in the sum.' },
+          { id: `${e}-shift`, at: e, wrong: `{p.2}*{${x}.1}+{p.3}*{${x}.2}+{p.1}*{${x}.3}`, why: 'The probabilities are moved by one column, so each payoff gets the probability of another year.', fix: 'Use the probability that stands above the payoff.' }]; }),
+        { id: 'ec-typed', at: 'ec', wrong: `{p.1}*${-C[0]}+{p.2}*${C[1]}+{p.3}*${C[2]}`, why: 'The new market loses money in a bad year, but your formula counts this loss as a gain. The minus sign got lost.', fix: 'Write the loss of the bad year with its minus sign.' },
+        { id: 'sc-typed', at: 'sc', over: { sc: `SQRT({p.1}*(${-C[0]}-({p.1}*${-C[0]}+{p.2}*${C[1]}+{p.3}*${C[2]}))^2+{p.2}*(${C[1]}-({p.1}*${-C[0]}+{p.2}*${C[1]}+{p.3}*${C[2]}))^2+{p.3}*(${C[2]}-({p.1}*${-C[0]}+{p.2}*${C[1]}+{p.3}*${C[2]}))^2)` }, why: 'The new market loses money in a bad year, but in your work this loss is a gain. The minus sign got lost, in the EMV and in the distance.', fix: 'Write the loss of the bad year with its minus sign everywhere.' },
+        { id: 'ec-swap', at: 'ec', wrong: 'SUMPRODUCT({a},{c})', why: 'You multiplied the payoffs of the two projects with each other. This happens when you copy the first formula down without $ signs.', fix: 'Multiply the payoffs of the new market by the probabilities. $ signs keep the row of the probabilities in place.' },
         ...[['sa', 'a', 'ea'], ['sc', 'c', 'ec']].flatMap(([at, x, e]) => [
           { id: `${at}-var`, at, wrong: `SUMPRODUCT({p},({${x}}-{${e}})^2)`, why: 'This is the variance. You did not take the square root.', fix: 'Put SQRT( ) around it to get the standard deviation.' },
           { id: `${at}-equal`, at, wrong: `STDEV.P({${x}})`, why: 'STDEV treats the three years as equally likely.', fix: 'Use the probabilities as weights: SQRT(SUMPRODUCT(probabilities, (payoffs − EMV)^2)).' },
@@ -175,8 +194,26 @@ const ce = {
         ];
       },
       slips: [
+        // more (round 8)
+        { id: 'eu-exp', at: 'eu', wrong: '{p}*EXP(-{w}/{R})+(1-{p})*EXP(-{l}/{R})', why: 'This is only the average of the EXP parts. The “1 minus” in front of EXP is missing, so it is not the utility yet.', fix: 'Take 1 minus each EXP part before you average. The next step is then LN(1 − EU), not LN(EU).' },
+        { id: 'eu-n1', at: 'eu', wrong: '1-EXP(-({w}+{l})/{R})', why: 'You added the two results and took one utility. But only one of the results happens, and each one has its own utility.', fix: 'Work out the utility of the profit and of the loss separately. Then average them with their chances.' },
+        { id: 'eu-n2', at: 'eu', wrong: '{p}*{u1}+(1-{p})*(1-EXP({l}/{R}))', why: 'The sign inside EXP is wrong for the loss. The result is already negative, and the formula has one more minus.', fix: 'Keep the minus of the formula and the minus of the loss. Together they give a plus inside EXP.' },
+        { id: 'eu-n3', at: 'eu', wrong: '{u1}*{u2}', why: 'You multiplied the two utilities. The average needs each utility times its chance, added up.', fix: 'Take chance times utility for both results and add them.' },
+        { id: 'eu-n4', at: 'eu', wrong: '{p}*({u1}+{u2})', why: 'You used the chance of a profit for both utilities.', fix: 'The loss has the chance 1 minus this number.' },
+        { id: 'ce-n1', at: 'ce', wrong: '{eu}*{w}', why: 'You took the utility as a share of the profit. But utility is not a percentage. It follows a curve, so only the inverse formula turns it back into money.', fix: 'Use minus R times LN of (1 minus EU).' },
+        { id: 'ce-n2', at: 'ce', wrong: '-{R}*LN(-{eu})', why: 'You left out the 1 inside LN.', fix: 'Take LN of (1 minus EU).' },
+        { id: 'ce-n3', at: 'ce', wrong: '{R}*EXP({eu})', why: 'You used EXP again. To go back from utility to money you need the opposite of EXP, and that is LN.', fix: 'Use minus R times LN of (1 minus EU).' },
+        { id: 'ce-n4', at: 'ce', wrong: '-{R}*LN(1-{eu})+{emv}', why: 'You added the EMV. But the certainty equivalent is a full amount of money on its own.', fix: 'Leave the EMV out here. You compare with it in the next step.' },
+        { id: 'ce-n5', at: 'ce', wrong: '{eu}/{R}', why: 'You divided the utility by R. This does not undo the formula with EXP.', fix: 'Use minus R times LN of (1 minus EU).' },
+        { id: 'ce-n6', at: 'ce', wrong: '-{R}*LN({p}*EXP(-{w}/{R})+(1-{p})*EXP({l}/{R}))', why: 'In your work the loss has the wrong sign inside EXP, as if it were a gain.', fix: 'The result is negative, and the formula has one more minus. Together they give a plus inside EXP.' },
+        { id: 'ce-n7', at: 'ce', wrong: '{p}*{w}', why: 'This is only the chance times the profit. It leaves out the loss, and it does not see the risk.', fix: 'Turn the expected utility back into money with LN.' },
+        { id: 'rp-eu', at: 'rp', wrong: '{emv}-{eu}', why: 'You took the expected utility off the EMV. But utility is not money, so the two do not fit together.', fix: 'Subtract the certainty equivalent. It is an amount of money.' },
+        { id: 'rp-n1', at: 'rp', wrong: '({emv}-{ce})/{emv}', why: 'This is the risk premium as a share of the EMV. The question asks for money.', fix: 'Stop after EMV minus certainty equivalent.' },
+        { id: 'rp-n2', at: 'rp', wrong: '{emv}-{R}', why: 'You took the risk tolerance off the EMV. R only says how careful the person is.', fix: 'Subtract the certainty equivalent.' },
+        { id: 'rp-n3', at: 'rp', wrong: '{emv}+{l}', why: 'You took the possible loss as the price of the risk. The risk premium compares two values of the whole deal.', fix: 'Take the EMV minus the certainty equivalent.' },
+        { id: 'emv-n2', at: 'emv', wrong: '{p}*({w}-{l})+{l}+(1-{p})*{l}', why: 'You counted the loss twice.', fix: 'Take chance times profit, plus (1 minus the chance) times the negative result.' },
         { at: 'emv', wrong: '{p}*{w}-(1-{p})*{l}', why: 'You turned the loss into a gain: minus times minus gives plus.', fix: 'The loss is already typed as a negative number, so add it.' },
-        { at: 'u2', wrong: '1-EXP({l}/{R})', why: 'The sign inside EXP is wrong for the loss.', fix: 'Use −x/R with x = the negative number. That gives a plus inside EXP, and a negative utility.' },
+        { at: 'u2', wrong: '1-EXP({l}/{R})', why: 'You used the loss as if it were a gain. The formula has its own minus: 1 − e^(−x/R). Here x is already a negative number, so there are two minus signs. In your formula one of them is lost.', fix: 'Put the loss with its own minus sign in the place of x. Minus times minus gives plus, so inside EXP you need a plus. The utility then comes out negative.' },
         { at: 'eu', wrong: '1-EXP(-{emv}/{R})', why: 'You put the EMV into the utility formula. Then the risk is lost.', fix: 'Find the utility of each payoff first, and take the average after that.' },
         { at: 'ce', wrong: '{R}*LN(1-{eu})', why: 'You forgot the minus sign.', fix: 'CE = −R × ln(1 − EU).' },
         { at: 'ce', wrong: '-{R}*LOG(1-{eu})', why: 'You used LOG, which is the logarithm with base 10.', fix: 'Use LN, the natural logarithm. It is the opposite of EXP.' },
@@ -256,6 +293,20 @@ const choice = {
         ];
       },
       slips: [
+        // more (round 8)
+        ...[['ca', 'a', 'R', 'ma', 'ua', 'the fixed price'], ['cc', 'c', 'R', 'mc', 'uc', 'the bonus contract'], ['cq', 'c', 'Q', 'mc', 'uq', 'the bonus contract']].flatMap(([k, x, R, m, u, nm]) => { const E = (i, sg = '-') => `{p.${i}}*EXP(${sg}{${x}.${i}}/{${R}})`; return [
+          { id: k + '-sign1', at: k, wrong: `-{${R}}*LN(${E(1, '')}+${E(2)}+${E(3)})`, why: 'In the part for weak demand the minus inside EXP is missing. So this payoff counts with the opposite sign.', fix: 'Write the minus in front of all three payoffs, also when a payoff is negative itself.' },
+          { id: k + '-signs', at: k, wrong: `-{${R}}*LN(${E(1, '')}+${E(2, '')}+${E(3, '')})`, why: 'The minus inside EXP is missing in all three parts. So gains count as losses and losses as gains.', fix: 'Write the minus in front of the payoff in all three parts.' },
+          { id: k + '-prem', at: k, wrong: `{${m}}+{${R}}*LN(1-{${u}})`, why: 'This is the EMV minus the certainty equivalent. That is the risk premium: what the risk costs, not what the contract is worth.', fix: 'Stop at the certainty equivalent. Do not subtract it from the EMV.' },
+          { id: k + '-emvu', at: k, wrong: `{${m}}*{${u}}`, why: 'You multiplied the EMV by the utility. But utility is not a share of the money.', fix: 'Turn the expected utility back into money with minus R times LN of (1 minus EU).' },
+          { id: k + '-max', at: k, wrong: `{${u}}*MAX({${x}})`, why: 'You took the utility as a share of the best payoff. But utility follows a curve, so only the inverse formula turns it back into money.', fix: 'Use minus R times LN of (1 minus EU).' },
+          { id: k + '-avgm', at: k, wrong: `AVERAGE({${x}})`, why: 'This is the plain average of the three payoffs. It uses neither the probabilities nor the risk tolerance.', fix: 'Take the expected utility and turn it back into money with LN.' },
+          { id: k + '-worst', at: k, wrong: `MIN({${x}})`, why: 'You took the worst payoff. A careful owner looks at the risk, but not only at the worst case.', fix: 'Take the expected utility and turn it back into money with LN.' }]; }),
+        { id: 'cq-scale', at: 'cq', wrong: '{cc}*{Q}/{R}', why: 'You scaled the result of the owner up to the R of the investor. But this changes only the R in front of LN. The R inside every utility is still the one of the owner.', fix: 'Start again with the R of the investor: the three utilities, their average, and then back to money.' },
+        { id: 'cq-scale2', at: 'cq', wrong: '{cc}*{R}/{Q}', why: 'You scaled the result of the owner with the two risk tolerances. But the certainty equivalent does not move in proportion to R.', fix: 'Start again with the R of the investor: the three utilities, their average, and then back to money.' },
+        { id: 'cq-fixed', at: 'cq', wrong: '-{Q}*LN(SUMPRODUCT({p},EXP(-{a}/{Q})))', why: 'You worked out the fixed-price contract for the investor. The question asks for the bonus contract.', fix: 'Use the payoffs of the bonus contract.' },
+        ...[['ua', 'a', 'R'], ['uc', 'c', 'R'], ['uq', 'c', 'Q']].map(([u, x, R]) => ({ id: u + '-plain', at: u, wrong: `((1-EXP(-{${x}.1}/{${R}}))+(1-EXP(-{${x}.2}/{${R}}))+(1-EXP(-{${x}.3}/{${R}})))/3`, why: 'You took the plain average of the three utilities, as if the three demands were equally likely.', fix: 'Multiply each utility by its probability, then add.' })),
+        ...[['cc', 'c', 'uc'], ['cq', 'c', 'uq']].map(([k, x, u]) => ({ id: k + '-unit', at: k, wrong: k === 'cq' ? `-${R2 / 1000}*LN(SUMPRODUCT({p},EXP(-{c}/${R2 / 1000})))` : `-${R1 / 1000}*LN(SUMPRODUCT({p},EXP(-{c}/${R1 / 1000})))`, why: 'You read R in another unit than the profits. Both are in 1,000 DKK already.', fix: 'Use R as it stands in the question.' })),
         { at: 'ca', wrong: '-{R}*LN({ua})', why: 'You took the logarithm of EU itself.', fix: 'The formula has 1 − EU inside: CE = −R × ln(1 − EU).' },
         { at: 'ca', wrong: '{ma}', why: 'This is the EMV. The EMV does not see the risk.', fix: 'Go through the utilities: EU first, then CE.' },
         { at: 'cc', wrong: '{mc}', why: 'This is the EMV. The EMV does not see the risk.', fix: 'Go through the utilities: EU first, then CE.' },
@@ -347,6 +398,24 @@ const insurance = {
         ];
       },
       slips: [
+        // more (round 8)
+        ...[10, 0.1].flatMap((z) => { const v = +(pl * z).toFixed(6), t = z > 1 ? 'large' : 'small'; return [
+          { id: 'el-copied' + z, at: 'el', wrong: `${v}*${L}`, why: `The formula is right, but it works with a chance that is ten times too ${t}. The decimal point of the percent slipped in your copy.`, fix: 'Write the chance of the question again: one percent is 0.01.' },
+          { id: 'eu-copied' + z, at: 'eu', wrong: `${v}*(1-EXP(${L}/${R}))`, why: `The formula is right, but it works with a chance that is ten times too ${t}. The decimal point of the percent slipped in your copy.`, fix: 'Write the chance of the question again: one percent is 0.01.' },
+          { id: 'mx-copied' + z, at: 'mx', wrong: `${R}*LN(1-${v}*(1-EXP(${L}/${R})))`, why: `The formulas are right, but they work with a chance that is ten times too ${t}. The decimal point of the percent slipped in your copy.`, fix: 'Write the chance of the question again: one percent is 0.01.' }]; }),
+        { id: 'eu-avgloss', at: 'eu', wrong: '1-EXP({el}/{R})', why: 'You took the utility of the average loss. But the average loss never happens: the firm loses the whole load or nothing. This way the risk disappears.', fix: 'Take the utility of the full loss first. Then multiply it by the chance of losing the load.' },
+        { id: 'mx-n1', at: 'mx', wrong: '-{ce}-{pr}', why: 'You took off the price of the insurance. This is what the firm gains when it buys, not the highest price it should pay.', fix: 'Leave the price out. Compare it with your answer after that.' },
+        { id: 'mx-n2', at: 'mx', wrong: '-{ce}+{pr}', why: 'You added the price of the insurance. But the most the firm should pay does not depend on the price that is asked.', fix: 'Leave the price out: the answer is the certainty equivalent without its minus.' },
+        { id: 'mx-n3', at: 'mx', wrong: '{L}', why: 'This is the full loss. The firm would pay so much only if the load were lost for sure.', fix: 'Take the certainty equivalent without its minus.' },
+        { id: 'mx-n4', at: 'mx', wrong: '{R}*LN(1+{p}*(1-EXP(-{L}/{R})))', why: 'You worked with the loss as if it were a gain.', fix: 'x is minus the loss. In the utility formula two minus signs give a plus inside EXP.' },
+        { id: 'mx-n5', at: 'mx', wrong: '{el}+{pr}', why: 'You added the expected loss and the price. Neither of them shows how careful the firm is.', fix: 'Work with the utilities: the most to pay is the certainty equivalent without its minus.' },
+        { id: 'mx-n6', at: 'mx', wrong: '{p}*{L}*(1+{L}/{R})', why: 'You used a home-made extra for the risk on top of the expected loss.', fix: 'Take the expected utility and turn it back into money with LN.' },
+        { id: 'el-goodtrips', at: 'el', wrong: '{p}*{L}+(1-{p})*{pr}', why: 'You added the price of the insurance for the trips that go well. But this question is about no insurance, so a good trip costs nothing.', fix: 'Take only chance times loss.' },
+        { id: 'el-n1', at: 'el', wrong: '-{p}*{L}', why: 'The size is right. But the question asks how large the loss is on average, so write it without a minus.', fix: 'Take chance times loss.' },
+        { id: 'el-n2', at: 'el', wrong: '{L}/2', why: 'You took half of the loss, as if the chance were 50%. The question gives the real chance.', fix: 'Multiply the loss by the chance that the load is lost.' },
+        { id: 'el-n3', at: 'el', wrong: '{p}*{L}-(1-{p})*{pr}', why: 'You mixed the price of the insurance into the loss. Without insurance the firm does not pay it.', fix: 'Take only chance times loss.' },
+        { id: 'eu-n1', at: 'eu', wrong: '{p}*{u}+(1-{p})*(1-EXP({pr}/{R}))', why: 'You used the price of the insurance for the trips that go well. Without insurance a good trip costs nothing extra, so its utility is 0.', fix: 'Use 0 for the good trips.' },
+        { id: 'eu-n2', at: 'eu', wrong: '{p}*(1-EXP(-{L}/{R}))', why: 'You used the loss as if it were a gain, so the utility came out above 0.', fix: 'x is minus the loss. Together with the minus of the formula this gives a plus inside EXP.' },
         { at: 'u', wrong: '1-EXP(-{L}/{R})', why: 'You used the loss as if it were a gain.', fix: 'Use x = −loss, so the number inside EXP becomes positive.' },
         { at: 'mx', wrong: '{el}', why: 'This is the expected loss. A risk-neutral firm would pay no more than this.', fix: 'This firm is risk-averse. Use the certainty equivalent.' },
         { at: 'mx', wrong: '{ce}', why: 'This is the certainty equivalent with its minus sign.', fix: 'The question is how much to pay, so drop the minus.' },
@@ -422,6 +491,23 @@ const test = {
         ];
       },
       slips: [
+        // more (round 8)
+        { id: 'ce-losssign', at: 'ce', wrong: '-{R}*LN({p}*EXP(-{w}/{R})+(1-{p})*EXP(-{l}/{R}))', why: 'In the part of the loss you wrote a minus inside EXP, as for the gain. But a loss is a negative result, and with the minus of the formula it becomes a plus. So your formula counts the loss as a gain.', fix: 'Use a plus inside EXP for the loss. Keep the minus for the gain.' },
+        { id: 'ce-bothsign', at: 'ce', wrong: '-{R}*LN({p}*EXP({w}/{R})+(1-{p})*EXP(-{l}/{R}))', why: 'Both signs inside EXP are the wrong way round.', fix: 'The gain gets a minus inside EXP, and the loss gets a plus.' },
+        { id: 'ce-gainsign', at: 'ce', wrong: '-{R}*LN({p}*EXP({w}/{R})+(1-{p})*EXP({l}/{R}))', why: 'The minus inside EXP is missing for the gain. So your formula counts the gain as a loss.', fix: 'Use a minus inside EXP for the gain. Keep the plus for the loss.' },
+        { id: 'ce-swap', at: 'ce', wrong: '-{R}*LN((1-{p})*EXP(-{w}/{R})+{p}*EXP({l}/{R}))', why: 'You swapped the chances of the gain and the loss.', fix: 'The gain has the chance of the question, the loss has 1 minus it.' },
+        { id: 'ce-coin', at: 'ce', wrong: '-{R}*LN(0.5*EXP(-{w}/{R})+0.5*EXP({l}/{R}))', why: 'You used the 50% of the coin flip. That was only the test to find R.', fix: 'Use the chances of the real deal.' },
+        { id: 'ce-halfr', at: 'ce', wrong: '-{R}/2*LN({p}*EXP(-{w}/({R}/2))+(1-{p})*EXP({l}/({R}/2)))', why: 'You used half of X as R. In the test you can lose half of X, but R is X itself.', fix: 'Use the full X as R.' },
+        { id: 'ce-emvutil', at: 'ce', wrong: '{eu}*{w}', why: 'You took the utility as a share of the gain. But utility follows a curve, so only the inverse formula turns it back into money.', fix: 'Use minus R times LN of (1 minus EU).' },
+        { id: 'ce-diffm', at: 'ce', wrong: '{emv}-{R}', why: 'You took R off the EMV. But R is not a price for the risk. It only says how careful the person is.', fix: 'Take the expected utility and turn it back into money with LN.' },
+        { id: 'ce-short', at: 'ce', wrong: '{emv}-({p}*({w}-{emv})^2+(1-{p})*(-{l}-{emv})^2)/(2*{R})', why: 'You used the short cut with the variance. It is close to the certainty equivalent only when the risk is small compared with R.', fix: 'Use the utility formula: average the utilities, then go back to money with LN.' },
+        { id: 'emv-testloss', at: 'emv', wrong: '{p}*{w}-(1-{p})*{R}/2', why: 'You used the loss of the test (half of X) as the loss of the deal. The test only gives R.', fix: 'Use the loss of the real deal.' },
+        { id: 'emv-testgain', at: 'emv', wrong: '{p}*{R}-(1-{p})*{l}', why: 'You used the X of the test as the gain of the deal. The test only gives R.', fix: 'Use the gain of the real deal.' },
+        { id: 'emv-n1', at: 'emv', wrong: '{w}-{l}', why: 'You took the loss off the gain without the chances. But only one of the two will happen.', fix: 'Multiply each by its own chance first.' },
+        { id: 'emv-n2', at: 'emv', wrong: '{p}*{w}-(1-{p})*{l}+{o}', why: 'You added the offer. But this is the money for selling the deal, so you get the one or the other.', fix: 'Leave the offer out of the EMV.' },
+        { id: 'emv-n3', at: 'emv', wrong: '{p}*{w}+(1-{p})*{o}', why: 'You used the offer as the result when the deal goes badly. But then the deal loses money.', fix: 'Use minus the loss for this case.' },
+        { id: 'eu-n1', at: 'eu', wrong: '{p}*(1-EXP(-{w}/{R}))+(1-{p})*(1-EXP(({R}/2)/{R}))', why: 'You used the loss of the test (half of X) as the loss of the deal. The test only gives R.', fix: 'Use the loss of the real deal.' },
+        { id: 'eu-n2', at: 'eu', wrong: '(1-EXP(-{w}/{R}))+(1-EXP({l}/{R}))', why: 'You added the two utilities without their chances.', fix: 'Multiply each utility by its own chance first.' },
         { at: 'eu', wrong: '{p}*(1-EXP(-{w}/{R}))+(1-{p})*(1-EXP(-{l}/{R}))', why: 'You used the loss as if it were a gain.', fix: 'For a loss x is negative. Then −x/R is positive inside EXP.' },
         { at: 'ce', wrong: '{emv}', why: 'This is the EMV. It does not see the risk.', fix: 'Go through utility: EU first, then −R × ln(1 − EU).' },
         { at: 'emv', wrong: '{p}*{w}+(1-{p})*{l}', why: 'You added the loss as a gain.', fix: 'Subtract the chance of a loss times the loss.' },

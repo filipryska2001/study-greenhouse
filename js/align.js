@@ -9,6 +9,7 @@
 //     a missing step, a part too many, the wrong number, the wrong operation, or a different method.
 import { SheetModel, parseLiteral } from './sheet.js';
 import { esc } from './core.js';
+import { moved, wide, wideAll } from './rootcause.js';
 import { ast, ser, nodes, put, refsOf, chainOf, nf, dataOf } from './diagnose.js';
 
 const isNum = (v) => typeof v === 'number' && isFinite(v);
@@ -541,18 +542,26 @@ export function stepNamesOf(data, ref) {
     return out;
   } catch (_) { return []; }
 }
-export function stepPath(raw, data, ref, ai, ansRef = null) {
+export function stepPath(raw, data, ref, ai, ansRef = null, bad = []) {
   try {
-    const M = new Sheet({ ...data, ...ref.cells }), S = new Sheet(raw), rAns = ref.answers[ai];
-    const order = Object.keys(ref.cells), deps = chainOf({ ...data, ...ref.cells }, rAns).filter((c) => ref.cells[c] !== undefined);
+    const base = { ...data, ...ref.cells }, M = new Sheet(base), S = new Sheet(raw), rAns = ref.answers[ai];
+    const order = Object.keys(ref.cells), deps = chainOf(base, rAns).filter((c) => ref.cells[c] !== undefined);
     deps.sort((x, y) => order.indexOf(x) - order.indexOf(y));
     const used = new Set(), mineChain = ansRef ? chainOf(raw, ansRef).filter((c) => data[c] === undefined) : [];
+    // the same sheet with other question numbers: a cell that is right only by chance does not follow the step there
+    const fair = !Object.keys(data).some((c) => String(raw[c] ?? '') !== String(data[c]));
+    const worlds = fair ? [moved(data, 7), moved(data, 29), wide(data, 101 * 7919), wide(data, 307 * 7919)].map((d) => [new Sheet({ ...base, ...d }), new Sheet({ ...raw, ...d })]) : [];
+    const still = (c) => worlds.every(([, X]) => same(X.num(c), S.num(c), 1e-12)); // numbers typed into the formulas: they do not move at all
+    const follows = (c, q) => still(c) || worlds.every(([A, X], i) => { const w = A.num(q), u = X.num(c); return !isNum(w) || same(u, w, 1e-7) || (i > 1 && (Math.sign(w) !== Math.sign(M.num(q)) || Math.sign(u) !== Math.sign(S.num(c)))); });
+    // a cell built from other numbers of the question than the step: it must follow the step in many more tests
+    let many = null; const sameData = (c, q) => dataOf(raw, c, data) === dataOf(base, q, data);
+    const deep = (c, q) => { if (!fair || still(c) || sameData(c, q)) return true; many = many || [3, 5, 7, 11, 13, 17].map((n) => wideAll(data, n * 7919)).map((d) => [new Sheet({ ...base, ...d }), new Sheet({ ...raw, ...d })]); return many.every(([A, X]) => { const w = A.num(q), u = X.num(c); return !isNum(w) || !isNum(u) || same(u, w, 1e-7); }); };
     return deps.map((q) => {
-      const ok = (c) => data[c] === undefined && !used.has(c) && String(raw[c])[0] === '=' && same(S.num(c), v, 1e-9);
+      const v = M.num(q), eq = (c) => data[c] === undefined && !used.has(c) && String(raw[c])[0] === '=' && same(S.num(c), v, 1e-9), ok = (c) => eq(c) && !bad.includes(c) && follows(c, q) && deep(c, q);
       // a cell on the way to the student's own answer first: another cell may show the same number by chance
-      const v = M.num(q), mine = (mineChain.find(ok) || (mineChain.length ? null : Object.keys(raw).find(ok)));
+      const mine = (mineChain.find(ok) || (mineChain.length ? null : Object.keys(raw).find(ok)));
       if (mine) used.add(mine);
-      return { ref: q, name: ref.names && ref.names[q], formula: ref.cells[q], value: v, cell: mine || null };
+      return { ref: q, name: ref.names && ref.names[q], formula: ref.cells[q], value: v, cell: mine || null, chance: !mine && Object.keys(raw).some(eq) };
     }).filter((p) => p.cell || !(p.value === 0 && /^=(0$|IF\([^,]*,\s*IF\()/i.test(String(p.formula).trim())));
   } catch (_) { return []; }
 }
