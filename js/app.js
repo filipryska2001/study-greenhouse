@@ -825,6 +825,8 @@ function renderTest(l) {
   t.i = Math.min(t.items.length - 1, Math.max(0, Math.trunc(+t.i) || 0));
   const item = t.items[t.i];
   openTest = l.id;
+  const ck = `${l.id}/${item.id}`;
+  if (CHANGED[ck] && item.v !== CHANGED[ck] && !item.result) Object.assign(item, { v: CHANGED[ck], inputs: {}, sheet: null, links: {} }); // started before an update: the question has other numbers now
   const e = l.exercises.find((x) => x.id === item.id);
   const ex = e.gen(rng(item.seed));
   const persist = () => save(TKEY, tests);
@@ -988,14 +990,20 @@ function wireNotes(k) {
   wireNotes.off = () => window.removeEventListener('pagehide', store);
 }
 
+// Exercise types whose numbers changed in an update (raise the number when it happens again). The saved seed then makes another
+// question than the one the student worked on, so old open work would be marked wrong: it gets new numbers, and a word about it.
+const CHANGED = { 'bada2/tree-two-stage': 1, 'bada3/evsi': 1, 'bada5/read-results': 1, 'bada6/newsvendor-simulation': 1, 'bada9/price-fit-line': 1, 'bada9/price-two-products': 1, 'bada9/price-two-part': 1, 'bada10/bundle-pure': 1 };
+const freshWork = (k) => ({ seed: newSeed(), ...(CHANGED[k] ? { v: CHANGED[k] } : {}) });
+
 // ---------- single exercise practice ----------
 function renderExercise(l, e) {
   setTitle(e.title);
   const k = key(l, e);
   let st = state[k];
+  if (st && CHANGED[k] && st.v !== CHANGED[k]) { if (hasWork(st)) toast('We improved this exercise since your last visit, so you get new numbers.', 6000); st = undefined; }
   const solvedBefore = reviewHash === location.hash && st?.counted ? st : null;
   reviewHash = ''; openKey = k;
-  if (!st || solvedBefore) { st = state[k] = { seed: newSeed() }; save(SKEY, state); }
+  if (!st || solvedBefore) { st = state[k] = freshWork(k); save(SKEY, state); }
   const ex = e.gen(rng(st.seed));
   if (solvedBefore) toastUndo(ex.quiz ? 'New questions for your review.' : 'New numbers for your review.', k, solvedBefore, lecHref(l, e.id));
   const idx = l.exercises.indexOf(e);
@@ -1084,7 +1092,7 @@ function renderExercise(l, e) {
   };
   const newNumbers = () => {
     const old = state[k];
-    state[k] = { seed: newSeed() }; persist(); renderExercise(l, e); window.scrollTo(0, 0);
+    state[k] = freshWork(k); persist(); renderExercise(l, e); window.scrollTo(0, 0);
     if (hasWork(old)) toastUndo(ex.quiz ? 'New questions.' : 'New numbers.', k, old, lecHref(l, e.id));
   };
   document.getElementById('newBtn').onclick = newNumbers;
