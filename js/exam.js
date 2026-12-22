@@ -1,7 +1,7 @@
 // Mock exam page: a new random exam every time, graded on hand-in.
 import { newSeed, parseAnswer, fmtAnswer, esc } from './core.js';
 import { SheetModel, SheetView } from './sheet.js';
-import { wireLayout } from './layout.js';
+import { wireLayout, startFormulas } from './layout.js';
 import { buildExam } from './exam-problems.js';
 import { openReport } from './report.js';
 import { withNotes, noteHTML } from './plain.js';
@@ -321,7 +321,7 @@ export function renderExam(app, opts) {
         dlg.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') dlg.close(); });
         document.getElementById('recapBtn').onclick = toggleF;
         document.getElementById('closeDlg').onclick = () => dlg.close();
-        if (window.matchMedia('(min-width: 1200px)').matches) toggleF(true);
+        startFormulas(dlg, toggleF);
 
         const dataOf = (pi) => { const raw = {}; (exam.problems[pi].data || []).forEach((row, i) => row.forEach((v, c) => { if (v !== '' && v !== null && v !== undefined) raw['ABCDEFGH'[c] + (i + 1)] = String(v); })); return raw; };
         const checkProblem = (pi) => {

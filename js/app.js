@@ -28,7 +28,7 @@ import { namesIn, namesHTML, lessonNames, askText, withNotes, noteHTML, hintNote
 import { mountGreenhouse, syncCritters, animalAt, playWithAnimal, animalsMoving } from './greenhouse.js';
 import { lbEnabled, lbAward, lbFlush, lbSettingsHTML, wireLbSettings, renderLeaderboard, renderLbPreview } from './leaderboard.js';
 import { renderPrivacy } from './privacy.js';
-import { wireLayout } from './layout.js';
+import { wireLayout, startFormulas } from './layout.js';
 import { wireAnswer, answerFrom } from './ansfield.js';
 
 const TEST_SIZES = [3, 5, 10];
@@ -997,7 +997,7 @@ function renderExercise(l, e) {
   };
   const toggleF = wireFormulas(l);
   // practice exercises open with the formulas already showing, where there is room beside the exercise
-  if (!ex.quiz && window.matchMedia('(min-width: 1200px)').matches) toggleF(true);
+  if (!ex.quiz) startFormulas(document.getElementById('recapDlg'), toggleF);
   const prevEx = l.exercises[idx - 1];
   pageKeys = {
     f: toggleF, n: newNumbers, s: () => solBtn.click(),

@@ -89,9 +89,9 @@ main { max-width: 1320px; margin: 0 auto; padding: 8px 40px 64px; }
 body.hasbar main { padding-bottom: 130px; }
 @media (max-width: 1060px) { .chiplbl { display: none; } .top { gap: 14px; } .logo { font-size: 0; gap: 0; } }
 @media (max-width: 860px) { .top { padding: 12px 18px; } main { padding: 4px 18px 40px; } }
-@media (max-width: 660px) { .goalchip { display: none; } .nav a { padding: 6px 11px; font-size: .86rem; } }
+@media (max-width: 680px) { .goalchip { display: none; } .nav a { padding: 6px 11px; font-size: .86rem; } }
 @media (max-width: 400px) { .nav a { padding: 6px 8px; font-size: .82rem; } .top { gap: 8px; padding: 10px 12px; } }
-@media (max-width: 340px) { .topstats { display: none; } }
+@media (max-width: 370px) { .topstats { display: none; } }
 .foot { text-align: center; color: var(--muted); font-size: .8rem; padding: 24px; }
 body.hasbar .foot { display: none; }
 
@@ -306,7 +306,9 @@ html.dragsplit, html.dragsplit * { cursor: col-resize !important; user-select: n
 @media (max-width: 980px) { .exsplit { display: none; } }
 .problem { font-size: 1.02rem; }
 .problem p:first-of-type { margin-top: 0; } .problem p:last-child { margin-bottom: 0; }
-table.data { border-collapse: collapse; margin: 10px 0; font-size: .92rem; font-variant-numeric: tabular-nums; }
+table.data { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 10px 0; font-size: .92rem; font-variant-numeric: tabular-nums; }
+/* a soft shadow on the right edge while more columns wait there (the first layer hides it at the end) */
+.problem table.data { background: linear-gradient(to left, var(--paper) 40%, transparent) right / 28px 100% no-repeat local, linear-gradient(to left, color-mix(in srgb, var(--ink) 22%, transparent), transparent) right / 12px 100% no-repeat scroll; }
 table.data td, table.data th { border-bottom: 1px solid var(--line); padding: 5px 12px; text-align: right; }
 table.data td:first-child, table.data th:first-child { text-align: left; padding-left: 0; }
 table.data th { font-weight: 600; color: var(--muted); font-size: .82rem; }
@@ -338,7 +340,7 @@ table.data th { font-weight: 600; color: var(--muted); font-size: .82rem; }
 .summary.bad { background: var(--badbg); color: var(--bad); }
 .solution ol { padding-left: 20px; margin: 0; }
 .solution li { margin-bottom: 12px; }
-.xl { display: inline-block; margin-top: 4px; background: var(--sage2); color: var(--sage-ink); }
+.xl { display: inline-block; max-width: 100%; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; background: var(--sage2); color: var(--sage-ink); }
 .sv { color: var(--muted); }
 .xlw { margin-top: 4px; line-height: 1.5; }
 .shortn { margin-top: 12px; font-size: .9rem; color: var(--muted); }
@@ -584,7 +586,7 @@ table.grid td.merged input { height: 100%; }
 table.grid td.merged:not(.wrap) input { position: absolute; inset: 0; }
 .sheet.showf table.grid td input { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; text-align: left; }
 
-.suggest { position: fixed; z-index: 60; min-width: 280px; max-width: 360px; background: var(--field); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(31,42,42,.14); padding: 4px; font-size: .85rem; }
+.suggest { overflow-y: auto; position: fixed; z-index: 60; min-width: 280px; max-width: 360px; background: var(--field); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(31,42,42,.14); padding: 4px; font-size: .85rem; }
 .sug { display: flex; flex-direction: column; padding: 6px 10px; border-radius: 7px; cursor: pointer; }
 .sug b { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
 .sug span, .sighint span { color: var(--muted); font-size: .8rem; }
@@ -633,7 +635,7 @@ table.grid td.refhl input { cursor: cell; }
 .exprob .problem { padding: 0; margin-bottom: 14px; }
 .probhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .probhead h2 { margin: 0; } .probhead h2 .muted { font-weight: 400; font-size: .9rem; }
-.probtitle { margin: 2px 0 12px; color: var(--clay); font-weight: 600; }
+.probtitle { margin: 2px 0 12px; color: var(--clay-ink); font-weight: 600; }
 .probscore { font-weight: 600; color: var(--sage-ink); white-space: nowrap; }
 .qpart { border-top: 1px solid var(--line2); padding: 14px 0 6px; }
 .qhead { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 6px; }
@@ -707,7 +709,7 @@ html.nomotion td.xp-flash, html.still td.xp-flash { animation: none; box-shadow:
 .searchbtn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--paper); color: var(--muted); font: inherit; font-size: .88rem; cursor: pointer; }
 .searchbtn:hover { border-color: var(--sage3); color: var(--ink); }
 .searchbtn .kbd { margin: 0; }
-@media (max-width: 1100px) { .searchbtn .sblbl, .searchbtn .kbd { display: none; } .searchbtn { width: 36px; padding: 0; justify-content: center; } }
+@media (max-width: 1180px) { .searchbtn .sblbl, .searchbtn .kbd { display: none; } .searchbtn { width: 36px; padding: 0; justify-content: center; } }
 .goalchip { cursor: pointer; }
 .goalchip:hover { border-color: var(--sage3); }
 @media (max-width: 520px) { #themeBtn { display: none; } .topright { gap: 6px; } }
@@ -795,7 +797,7 @@ dialog.smalldlg { max-width: 560px; }
 .privacy li { margin-bottom: .45em; }
 @media (max-width: 520px) { .lbpanel, .privacy { padding: 18px 18px; } .lbtable th:last-child, .lbtable td:last-child { display: none; } }
 .nav .navico { display: none; vertical-align: -3px; }
-@media (max-width: 720px) { .nav .navico { display: inline-block; } .nav .navlbl { display: none; } }
+@media (max-width: 760px) { .nav .navico { display: inline-block; } .nav .navlbl { display: none; } }
 @media (max-width: 560px) { .top { gap: 8px; padding: 10px 12px; } .topright { gap: 4px; } .nav a { padding: 6px 9px; } main { padding-left: 14px; padding-right: 14px; } }
 @media (max-width: 480px) { .top .logo { display: none; } .nav { margin-right: auto; } }
 @media (max-width: 350px) { .nav { gap: 0; padding: 3px; } .nav a { padding: 5px 7px; font-size: .8rem; } .top { gap: 6px; padding: 10px 8px; } .searchbtn, .iconbtn { width: 32px !important; height: 32px; } }
@@ -881,6 +883,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 @keyframes pgFadeOut { to { opacity: 0; } }
 @keyframes pgFadeUp { from { transform: translateY(10px); opacity: 0; } }
 main.enter-fwd > :not(.fbbar) { animation: pgInR .5s var(--spring) both; } main.enter-back > :not(.fbbar) { animation: pgInL .5s var(--spring) both; } main.enter-same > :not(.fbbar) { animation: pgFadeUp .4s var(--spring) both; }
+html.workview main.enter-fwd :is(.exgrid > .left, .exgrid > .rightcol) { animation: pgInR .5s var(--spring) both; } html.workview main.enter-back :is(.exgrid > .left, .exgrid > .rightcol) { animation: pgInL .5s var(--spring) both; } html.workview main.enter-same :is(.exgrid > .left, .exgrid > .rightcol) { animation: pgFadeUp .4s var(--spring) both; }
 /* the old page: a copy that slides out the other way while the new page slides in */
 .pgghost { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; contain: strict; animation: pgOutL .32s var(--spring) both; }
 .pgghost.out-back { animation-name: pgOutR; } .pgghost.out-same { animation-name: pgFadeOut; animation-duration: .18s; }
@@ -1567,3 +1570,50 @@ dialog.solverdlg { width: min(500px, 96vw); max-height: calc(100vh - 110px); ove
 .talkcheck input { flex: none; margin: 4px 0 0; accent-color: var(--sage); }
 .talkmodel { margin: 6px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--sage2); color: var(--ink); line-height: 1.5; }
 .lesson + .testbox { margin-top: 20px; }
+
+/* ---------- small layout repairs ---------- */
+/* "Show solution" and hints must not land under the top bar; the phone page ends above the tallest answer bar */
+.solution, .hint, .answers { scroll-margin-top: 80px; }
+@media (max-width: 700px) { body.hasbar main { padding-bottom: 180px; } }
+.panel.studyoffer { padding: 22px 28px; }
+@media (max-width: 700px) { .panel.studyoffer { padding: 18px 20px; } }
+.lbtable td:nth-child(2) { overflow-wrap: anywhere; } /* one very long nickname must not push the points out of the screen */
+/* small text that lies directly on the greenhouse picture (not on a card) needs a darker colour in the light theme */
+:root { --loose: #2c3635; --loose-eyebrow: #5f2c15; }
+:root[data-theme="dark"] { --loose: var(--muted); --loose-eyebrow: var(--clay-ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --loose: var(--muted); --loose-eyebrow: var(--clay-ink); } }
+html:not(.gh-calm) main :is(.crumbs, .crumbs a, .legend, .lecstats, p.muted):not(.panel *, .card *, .contcard *, .gcard *, .examhero *) { color: var(--loose); }
+html:not(.gh-calm) main .eyebrow:not(.panel *, .card *, .contcard *, .gcard *, .examhero *) { color: var(--loose-eyebrow); }
+/* browsers without color-mix() (Safari before 16.2): the two bars must not be see-through */
+@supports not (color: color-mix(in srgb, red 50%, blue)) { .top { background: var(--bg); } .fbbar { background: var(--paper); } }
+
+/* ---------- work view on laptops ---------- */
+/* data tables: less air between the columns, so that they fit beside the spreadsheet */
+html.workview table.data td, html.workview table.data th { padding-inline: 6px; }
+html.workview table.data td:first-child, html.workview table.data th:first-child { padding-left: 0; }
+/* the formula bar and the column letters stay in view while the middle part scrolls (--hy comes from layout.js) */
+html.workview .rightcol .fbar { position: sticky; top: 0; z-index: 7; }
+html.workview .rightcol table.grid th.colhead, html.workview .rightcol table.grid th.corner { transform: translateY(var(--hy, 0px)); z-index: 6; }
+html.workview .rightcol { scroll-padding: 72px 0 44px; }
+/* laptops: a narrower formulas drawer to start with, so that hints and the sheet get more room (dragging still wins) */
+@media (min-width: 1200px) and (max-width: 1500px) { :root { --drw: 360px; } }
+/* low windows: a flat header, one row of ribbon buttons and less padding, so that rows of the sheet are visible */
+@media (min-width: 981px) and (max-height: 820px) {
+  html.workview main#app > .crumbs { grid-row: 1; padding-top: 8px; margin: 0; font-size: .8rem; }
+  html.workview main#app > .reportrow { grid-row: 1; padding-top: 8px; font-size: .8rem; justify-self: end; }
+  html.workview .exhead { margin: 0; } html.workview .exhead h1 { font-size: 1.25rem; margin: 0; }
+  html.workview .exhead .eyebrow { font-size: .68rem; margin: 0; }
+  html.workview .lecpath { margin: 6px 0 0; } html.workview .lecpath a { height: 8px; }
+  html.workview .exstrip { margin-top: 6px; } html.workview .exdot { padding: 4px 10px; }
+  html.workview .exgrid > .rightcol { margin-top: 4px; } html.workview .rightcol .panel.right { padding: 10px 14px; }
+  html.workview .sheethead { margin-bottom: 6px; }
+  html.workview .fbbar .fbin { padding-top: 8px; padding-bottom: 8px; } html.workview .fbbar .btn.big { padding: 9px 22px; }
+  html.workview .rbpane { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; } html.workview .rbl { display: none; }
+  html.workview .ribbon button.big { min-height: 44px; min-width: 44px; } html.workview .ribbon button.big span { display: none; }
+}
+
+/* a message of the sheet (import, sort, pictures) and Sum/Average/Count stay in view instead of far below the last row */
+.sheetfoot:has(.sheetmsg:not(:empty), .selstat:not(:empty)) { position: sticky; bottom: 0; z-index: 5; background: var(--paper); padding: 6px 0; margin-top: 0; }
+html.workview .sheetfoot:has(.sheetmsg:not(:empty), .selstat:not(:empty)) { bottom: -16px; } /* the middle part has 16px of air at its lower edge */
+.sheetfoot:has(.sheetmsg:not(:empty), .selstat:not(:empty)) .growbtn { display: none; }
+@media (max-width: 980px) { body.hasbar .sheetfoot:has(.sheetmsg:not(:empty), .selstat:not(:empty)) { bottom: 128px; } }
