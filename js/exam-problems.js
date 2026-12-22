@@ -34,12 +34,13 @@ const stepList = (steps) => `<ol>${steps.map((st) => `<li>${st.t}${st.x ? ` <cod
 // Hint 3 shows how to set up the calculation. Results of earlier questions are replaced by their names, so a hint never gives away an answer.
 // A number that is also given in the text (data) stays as it is: 0.25% can be the bank's fee and the saving at the same time.
 function mask(src, answers, data = []) {
-  const plainNo = (t) => String(t).replace(/,/g, ''), given = new Set(data.flat().filter((x) => x !== '' && x != null).map(plainNo));
+  const plainNo = (t) => String(t).replace(/,/g, ''), given = new Set(data.flat().filter((x) => x !== '' && x != null).flatMap((x) => { const q = plainNo(x); return /%$/.test(q) ? [q, String(xl(parseFloat(q) / 100, 6))] : [q]; }));
   const html = src.replace(/<span data-ans="([^"]*)">.*?<\/span>/g, '[your result: $1]');
   const names = new Map();
   answers.forEach((a) => {
     const v = a.value, f = a.kind === 'pct' ? [p(v), p(v, 4), String(xl(v, 8)), String(xl(v, 6)), String(xl(v, 4))] : [n(v), n(v, 4), v.toFixed(2), s(v, 4), n(v, 0)];
-    f.forEach((x) => { if (x.replace(/\D/g, '').length >= (x.endsWith('%') ? 3 : 4) && !names.has(x) && !given.has(plainNo(x))) names.set(x, a.label); });
+    f.forEach((x) => { const len = x.replace(/\D/g, '').length, short = len === 3 && a.kind !== 'pct' && x.includes('.') && v && Math.abs(plainNo(x) - v) <= 0.003 * Math.abs(v); // 5.40 is an answer too
+      if ((len >= (x.endsWith('%') ? 3 : 4) || short) && !names.has(x) && !given.has(plainNo(x))) names.set(x, a.label); });
   });
   if (!names.size) return html;
   const keys = [...names.keys()].sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
@@ -825,9 +826,10 @@ function waccNpv(r) {
   };
 }
 
+// Shareholders carry more risk than lenders, so the cost of equity is always above the bond's yield.
 function ytmWacc(r) {
   const f = firm(r), c = r.step(0.03, 0.07, 0.005), T = r.int(5, 15), P = Math.round(bond(c, +(c + r.pick([-0.015, -0.01, 0.01, 0.015, 0.02])).toFixed(4), T)), nb = r.step(100, 900, 50), ytm = F.rate(T, c * 1000, -P, 1000), t = r.pick(TAX);
-  const N = r.step(5, 40, 1), S = r.step(30, 200, 5), g = r.step(0.02, 0.05, 0.005), D1 = +(S * r.step(0.02, 0.05, 0.005)).toFixed(2), re = D1 / S + g, Dm = nb * P / 1000, E = N * S, V = Dm + E, wacc = E / V * re + Dm / V * ytm * (1 - t);
+  const N = r.step(5, 40, 1), S = r.step(30, 200, 5), g = r.step(0.02, 0.05, 0.005), dy = r.step(0.02, 0.05, 0.005), D1 = +(S * Math.max(dy, ytm + 0.015 - g)).toFixed(2), re = D1 / S + g, Dm = nb * P / 1000, E = N * S, V = Dm + E, wacc = E / V * re + Dm / V * ytm * (1 - t);
   return {
     title: 'From market prices to the cost of capital', pool: 'ytm-wacc', lectures: [3, 6],
     intro: `<p>${f} wants to know its cost of capital. You have collected these numbers from the market:</p><ul><li><b>Bonds:</b> the firm has ${n(nb, 0)} thousand bonds outstanding. Each has a face value of 1,000 DKK, pays a coupon of ${ps(c)} once a year and matures in ${T} years. One bond trades at ${n(P, 0)} DKK today.</li><li><b>Shares:</b> ${n(N, 0)} million shares at ${n(S, 0)} DKK each. The dividend expected next year is ${n(D1)} DKK per share, and dividends are expected to grow by ${ps(g)} per year for ever.</li><li>The corporate tax rate is ${ps(t)}.</li></ul>`,
@@ -870,7 +872,9 @@ function ytmWacc(r) {
 const COUPLES = [['Lars', 'Mette'], ['Jonas', 'Sofie'], ['Rasmus', 'Line'], ['Mads', 'Camilla'], ['Ahmed', 'Sara'], ['Peter', 'Louise'], ['Kasper', 'Julie'], ['Nikolaj', 'Emma']];
 function familyPlan(r) {
   const [a, b] = r.pick(COUPLES), age = r.int(30, 40), kids = r.pick([[2, 5], [3, 6], [1, 4], [4, 7]]), town = r.pick(['Odense', 'Roskilde', 'Vejle', 'Silkeborg', 'Holbæk', 'Svendborg', 'Esbjerg']);
-  const G = r.step(200, 500, 25) * 1000, Y = r.int(12, 18), F0 = r.step(20, 100, 5) * 1000, r1 = r.step(0.04, 0.07, 0.005);
+  const G = r.step(200, 500, 25) * 1000, Y = r.int(12, 18), f0 = r.step(20, 100, 5) * 1000, r1 = r.step(0.04, 0.07, 0.005);
+  // The money in the fund must not reach the target on its own, or the yearly contribution would be negative.
+  const F0 = Math.min(f0, Math.floor(0.8 * G / Math.pow(1 + r1, Y) / 5000) * 5000);
   const M = r.step(600, 2400, 50) * 1000, N = r.pick([20, 25, 30]), mr = r.step(0.02, 0.05, 0.0025), X = r.step(10, 40, 5) * 1000, k = r.pick([3, 5]);
   const pv = G / Math.pow(1 + r1, Y), grown = F0 * Math.pow(1 + r1, Y), c = -F.pmt(r1, Y, -F0, G), P = -F.pmt(mr, N, M);
   // What the extra payments do: the debt left after k years, then how many more regular payments it takes.

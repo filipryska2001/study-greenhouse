@@ -54,7 +54,8 @@ const bondAnnual = {
           { value: 1000 / Math.pow(1 + y, T), msg: 'That is only what the 1,000 at the end is worth today. The bond also pays a coupon every year. Add the present value of the coupons.' },
           { value: bond(c, y, T, 1000, 2), msg: 'You priced it with semi-annual coupons. This bond pays once a year.' }] },
         { label: `Price at ${ps(y2)}`, value: P2, kind: 'money', mistakes: [
-          { value: bond(y2, y2, T), msg: 'The coupon does not change when the market yield changes. Only the discount rate does.' }] },
+          { value: bond(y2, y2, T), msg: 'The coupon does not change when the market yield changes. Only the discount rate does.' },
+          { value: bond(c, y2, T, 1000, 2), msg: 'You priced it with semi-annual coupons. This bond pays once a year.' }] },
         { label: 'Price change in %', value: ch, kind: 'pct', mistakes: [
           { value: P2 / P, msg: 'That is the ratio of the prices. Subtract 1 to get the percentage change.' },
           { value: P / P2 - 1, msg: 'Divide by the old price, not the new one: new/old − 1.' }] },
@@ -108,10 +109,11 @@ const pullToPar = {
       vars: `C = ${n(c * 1000, 0)} · r = ${ps(y)} · F = 1,000 · T = years remaining: ${T} today, ${T - k} in ${k} years, 1 at the end`,
       data: [['Face value', 1000], ['Coupon rate', ps(c)], ['YTM', ps(y)], ['Years to maturity', T], ['Years from now', k]],
       answers: [
-        { label: 'Price today', value: P0, kind: 'money', mistakes: [{ value: bond(y, c, T), msg: 'You swapped the coupon rate and the yield.' }] },
+        { label: 'Price today', value: P0, kind: 'money', mistakes: [{ value: bond(y, c, T), msg: 'You swapped the coupon rate and the yield.' }, { value: bond(c, y, T, 1000, 2), msg: 'You priced it with semi-annual coupons. This bond pays once a year.' }] },
         { label: `Price in ${k} years`, value: Pk, kind: 'money', mistakes: [
           { value: bond(c, y, k), msg: `In ${k} years the bond has ${T} − ${k} = ${T - k} years left. You used ${k} as the remaining life.` },
-          { value: P0 * Math.pow(1 + y, k), msg: 'Do not compound the price forward. Re-price the bond with the years that remain.' }] },
+          { value: P0 * Math.pow(1 + y, k), msg: 'Do not compound the price forward. Re-price the bond with the years that remain.' },
+          { value: bond(c, y, T - k, 1000, 2), msg: 'You priced it with semi-annual coupons. This bond pays once a year.' }] },
         { label: 'Price 1 year before maturity', value: P1, kind: 'money', mistakes: [{ value: 1000, msg: 'It equals 1,000 only at maturity. One year before, one coupon and the face value are still to come.' }] },
       ],
       steps: [

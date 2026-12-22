@@ -120,8 +120,8 @@ const parityMonthly = {
       vars: `S = ${n(S, 0)} (share price) · E = ${n(E, 0)} (exercise price) · C = ${n(C)} (call price) · r = ${ps(rm)} per month · t = ${m} months. The rate is per month and the time is in months, so they already fit. Do not change the time to years.`,
       data: [['Share price', S], ['Exercise price', E], ['Call price', C], ['Risk-free rate per month', ps(rm)], ['Months', m]],
       answers: [
-        { label: 'Present value (PV) of the exercise price', value: pvE, kind: 'money', mistakes: [{ value: E / (1 + rm), msg: `You moved the money back only one month. There are ${m} months until expiry, so divide by (1 + r)^${m}.` }, { value: E * Math.exp(-rm * m / 12), msg: 'You changed the months to years and used e. Here the rate is already per month, so keep the time in months and divide by (1 + r)^months.' }] },
-        { label: 'Put price', value: P, kind: 'money', mistakes: [{ value: C + E - S, msg: 'You used the exercise price as it is. It is paid later, so use what it is worth today: the present value you found in the first answer.' }] },
+        { label: 'Present value (PV) of the exercise price', value: pvE, kind: 'money', mistakes: [{ value: E / (1 + rm), msg: `You moved the money back only one month. There are ${m} months until expiry, so divide by (1 + r)^${m}.` }, { value: E * Math.exp(-rm * m / 12), msg: 'You changed the months to years and used e. Here the rate is already per month, so keep the time in months and divide by (1 + r)^months.' }, { value: E * Math.exp(-rm * m), msg: 'You used e^(−r × months). The rate here is an ordinary monthly rate, so divide by (1 + r)^months.' }] },
+        { label: 'Put price', value: P, kind: 'money', mistakes: [{ value: C + E - S, msg: 'You used the exercise price as it is. It is paid later, so use what it is worth today: the present value you found in the first answer.' }, { value: C + E * Math.exp(-rm * m) - S, msg: 'You used e^(−r × months). The rate here is an ordinary monthly rate, so divide by (1 + r)^months.' }] },
       ],
       steps: [
         { t: `First find what the exercise price is worth today. It is paid in ${m} months, so move it back ${m} months: PV(E) = ${n(E, 0)} / (1 + ${rm})^${m}`, v: n(pvE, 4) },
@@ -144,8 +144,8 @@ const arbitrage = {
       vars: `S = ${n(S, 0)} (share price) · C = ${n(C)} (call price) · P in the market = ${n(Pm)} (only used for the comparison at the end) · E = ${n(E, 0)} (exercise price) · r = ${ps(rf)} (risk-free rate) · T = ${m}/12 = ${s(T, 4)} years`,
       data: [['Share price', S], ['Call price', C], ['Put price in the market', Pm], ['Exercise price', E], ['Risk-free rate (continuous)', ps(rf)], ['Months to expiry', m]],
       answers: [
-        { label: 'Put price according to parity', value: fair, kind: 'money', mistakes: [{ value: C + E - S, msg: 'You used the exercise price E as it is. It is paid later, so first find its value today: E × e^(−rT).' }] },
-        { label: 'Arbitrage profit per share today', value: profit, kind: 'money', mistakes: [] },
+        { label: 'Put price according to parity', value: fair, kind: 'money', mistakes: [{ value: C + E - S, msg: 'You used the exercise price E as it is. It is paid later, so first find its value today: E × e^(−rT).' }, { value: C + yearly(E, rf, T) - S, msg: YEARLY }] },
+        { label: 'Arbitrage profit per share today', value: profit, kind: 'money', mistakes: [{ value: Math.abs(Pm - (C + yearly(E, rf, T) - S)), msg: YEARLY }] },
       ],
       steps: [
         { t: `Find what the put should cost with put–call parity. The value today of E is ${n(E, 0)} × e^(−${rf} × ${s(T, 4)}) = ${n(E * Math.exp(-rf * T), 4)}. Fair put = C + PV(E) − S = ${n(C)} + ${n(E * Math.exp(-rf * T), 4)} − ${n(S, 0)}`, v: n(fair) },
@@ -199,6 +199,9 @@ function bsSteps(S, E, rf, sig, T, b, Stxt = n(S, S % 1 ? 2 : 0), Etxt = n(E, E 
   ];
 }
 
+// the exercise price discounted with 1/(1 + r)^T: often within rounding of the right price
+const yearly = (E, r, T) => E / Math.pow(1 + r, T), YEARLY = 'You discounted the exercise price with 1/(1 + r)^T. The text says the rate is continuously compounded, so use e^(−rT). If you did use e^(−rT), you rounded a number on the way. Use the full values through cell references.';
+
 const blackScholes = {
   id: 'black-scholes', title: 'Black–Scholes: call and put', ch: 'Ch 21',
   gen(r) {
@@ -219,7 +222,8 @@ const blackScholes = {
         { label: 'd2', value: b.d2, kind: 'num', mistakes: [{ value: b.d1 - sig, msg: 'You subtracted only σ. You must subtract σ times the square root of T: d2 = d1 − σ × √T.' }] },
         { label: 'Call value', value: b.call, kind: 'money', mistakes: [
           { value: S * b.n1 - E * b.n2, msg: 'You forgot e^(−rT). The exercise price is paid later, so it must be moved back to today: E × e^(−rT) × N(d2).' },
-          { value: wrongT.call, msg: `You used the number of ${days ? 'days' : 'months'} as T. T must be in years: ${days ? 'days / 365' : 'months / 12'}.` }] },
+          { value: wrongT.call, msg: `You used the number of ${days ? 'days' : 'months'} as T. T must be in years: ${days ? 'days / 365' : 'months / 12'}.` },
+          { value: S * b.n1 - yearly(E, rf, T) * b.n2, msg: YEARLY }] },
         { label: 'Put value', value: b.put, kind: 'money', mistakes: [{ value: b.call + E - S, msg: 'You used the exercise price E as it is. Put–call parity needs what E is worth today: P = C + E × e^(−rT) − S.' }] },
       ],
       steps: [...bsSteps(S, E, rf, sig, T, b, undefined, undefined, days ? `${d}/365` : `${m}/12`), { t: `Step 5, the put. Use put–call parity with the call you just found: P = C + E × e^(−rT) − S = ${n(b.call, 4)} + ${n(E * Math.exp(-rf * T), 4)} − ${n(S)}`, v: n(b.put) }],
@@ -243,7 +247,8 @@ const realOption = {
         { label: 'Option value today (millions)', value: b.call, kind: 'num', mistakes: [
           { value: wrong.call, msg: 'You used the past growth of property prices as the interest rate. Black–Scholes uses the risk-free rate. How fast the property is expected to grow is not part of the formula.' },
           { value: Math.max(S - E, 0), msg: 'That is only what the option would pay if it was used today (the intrinsic value). The option is worth more, because the property can still rise in value. Use the Black–Scholes formula.' },
-          { value: b.put, msg: 'That is the value of a put (a right to sell). Here the option is a right to buy, so it is a call.' }] },
+          { value: b.put, msg: 'That is the value of a put (a right to sell). Here the option is a right to buy, so it is a call.' },
+          { value: S * b.n1 - yearly(E, rf, T) * b.n2, msg: YEARLY }] },
         { label: 'Profit or loss at expiry (millions)', value: payoff - b.call, kind: 'num', mistakes: [
           { value: ST - E - b.call, msg: 'The property ends up worth less than the agreed price. Then nobody would use the option, because it is a right and not a duty. So the payoff is 0, and the loss is only the price paid for the option.' },
           { value: payoff, msg: 'That is what the option pays at expiry. To get the profit, subtract the price that was paid for the option at the start.' },
@@ -268,7 +273,7 @@ const execOptions = {
       vars: `S = ${n(S)} (share price today) · E = ${n(S)} (exercise price, the same as S) · T = ${T} years · r = ${ps(rf)} (risk-free rate) · variance σ² = ${vr}, so σ = √${vr} = ${s(sig, 4)} · number of options = ${n(N, 0)} (only needed for the total at the end)`,
       data: [['Share price', S], ['Exercise price', S], ['Years', T], ['Risk-free rate', ps(rf)], ['Variance of returns', vr], ['Number of options', N]],
       answers: [
-        { label: 'Value of one option', value: b.call, kind: 'money', mistakes: [{ value: wrong.call, msg: 'You used the variance as if it was σ. First take the square root of the variance to get the standard deviation σ. Then use σ in d1 and d2.' }, { value: 0, msg: 'It is true that the option would pay nothing if it was used today, because E = S. But the share price can rise over the years, so the option is still worth something. Use the Black–Scholes formula.' }] },
+        { label: 'Value of one option', value: b.call, kind: 'money', mistakes: [{ value: wrong.call, msg: 'You used the variance as if it was σ. First take the square root of the variance to get the standard deviation σ. Then use σ in d1 and d2.' }, { value: S * b.n1 - yearly(S, rf, T) * b.n2, msg: YEARLY }, { value: 0, msg: 'It is true that the option would pay nothing if it was used today, because E = S. But the share price can rise over the years, so the option is still worth something. Use the Black–Scholes formula.' }] },
         { label: 'Total value of the grant', value: b.call * N, kind: 'money', mistakes: [] },
       ],
       steps: [{ t: `The text gives the variance. The formula needs the standard deviation, so take the square root first: σ = √${vr}`, v: s(sig, 4) }, ...bsSteps(S, S, rf, sig, T, b, undefined, undefined, undefined, `SQRT(${vr})`), { t: `That was the value of one option. Multiply by the number of options to get the whole grant. Keep all the decimals of the option value: ${n(b.call, 8)} × ${n(N, 0)}`, v: n(b.call * N) }],
