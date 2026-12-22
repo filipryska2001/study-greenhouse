@@ -135,7 +135,7 @@ export default {
       ['When the sample is too small for any other test', 'A one-sided test does not repair a small sample. For that you need more people. The reason must be a direction that you expect from theory.']],
       'A one-sided test only looks in one direction ("higher"). You must have a good reason for it before you start.', 'One-sided means that you only look in one direction, for example "higher". When must you know this direction?'),
     read('4-ttable', 'Read a t-test table', (r) => {
-      const c = r.shuffle([['Trust', 5.41, 4.88, 0.004], ['Price', 4.12, 4.05, 0.61], ['Service', 5.02, 5.33, 0.031]]);
+      const nm = r.shuffle(['Trust', 'Price', 'Service']), c = r.shuffle([[nm[0], ...r.pick([[5.41, 4.88, 0.004], [5.27, 4.71, 0.002], [4.93, 4.52, 0.012]])], [nm[1], ...r.pick([[4.12, 4.05, 0.61], [4.64, 4.51, 0.37], [5.18, 5.04, 0.29]])], [nm[2], ...r.pick([[5.02, 5.33, 0.031], [4.38, 4.76, 0.017], [4.81, 5.14, 0.024]])]]);
       const noFor = ([, g, p, pv]) => (pv >= 0.05
         ? { 0: `In this sample Germany has a slightly higher mean (${f2(g)} and ${f2(p)}), but you must look at p first.`, 1: `Poland has the lower mean here (${f2(p)} and ${f2(g)}). And you must look at p first.` }
         : { [g > p ? 1 : 0]: `You mixed up the two countries. Germany has ${f2(g)} and Poland has ${f2(p)}.`, 2: `The difference may look small to you (${f2(g)} and ${f2(p)}), but p decides if it is clear.` });
