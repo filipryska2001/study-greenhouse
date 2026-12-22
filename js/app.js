@@ -404,19 +404,21 @@ function wireQuestion(ex, st, persist, where = null) {
   // ---- hints: three per answer, opened one at a time, aimed at the first answer that is not yet correct ----
   const hintsEl = document.getElementById('hints');
   st.hintsOpen = st.hintsOpen || {};
-  const firstOpen = () => {
-    const i = ex.answers.findIndex((a, j) => !gradeOne(a, given(j)).ok);
-    return i;
-  };
+  // The hints aim at the first answer that is not right yet. They must not give an answer away: a picked option or a text
+  // counts as right only after Check, and in a test (one try) they follow what is filled in, not what is right.
+  st.checked = st.checked || {};
+  const blind = () => !!where?.test && !st.result && !Object.keys(st.checked).length;
+  const passed = (a, j) => (st.checked[j] === inputs[j].value || !(a.kind === 'choice' || a.kind === 'talk')) && gradeOne(a, given(j)).ok;
+  const firstOpen = () => ex.answers.findIndex((a, j) => (blind() ? !inputs[j].value.trim() : !passed(a, j)));
   const renderHints = () => {
     const ai = firstOpen();
-    if (ai < 0) { hintsEl.innerHTML = '<h3>Hints</h3><p class="muted small">All your answers are correct, so there is nothing left to hint at.</p>'; return; }
+    if (ai < 0) { hintsEl.innerHTML = `<h3>Hints</h3><p class="muted small">${blind() ? 'You have an answer everywhere. Look at them once more, then submit.' : 'All your answers are correct, so there is nothing left to hint at.'}</p>`; return; }
     const list = hintsFor(ex, ai);
     // exercise-wide hints keep one shared counter; per-answer hints count per answer
     const hk = Array.isArray(ex.answers[ai].hints) || !Array.isArray(ex.hints) ? ai : 'ex';
     const open = Math.min(st.hintsOpen[hk] || 0, list.length);
     st.hintsHid = st.hintsHid || {}; const hid = st.hintsHid[hk] || [];
-    const doneBefore = ai > 0 ? `You have ${ai === 1 ? 'the first part' : `the first ${ai} parts`} right. ` : '';
+    const doneBefore = ai > 0 && !blind() ? `You have ${ai === 1 ? 'the first part' : `the first ${ai} parts`} right. ` : '';
     hintsEl.innerHTML = `<h3>Hints</h3>
       <p class="muted small">${doneBefore}${ex.answers.length > 1 ? (hk === 'ex' ? `Next to solve: <b>${esc(ex.answers[ai].label)}</b>.` : `These hints are for <b>${esc(ex.answers[ai].label.replace(/[.?!:]+$/, ''))}</b>.`) : 'Open a hint only when you are stuck.'}</p>
       ${list.map((t, i) => i < open
@@ -435,7 +437,7 @@ function wireQuestion(ex, st, persist, where = null) {
   inputs.forEach((inp) => inp.addEventListener('input', hintsSoon));
   const hintsUsed = () => Object.values(st.hintsOpen).reduce((a, b) => a + b, 0);
   const grade0 = grade;
-  const gradeAndHints = () => { const r = grade0(); renderHints(); return r; };
+  const gradeAndHints = () => { const r = grade0(); inputs.forEach((x, i) => { st.checked[i] = x.value; }); persist(); renderHints(); return r; };
   return { grade: gradeAndHints, inputs, view, hintsUsed };
 }
 
@@ -802,7 +804,7 @@ function renderTest(l) {
   document.body.classList.add('hasbar');
   setFeedback('', 'One try per question', '<span class="kbd">Enter ↵</span> submits. Hints are allowed, and counted.');
 
-  const q = wireQuestion(ex, item, persist, { lec: l.n, id: e.id, dir: l.course.dir });
+  const q = wireQuestion(ex, item, persist, { lec: l.n, id: e.id, dir: l.course.dir, test: true });
   document.getElementById('reportBtn').onclick = () => openReport(`${reportCourse(l)}${unit(l)} ${l.n} test · ${e.title} (${e.id})`, item.seed);
   const checkBtn = document.getElementById('checkBtn');
   const nextBtn = document.getElementById('nextBtn');
