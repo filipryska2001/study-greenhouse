@@ -144,11 +144,12 @@ const ONE = {
   SLOPE: 'SLOPE gives how steep the best straight line is. In the brackets: first the y-values, then the x-values.',
   INTERCEPT: 'INTERCEPT gives where the best straight line starts (the y-value at x = 0). In the brackets: first the y-values, then the x-values.',
   RSQ: 'RSQ gives R squared: how well the straight line fits, from 0 (not at all) to 1 (perfectly).',
-  'PERCENTILE.INC': 'PERCENTILE.INC gives the value that has this share of the list below it.',
+  'PERCENTILE.INC': 'PERCENTILE.INC gives the value that has this share of the list below it. If that place falls between two numbers of the list, Excel takes a point between them.',
   VLOOKUP: 'VLOOKUP looks for a value in the first column of a table and gives back the number from another column of that row. In the brackets: the value, the table, which column, and maybe a last number: 0 means “exactly this value”. With 1, or with nothing, Excel takes the last row that is not higher than the value.',
   MATCH: 'MATCH gives the place of a value in a list. The 0 at the end means “exactly this value”.',
   INDEX: 'INDEX gives the value that stands at a certain place in a list.',
   RAND: 'RAND() gives a random number between 0 and 1.',
+  ROUND: 'ROUND rounds to the nearest number. The number after the comma is how many decimals you keep, so 0 gives a whole number.',
   ROUNDUP: 'ROUNDUP rounds up. The number after the comma is how many decimals you keep.',
   ROUNDDOWN: 'ROUNDDOWN rounds down. The number after the comma is how many decimals you keep.',
   'STDEV.S': 'STDEV.S is the standard deviation: how far the numbers normally are from their mean.',
@@ -161,7 +162,7 @@ export function formulaNotes(f0) {
   for (const { fn, args, after, before } of calls(f)) {
     if (FIN[fn]) {
       const [title, parts] = FIN[fn], n = Math.min(args.length, 4), amounts = parts.map((_, i) => i).filter((i) => i < n && i !== 0 && !(i === 1 && ['FV', 'PV', 'PMT'].includes(fn)));
-      out.push(`${title}. In the brackets: ${parts.slice(0, n).join(', ')}.`);
+      out.push(`${title}. In the brackets: ${parts.slice(0, n).join(', ')}${args.length === 5 ? ', and when you pay' : ''}.`);
       const pay = parts.indexOf('payment every period');
       if (pay >= 0 && pay < n && zero(args[pay])) out.push('The 0 means that there is no payment every period.');
       if (fn === 'PMT' && zero(args[2])) out.push('The 0 means that you start with nothing.');

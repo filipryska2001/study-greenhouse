@@ -15,7 +15,7 @@ export default {
       <p>A usual tool is the <b>permutation test</b>: the computer mixes the people of both groups again and again and looks at how big a difference comes from luck. If your real difference is bigger than almost all of these, it is not just luck.</p>` },
     { t: 'First check: do both groups measure the same? MICOM', c: '12-micom', h: `
       <p>First check that the questions measure well in each group (units 8 and 9). Then, before MGA, you must know that the construct means the same in both groups. This is <b>measurement invariance</b>. In PLS-SEM you use <b>MICOM</b>, with three steps:</p>
-      <ol><li><b>Configural</b>: same questions, same settings, same data treatment in both groups.</li>
+      <ol><li><b>Configural</b>: both groups got the same questions, you cleaned their data in the same way (for example the same rule for missing answers), and you use the same settings in the program.</li>
       <li><b>Compositional</b>: the construct is built in the same way. The program gives every person two scores: one with the question weights of group 1 and one with the weights of group 2. If the two lists of scores have a correlation of about 1, both groups build the construct in the same way.</li>
       <li><b>Equal means and variances</b>: the scores of the construct have about the same average and the same spread in both groups.</li></ol>
       <ul><li>Step 1 + 2 OK = <b>partial</b> invariance. You may compare the <b>paths</b>.</li><li>All three OK = <b>full</b> invariance. You may also put the data together in one file. This is called <b>pooling</b>. Step 3 is needed for this, because in a mixed file a gap between the countries could look like an effect.</li></ul>` },
@@ -44,12 +44,12 @@ export default {
     mc('12-mga', 'The path trust → loyalty is significant in Germany (0.31) and not in Poland (0.19). Is it proven that the countries differ?', 'No, you must test the difference itself', [
       ['Yes, because only one path is significant', 'This is a classic trap. Maybe Poland just had fewer people in the sample.'],
       ['Yes, because 0.31 is bigger than 0.19', 'The difference of 0.12 can still be luck.'],
-      ['No, countries can never be compared', 'They can, with MGA, after you checked with MICOM.']],
+      ['No, countries can never be compared', 'They can. But you need a test of the difference itself.']],
       'Use a multigroup analysis (MGA). It gives a p-value for the difference between the two paths.', 'You need a p-value for the difference.'),
     mc('12-micom', 'What do you check with MICOM?', 'If a construct means the same in both groups', [
       ['If a path is stronger in one of the two groups', 'This is MGA. It comes after MICOM.'],
-      ['If there are hidden groups in the whole sample', 'This is FIMIX-PLS.'],
-      ['If a manager should work on service or on price', 'This is IPMA.']],
+      ['If there are hidden groups in the whole sample', 'There is another tool for that: FIMIX-PLS. It comes later in this unit.'],
+      ['If a manager should work on service or on price', 'There is another tool for that: IPMA. It comes later in this unit.']],
       'It is the check for measurement invariance. If it fails, a difference between countries may come from the questions.', 'Remember "equivalence" from unit 1.'),
     read('12-micomread', 'What does MICOM allow?', (r) => {
       const all = r.shuffle([['Step 1 yes, step 2 no', 0, 'Without step 2 the construct is built in different ways. Do not compare.'], ['Step 1 yes, step 2 yes, step 3 no', 1, 'This is partial invariance. You may compare the paths.'], ['All three steps yes', 2, 'This is full invariance. You may also put the data together.']]);
@@ -73,7 +73,7 @@ export default {
       'The plus and the minus give about zero. So it is good to look for hidden groups.', 'What do you get if you mix plus and minus?'),
     read('12-tool', 'Pick the right tool', (r) => {
       const O = ['IPMA', 'MICOM', 'MGA', 'FIMIX-PLS'];
-      const all = r.shuffle([['Which driver should we improve first?', 0, 'Importance and performance in one map.'], ['Is trust measured in the same way in both countries?', 1, 'Measurement invariance.'], ['Is the effect of price stronger in Spain than in Denmark?', 2, 'Comparing a path between known groups.'], ['Are there customer types that we do not know yet?', 3, 'Hidden groups.']]);
+      const all = r.shuffle([['What should we improve first to get more loyal customers?', 0, 'Importance and performance in one map.'], ['Is trust measured in the same way in both countries?', 1, 'Measurement invariance.'], ['Is the effect of price stronger in Spain than in Denmark?', 2, 'Comparing a path between known groups.'], ['Are there customer types that we do not know yet?', 3, 'Hidden groups.']]);
       return { q: 'Which tool answers the question?', parts: all.map(([label, a, why]) => ({ label, o: O, a, why })), hint: 'Improve = IPMA. Same meaning = MICOM. Known groups = MGA. Hidden groups = FIMIX.' }; }),
     read('12-mgaread', 'Read an MGA table', (r) => {
       const n = r.shuffle(['Quality → Loyalty', 'Trust → Loyalty', 'Price → Loyalty']), rows = r.shuffle([[0.45, 0.18, 0.008], [0.22, 0.27, 0.51], [0.12, 0.34, 0.023]]);

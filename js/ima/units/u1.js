@@ -25,7 +25,7 @@ export default {
     { t: 'Three kinds of studies', c: '1-causal', h: `
       <ul><li><b>Exploratory</b>: you know little and look around. Example: ten interviews about why people buy e-bikes.</li>
       <li><b>Descriptive</b>: you describe how things are. Example: 42% of the customers are over 50.</li>
-      <li><b>Causal</b>: you want to know if X <i>makes</i> Y change. Example: does free service make people buy again?</li></ul>
+      <li><b>Causal</b>: you want to know if X <i>makes</i> Y change. X is the cause and Y is the result. Example: does free service (X) make people buy again (Y)?</li></ul>
       <p>To say "X causes Y" you need three things: X and Y move together, X comes <b>before</b> Y, and no <b>third thing</b> explains both. An <b>experiment</b> is the best way to check this. You split people into two groups by chance and change only one thing for one group. Chance makes the groups alike in everything else. So if they differ afterwards, the one thing you changed is the reason.</p>
       <div class="imaex">Ice cream sales and drowning accidents go up together. Ice cream does not cause drowning. The third thing is hot weather.</div>` },
     { t: 'Things you cannot see: constructs', c: '1-construct', h: `
@@ -36,7 +36,7 @@ export default {
       <ul><li><b>Reliable</b>: it gives a steady result when you measure again.</li><li><b>Valid</b>: it really measures the thing you want.</li></ul>
       <div class="imaex">A scale that always shows 2 kg too much is reliable (steady) but not valid (wrong).</div>` },
     { t: 'What is special with several countries', c: '1-equiv', h: `
-      <p>International research has one extra problem. A question can mean different things in different countries. If you compare the countries anyway, the numbers do not mean the same thing. It is like comparing apples with pears.</p>
+      <p>International research has one extra problem. A question can mean different things in different countries. If you compare the countries anyway, the numbers do not mean the same thing. It is like comparing apples with oranges.</p>
       <p>So you check for <b>equivalence</b>: does the idea exist in both places, and is it measured in the same way?</p>
       <ul><li><b>Translation</b>: use <b>back-translation</b>. One person translates to Polish, another translates back to English, and you compare the two English texts.</li>
       <li><b>Answer style</b>: in some countries people often pick the ends of a scale, in others they stay in the middle.</li>
@@ -50,8 +50,8 @@ export default {
       'It names who you study (German e-bike customers) and which two things you connect (trust and loyalty). So you can collect data and test it.', 'A good question says who you study and which things you connect.'),
     mc('1-deductive', 'You take a known theory, write hypotheses from it, and test them with a survey. What is this way of working called?', 'Deductive', [
       ['Inductive', 'Inductive goes the other way: it starts with data and builds a theory from it.'],
-      ['Exploratory', 'Exploratory means you look around because you know little. Here you already have a theory to test.'],
-      ['Descriptive', 'Descriptive only tells how things are. Here you test a theory.']],
+      ['Making a theory', 'The theory is already there. You only test it.'],
+      ['Asking a research question', 'The question is the first step of a study. It is not the name of this way of working.']],
       'Deductive goes from theory down to data. Memory trick: <b>D</b>eductive = <b>d</b>own from theory to data.', 'Ask yourself: what comes first, the theory or the data?'),
     mc('1-inductive', 'A student does 12 open interviews with export managers. From the interviews they build a new theory (drawn as a model) of how trust grows. Which approach is this?', 'Inductive', [
       ['Deductive', 'Deductive would start with a finished model and test it. Here the model comes at the end.'],
@@ -97,7 +97,7 @@ export default {
       ['That the average trust is the same in both countries', 'The averages may differ. That is what you want to find out.'],
       ['That both countries have the same number of people', 'The size of the country does not matter for this.'],
       ['That all people answer in English and not at home', 'People should answer in the language they know best. Then you need a good translation.']],
-      'This is called equivalence. If the questions mean different things, a difference in the numbers can come from the questions and not from trust.', 'Think of apples and pears.'),
+      'This is called equivalence. If the questions mean different things, a difference in the numbers can come from the questions and not from trust.', 'Think of apples and oranges.'),
     mc('1-backtrans', 'What is back-translation used for?', 'To find mistakes in a translated survey', [
       ['To make the survey shorter to answer', 'Translation does not make a survey shorter.'],
       ['To turn text answers into numbers', 'That is called coding.'],

@@ -64,7 +64,7 @@ export default {
       'For example a customer list or a business register. If people are missing on the list, they can never be in your sample.', 'Before you can pick somebody, you need something to pick from.'),
     mc('2-stratified', 'You want to be sure that all four countries are in your sample. You split customers by country and draw 100 at random from each. What is this?', 'Stratified sampling', [
       ['Cluster sampling', 'In cluster sampling you pick only <b>some</b> of the groups. Here you draw from <b>every</b> group.'],
-      ['Quota sampling', 'Quota also has fixed numbers per group, but the people are not drawn at random.'],
+      ['Simple random sampling', 'Then you draw from one big list. A small country could be missing.'],
       ['Systematic sampling', 'Systematic means every 10th (or 20th) name on a list.']],
       'Groups first, then a random draw from <b>every</b> group. That is stratified.', 'Do you use all the groups or only some? Is it random inside the group?'),
     mc('2-cluster', 'A chain has 200 shops. You pick 15 shops at random and ask all customers who come in. What is this?', 'Cluster sampling', [
@@ -109,7 +109,7 @@ export default {
       'People show you which questions they do not understand, and if the survey takes too long. After you send it, it is too late.', 'What can you still change at this point?'),
     mc('2-cmb', 'Every person answers all questions in one survey at one time. Which problem can this give?', 'Common method bias', [
       ['A too low response rate', 'The response rate depends on how many people answer.'],
-      ['A formative measure', 'Formative is a way to build a construct. It is not a problem with the survey.'],
+      ['A bad translation', 'That comes from the person who translates, not from asking everything at one time.'],
       ['A cluster sample', 'This is a way to pick people.']],
       'The answers can hang together only because of the shared method. Then the links look stronger than they really are.', 'The same person, the same method, the same time.'),
     mc('2-cmbfix', 'What is the best way to lower common method bias?', 'Get the outcome from another source', [

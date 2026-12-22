@@ -32,7 +32,7 @@ export default {
       <ul><li><b>Specific</b> indirect effect: the way through one mediator.</li><li><b>Total</b> indirect effect: all the ways through mediators added up.</li></ul>` },
     { t: 'Moderation: the volume button', c: '11-modmean', h: `
       ${pathModel({ s: [80, 150, 'Satisfaction'], l: [480, 150, 'Loyalty'], c: [280, 40, 'Switching|costs'] }, [['s', 'l', ''], ['c', 's>l', '']], { cap: 'The moderator points at an arrow, not at a circle.', label: 'Satisfaction to Loyalty, with Switching costs pointing at the middle of this arrow', h: 190 })}
-      <p>In the model you add an <b>interaction term</b>: satisfaction × switching costs. Its path tells how much the effect of satisfaction changes when switching costs go up by <b>one standard deviation</b>. Plus: a positive effect gets stronger. Minus: it gets weaker.</p>
+      <p><b>Switching costs</b> are the trouble and the money it takes to change to another brand. In the model you add an <b>interaction term</b>: satisfaction × switching costs. Its path tells how much the effect of satisfaction changes when switching costs go up by <b>one standard deviation</b>. Plus: a positive effect gets stronger. Minus: it gets weaker.</p>
       <div class="imaex">Effect of satisfaction = 0.40. Interaction = 0.10.<br>Customer with <b>average</b> switching costs: 0.40.<br>One standard deviation <b>above</b> average: 0.40 + 0.10 = 0.50.<br>One standard deviation <b>below</b>: 0.40 − 0.10 = 0.30.</div>
       <p>The 0.40 is called the <b>simple effect</b>: it is true for an average value of the moderator. Why? The data is standardized, so the average is 0, and 0 × 0.10 adds nothing.</p>` },
     { t: 'How to do it right', c: '11-twostage', h: `
@@ -58,7 +58,7 @@ export default {
         mist: [[a * b / c * 100, 'You divided by the direct effect. Divide by the <b>total</b> effect.'], [c / (a * b + c) * 100, 'This is the share of the direct effect.']],
         hints: ['You need the indirect effect and the total effect.', `Indirect = ${a} × ${b}. Direct = ${c}. Total = both together.`] }; }),
     read('11-type', 'Name the type of mediation', (r) => {
-      const n = r.shuffle(['Model A', 'Model B', 'Model C', 'Model D', 'Model E']).slice(0, 3).sort(), rows = r.shuffle([[0.24, 0.001, 0.19, 0.012, 0], [0.21, 0.004, -0.17, 0.021, 1], [0.28, 0.001, 0.04, 0.52, 2], [0.03, 0.44, 0.31, 0.001, 3], [0.02, 0.61, 0.05, 0.48, 4]]).slice(0, 3);
+      const n = (r.shuffle([1, 2, 3, 4, 5]), ['Model A', 'Model B', 'Model C']), rows = r.shuffle([[0.24, 0.001, 0.19, 0.012, 0], [0.21, 0.004, -0.17, 0.021, 1], [0.28, 0.001, 0.04, 0.52, 2], [0.03, 0.44, 0.31, 0.001, 3], [0.02, 0.61, 0.05, 0.48, 4]]).slice(0, 3);
       const W = ['Both are significant and have the same sign.', 'Both are significant, but one is plus and the other minus.', 'Only the indirect effect is significant. This is also called full mediation.', 'Only the direct effect is significant. So there is no mediation.', 'Nothing is significant.'];
       return { q: 'The level is 5%. Which type is each model?', table: table(['', 'Indirect', 'p (indirect)', 'Direct', 'p (direct)'], rows.map((x, i) => [n[i], f3(x[0]), f3(x[1]), f3(x[2]), f3(x[3])])), parts: rows.map((x, i) => ({ label: n[i], o: TYPES, a: x[4], why: W[x[4]] })), hint: 'First: is the indirect effect significant? Then: is the direct one? If both are, compare the signs.' }; }),
     mc('11-full', 'The indirect effect is significant, the direct effect is not. What does it mean?', 'The effect goes only through the mediator', [

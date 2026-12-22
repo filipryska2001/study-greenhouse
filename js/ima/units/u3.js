@@ -67,7 +67,7 @@ export default {
       'Brand is nominal: only names. So you can only say which one is most common. That is the mode.', 'Can you add brands? Can you sort them?'),
     mc('3-outmean', 'Five people earn 30, 32, 33, 35 and 400 (thousand euro). Which number describes the normal person best?', 'The median, 33', [
       ['The mean, 106', 'The 400 pulls the mean up. Nobody normal here earns 106.'],
-      ['The highest value, 400', 'This is the outlier.'],
+      ['The highest value, 400', 'This is one very high value (an outlier). The other four earn far less.'],
       ['The range, 370', 'The range (highest − lowest) shows the spread, not the middle.']],
       'One very high value pulls the mean up a lot, but it does not move the median.', 'Which one is not moved by the 400?'),
     cal('3-sd', 'Standard deviation of a few answers', (r) => {
@@ -117,7 +117,7 @@ export default {
         why: 'The rule: between −1 and +1 is fine. The skewness is outside. The data is pulled to one side.', hint: 'Both numbers should lie between −1 and +1.' }; }),
     read('3-clean', 'Keep or take out?', (r) => {
       const n = r.pick([20, 40]), miss = Math.round(n * 0.3);
-      const all = r.shuffle([[`Person A: skipped ${miss} of ${n} questions`, 1, `${miss} of ${n} is 30%. More than 15% missing: take out.`], ['Person B: answers 3, 5, 4, 6, 2, 5, nothing missing', 0, 'Different answers and nothing missing. Keep.'], ['Person C: answered 7 on every question', 1, 'Straight-lining. Take out.'], [`Person D: skipped 1 of ${n} questions`, 0, `1 of ${n} is ${100 / n}%. That is little. Keep, and fill the gap with the mean.`], ['Person E: 60 questions done in 45 seconds', 1, 'Nobody can read that fast. Take out.']]).slice(0, 4);
+      const all = r.shuffle([[`Person A: skipped ${miss} of ${n} questions`, 1, `${miss} of ${n} is 30%. More than 15% missing: take out.`], ['Person B: answers 3, 5, 4, 6, 2, 5, nothing missing', 0, 'Different answers and nothing missing. Keep.'], ['Person C: answered 7 on every question', 1, 'Straight-lining. Take out.'], [`Person D: skipped 1 of ${n} questions`, 0, `1 of ${n} is ${100 / n}% of the questions. A person may miss up to 15%. Keep.`], ['Person E: 60 questions done in 45 seconds', 1, 'Nobody can read that fast. Take out.']]).slice(0, 4);
       return { q: 'You clean your survey data. What do you do with each person?', parts: all.map(([label, a, why]) => ({ label, o: ['Keep', 'Take out'], a, why })), hint: 'Take out people who skipped more than 15%, gave the same answer everywhere, or were far too fast.' }; }),
     read('3-table', 'Read a table with first numbers', (r) => {
       const q = r.shuffle([['Trust 1', 5.12, 1.21, 2.1, -0.42], ['Trust 2', 4.87, 1.34, 8.3, -0.31], ['Trust 3', 6.61, 0.48, 1.4, -2.24], ['Trust 4', 4.35, 1.92, 0.9, 0.18]]);

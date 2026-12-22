@@ -378,7 +378,7 @@ const changingR = {
   gen(r) {
     const D0 = r.step(0.4, 4, 0.05), g = r.step(0.03, 0.06, 0.005);
     const R3 = +(g + r.step(0.04, 0.06, 0.01)).toFixed(4), R2 = +(R3 + 0.02).toFixed(4), R1 = +(R2 + 0.02).toFixed(4);
-    const D = (t) => D0 * Math.pow(1 + g, t);
+    const D = (t) => D0 * Math.pow(1 + g, t), d4 = (t) => +n(D(t), 4).replace(/,/g, '');
     const P6 = D(7) / (R3 - g);
     const P3 = D(4) / (1 + R2) + D(5) / Math.pow(1 + R2, 2) + (D(6) + P6) / Math.pow(1 + R2, 3);
     const P0 = D(1) / (1 + R1) + D(2) / Math.pow(1 + R1, 2) + (D(3) + P3) / Math.pow(1 + R1, 3);
@@ -395,9 +395,9 @@ const changingR = {
       ],
       steps: [
         { t: `Write down the dividends D1 to D7 (each one is the one before × (1 + ${g})): ${[1, 2, 3, 4, 5, 6, 7].map((t) => n(D(t), 4)).join(', ')}` },
-        { t: `After year 6 the rate no longer changes, so Gordon works there. Use the dividend of year 7: P6 = D7 / (R − g) = ${n(D(7), 4)} / (${R3} − ${g})`, v: n(P6) },
-        { t: `Go back to year 3. Discount D4, D5, D6 and the price P6 with the rate for years 4 to 6. (Excel's NPV gives the value one year before its first cash flow. That is D4 here, so you get a value at year 3.) P3 = D4/(1 + ${R2}) + D5/(1 + ${R2})² + (D6 + P6)/(1 + ${R2})³`, x: `=NPV(${R2}, ${+D(4).toFixed(4)}, ${+D(5).toFixed(4)}, ${+D(6).toFixed(4)} + ${+P6.toFixed(4)})`, v: n(P3) },
-        { t: `Go back to today. Discount D1, D2, D3 and the price P3 with the rate for years 1 to 3: P0 = D1/(1 + ${R1}) + D2/(1 + ${R1})² + (D3 + P3)/(1 + ${R1})³`, x: `=NPV(${R1}, ${+D(1).toFixed(4)}, ${+D(2).toFixed(4)}, ${+D(3).toFixed(4)} + ${+P3.toFixed(4)})`, v: n(P0) },
+        { t: `After year 6 the rate no longer changes, so Gordon works there. Use the dividend of year 7. That is D0 × (1 + g)^7, so ${n(D0)} × ${+(1 + g).toFixed(4)}^7: P6 = D7 / (R − g) = ${n(D(7), 4)} / (${R3} − ${g})`, v: n(P6) },
+        { t: `Go back to year 3. Discount D4, D5, D6 and the price P6 with the rate for years 4 to 6. (You get each dividend in the same way: D4 is D0 × (1 + g)^4, and so on. Excel's NPV gives the value one year before its first cash flow. That is D4 here, so you get a value at year 3.) P3 = D4/(1 + ${R2}) + D5/(1 + ${R2})² + (D6 + P6)/(1 + ${R2})³`, x: `=NPV(${R2}, ${d4(4)}, ${d4(5)}, ${d4(6)} + ${+P6.toFixed(4)})`, v: n(P3) },
+        { t: `Go back to today. Discount D1, D2, D3 and the price P3 with the rate for years 1 to 3: P0 = D1/(1 + ${R1}) + D2/(1 + ${R1})² + (D3 + P3)/(1 + ${R1})³`, x: `=NPV(${R1}, ${d4(1)}, ${d4(2)}, ${d4(3)} + ${+P3.toFixed(4)})`, v: n(P0) },
       ],
     };
   },

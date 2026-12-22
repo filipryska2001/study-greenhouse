@@ -100,7 +100,7 @@ export default {
     mc('7-badreason', 'Which reason alone is <b>not</b> a good reason to choose PLS-SEM?', 'I only got a few answers', [
       ['My model has formative constructs', 'This is a good reason.'],
       ['I want to predict the outcome', 'This is a good reason. PLS-SEM is made for it.'],
-      ['I need the construct scores later', 'This is a good reason, for example for NCA.']],
+      ['I need the construct scores later', 'This is a good reason, because PLS-SEM gives a score for every person.']],
       'PLS-SEM can run with few people, but it cannot make a weak sample strong. You still need enough people to find your effects.', 'Which one sounds like an excuse?'),
     mcg('7-tenrule', '10-times rule', (r) => {
       const [a, b, c] = r.shuffle([2, 4, 6, 3, 5, 7]).slice(0, 3), m = Math.max(a, b, c), sum = a + b + c;
