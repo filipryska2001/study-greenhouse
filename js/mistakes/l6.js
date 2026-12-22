@@ -1,7 +1,7 @@
 // Typical mistakes for lecture 6 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l6.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
-import { last, e11, two } from './last.js';
+import { last, e11, two, before } from './last.js';
 import { SheetModel } from '../sheet.js';
 const LIB = {
   // BEGIN project-hurdle
@@ -2104,4 +2104,17 @@ const ELEVEN = {
       e11('ke-mm', A, `=${W}+(${W}-D3)`, 'You left out the debt-equity ratio. The gap between WACC and after-tax cost of debt must be multiplied by it.', F), parseFloat(d.raw[q]) !== 1 && e11('ke-ratio-as-weight', A, `=(${W}-${q}*D3)/(1-${q})`, 'You used the debt-equity ratio as if it were the debt weight. The ratio compares debt with EQUITY. The weight compares debt with the whole firm: ratio / (1 + ratio).', F)];
   },
 };
+// ---- round 12 ----
+before(ELEVEN, {
+  // the premium in a cell of its own, used for all the projects
+  'project-hurdle': (ex, d, ref) => {
+    const rf = d.at(/^Risk-free rate/), p = d.at(/^Market risk premium/), rows = [2, 3, 4, 5], F = 'Use the market risk premium as it is in the question.';
+    return [{ alt: { ...ref.cells, H9: `=${p}`, ...Object.fromEntries(rows.map((r) => [`D${r}`, `=${rf}+B${r}*H9`])) }, names: { H9: 'Market risk premium, as it is in the question' }, lib: [
+      e11('own-premium-less', 'H9', `=${p}-${rf}`, 'You took the risk-free rate off the market risk premium. But the premium is already the market return MINUS the risk-free rate. Now it is taken off twice.', F),
+      e11('own-premium-plus', 'H9', `=${p}+${rf}`, 'You added the risk-free rate to the premium. That gives the return of the market. Beta must be multiplied by the premium alone.', F)] }];
+  },
+  'cost-of-equity': (ex, d) => (d.has(/^Latest dividend/) ? [e11('own-div-two', 'D1', `=${d.at(/^Latest dividend/)}*(1+${d.at(/^Dividend growth/)})^2`, 'You let the dividend grow for two years. The model needs the dividend of NEXT year, and that is only one year after the latest one.', 'Next dividend = latest dividend × (1 + growth), once.')] : []),
+  'wacc-solve': (ex, d) => { const q = d.at(/^Debt-equity ratio/); return parseFloat(d.raw[q]) === 1 ? [] : [{ drop: /^j7-ratio$/ }, e11('own-ratio-both', 'D2', { D1: `=1-${q}`, D2: `=${q}` }, 'You used the debt-equity ratio as if it were the debt weight, and 1 − the ratio as the equity weight. But the ratio compares debt with EQUITY, not with the whole firm. The whole firm is 1 + the ratio.', 'Debt weight = ratio / (1 + ratio). Equity weight = 1 − debt weight, or 1 / (1 + ratio).')]; },
+  'risk-adjusted': () => [{ sub: ['Weights must add up to 1, so divide both by (1 + ratio).', 'Weights must add up to 1, so divide both by (1 + ratio). If the two weights stand in cells of their own, the mistake is in those two cells: the equity weight is 1 / (1 + ratio) and the debt weight is ratio / (1 + ratio).'] }],
+});
 export default last(NINE_IN(NINE, LAST), ELEVEN);

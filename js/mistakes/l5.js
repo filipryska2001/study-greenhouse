@@ -1,7 +1,7 @@
 // Typical mistakes for lecture 5 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l5.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
-import { last, e11, two } from './last.js';
+import { last, e11, two, before } from './last.js';
 import { SheetModel } from '../sheet.js';
 const LIB = {
   // <lib real-premium>
@@ -2460,5 +2460,29 @@ const ELEVEN = {
     return [p2, e11('pb-weights-only', B, `=(${am})/(${am})`, 'You added up only the weights. The weights of a whole portfolio always add up to 1. The betas are missing: multiply each weight by the beta of its own investment first.', 'Portfolio beta = each weight × its beta, added together. Treasury bills have beta 0.'), e11('pb-no-rf', A, `=${B}*${mrp}`, 'You left out the risk-free rate. Beta times the premium is only the EXTRA return for the risk.', F), e11('pb-minus-rf', A, `=${rf}+${B}*(${mrp}-${rf})`, 'You took the risk-free rate off the premium. The market risk premium is already the market return MINUS the risk-free rate.', F), e11('pb-all', A, `=(${rf}+${B})*${mrp}`, 'You added beta to the risk-free rate first. Multiply beta by the premium first, then add the risk-free rate.', F), e11('pb-both', A, `=${B}*(${rf}+${mrp})`, 'You multiplied the risk-free rate by beta too. The safe rate is added by itself. Only the premium is multiplied by beta.', F), e11('pb-one', A, `=${rf}+${mrp}`, 'You left out beta. This is the return of the whole market, with beta 1. Use the beta of this portfolio.', F)];
   },
 };
+// ---- round 12 ----
+before(ELEVEN, {
+  // the product of the bare returns in a cell of its own, then only the root: two mistakes in two cells
+  'geometric': (ex, d, ref) => {
+    const cs = []; for (let i = 1; d.has(new RegExp(`Return year ${i}$`)); i++) cs.push(d.at(new RegExp(`Return year ${i}$`)));
+    return [
+      { sub: ['You multiplied the bare returns. Money grows with 1 + return each year (the money you had plus what it earned), so you must multiply growth factors, and take away 1 at the end.', 'You multiplied the bare returns. Money grows with 1 + return each year (the money you had plus what it earned), so add 1 to every return before you multiply. When the root is taken, take the 1 away again.'] },
+      { pair: /^geo-raw-root(?:\/typed(?:-here)?)?$/ }, { take: /^geo-raw-root(?:\/typed(?:-here)?)?\+@/, alt: { ...ref.cells }, names: {}, lib: [] },
+      { drop: /^geo-raw-root\/typed-before$/ }, e11('bare-product', 'D2', `=${cs.join('*')}`, 'You multiplied the bare returns. But each year the money you had stays, and the return comes on top. So a year multiplies your money by 1 + return. Add 1 to every return first, then multiply.', 'Total growth factor = (1 + return of year 1) × (1 + return of year 2) × … for all the years.'),
+      e11('root-only', 'D3', `=D2^(1/${cs.length})`, 'You did not subtract 1 after the root. When you multiply growth factors (1 + return), the root is also a growth factor. The 1 in it is the money itself. Take it off, then only the return is left.', 'Geometric average = (total growth factor)^(1 / number of years) − 1.'),
+    ];
+  },
+  'portfolio-beta': (ex, d, ref) => {
+    const rf = d.at(/^Risk-free rate/), mrp = d.at(/^Market risk premium/), A = ref.answers[1], B = ref.answers[0], F = 'Expected return = risk-free rate + portfolio beta × market risk premium. Nothing else is added.', w = 'B5/SUM(B2:B5)', cell = ' If the beta of the Treasury bills stands in a cell of its own, the 1 in that cell is the mistake: change it to 0.';
+    const more = 'You added the return of the Treasury bills one more time. But the CAPM already counts it: the formula starts with the whole risk-free rate, and the Treasury bills are in the portfolio beta with a beta of 0.';
+    return [
+      { sub: ['Treasury bills are safe and do not move with the market, so their beta is 0 and their part is 0.', `Treasury bills are safe and do not move with the market, so their beta is 0 and their part is 0.${cell}`] }, { sub: ['their return does not move with the market at all, so their beta is 0.', `their return does not move with the market at all, so their beta is 0.${cell}`] },
+      e11('bills-again', A, `=${rf}+${B}*${mrp}+${w}*${rf}`, more, F), e11('rf-again', A, `=${rf}+${B}*${mrp}+${rf}`, 'You added the risk-free rate twice. The CAPM starts with it once.', F),
+      e11('bills-only', A, `=${w}*${rf}+${B}*${mrp}`, 'You counted the risk-free rate only for the part of the Treasury bills. But in the CAPM every krone in the portfolio first earns the risk-free rate, and the pay for risk comes on top. So the risk-free rate is added in full.', F),
+      e11('bills-off', A, `=(1-${w})*${rf}+${B}*${mrp}`, 'You counted the risk-free rate only for the part in the shares. In the CAPM the whole portfolio first earns the risk-free rate, and the pay for risk comes on top. So the risk-free rate is added in full.', F),
+    ];
+  },
+  'mix-riskfree': () => [{ sub: ['It does not move with the market at all, so its beta is 0.', 'It does not move with the market at all, so its beta is 0. If this beta stands in a cell of its own, the 1 in that cell is the mistake: change it to 0. With a beta of 0 only target beta / share beta is left.'] }],
+});
 const noSafe = (f) => (ex, d, ref) => f(ex, d, ref).map((a) => (a.alt ? { ...a, lib: a.lib.filter((e) => !/w-safe-weight/.test(e.id)) } : a));
 export default last(Object.fromEntries(Object.entries(LIB).map(([id, f]) => [id, id === 'mix-riskfree' ? noSafe(extend(id, f)) : extend(id, f)])), ELEVEN);

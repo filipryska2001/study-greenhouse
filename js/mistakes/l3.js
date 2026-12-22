@@ -1,7 +1,7 @@
 // Typical mistakes for lecture 3 (see js/libcheck.js). Each exercise id maps to (ex, d, ref) => [{ id, step, wrong, why, fix }].
 // step = a cell of the model solution in js/refs/l3.js; wrong = the formula a student typically uses there instead,
 // written with the model's own cells; why / fix = the explanation, in plain words for a beginner.
-import { last, e11, two } from './last.js';
+import { last, e11, two, lit, before } from './last.js';
 import { SheetModel } from '../sheet.js';
 const base = {
   'rate-risk': function lib(ex, d, ref) {
@@ -3224,6 +3224,28 @@ const TWELVE = {
   // </12>
 };
 Object.entries(TWELVE).forEach(([id, f]) => { const g = ELEVEN[id]; ELEVEN[id] = (ex, d, ref) => [...f(ex, d, ref), ...(g ? g(ex, d, ref) : [])].filter(Boolean); });
+// ---- round 12 ----
+const plain12 = (d, c) => parseFloat(d.raw[c]);
+before(ELEVEN, {
+  // the coupon divided by the face value: that is the coupon rate again (sometimes also the rounded current yield)
+  'ytm': (ex, d) => {
+    if (!d.has(/^Price/) || !d.has(/^Face value/) || !d.has(/^Coupon rate/)) return [];
+    const c = d.at(/^Coupon rate/), f = d.at(/^Face value/), p = d.at(/^Price/); if (plain12(d, p) === plain12(d, f)) return [{ drop: /^cy-rounded\+coupon-on-price/ }];
+    const cr = plain12(d, c) / 100, FC = 'Current yield = yearly coupon / price, with all its decimals.', same = Math.abs(Math.round((cr * plain12(d, f) / plain12(d, p)) * 100) / 100 - cr) < 1e-9; // the rounded current yield is the same number as the coupon rate
+    return [{ drop: same ? /^cy-rounded(?:\+coupon-on-price.*)?$/ : /^cy-rounded\+coupon-on-price/ }, same && e11('cy-round-or-face', 'D6', `=ROUND(D5/${p},2)`, 'Your number is the same as the coupon rate. That is what you get when you divide the coupon by the FACE VALUE. The current yield compares the coupon with the money you PAY for the bond, the price. If you did divide by the price, then you rounded the result too much.', FC), e11('cy-face-first', 'D6', `=D5/${f}`, 'You divided the coupon by the face value. That only gives the coupon rate again. The current yield compares the yearly coupon with the money you PAY for the bond, and that is the price.', 'Current yield = yearly coupon / price.'), e11('cy-face-first-typed', 'D6', lit(d, `=${c}*${f}/${f}`), 'Your number is the coupon rate again. That is what you get when you divide the coupon by the FACE VALUE. The current yield compares the yearly coupon with the money you PAY for the bond, and that is the price.', 'Current yield = yearly coupon / price.')];
+  },
+  // the price of one zero with every number typed by hand
+  'zeros': (ex, d) => {
+    const r = d.at(/^Required return/), n = d.at(/^Years/), f = d.at(/^Face value/), F = 'Price = face value / (1 + yearly return / 2)^(2 × years).';
+    return [
+      ['year', `=${f}/(1+${r})^${n}`, 'You used the yearly return and the number of years. But this return is added every HALF-YEAR. So each half-year gets half of the return, and there are two half-years in every year.'],
+      ['year-rate', `=${f}/(1+${r})^(2*${n})`, 'You counted the half-years, but you used the return of a whole YEAR for each of them. Half a year brings only half of it, so divide the return by 2.'],
+      ['year-n', `=${f}/(1+${r}/2)^${n}`, 'You used half of the yearly return, but you counted only the years. There are two half-years in every year, so multiply the years by 2.'],
+      ['month', `=${f}/(1+${r}/12)^(12*${n})`, 'You worked with months. The return here is added every HALF-YEAR, so divide it by 2 and count two periods for each year.'],
+      ['simple', `=${f}/(1+${r}*${n})`, 'You used simple interest: return × years. A zero earns interest on interest every half-year, so the number of half-years belongs in a power.'],
+    ].map(([k, w, why]) => e11(`z-price-${k}-typed`, 'D3', lit(d, w), why, F));
+  },
+});
 // A text about two mistakes in one cell is only right when the student did both in one cell. The same holds for a mistake of an
 // earlier step that is looked for in a later cell (up: 1). So these texts stand in ONE layout, the one with the most helper steps
 // (fine: 1), next to the texts for each single mistake. Then two mistakes in two cells are named in their own cells.
