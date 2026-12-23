@@ -1,25 +1,14 @@
 /* International Market Analytics: lessons, quiz cards, table reading, cards to learn by heart, practice test.
    Uses the site's colours (variables in style.css), so light and dark both work. */
-.imahero { padding-bottom: 6px; }
 .imasteps + .panel { margin-top: 18px; }
-.imatools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0 34px; }
+.imatools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 18px 0 0; }
 .imatool, .imastep { font: inherit; color: var(--ink); text-align: left; text-decoration: none; cursor: pointer; display: flex; transition: transform .3s, border-color .2s, box-shadow .3s; }
 .imatool { flex-direction: column; gap: 3px; padding: 16px 20px; }
 .imatool b, .imastep b { font-size: 1.04rem; font-weight: 600; }
 .imatool span, .imastep div > span { color: var(--muted); font-size: .9rem; line-height: 1.45; }
 .imatool:hover:not([disabled]), .imastep:hover { transform: translateY(-2px); border-color: var(--sage3); box-shadow: var(--shadow-hi); }
 .imatool[disabled] { cursor: default; box-shadow: none; } .imatool[disabled] b { color: var(--muted); }
-.imatest { background: var(--sage); border-color: var(--sage); }
-.imatest b { color: #fff; } .imatest span { color: #dfe9e1; }
-:root[data-theme="dark"] .imatest { background: #24433a; border-color: #24433a; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .imatest { background: #24433a; border-color: #24433a; } }
-.imapart { text-transform: none; letter-spacing: -.01em; font-size: 1.05rem; color: var(--ink); margin: 26px 0 30px; }
-/* the plants on the first row stay below the heading */
-html:not(.gh-calm) .imapart span { color: var(--loose); }
-.imapart + .lecgrid > .card:nth-child(-n+3)::after { scale: .75; }
-.legend > span { white-space: nowrap; }
-.imapart span { font-weight: 400; color: var(--muted); font-size: .92rem; margin-left: 6px; }
-.imanote { max-width: 760px; margin-top: 30px; }
+.imanote { max-width: 760px; margin-top: 18px; }
 .imanext { margin-top: 26px; }
 h1.eyebrow { line-height: 1.6; }
 .imalesson > .eyebrow + #q { margin-top: 8px; }
@@ -118,7 +107,7 @@ h1.eyebrow { line-height: 1.6; }
 .imafig .tx { fill: var(--ink); font-size: 14px; } .imafig .tx.s { font-size: 12.5px; fill: var(--ink2); } .imafig .tx.b { font-weight: 600; }
 
 @media (max-width: 900px) { .imatools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .imatw table.data { font-size: .85rem; } .imatw table.data td, .imatw table.data th { padding: 6px 7px; } .imatw table.data td:first-child, .imatw table.data th:first-child { padding-left: 0; } .imatools { grid-template-columns: 1fr; } .imatext, .imaq1 { padding: 18px; } .imaoral p { margin-left: 0; } .imapart span { display: block; margin: 0; } }
+@media (max-width: 560px) { .imatw table.data { font-size: .85rem; } .imatw table.data td, .imatw table.data th { padding: 6px 7px; } .imatw table.data td:first-child, .imatw table.data th:first-child { padding-left: 0; } .imatools { grid-template-columns: 1fr; } .imatext, .imaq1 { padding: 18px; } .imaoral p { margin-left: 0; } }
 /* phones: the drawings use the full width of the card and bigger letters */
 @media (max-width: 560px) { .imafig { margin: 14px -12px; } .imafig .tx { font-size: 18px; } .imafig .tx.s { font-size: 16px; fill: var(--ink); } :root[data-course="ima"] .fbbar .btn.big { padding-inline: 10px; white-space: nowrap; }
   /* after a wrong calculation: two buttons fit, three do not (New numbers and Back come back after the solution) */

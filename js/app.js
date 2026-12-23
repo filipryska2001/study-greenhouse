@@ -503,6 +503,47 @@ const GALLERY = [
     v: '<div class="vbars"><span style="--h:92%"></span><span style="--h:70%"></span><span style="--h:56%"></span><span style="--h:38%"></span></div>' },
 ];
 
+// ---------- the blocks that every course home shares ----------
+// Finance and Business Analytics use them in renderHome(); a course with its own pages gets them as ctx.home (see courseCtx).
+// today's goal, the last 7 days, the numbers of this course and the next step; cont = { href, title, sub }
+function todayPanel({ done, total, mastered, cont, contName }) {
+  const s = streak(), t = todayCount(), g = GOAL();
+  const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { on: !!activity.days[dayKey(d)], today: i === 6, l: 'SMTWTFS'[d.getDay()] }; });
+  return `<aside class="panel today">
+        <div class="todayhead">
+          ${ring(t / g, { size: 84, w: 8, label: `${Math.min(t, g)}/${g}`, cls: t >= g ? 'done' : '' })}
+          <div><h3>Today</h3><p class="todaymsg">${t >= g ? 'Daily goal reached. Nice work!' : t ? `${g - t} more to reach today’s goal.` : `Solve ${g} exercises to reach today’s goal.`}</p></div>
+        </div>
+        <div class="week">${week.map((d) => `<span class="wd ${d.on ? 'on' : ''} ${d.today ? 'now' : ''}"><i>${d.on ? '✓' : ''}</i>${d.l}</span>`).join('')}</div>
+        <p class="streaknote">${LEAF}<span>${esc(streakNote())}</span></p>
+        <div class="todaystats">
+          <div><b>${s}</b><span>day streak</span></div>
+          <div><b>${done}<small>/${total}</small></b><span>types solved</span></div>
+          <div><b>${mastered}</b><span>mastered</span></div>
+        </div>
+        <a class="contcard" href="${esc(cont.href)}"><span class="muted small">${contName}</span><b>${esc(cont.title)}</b><span class="muted small">${esc(cont.sub || '')}</span><span class="arrow">→</span></a>
+      </aside>`;
+}
+const EXAMICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17M8.5 12l2 2 4-4M8.5 17h7"/></svg>';
+// the big green card above the lectures. t, p and facts may hold our own HTML
+const examCard = ({ href, eye, t, p, facts, btn }) => `<a class="examhero zoomin" href="${href}">
+      <div class="examtext">
+        <p class="eyebrow">${eye}</p>
+        <h2>${t}</h2>
+        <p>${p}</p>
+        <div class="examfacts">${facts.map((x) => `<span>${x}</span>`).join('')}</div>
+      </div>
+      <span class="btn big examstart">${btn} →</span>
+    </a>`;
+const galleryHTML = (gallery) => `<section class="gallery reveal" aria-label="What you get">
+      <div class="sechead"><h2>What you get</h2><span class="muted small">Swipe, drag or use the arrows</span></div>
+      <div class="gtrack" tabindex="0">${gallery.map((g, i) => `<article class="gcard g${i}" aria-roledescription="slide" aria-label="${i + 1} of ${gallery.length}">
+        <p class="eyebrow">${g.k}</p><h3>${g.t}</h3><p class="gtext">${g.p}</p><div class="gvis" aria-hidden="true">${g.v}</div>
+      </article>`).join('')}</div>
+      <div class="gnav"><button class="gbtn gprev" aria-label="Previous">‹</button><div class="gdots">${gallery.map((_, i) => `<button aria-label="Show ${i + 1}"${i ? '' : ' class="on"'}></button>`).join('')}</div><button class="gbtn gnext" aria-label="Next">›</button></div>
+    </section>`;
+const boardHTML = '<section class="lbhome reveal" aria-label="Leaderboard"><div class="lbin"></div></section>';
+
 // Scroll effects on the home page: content fades up as it comes into view, the exam card zooms in,
 // numbers count up and the gallery slides sideways. All of it is off with reduced motion.
 let revealObs = null;
@@ -576,13 +617,10 @@ function renderHome() {
   const total = LECTURES.reduce((a, l) => a + (lectureStats(l)?.total || 0), 0);
   const mastered = LECTURES.reduce((a, l) => a + lectureMastery(l).filter((v) => v === 3).length, 0);
   const next = LECTURES.find((l) => { const s = lectureStats(l); return s && s.done < s.total; }) || LECTURES[0];
-  const s = streak(), t = todayCount(), g = GOAL();
   const last = lastIn(course), hasExam = !!course.exam, fin = course.id === 'finance';
   const review = reviewQueue();
   const examStore = load('rfl-exam-v1');
   const examStats = { n: (examStore.history || []).length, best: Math.round(Math.max(0, ...(examStore.history || []).map((x) => +x.score || 0))), cur: !!examStore.cur && !examStore.cur.done, study: !!examStore.study && !examStore.study.done };
-  // last 7 days for the streak strip
-  const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { on: !!activity.days[dayKey(d)], today: i === 6, l: 'SMTWTFS'[d.getDay()] }; });
   const firstNew = (l) => l.exercises.find((e) => !progress[key(l, e)]?.solved) || l.exercises[0];
   const cont = last && safeHash(last.hash) ? { href: safeHash(last.hash), title: last.title, sub: last.sub } : { href: `${lecHref(next, firstNew(next).id)}`, title: firstNew(next).title, sub: `${unit(next)} ${next.n} · start here` };
   const gallery = (hasExam ? GALLERY : GALLERY.filter((g) => g.k !== 'Mock exam')).map((g) => (course.sheetNote && g.k === 'Spreadsheet' ? { ...g, p: esc(course.sheetNote) } : g));
@@ -596,11 +634,11 @@ function renderHome() {
         <p class="lead">${course.lead ? esc(course.lead) : 'Practise every calculation from the course, lecture by lecture.'} Each exercise gets new numbers every time. Work it out in the built-in spreadsheet, check your answer, and see exactly where it went wrong.</p>
         <div class="herobtns">
           <a class="btn primary big" href="${esc(cont.href)}">${last ? 'Continue' : 'Start practising'} →</a>
-          ${hasExam ? `<a class="btn mockbtn big" href="#/exam"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17M8.5 12l2 2 4-4M8.5 17h7"/></svg>Try a mock exam</a>
+          ${hasExam ? `<a class="btn mockbtn big" href="#/exam">${EXAMICON}Try a mock exam</a>
           <span class="studywrap">
             <a class="btn mockbtn studybtn big" href="#/exam/study"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>${examStats.study ? 'Continue study exam' : 'Try a study exam'}</a>
             <button type="button" class="qmark" id="examDiffBtn" aria-expanded="false" aria-controls="examDiff" title="What is the difference?" aria-label="What is the difference between the mock exam and the study exam?">?</button>
-          </span>` : ''}
+          </span>` : course.training ? `<a class="btn mockbtn big" href="${course.training.href}">${EXAMICON}${course.training.t}</a>` : ''}
         </div>
         ${hasExam ? `<div class="panel examdiff" id="examDiff" hidden>
           <button type="button" class="examdiffx" id="examDiffX" aria-label="Close">×</button>
@@ -609,20 +647,7 @@ function renderHome() {
         </div>` : ''}
         <p class="muted small">Progress is saved in this browser only. No account needed.</p>
       </div>
-      <aside class="panel today">
-        <div class="todayhead">
-          ${ring(t / g, { size: 84, w: 8, label: `${Math.min(t, g)}/${g}`, cls: t >= g ? 'done' : '' })}
-          <div><h3>Today</h3><p class="todaymsg">${t >= g ? 'Daily goal reached. Nice work!' : t ? `${g - t} more to reach today’s goal.` : `Solve ${g} exercises to reach today’s goal.`}</p></div>
-        </div>
-        <div class="week">${week.map((d) => `<span class="wd ${d.on ? 'on' : ''} ${d.today ? 'now' : ''}"><i>${d.on ? '✓' : ''}</i>${d.l}</span>`).join('')}</div>
-        <p class="streaknote">${LEAF}<span>${esc(streakNote())}</span></p>
-        <div class="todaystats">
-          <div><b>${s}</b><span>day streak</span></div>
-          <div><b>${totalDone}<small>/${total}</small></b><span>types solved</span></div>
-          <div><b>${mastered}</b><span>mastered</span></div>
-        </div>
-        <a class="contcard" href="${esc(cont.href)}"><span class="muted small">${last ? 'Pick up where you left off' : 'Up next'}</span><b>${esc(cont.title)}</b><span class="muted small">${esc(cont.sub || '')}</span><span class="arrow">→</span></a>
-      </aside>
+      ${todayPanel({ done: totalDone, total, mastered, cont, contName: last ? 'Pick up where you left off' : 'Up next' })}
     </section>
 
     ${review.length || LECTURES.some(begun) ? `<section class="review">
@@ -633,15 +658,9 @@ function renderHome() {
         <button type="button" class="btn primary" id="mixBtn">${mixOpen() ? `Go on with your mix (question ${(+mixOpen().i || 0) + 1} of ${mixOpen().items.length})` : 'Start a mix'} →</button></div>
     </section>` : ''}
     <div class="sechead reveal"><h2>Your path</h2><span class="legend"><i class="lv1"></i>Tried <i class="lv2"></i>Practised <i class="lv3"></i>Mastered (solved ${MASTER_AT}×)</span></div>
-    ${hasExam ? `<a class="examhero zoomin" href="#/exam">
-      <div class="examtext">
-        <p class="eyebrow">Ready to test yourself?</p>
-        <h2>Mock exam</h2>
-        <p>A full random exam with new stories and numbers every time, built like the real exam papers from 2024, 2025 and spring 2026. Get a score out of 100, feedback on every answer and full solutions.</p>
-        <div class="examfacts"><span>4 problems</span><span>100 points</span><span>4 hours, open book</span>${examStats.n ? `<span>Best so far: <b>${examStats.best} / 100</b></span>` : ''}</div>
-      </div>
-      <span class="btn big examstart">${examStats.cur ? 'Continue your exam' : 'Start a mock exam'} →</span>
-    </a>` : ''}
+    ${hasExam ? examCard({ href: '#/exam', eye: 'Ready to test yourself?', t: 'Mock exam', btn: examStats.cur ? 'Continue your exam' : 'Start a mock exam',
+      p: 'A full random exam with new stories and numbers every time, built like the real exam papers from 2024, 2025 and spring 2026. Get a score out of 100, feedback on every answer and full solutions.',
+      facts: ['4 problems', '100 points', '4 hours, open book', ...(examStats.n ? [`Best so far: <b>${examStats.best} / 100</b>`] : [])] }) : course.training ? examCard(course.training) : ''}
     <section class="cards lecgrid">
       ${LECTURES.map((l) => {
         const st = lectureStats(l);
@@ -667,15 +686,9 @@ function renderHome() {
       <button type="button" class="btn primary" id="dlAllBtn" ${totalDone ? '' : 'disabled'}>${totalDone ? `↓ Download Excel (${totalDone} exercise${totalDone === 1 ? '' : 's'})` : 'Solve an exercise first'}</button>
     </section>
 
-    <section class="gallery reveal" aria-label="What you get">
-      <div class="sechead"><h2>What you get</h2><span class="muted small">Swipe, drag or use the arrows</span></div>
-      <div class="gtrack" tabindex="0">${gallery.map((g, i) => `<article class="gcard g${i}" aria-roledescription="slide" aria-label="${i + 1} of ${gallery.length}">
-        <p class="eyebrow">${g.k}</p><h3>${g.t}</h3><p class="gtext">${g.p}</p><div class="gvis" aria-hidden="true">${g.v}</div>
-      </article>`).join('')}</div>
-      <div class="gnav"><button class="gbtn gprev" aria-label="Previous">‹</button><div class="gdots">${gallery.map((_, i) => `<button aria-label="Show ${i + 1}"${i ? '' : ' class="on"'}></button>`).join('')}</div><button class="gbtn gnext" aria-label="Next">›</button></div>
-    </section>
+    ${galleryHTML(gallery)}
 
-    <section class="lbhome reveal" aria-label="Leaderboard"><div class="lbin"></div></section>
+    ${boardHTML}
   `));
   // the ? next to the study exam button opens a short note on mock exam vs study exam
   const diff = document.getElementById('examDiff'), diffBtn = document.getElementById('examDiffBtn');
@@ -1483,6 +1496,7 @@ function openSettings() {
 const courseCtx = (c) => ({
   course: c, setTitle, setLast, toast, celebrate, openReport, reportButton, ring, esc, pageKeys, reduceMotion, feedbackBar, setFeedback,
   recordSolve, // counts one solved task for the streak, the daily goal and the leaderboard; true when it completes the daily goal
+  home: { todayPanel, examCard, galleryHTML, boardHTML, GALLERY, EXAMICON, wire: wireHomeMotion }, // the course home looks and scrolls the same in every course
   isCurrent: () => placeOf(location.hash)?.course === c,
 });
 // the tab in the top bar an address belongs to

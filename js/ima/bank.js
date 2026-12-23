@@ -18,12 +18,6 @@ import u13 from './units/u13.js';
 import u14 from './units/u14.js';
 
 export const UNITS = [u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12, u13, u14];
-export const PARTS = [
-  { t: 'Start here', p: 'How research and surveys work', u: [1, 2, 3, 4] },
-  { t: 'Classic methods', p: 'Regression and factor analysis', u: [5, 6] },
-  { t: 'PLS-SEM', p: 'The main method of the course, step by step', u: [7, 8, 9, 10, 11, 12] },
-  { t: 'NCA and the exam', p: 'The newest method, and the report', u: [13, 14] },
-];
 export const ITEMS = UNITS.flatMap((u) => u.items.map((it) => Object.assign(it, { u: u.n })));
 export const byId = Object.assign(Object.create(null), Object.fromEntries(ITEMS.map((it) => [it.id, it]))); // no built-in names: a saved id like "constructor" is simply unknown
 export const KIND = { mc: 'Quiz', calc: 'Calculation', read: 'Read and judge', order: 'Put in order' };
