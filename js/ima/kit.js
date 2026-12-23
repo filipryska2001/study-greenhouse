@@ -2,6 +2,8 @@
 // A question item = { id, kind, title, gen(r) }, where gen gives one version of the question:
 //   mc    { q, fig?, o: [{ t, ok, why }], why, hint }                  one right answer
 //   calc  { q, table?, label, steps, value, dp, mist, hints }          a number; steps are the model solution
+//   calc.sheet = [rows, formulas, short?]: the spreadsheet beside the question. rows = what "Paste the data" fills in ([label, value, ...]
+//         from A1 on), formulas = every step in Excel, under the data in column B ({1} = the cell of step 1), short = all in one cell
 //   read  { q, table?, fig?, parts: [{ label, o, a, why }], hint }     read an output table, judge every line
 //         part.no = { 0: 'text', 2: 'text' }: why option 0 or 2 is wrong (shown when the student picked it)
 //   order { q, list, mix, why, hint, slips }                           put the steps in the right order
@@ -55,13 +57,15 @@ const opts = (r, right, wrong, why) => r.shuffle([{ t: right, ok: true, why }, .
 export const mc = (id, q, right, wrong, why, hint) => ({ id, kind: 'mc', title: q, gen: (r) => ({ kind: 'mc', q, why, hint, o: opts(r, right, wrong, why) }) });
 // multiple choice with new numbers or a new story each time: make(r) gives { q, right, wrong, why, hint, fig, table }
 export const mcg = (id, title, make) => ({ id, kind: 'mc', title, fresh: true, gen: (r) => { const m = make(r); return { kind: 'mc', q: m.q, fig: m.fig, table: m.table, why: m.why, hint: m.hint, o: opts(r, m.right, m.wrong, m.why) }; } });
-// a small calculation. make(r) gives { q, table, label, steps, dp, up, pct, mist: [[value, message]], hints: [start, what is what] }
+// the steps as Excel formulas with their cells: [{ cell: 'B2', f: '=AVERAGE(B1:E1)' }, ...]
+const excel = ([rows, fs]) => { const at = (k) => `B${rows.length + k}`; return fs.map((f, i) => ({ cell: at(i + 1), f: f.replace(/\{(\d)\}/g, (_, k) => at(+k)) })); };
+// a small calculation. make(r) gives { q, table, sheet, label, steps, dp, up, pct, mist: [[value, message]], hints: [start, what is what] }
 // Numbers where a typical mistake gives (almost) the right answer are thrown away, so a wrong method never counts as right.
 export const cal = (id, title, make) => ({ id, kind: 'calc', title, fresh: true, gen: (r) => {
   let q;
   for (let i = 0; i < 60; i++) {
     const m = make(r), steps = runSteps(m.steps), end = steps[steps.length - 1].v;
-    q = { kind: 'calc', dp: 3, ...m, steps, value: m.up ? Math.ceil(end - 1e-9) : end };
+    q = { kind: 'calc', dp: 3, ...m, xl: excel(m.sheet), steps, value: m.up ? Math.ceil(end - 1e-9) : end };
     if (Math.abs(q.value) >= 0.02 && q.mist.every(([v]) => !near(v, q.value, q.dp) && !near(+v.toFixed(q.dp), q.value, q.dp))) break;
   }
   return q; } });
@@ -121,8 +125,10 @@ export function checkCalc(q, cands) {
   return { ok: false, msg: `Not right yet. Start again with step 1: ${lower(S[0].t)}. <code>${esc(S[0].open)}</code> Open the hints if you want more help.` };
 }
 
+// "in cell B2 type =AVERAGE(B1:E1)", for every step. The cells fit when the data was pasted
+const xlHTML = (q) => `<ul class="imaxl">${q.xl.map((x) => `<li>${x.cell}: <code>${esc(x.f)}</code></li>`).join('')}</ul>`;
 export function hintsFor(q) {
-  if (q.kind === 'calc') return [...q.hints, `Do it like this and work out the numbers yourself:<ol>${q.steps.map((s) => `<li>${s.t}<br><code>${esc(s.open)}</code></li>`).join('')}</ol>`];
+  if (q.kind === 'calc') return [...q.hints, `Do it like this and work out the numbers yourself:<ol>${q.steps.map((s) => `<li>${s.t}<br><code>${esc(s.open)}</code></li>`).join('')}</ol>In the spreadsheet, press <b>Paste the data</b>. Then type:${xlHTML(q)}`];
   return q.hint ? [q.hint] : [];
 }
 

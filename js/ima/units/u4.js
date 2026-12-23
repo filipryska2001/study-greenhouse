@@ -75,7 +75,7 @@ export default {
       'Zero is not inside the range. So "no effect" is not a likely value.', 'Look for the range without zero in it.'),
     cal('4-t', 't-value', (r) => {
       const e = r.step(0.12, 0.45, 0.01), s = r.pick([0.05, 0.06, 0.08, 0.09, 0.11, 0.12]), hi = Math.floor(e / s + 1e-9) + 1, n = Math.ceil(e / s - 1e-9) - 1;
-      return { q: `An effect is estimated at <b>${e}</b>, and its standard error is <b>${s}</b>. What is the t-value?`, label: 't-value', dp: 3, steps: [{ t: 'Divide the effect by its standard error. If the result is above 1.96, the effect is significant at the 5% level', x: `${e} / ${s}` }],
+      return { q: `An effect is estimated at <b>${e}</b>, and its standard error is <b>${s}</b>. What is the t-value?`, label: 't-value', dp: 3, sheet: [[['Effect', e], ['Standard error', s]], ['=B1/B2']], steps: [{ t: 'Divide the effect by its standard error. If the result is above 1.96, the effect is significant at the 5% level', x: `${e} / ${s}` }],
         mist: uniq([[s / e, 'You turned it around. It is the effect divided by the standard error.'], [e * s, 'You multiplied. You must divide the effect by the standard error.'], [e - s, 'You subtracted. You must divide the effect by the standard error.']]),
         limits: [n, hi, `Ask yourself how many times the standard error fits into the effect. ${n} × ${s} = ${num(n * s)} and ${hi} × ${s} = ${num(hi * s)}. The effect ${num(e)} lies between them, so t must lie between ${n} and ${hi}.`],
         hints: ['A t-value shows how big the effect is compared with the noise.', `Effect = ${e}. Standard error (the noise) = ${s}.`] }; }),
