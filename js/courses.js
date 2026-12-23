@@ -61,6 +61,10 @@ export const COURSES = [
     blurb: 'Decision trees, value of information, risk, simulation, Solver, pricing and new products. Build every model yourself, like in Excel.',
     lead: 'Learn to turn a business question into a model: a short lesson for each topic, then exercises you build yourself, with a Solver like the one in Excel.',
     sheetNote: 'A real spreadsheet next to every question, with SUMPRODUCT, NORM.INV, SLOPE and many more, and a Solver that finds the best plan.',
+    // no mock exam in this course (the real one is a take-home task and an oral): the green card on the course home opens the exam training
+    training: { href: '#/bada/12', eye: 'Ready to test yourself?', t: 'Exam training', btn: 'Open the exam training',
+      p: 'Whole cases like in the take-home exam: choose the model, build it and explain the result. Then train your answers for the oral exam.',
+      facts: ['3 cases', 'Oral exam trainer', 'Which model fits?'] },
     home: '#/bada',
     base: '#/bada',
     status: 'live',

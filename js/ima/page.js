@@ -1,6 +1,6 @@
 // International Market Analytics: all pages of the course. app.js hands every address under #/ima to render().
 import { newSeed, parseAnswer, candidates } from '../core.js';
-import { KEY, UNITS, PARTS, ITEMS, byId, KIND, makeQ, S, reload, save, level, due, mark, unitStats, pickItems, buildTest, testQ, dropped } from './bank.js';
+import { KEY, UNITS, ITEMS, byId, KIND, makeQ, S, reload, save, level, due, mark, unitStats, pickItems, buildTest, testQ, dropped } from './bank.js';
 import { imaWords, wordsHTML } from '../plain.js';
 import { checkCalc, hintsFor, fmt, num, minus, partWhy, orderWhy } from './kit.js';
 
@@ -75,51 +75,89 @@ export function render(el, rest, c) {
 }
 
 // ---------- course home ----------
+// this course's own slides in "What you get" (the drawings use the same classes as GALLERY in app.js)
+const SLIDES = [
+  { k: 'Lessons', t: 'One small step at a time.', p: 'Every lesson is a few short pages in easy words. After each page, one quick question shows if it is clear.',
+    v: '<div class="vhints"><span>✓ · What is a construct?</span><span>2 · What is a loading?</span><span class="dim">3 · When is it high enough?</span></div>' },
+  { k: 'Read the output', t: 'Judge tables like in SmartPLS.', p: 'You get a table with new numbers and say what is fine and what is not, as in the test and in your report.',
+    v: '<div class="vsheet"><span></span><span>Construct</span><span>AVE</span><span>1</span><span>Trust</span><span>0.68</span><span>2</span><span>Quality</span><span>0.57</span><span>3</span><span>Price</span><span class="vsel">0.43 too low</span></div>' },
+  { k: 'Explained answers', t: 'See why it was wrong.', p: 'After every answer you read the reason in simple words. What you got wrong comes back later.',
+    v: '<div class="vfb"><span class="vbad">✕ The AVE of 0.43 is fine</span><span class="vtip">The AVE should be at least 0.50. Then the construct explains half or more of its questions.</span><span class="vok">✓ The AVE of 0.43 is too low</span></div>' },
+  { k: 'Mock exam', t: 'A new test every time.', p: 'Multiple choice with a clock and no help, a score in % and all the answers explained at the end.',
+    v: '<div class="vring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>78<small>%</small></b></div>' },
+];
 function home() {
   ctx.setTitle('International Market Analytics');
   const st = UNITS.map(unitStats), done = st.reduce((a, s) => a + s.done, 0), total = ITEMS.length;
   const open = UNITS.find((u, i) => st[i].seen < st[i].lessons || st[i].done < st[i].total * 0.6), next = open || UNITS[0], ns = st[next.n - 1];
   const again = ITEMS.filter((it) => due(it.id)).length, best = Math.max(0, ...S.exam.hist.map((x) => x.pct));
   const fresh = !done && !Object.values(S.seen).some((x) => x.length);
-  const cont = S.run ? { href: '#/ima/run', b: ctx.esc(S.run.title), s: `Question ${Math.min(S.run.i + 1, S.run.list.length)} of ${S.run.list.length}` }
-    : ns.seen < ns.lessons ? { href: `#/ima/u/${next.n}/learn/${firstUnseen(next)}`, b: next.title, s: `Lesson · unit ${next.n}, about ${ns.lessons - ns.seen} short steps left` }
-      : !open ? { href: '#/ima/exam', b: 'Mock exam', s: 'You have done all lessons and most questions' }
-      : { href: `#/ima/u/${next.n}`, b: `Practise: ${next.title}`, s: `Unit ${next.n} · ${ns.done} of ${ns.total} right so far` };
+  const cont = S.run ? { href: '#/ima/run', title: S.run.title, sub: `Question ${Math.min(S.run.i + 1, S.run.list.length)} of ${S.run.list.length}` }
+    : ns.seen < ns.lessons ? { href: `#/ima/u/${next.n}/learn/${firstUnseen(next)}`, title: next.title, sub: `Lesson · unit ${next.n}, about ${ns.lessons - ns.seen} short steps left` }
+      : !open ? { href: '#/ima/exam', title: 'Mock exam', sub: 'You have done all lessons and most questions' }
+      : { href: `#/ima/u/${next.n}`, title: `Practise: ${next.title}`, sub: `Unit ${next.n} · ${ns.done} of ${ns.total} right so far` };
+  const H = ctx.home, cur = S.exam.cur && !S.exam.cur.done, late = cur && over(S.exam.cur);
+  const slide = (k) => H.GALLERY.find((g) => g.k === k);
+  // the same blocks in the same order as the other courses (renderHome in app.js)
   app.innerHTML = `
-    <section class="hero imahero">
-      <nav class="crumbs"><a href="#/">All courses</a> <span>/</span> Market Analytics</nav>
-      <p class="eyebrow">International Market Analytics · SDU · 10 ECTS</p>
-      <h1>From zero to PLS-SEM</h1>
-      <p class="lead">Short lessons in easy words, with a question after every step. You need no maths or statistics before you start. Then train for the multiple-choice test until the rules sit.</p>
-      <div class="herobtns">
-        <a class="btn primary big" href="${cont.href}">${fresh ? 'Start with unit 1' : 'Continue'} →</a>
-        <button type="button" class="btn ghost big" id="mix">Mix of 10 questions</button>
+    <section class="homehero">
+      <div class="hero">
+        <nav class="crumbs"><a href="#/">All courses</a> <span>/</span> Market Analytics</nav>
+        <p class="eyebrow">Study Greenhouse · SDU · 10 ECTS</p>
+        <h1>Market Analytics</h1>
+        <p class="lead">From zero to PLS-SEM: short lessons in easy words, with a question after every step. You need no maths or statistics before you start. Then train for the multiple-choice test until the rules sit.</p>
+        <div class="herobtns">
+          <a class="btn primary big" href="${cont.href}">${fresh ? 'Start practising' : 'Continue'} →</a>
+          <a class="btn mockbtn big" href="#/ima/exam">${H.EXAMICON}Try a mock exam</a>
+        </div>
+        <p class="muted small">Progress is saved in this browser only. No account needed.</p>
       </div>
-      <p class="muted small">${fresh ? 'Start: ' : 'Next: '}<b>${cont.b}</b> · ${cont.s}</p>
+      ${H.todayPanel({ done, total, mastered: st.reduce((a, s) => a + s.lv.filter((v) => v === 3).length, 0), cont, contName: fresh ? 'Up next' : 'Pick up where you left off' })}
     </section>
-    <section class="imatools" aria-label="Train">
-      <button type="button" class="panel imatool" id="again" ${again ? '' : 'disabled'}><b>${again ? `${again} to repeat` : 'Nothing to repeat'}</b><span>${again ? 'Questions you got wrong or may have forgotten.' : 'Questions you get wrong come back here.'}</span></button>
-      <button type="button" class="panel imatool" id="tables"><b>Read the output</b><span>Tables like in SmartPLS. You judge them.</span></button>
-      <button type="button" class="panel imatool" id="calcs"><b>Small calculations</b><span>AVE, f², VIF, t-value and more, with new numbers.</span></button>
-      <a class="panel imatool" href="#/ima/cards"><b>Numbers by heart</b><span>All the limits on cards. The test allows no notes.</span></a>
-      <a class="panel imatool" href="#/ima/oral"><b>Oral questions</b><span>Train the 10 minutes alone with the examiner.</span></a>
-      <a class="panel imatool imatest" href="#/ima/exam"><b>Mock exam</b><span>${S.exam.cur && !S.exam.cur.done ? (over(S.exam.cur) ? 'The time of your test is over. See your result.' : 'You have a test running. Go on.') : best ? `Best so far: ${best}%` : 'Multiple choice with a clock and no help.'}</span></a>
-    </section>
-    <div class="sechead"><h2>Your path</h2><span class="legend"><span><i class="lv1"></i> Tried</span> <span><i class="lv2"></i> Practised</span> <span><i class="lv3"></i> Mastered (right 3× in a row)</span></span></div>
-    <p class="muted small">${done} of ${total} question types right at least once. For your daily goal, 5 right quiz answers count as one exercise. A calculation, a table or an ordering task counts as one.</p>
-    ${PARTS.map((p) => `<h3 class="imapart">${p.t} <span>${p.p}</span></h3><section class="cards lecgrid">${p.u.map((n) => { const u = UNITS[n - 1], s = st[n - 1], full = s.done === s.total;
-      return `<a class="card ${u === next && !full ? 'next' : ''} ${full ? 'complete' : ''}" href="#/ima/u/${n}">
-        <div class="cardtop"><span class="cardnum">${pad(n)}</span>${full ? '<span class="pill okpill">✓ Complete</span>' : u === next ? '<span class="pill">Up next</span>' : ''}${ctx.ring(s.done / s.total, { size: 40, w: 4 })}</div>
+
+    ${fresh ? '' : `<section class="review">
+      <div class="sechead"><h2>Review</h2></div>
+      <div class="panel mixcard"><div><h3>${again ? `${again} to repeat` : 'Nothing to repeat'}</h3><p class="muted small">${again ? 'Questions you got wrong or may have forgotten.' : 'Questions you get wrong come back here.'}</p></div>
+        <button type="button" class="btn primary" id="again" ${again ? '' : 'disabled'}>Repeat them →</button></div>
+      <div class="panel mixcard"><div><h3>Mix of 10</h3><p class="muted small">Ten questions from different units, so you practise finding the right rule.</p></div>
+        <button type="button" class="btn primary" id="mix">Start a mix →</button></div>
+    </section>`}
+    <div class="sechead reveal"><h2>Your path</h2><span class="legend"><i class="lv1"></i>Tried <i class="lv2"></i>Practised <i class="lv3"></i>Mastered (right 3× in a row)</span></div>
+    ${H.examCard({ href: '#/ima/exam', eye: 'Ready to test yourself?', t: 'Mock exam', btn: late ? 'See your result' : cur ? 'Continue your exam' : 'Start a mock exam',
+      p: 'Multiple choice with a clock and no help, like the real test. New questions every time, and all the answers explained at the end.',
+      facts: ['30 questions', '60 minutes', 'No notes, no calculator', ...(best ? [`Best so far: <b>${best}%</b>`] : [])] })}
+    <section class="cards lecgrid">
+      ${UNITS.map((u, i) => { const s = st[i], full = s.done === s.total;
+        return `<a class="card ${u === next && !full ? 'next' : ''} ${full ? 'complete' : ''}" href="#/ima/u/${u.n}">
+        <div class="cardtop"><span class="cardnum">${pad(u.n)}</span>${full ? '<span class="pill okpill">✓ Complete</span>' : u === next ? '<span class="pill">Up next</span>' : ''}${ctx.ring(s.done / s.total, { size: 40, w: 4 })}</div>
         <div class="cardtitle">${u.title}</div><div class="cardmeta">${u.blurb}</div>${segs(s.lv)}
-        <div class="cardmeta">Lesson ${s.seen} / ${s.lessons} · ${s.done} / ${s.total} questions</div></a>`; }).join('')}</section>`).join('')}
-    <p class="muted small imanote">Made from the public SDU course page and the course books, in our own words. The real lecture plan comes in February 2027, so the order may change. The course book is the 3rd edition of the PLS-SEM primer: where the older edition gives another number, the lesson says so. Always trust your lecturer first.</p>`;
+        <div class="cardmeta">Lesson ${s.seen} / ${s.lessons} · ${s.done} / ${s.total} questions</div></a>`; }).join('')}
+    </section>
+
+    <section class="reveal" aria-label="More ways to train">
+      <div class="sechead"><h2>More ways to train</h2></div>
+      <div class="imatools">
+        <button type="button" class="panel imatool" id="tables"><b>Read the output</b><span>Tables like in SmartPLS. You judge them.</span></button>
+        <button type="button" class="panel imatool" id="calcs"><b>Small calculations</b><span>AVE, f², VIF, t-value and more, with new numbers.</span></button>
+        <a class="panel imatool" href="#/ima/cards"><b>Numbers by heart</b><span>All the limits on cards. The test allows no notes.</span></a>
+        <a class="panel imatool" href="#/ima/oral"><b>Oral questions</b><span>Train the 10 minutes alone with the examiner.</span></a>
+      </div>
+      <p class="muted small imanote">For your daily goal, 5 right quiz answers count as one exercise. A calculation, a table or an ordering task counts as one. The course is made from the public SDU course page and the course books, in our own words. The real lecture plan comes in February 2027, so the order may change. The course book is the 3rd edition of the PLS-SEM primer: where the older edition gives another number, the lesson says so. Always trust your lecturer first.</p>
+    </section>
+
+    ${H.galleryHTML([...SLIDES, slide('Streak'), slide('Leaderboard')])}
+
+    ${H.boardHTML}`;
   const start = (title, pool, n = 10) => startRun(title, pool, n, '#/ima');
-  $('#mix').onclick = () => start(MIX, mixPool());
-  $('#again').onclick = () => start(REPEAT, ITEMS.filter((it) => due(it.id)));
+  if (!fresh) {
+    $('#mix').onclick = () => start(MIX, mixPool());
+    $('#again').onclick = () => start(REPEAT, ITEMS.filter((it) => due(it.id)));
+  }
   // tables and calculations: from the units the student has started; a beginner gets all of them, with a warning
   const some = (title, pool, n) => { const own = pool.filter((it) => st[it.u - 1].seen || st[it.u - 1].done); if (own.length < 4) ctx.toast('Some of these come from units you have not read yet.', 5000); start(title, own.length < 4 ? pool : own, n); };
   $('#tables').onclick = () => some('Read the output', ITEMS.filter((it) => it.kind === 'read' && it.u >= 3 && it.u <= 13), 6);
   $('#calcs').onclick = () => some('Small calculations', ITEMS.filter((it) => it.kind === 'calc'), 8);
+  H.wire();
 }
 const firstUnseen = (u) => { for (let i = 0; i < u.lesson.length; i++) if (!S.seen[u.n].includes(i)) return i + 1; return 1; };
 
