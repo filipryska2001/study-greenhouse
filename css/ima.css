@@ -53,6 +53,10 @@ h1.eyebrow { line-height: 1.6; }
 .imao.wrong, .imasel button.wrong { border-color: var(--bad); background: var(--badbg); color: var(--ink); }
 .imao.right > span:last-child::after, .imasel button.right::after { content: " ✓"; color: var(--ok); font-weight: 700; }
 .imao.wrong > span:last-child::after, .imasel button.wrong::after { content: " ✕"; color: var(--bad); font-weight: 700; }
+/* after a wrong pick: say in words which mark is which */
+.imarow.bad .imasel button.right::after, .imaos:has(> .imao.wrong:not(.imaord)) > .imao.right > span:last-child::after { content: " ✓ right answer"; }
+.imarow.bad .imasel button.wrong::after, .imao.wrong:not(.imaord) > span:last-child::after { content: " ✕ your answer"; }
+.imapick { margin: 0 0 4px; color: var(--muted); font-size: .95rem; }
 .imao[disabled], .imasel button[disabled] { cursor: default; }
 .imafb:not(:empty) { margin-top: 16px; padding: 13px 17px; border-radius: 13px; background: var(--hintbg); line-height: 1.6; }
 .imafb.ok:not(:empty) { background: var(--okbg); } .imafb.bad:not(:empty) { background: var(--badbg); } .imafb.near:not(:empty) { background: var(--nearbg); }
