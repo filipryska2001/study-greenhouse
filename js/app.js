@@ -9,8 +9,8 @@ const loaded = {}, loading = {}; // course id -> its lectures (or its own page m
 // a file that got lost on a bad connection is asked for again, up to three times
 const again = (get, left = 3) => get().catch((e) => { if (!left) throw e; return new Promise((r) => setTimeout(r, 700)).then(() => again(get, left - 1)); });
 const loadCourse = (c = course) => (loading[c.id] ||= (c.page ? again(() => c.page())
-  : Promise.all([again(() => import('./sheet.js')), ...Array.from({ length: c.lectures }, (_, i) => again(() => c.file(i + 1)))])
-    .then(([sheet, ...ls]) => { ({ SheetModel, SheetView } = sheet); return ls.map((m) => Object.assign(m.default, { course: c })); }))
+  : Promise.all([again(() => import('./sheet.js')), c.formulas ? again(() => c.formulas()) : null, ...Array.from({ length: c.lectures }, (_, i) => again(() => c.file(i + 1)))])
+    .then(([sheet, fx, ...ls]) => { ({ SheetModel, SheetView } = sheet); return ls.map((m) => Object.assign(m.default, { course: c, formulas: fx?.default[m.default.n] })); }))
   .then((x) => { loaded[c.id] = x; if (c === course) useCourse(c); return x; })
   .catch((e) => { delete loading[c.id]; throw e; }));
 let chosen = false; // has the student been in a course yet? Until then the tabs do not guess one
@@ -19,8 +19,10 @@ const ready = (hash) => { const p = placeOf(hash); return !p || !!loaded[p.cours
 const lecHref = (l, sub = '') => `${l.course.base}/${l.n}${sub ? '/' + sub : ''}`;
 const unit = (l) => l.course.unit || 'Lecture';
 const courseName = (c = course) => c.short || c.name;
-// a course with real lessons calls its side panel "Lesson", Finance calls it "Formulas"
-const recapName = (l) => (l.lesson ? 'Lesson' : 'Formulas'), recapHead = (l) => (l.lesson ? `Lesson: ${l.title}` : `${unit(l)} ${l.n} formulas`);
+// The panel beside an exercise shows the formulas. In a course with real lessons the formulas are a list of their own (l.formulas),
+// and the whole lesson can be opened under it.
+const recapHead = (l) => `${unit(l)} ${l.n} formulas`;
+const panelHTML = (l) => (l.formulas ? `${l.formulas}${lessonNames(l.course.id, l.formulas)}<details class="mixrecap"><summary>Read the whole lesson</summary>${l.recap}${lessonNames(l.course.id, l.recap)}</details>` : l.recap + lessonNames(l.course.id, l.recap));
 // Big parts that most visits never need (mock exam, "Explain my mistake", Excel download) load only when used,
 // so the first page has less to download. lazy() keeps one copy of each, and warmUp() fetches them in the background later.
 const LAZY = { exam: () => import('./exam.js'), explain: () => import('./explain.js'), export: () => import('./export.js'), xlsximport: () => import('./xlsximport.js'), solverui: () => import('./solverui.js') };
@@ -32,7 +34,7 @@ import { namesIn, namesHTML, lessonNames, askText, withNotes, noteHTML, hintNote
 import { mountGreenhouse, syncCritters, animalAt, playWithAnimal, animalsMoving } from './greenhouse.js';
 import { lbEnabled, lbAward, lbFlush, lbSettingsHTML, wireLbSettings, renderLeaderboard, renderLbPreview } from './leaderboard.js';
 import { renderPrivacy } from './privacy.js';
-import { wireLayout, startFormulas } from './layout.js';
+import { wireLayout, startFormulas, drawerSplit } from './layout.js';
 import { wireAnswer, answerFrom, loadHelp, helpError } from './ansfield.js';
 
 const TEST_SIZES = [3, 5, 10];
@@ -861,7 +863,7 @@ function startMix(fresh = false) {
   if (location.hash === to) { route(); window.scrollTo(0, 0); } else location.hash = to;
 }
 // the formulas beside a mix: all lectures, closed, because opening the right one is part of the exercise
-const mixRecap = () => `<p class="muted small">Which ${unit(LECTURES[0]).toLowerCase()} do you need? Open it here.</p>${LECTURES.map((x) => `<details class="mixrecap"><summary>${unit(x)} ${x.n}: ${esc(x.title)}</summary>${x.recap}</details>`).join('')}`;
+const mixRecap = () => `<p class="muted small">Which ${unit(LECTURES[0]).toLowerCase()} do you need? Open it here.</p>${LECTURES.map((x) => `<details class="mixrecap"><summary>${unit(x)} ${x.n}: ${esc(x.title)}</summary>${x.formulas ? panelHTML(x) : x.recap}</details>`).join('')}`;
 
 const dotsHTML = (t) => `<div class="steps">${t.items.map((it, j) => `<span class="dot ${j === t.i ? 'cur' : ''} ${it.result ? (it.result.score === 1 ? 'good' : it.result.score > 0 ? 'part' : 'miss') : ''}"></span>`).join('')}</div>`;
 
@@ -891,13 +893,13 @@ function renderTest(l) {
     <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> ${l.mix ? l.title : `<a href="${lecHref(l)}">${unit(l)} ${l.n}</a> <span>/</span> Test`}</nav>
     <div class="exhead">
       <div><p class="eyebrow">${l.mix ? l.title : 'Test'} · question ${t.i + 1} of ${t.items.length}</p><h1>${l.mix && !item.result ? 'Which method fits here?' : esc(e.title)}</h1></div>
-      <div class="exbtns"><button class="btn ghost" id="recapBtn">${recapName(l)}</button><button class="btn ghost" id="quitBtn">End test</button></div>
+      <div class="exbtns"><button class="btn ghost" id="recapBtn" title="Formulas (F)">Formulas</button><button class="btn ghost" id="quitBtn">End test</button></div>
     </div>
     ${dotsHTML(t)}
     ${questionHTML(ex, item.inputs)}
     <p class="reportrow">${reportButton()}</p>
     ${feedbackBar(`<button class="btn primary big" id="checkBtn">Submit answer</button><button class="btn primary big hidden" id="nextBtn">${last ? 'See my score →' : 'Next question →'}</button>`)}
-    <dialog id="recapDlg"><div class="dlghead"><b>${esc(l.mix ? `${recapName(l)}${l.lesson ? 's' : ''}` : recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.mix ? mixRecap() : l.recap + lessonNames(l.course.id, l.recap)}</div></dialog>
+    <dialog id="recapDlg"><div class="dlghead"><b>${esc(l.mix ? 'Formulas' : recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.mix ? mixRecap() : panelHTML(l)}</div></dialog>
   `));
   document.body.classList.add('hasbar');
   setFeedback('', 'One try per question', '<span class="kbd">Enter ↵</span> submits. Hints are allowed, and counted.');
@@ -1110,7 +1112,7 @@ function renderExercise(l, e) {
       <div class="exbtns">
         <a class="btn ghost iconish ${idx ? '' : 'off'}" ${idx ? `href="${lecHref(l, l.exercises[idx - 1].id)}"` : ''} title="Previous exercise ( [ )" aria-label="Previous exercise">←</a>
         <a class="btn ghost iconish ${nextEx ? '' : 'off'}" ${nextEx ? `href="${lecHref(l, nextEx.id)}"` : ''} title="Next exercise ( ] )" aria-label="Next exercise">→</a>
-        <button class="btn ghost" id="recapBtn" title="${recapName(l)} (F)">${recapName(l)}</button>
+        <button class="btn ghost" id="recapBtn" title="Formulas (F)">Formulas</button>
         <button class="btn ghost" id="newBtn" title="${ex.quiz ? 'New questions' : 'New numbers'} (N)">↻ ${ex.quiz ? 'New questions' : 'New numbers'}</button>
         <button class="btn ghost" id="dlBtn" title="Download this exercise as an Excel file: your spreadsheet with its formulas, the question, your answers, your notes and the solution">↓ Download</button>
       </div>
@@ -1119,7 +1121,7 @@ function renderExercise(l, e) {
     ${questionHTML(ex, st.inputs, notesHTML(k))}
     <p class="reportrow">${reportButton()}</p>
     ${feedbackBar(`<button class="btn ghost big" id="solBtn" title="Show solution (S)">Show solution</button><button class="btn primary big" id="checkBtn">Check</button>${nextEx ? `<a class="btn primary big hidden" id="goNext" href="${lecHref(l, nextEx.id)}">Next exercise →</a>` : `<a class="btn primary big hidden" id="goNext" href="${lecHref(l)}">Back to ${unit(l).toLowerCase()} →</a>`}`)}
-    <dialog id="recapDlg"><div class="dlghead"><b>${esc(recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${l.recap}${lessonNames(l.course.id, l.recap)}</div></dialog>
+    <dialog id="recapDlg"><div class="dlghead"><b>${esc(recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${panelHTML(l)}</div></dialog>
   `));
   document.body.classList.add('hasbar');
   const own = ex.answers.every((a) => a.kind === 'talk'); // answers in own words: nobody judges them, the student compares them
@@ -1416,9 +1418,9 @@ document.addEventListener('keydown', (ev) => {
 // ----- formulas as a side panel (the spreadsheet stays usable) -----
 function wireFormulas(l) {
   const dlg = document.getElementById('recapDlg');
-  dlg.classList.add('drawer');
+  drawerSplit(); dlg.classList.add('drawer');
   const toggle = (quiet) => { if (dlg.open) dlg.close(); else { const was = document.activeElement; dlg.show(); dlg.scrollTop = 0; if (quiet !== true) document.getElementById('closeDlg').focus({ preventScroll: true }); else if (was && was !== document.body) was.focus({ preventScroll: true }); else document.activeElement?.blur(); document.body.classList.add('drawer-open'); } };
-  dlg.addEventListener('close', () => document.body.classList.remove('drawer-open'));
+  dlg.addEventListener('close', () => { if (!dlg.open) document.body.classList.remove('drawer-open'); }); // (this comes a moment later: it may be open again)
   dlg.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') dlg.close(); });
   document.getElementById('recapBtn').onclick = toggle;
   document.getElementById('closeDlg').onclick = () => dlg.close();
@@ -1495,6 +1497,7 @@ function openSettings() {
 // what a course with its own pages (courses.js, kind B) gets from the site
 const courseCtx = (c) => ({
   course: c, setTitle, setLast, toast, celebrate, openReport, reportButton, ring, esc, pageKeys, reduceMotion, feedbackBar, setFeedback,
+  wireFormulas, startFormulas, // the formulas panel on the right (dialog #recapDlg, button #recapBtn)
   recordSolve, // counts one solved task for the streak, the daily goal and the leaderboard; true when it completes the daily goal
   home: { todayPanel, examCard, galleryHTML, boardHTML, GALLERY, EXAMICON, wire: wireHomeMotion }, // the course home looks and scrolls the same in every course
   isCurrent: () => placeOf(location.hash)?.course === c,

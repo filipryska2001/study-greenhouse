@@ -747,7 +747,7 @@ export const wrap = (def) => ({ id: def.id, title: def.title, ch: def.ch, gen(r)
 // a quiz: some questions picked from a bank. bank = [[question, [[option, why], ...]], ...], right option first
 export const quiz = (id, title, bank, count = 4) => ({ id, title, ch: 'Quiz', done: true, gen(r) {
   const qs = r.shuffle(bank).slice(0, count).map(([label, o]) => pick(r, label, o));
-  qs.forEach((q) => { q.hints = ['Read the lesson once more (press <b>Lesson</b>). It has the ideas you need.', 'Cross out the answers you are sure are wrong. Which ones are left?', crossOut(q)]; });
+  qs.forEach((q) => { q.hints = ['Read the lesson once more (press <b>Formulas</b>, it is at the bottom). It has the ideas you need.', 'Cross out the answers you are sure are wrong. Which ones are left?', crossOut(q)]; });
   return { text: `<p>${count} short questions. There is no calculation here. Pick the best answer for each one, then press Check. You see why an answer is right or wrong.</p>`, data: [], answers: qs, quiz: true,
     steps: qs.map((q) => ({ t: `<b>${esc(q.label)}</b><br>${esc(q.options[q.value - 1])}. ${q.why[q.value - 1]}` })) };
 } });

@@ -93,7 +93,8 @@ h1.eyebrow { line-height: 1.6; }
 .imaall summary::before { content: "+"; display: inline-block; width: 18px; font-weight: 400; } .imaall[open] summary::before { content: "−"; }
 .imaoral p { margin: 12px 0 2px 44px; line-height: 1.65; }
 .imares .exnum { flex: none; } .imares.ok .exnum { background: var(--okbg); color: var(--ok); } .imares.bad .exnum { background: var(--badbg); color: var(--bad); }
-.imatop { display: flex; justify-content: space-between; align-items: center; }
+.imatop { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.imatop > .eyebrow { margin: 0; } .imafbtn { flex: none; } .imatop + #q { margin-top: 10px; }
 .imatop .examclock { margin: 0; font-weight: 600; } .examclock.low { color: var(--bad); }
 
 /* drawings */

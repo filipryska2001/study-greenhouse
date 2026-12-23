@@ -749,6 +749,13 @@ dialog.drawer .dlghead { top: 0; background: var(--paper); padding: 16px 0 10px;
 @keyframes slidein { from { transform: translateX(40px); opacity: 0; } }
 @media (min-width: 1200px) { body.drawer-open main, body.drawer-open .fbin { margin-right: calc(var(--drw, 460px) + 10px); } body.drawer-open main { max-width: none; margin-left: 0; } }
 
+dialog.drawer.still { animation: none; } /* the next question of a round: the panel was already there */
+/* one formula in the panel of the newer courses: name, formula, Excel, what the letters mean */
+.formulas .frow { display: grid; gap: 3px; padding: 10px 0; }
+.formulas .frow > .fx { padding: 0; font-size: 1.06rem; line-height: 1.5; }
+.frow .fxl, .frow .fnote { font-size: .88rem; color: var(--muted); line-height: 1.45; }
+.frow code { overflow-wrap: anywhere; }
+
 /* small dialogs: shortcuts, settings */
 dialog.smalldlg { max-width: 560px; }
 .kbdlist div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line2); }
