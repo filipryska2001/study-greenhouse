@@ -1083,6 +1083,16 @@ const CHANGED = { 'bada2/tree-two-stage': 1, 'bada3/evsi': 1, 'bada5/read-result
 const oldNumbers = (k, st) => !!(st && CHANGED[k] && st.v !== CHANGED[k]); // saved work of a question that is not the same any more
 const freshWork = (k) => ({ seed: newSeed(), ...(CHANGED[k] ? { v: CHANGED[k] } : {}) });
 
+// "Download": one exercise as an Excel file. note = the saved note, used when the notepad is not on the page
+async function downloadOne(l, e, ex, st, note = '') {
+  try {
+    const { downloadExerciseWorkbook } = await lazy('export');
+    const ta = document.getElementById('noteText');
+    await downloadExerciseWorkbook(l, e, ex, st, ta ? ta.value : note);
+    toast('Downloaded. Open the file in Excel, Numbers or Google Sheets.');
+  } catch (_) { toast('Sorry, the download did not work. Try again.'); }
+}
+
 // ---------- single exercise practice ----------
 function renderExercise(l, e) {
   setTitle(e.title);
@@ -1199,14 +1209,7 @@ function renderExercise(l, e) {
   document.getElementById('newBtn').onclick = newNumbers;
   document.getElementById('reportBtn').onclick = () => openReport(`${reportCourse(l)}${unit(l)} ${l.n} · ${e.title} (${e.id})`, st.seed);
   wireNotes(k);
-  document.getElementById('dlBtn').onclick = async () => {
-    try {
-      const { downloadExerciseWorkbook } = await lazy('export');
-      const ta = document.getElementById('noteText');
-      await downloadExerciseWorkbook(l, e, ex, state[k] || st, ta ? ta.value : (notes[k]?.t || ''));
-      toast('Downloaded. Open the file in Excel, Numbers or Google Sheets.');
-    } catch (_) { toast('Sorry, the download did not work. Try again.'); }
-  };
+  document.getElementById('dlBtn').onclick = () => downloadOne(l, e, ex, state[k] || st, notes[k]?.t);
   const toggleF = wireFormulas(l);
   // practice exercises open with the formulas already showing, where there is room beside the exercise
   if (!ex.quiz) startFormulas(document.getElementById('recapDlg'), toggleF);
@@ -1301,12 +1304,13 @@ function toast(html, ms = 3200) {
 // "New numbers" replaces the whole exercise: for some seconds the student can go back to the old one
 const hasWork = (st) => !!st && (Object.values(st.inputs || {}).some((v) => String(v ?? '').trim()) || Object.keys(st.sheet || {}).length > 0);
 let undoToast = null;
-function toastUndo(text, k, old, href) {
+const toastUndo = (text, k, old, href) => undoable(text, () => { state[k] = old; save(SKEY, state); if (location.hash === href) { route(); window.scrollTo(0, 0); } else location.hash = href; });
+function undoable(text, undo) {
   undoToast?.close();
   const t = undoToast = toast(`${text} `, 10000), b = document.createElement('button');
   b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'Undo';
   b.style.cssText = 'color:inherit;font-weight:700;padding:0 4px;text-decoration-color:currentColor;pointer-events:auto'; // toasts let clicks through, this button must not
-  b.onclick = () => { t.close(); undoToast = null; state[k] = old; save(SKEY, state); if (location.hash === href) { route(); window.scrollTo(0, 0); } else location.hash = href; };
+  b.onclick = () => { t.close(); undoToast = null; undo(); };
   t.el.appendChild(b);
 }
 
@@ -1394,7 +1398,7 @@ const SHORTCUTS = [
 function showShortcuts() {
   const d = document.getElementById('kbdDlg') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'kbdDlg', className: 'smalldlg' }));
   d.innerHTML = `<div class="dlghead"><b>Keyboard shortcuts</b><button class="btn small ghost" data-x="close">Close</button></div>
-    <div class="kbdlist">${(course.page && placeOf(location.hash) ? [...SHORTCUTS.filter(([k]) => !/^[FR[]/.test(k)), ['1  to  5', 'Pick an answer']] : SHORTCUTS).map(([k, t]) => `<div><span>${k.split('  ').map((x) => /^(or|and|to)$/.test(x.trim()) ? `<i>${x.trim()}</i>` : `<span class="kbd">${x.trim()}</span>`).join(' ')}</span><span>${t}</span></div>`).join('')}</div>
+    <div class="kbdlist">${(course.page && placeOf(location.hash) ? [...SHORTCUTS.filter(([k]) => !/^R/.test(k)), ['1  to  5', 'Pick an answer']] : SHORTCUTS).map(([k, t]) => `<div><span>${k.split('  ').map((x) => /^(or|and|to)$/.test(x.trim()) ? `<i>${x.trim()}</i>` : `<span class="kbd">${x.trim()}</span>`).join(' ')}</span><span>${t}</span></div>`).join('')}</div>
     <p class="muted small">Letter shortcuts work when you are not typing in a box.</p>`;
   d.querySelector('[data-x="close"]').onclick = () => d.close();
   if (!d.open) d.showModal();
@@ -1498,6 +1502,7 @@ function openSettings() {
 const courseCtx = (c) => ({
   course: c, setTitle, setLast, toast, celebrate, openReport, reportButton, ring, esc, pageKeys, reduceMotion, feedbackBar, setFeedback,
   wireFormulas, startFormulas, // the formulas panel on the right (dialog #recapDlg, button #recapBtn)
+  notesHTML, wireNotes, toastUndo: undoable, download: downloadOne, // My notes, New numbers with Undo and the Excel download work the same in every course
   recordSolve, // counts one solved task for the streak, the daily goal and the leaderboard; true when it completes the daily goal
   home: { todayPanel, examCard, galleryHTML, boardHTML, GALLERY, EXAMICON, wire: wireHomeMotion }, // the course home looks and scrolls the same in every course
   isCurrent: () => placeOf(location.hash)?.course === c,

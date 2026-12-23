@@ -48,7 +48,7 @@ export const COURSES = [
     status: 'live',
     sprout: 'fern',
     page: () => import('./ima/page.js'),
-    storeKeys: ['rfl-ima-v1'],
+    storeKeys: ['rfl-ima-v1', 'rfl-ima-work-v1'],
     find: 'HTMT, NCA, p-value', // examples in the search box
     // the page saves its own counts, so the start card does not have to load the questions; update total when questions are added
     stats: () => { let s = {}; try { s = JSON.parse(localStorage.getItem('rfl-ima-v1')) || {}; } catch (_) { /* nothing saved */ } return { done: +s.done || 0, total: 217, line: '14 lessons · mock exam' }; },
