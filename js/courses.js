@@ -72,6 +72,7 @@ export const COURSES = [
     unit: 'Topic',
     dir: 'bada/',
     file: (n) => import(`./bada/lectures/l${n}.js`),
+    formulas: () => import('./bada/formulas.js'), // a short formula sheet per topic, for the panel beside the exercise
     store: /^bada\d+\//,
     line: 'Solver',
     find: 'newsvendor, EVPI, Solver',

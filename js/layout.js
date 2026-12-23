@@ -21,7 +21,7 @@ function sayWidth(sp, width) {
   sp.setAttribute('aria-valuenow', '50'); // measured when it is used, so that drawing the page stays fast
   sp.addEventListener('focus', say); sp.addEventListener('keydown', () => requestAnimationFrame(say));
 }
-function drawerSplit() {
+export function drawerSplit() {
   if (document.querySelector('.drwsplit')) return;
   const sp = document.createElement('div');
   sp.className = 'drwsplit'; sp.tabIndex = 0; sp.setAttribute('role', 'separator'); sp.setAttribute('aria-orientation', 'vertical');
@@ -209,10 +209,11 @@ export function wireLayout(grid, kind = 'practice', { work = true } = {}) {
 
 // The formulas drawer is open to start with where there is room beside the exercise (open = function that opens it).
 // Someone who closes it wants it closed on the next exercise too, until they open it again.
-export function startFormulas(dlg, open) {
+// now = the next question on the same page: open or closed as it was a moment ago
+export function startFormulas(dlg, open, now) {
   const room = window.matchMedia('(min-width: 1200px)');
   if (!room.matches) return;
-  if (load().formulas !== 'closed') open(true);
+  if (now ?? load().formulas !== 'closed') open(true);
   new MutationObserver(() => {
     if (!room.matches || !dlg.isConnected) return;
     const l = load(); if (dlg.open) delete l.formulas; else l.formulas = 'closed'; save(l);

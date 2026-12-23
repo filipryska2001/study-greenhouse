@@ -1,6 +1,7 @@
 // International Market Analytics: all pages of the course. app.js hands every address under #/ima to render().
 import { newSeed, parseAnswer, candidates } from '../core.js';
 import { KEY, UNITS, ITEMS, byId, KIND, makeQ, S, reload, save, level, due, mark, unitStats, pickItems, buildTest, testQ, dropped } from './bank.js';
+import FORMULAS from './formulas.js';
 import { imaWords, wordsHTML } from '../plain.js';
 import { checkCalc, hintsFor, fmt, num, minus, partWhy, orderWhy } from './kit.js';
 
@@ -15,8 +16,25 @@ let app, ctx, clock = 0, shown = null; // shown = the test that is on the screen
 const $ = (s, el = app) => el.querySelector(s), $$ = (s, el = app) => [...el.querySelectorAll(s)];
 const pad = (n) => String(n).padStart(2, '0');
 const go = (hash) => { if (location.hash === hash) render(app, hash.replace(/^#\/ima\/?/, '').split('/').filter(Boolean), ctx); else location.hash = hash; };
+// ---------- the formulas on the right, as in the other courses. Not in the mock exam: the real test allows no notes. ----------
+// The limits stay folded: many questions ask for exactly these numbers.
+const limits = (u) => `<details class="mixrecap"><summary>Rules and limits to remember</summary><div class="imatw"><table class="data imat">${u.cards.map((c) => `<tr><td>${c[0]}</td><td>${c[1]}</td></tr>`).join('')}</table></div></details>`;
+const formulasOf = (u) => `${FORMULAS[u.n] || '<p class="muted">This unit has no formulas.</p>'}${limits(u)}`;
+const fBtn = '<button type="button" class="btn ghost small imafbtn" id="recapBtn" title="Formulas (F)">Formulas</button>';
+// u = the unit, or null in a mix: then all units are listed, closed, because finding the right one is part of the task
+const fPanel = (u) => `<dialog id="recapDlg" class="drawer" data-u="${u ? u.n : 'mix'}" aria-label="Formulas"><div class="dlghead"><b>${u ? `Unit ${u.n} formulas` : 'Formulas'}</b><button type="button" class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${u ? formulasOf(u)
+  : `<p class="muted small">Which unit do you need? Open it here.</p>${UNITS.map((x) => `<details class="mixrecap"><summary>Unit ${x.n}: ${x.title}</summary>${formulasOf(x)}</details>`).join('')}`}</div></dialog>`;
+// draws a page with the panel. The next question of a round keeps the panel as it was: open or closed, and at the same place
+function withPanel(html, u) {
+  const was = document.getElementById('recapDlg'), keep = was && was.dataset.u === String(u ? u.n : 'mix') && { open: was.open, top: was.scrollTop, unfolded: [...was.querySelectorAll('details')].map((d) => d.open) };
+  app.innerHTML = html + fPanel(u); document.body.classList.remove('drawer-open');
+  const dlg = $('#recapDlg'), toggle = ctx.wireFormulas(); ctx.pageKeys.f = toggle;
+  if (!keep) { if (!u || FORMULAS[u.n]) ctx.startFormulas(dlg, toggle); return; }
+  dlg.classList.add('still'); $$('details', dlg).forEach((d, i) => { d.open = keep.unfolded[i]; });
+  ctx.startFormulas(dlg, toggle, keep.open); dlg.scrollTop = keep.top;
+}
 // the search box or a window (settings, shortcuts, report) is open: the page behind it must not react to keys
-const busy = () => !!document.querySelector('dialog[open],#palette');
+const busy = () => !!document.querySelector('dialog[open]:not(.drawer),#palette');
 const over = (T) => Date.now() >= T.start + T.min * 60000; // the time of this test is up
 // scroll only as far as needed, so that el stands between the top bar and the bottom bar
 function reveal(el) {
@@ -185,12 +203,12 @@ function unit(u) {
 function lesson(u, i) {
   const l = u.lesson[i], last = i + 1 === u.lesson.length;
   ctx.setTitle(`${l.t} · ${u.title}`); ctx.setLast(u.title, `Market Analytics · unit ${u.n}, step ${i + 1} of ${u.lesson.length}`);
-  app.innerHTML = `${crumbs(uLink(u), 'Lesson')}
-    <div class="imalesson"><p class="eyebrow">Unit ${u.n} · step ${i + 1} of ${u.lesson.length}</p>
+  withPanel(`${crumbs(uLink(u), 'Lesson')}
+    <div class="imalesson"><div class="imatop"><p class="eyebrow">Unit ${u.n} · step ${i + 1} of ${u.lesson.length}</p>${fBtn}</div>
     <div class="imadots" role="navigation" aria-label="Steps">${u.lesson.map((x, k) => `<a href="#/ima/u/${u.n}/learn/${k + 1}" class="${k === i ? 'cur' : S.seen[u.n].includes(k) ? 'on' : ''}" aria-label="Step ${k + 1}: ${x.t}${S.seen[u.n].includes(k) ? ', done' : ''}" ${k === i ? 'aria-current="step"' : ''}></a>`).join('')}</div>
     <h1>${l.t}</h1><div class="panel imatext prose">${l.h}${wordsHTML(imaWords(l.h, { before: u.n }))}</div>
     <h2 class="imaq">Quick question</h2><div id="q"></div></div>
-    ${ctx.feedbackBar(`${i ? `<a class="btn ghost big" href="#/ima/u/${u.n}/learn/${i}">← Back</a>` : ''}<button class="btn primary big" id="check">Check</button><a class="btn primary big hidden" id="next" href="${last ? `#/ima/u/${u.n}` : `#/ima/u/${u.n}/learn/${i + 2}`}">${last ? 'Finish the lesson' : 'Next step'} →</a>`)}`;
+    ${ctx.feedbackBar(`${i ? `<a class="btn ghost big" href="#/ima/u/${u.n}/learn/${i}">← Back</a>` : ''}<button class="btn primary big" id="check">Check</button><a class="btn primary big hidden" id="next" href="${last ? `#/ima/u/${u.n}` : `#/ima/u/${u.n}/learn/${i + 2}`}">${last ? 'Finish the lesson' : 'Next step'} →</a>`)}`, u);
   const seen = () => { if (!S.seen[u.n].includes(i)) { S.seen[u.n].push(i); save(); } };
   ask({ id: l.c, seed: newSeed() }, { focus: false, lesson: true, onDone: () => { seen(); if (last && S.seen[u.n].length === u.lesson.length) ctx.toast('Lesson done. Now practise 10 questions.'); } });
 }
@@ -288,7 +306,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false } = {}) {
   function keys(more) { return (ev) => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey || busy()) return;
     if (ev.key === 'Enter') { if (ev.repeat) return; if (!locked && ev.target.closest?.('.imao:not(.sel),.imasel button:not(.sel)')) return; // Enter on an answer picks it, a second Enter checks
-      if (ev.target.closest?.('a,button') && !ev.target.closest('.imao,.imarow,.imaord')) return; ev.preventDefault(); if (locked) next.click(); else check(); return; }
+      if (ev.target.closest?.('a,button,summary') && !ev.target.closest('.imao,.imarow,.imaord')) return; ev.preventDefault(); if (locked) next.click(); else check(); return; }
     if (!ev.target.closest?.('input,textarea')) more(ev.key);
   }; }
 }
@@ -302,8 +320,8 @@ const stepsHTML = (q) => `<div class="solution imasol"><h3>Step by step</h3><ol>
 function single(it) {
   const u = UNITS[it.u - 1], k = u.items.indexOf(it), nx = u.items[k + 1];
   ctx.setTitle(plain(it.title).slice(0, 60)); ctx.setLast(plain(it.title).slice(0, 80), `Market Analytics · unit ${u.n}`);
-  app.innerHTML = `${crumbs(uLink(u), KIND[it.kind])}<div class="imalesson"><h1 class="eyebrow">${KIND[it.kind]} · ${k + 1} of ${u.items.length}</h1><div id="q"></div></div>
-    ${ctx.feedbackBar(`${it.fresh ? `<button class="btn ghost big" id="fresh">${it.kind === 'calc' ? 'New numbers' : 'New question'}</button>` : ''}<button class="btn primary big" id="check">Check</button><a class="btn primary big hidden" id="next" href="${nx ? `#/ima/q/${nx.id}` : `#/ima/u/${u.n}`}">${nx ? 'Next <span class="imalong">question </span>' : 'Back to the unit '}→</a>`)}`;
+  withPanel(`${crumbs(uLink(u), KIND[it.kind])}<div class="imalesson"><div class="imatop"><h1 class="eyebrow">${KIND[it.kind]} · ${k + 1} of ${u.items.length}</h1>${fBtn}</div><div id="q"></div></div>
+    ${ctx.feedbackBar(`${it.fresh ? `<button class="btn ghost big" id="fresh">${it.kind === 'calc' ? 'New numbers' : 'New question'}</button>` : ''}<button class="btn primary big" id="check">Check</button><a class="btn primary big hidden" id="next" href="${nx ? `#/ima/q/${nx.id}` : `#/ima/u/${u.n}`}">${nx ? 'Next <span class="imalong">question </span>' : 'Back to the unit '}→</a>`)}`, u);
   const f = $('#fresh'); if (f) f.onclick = () => { single(it); toTitle(); };
   ask({ id: it.id, seed: newSeed() });
 }
@@ -322,10 +340,10 @@ function run() {
   if (R.i >= R.list.length) return runEnd();
   const x = R.list[R.i], it = byId[x.id];
   ctx.setTitle(R.title); ctx.setLast(R.title, 'Market Analytics · practice');
-  app.innerHTML = `${crumbs(`<a href="${R.back}">${ctx.esc(R.title)}</a>`)}
+  withPanel(`${crumbs(`<a href="${R.back}">${ctx.esc(R.title)}</a>`)}
     <div class="imalesson"><div class="imabar" role="progressbar" aria-valuenow="${R.i}" aria-valuemin="0" aria-valuemax="${R.list.length}" aria-label="Progress"><i style="width:${(100 * R.i) / R.list.length}%"></i></div>
-    <h1 class="eyebrow">Question ${R.i + 1} of ${R.list.length}${R.title === MIX ? '' : ` · ${UNITS[it.u - 1].title}`}${x.again ? ' · once more' : ''}</h1><div id="q"></div></div>
-    ${ctx.feedbackBar(`<button class="btn ghost big" id="quit">Stop</button><button class="btn primary big" id="check">Check</button><button class="btn primary big hidden" id="next">Next →</button>`)}`;
+    <div class="imatop"><h1 class="eyebrow">Question ${R.i + 1} of ${R.list.length}${R.title === MIX ? '' : ` · ${UNITS[it.u - 1].title}`}${x.again ? ' · once more' : ''}</h1>${fBtn}</div><div id="q"></div></div>
+    ${ctx.feedbackBar(`<button class="btn ghost big" id="quit">Stop</button><button class="btn primary big" id="check">Check</button><button class="btn primary big hidden" id="next">Next →</button>`)}`, R.title === MIX ? null : UNITS[it.u - 1]);
   $('#quit').onclick = () => { S.run = null; save(); roundOver(R.back); location.hash = R.back; };
   $('#next').onclick = () => { R.i++; save(); run(); window.scrollTo(0, 0); toTitle(); };
   if (x.r !== null) { R.i++; save(); return run(); } // answered before the page was reloaded
@@ -343,7 +361,7 @@ function runEnd() {
   // Repeat goes on with the rest of what waits, not with new questions
   const rest = R.title === REPEAT ? ITEMS.filter((it) => due(it.id)) : R.title === MISSED ? base.map((x) => byId[x.id]).filter((it) => S.items[it.id]?.miss) : null, over = rest && !rest.length;
   const wrong = base.filter((x) => x.r === 0), fixed = R.list.filter((x) => x.again && x.r === 1).length;
-  document.body.classList.remove('hasbar'); document.onkeydown = null;
+  document.body.classList.remove('hasbar', 'drawer-open'); document.onkeydown = null;
   app.innerHTML = `${crumbs(ctx.esc(R.title))}
     <section class="panel result imaend"><div class="resulthead">${ctx.ring(pct / 100, { size: 120, w: 10, label: `${pct}%`, cls: pct >= 70 ? 'done' : '' })}<div><p class="eyebrow">${ctx.esc(R.title)}</p><h2 role="heading" aria-level="1">${pct >= 90 ? 'Excellent!' : pct >= 70 ? 'Good work!' : pct >= 40 ? 'Getting there.' : 'A good start.'}</h2><p class="muted">${good} of ${base.length} right the first time${wrong.length ? `. ${fixed} of ${wrong.length} right when they came back` : ''}.</p></div></div>
     <div class="checkrow">${on ? `<a class="btn primary" href="#/ima/u/${nu.n}">Next unit: ${nu.title} →</a>` : ''}${over ? '' : `<button class="btn ${on ? 'ghost' : 'primary'}" id="more">${rest ? `Go on: ${rest.length} left to repeat` : '10 more'}</button>`}<a class="btn ${over ? 'primary' : 'ghost'}" href="${R.back}">${over ? 'All done' : 'Done'}</a></div></section>
