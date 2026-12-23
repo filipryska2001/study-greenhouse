@@ -76,7 +76,16 @@ for (let s = 1; s <= Math.max(SEEDS, 400); s++) try { const x = buildExam(seedOf
 console.log(`Mock exam: ${SEEDS} exams.`);
 
 // ---- International Market Analytics: questions ----
-const bank = await js('ima/bank.js'), kit = await js('ima/kit.js');
+const bank = await js('ima/bank.js'), kit = await js('ima/kit.js'), { SheetModel } = await js('sheet.js');
+// the spreadsheet beside a calculation: the pasted data and the formulas of the solution give the same steps and the same answer
+const sheetOK = (q, id, seed) => {
+  if (!q.sheet) return fail(`${id}: a calculation without a spreadsheet`, `seed ${seed}`);
+  const raw = {}, [rows, , short] = q.sheet; rows.forEach((row, i) => row.forEach((v, k) => { raw['ABCDEFGH'[k] + (i + 1)] = String(v); }));
+  q.xl.forEach((x) => { raw[x.cell] = x.f; }); if (short) raw.H9 = short;
+  const M = new SheetModel(raw), same = (cell, v) => { const u = M.value(cell); if (typeof u !== 'number' || Math.abs(u - v) > 1e-9 * Math.max(1, Math.abs(v))) fail(`${id}: cell ${cell} of the spreadsheet is not the step of the solution`, `seed ${seed}: ${JSON.stringify(u)} instead of ${v}`); };
+  if (q.xl.length !== q.steps.length) fail(`${id}: ${q.steps.length} steps, but ${q.xl.length} spreadsheet formulas`, `seed ${seed}`);
+  q.xl.forEach((x, i) => same(x.cell, i === q.steps.length - 1 ? q.value : q.steps[i].v)); if (short) same('H9', q.value);
+};
 let made = 0;
 if (new Set(bank.ITEMS.map((it) => it.id)).size !== bank.ITEMS.length) fail('Market Analytics: two questions have the same id');
 for (const it of bank.ITEMS) for (let s = 1; s <= SEEDS; s++) {
@@ -86,6 +95,7 @@ for (const it of bank.ITEMS) for (let s = 1; s <= SEEDS; s++) {
     if (q.o && q.o.filter((o) => o.ok).length !== 1) fail(`${id}: not exactly one right option`, `seed ${seed}`);
     if (q.o && new Set(q.o.map((o) => o.t)).size !== q.o.length) fail(`${id}: two options are the same`, `seed ${seed}`);
     if (q.parts?.some((p) => !(p.a >= 0 && p.a < p.o.length))) fail(`${id}: a part has no right option`, `seed ${seed}`);
+    if (q.kind === 'calc') sheetOK(q, id, seed);
     if (q.kind === 'calc' && !kit.checkCalc(q, [parseFloat(kit.fmt(q).replace('−', '-'))]).ok) fail(`${id}: the shown answer is refused`, `seed ${seed}: ${q.value}`);
   } catch (err) { fail(`${id}: ${err.message}`, `seed ${seed}`); }
 }
