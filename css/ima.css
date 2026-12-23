@@ -50,14 +50,15 @@ h1.eyebrow { line-height: 1.6; }
 .imafb:not(:empty) { margin-top: 16px; padding: 13px 17px; border-radius: 13px; background: var(--hintbg); line-height: 1.6; }
 .imafb.ok:not(:empty) { background: var(--okbg); } .imafb.bad:not(:empty) { background: var(--badbg); } .imafb.near:not(:empty) { background: var(--nearbg); }
 .imafb p { margin: 0 0 8px; } .imafb p:last-child { margin: 0; }
-.imasol { padding: 0; margin-top: 10px; }
+#hints + .imasol, #hints + .notes { margin-top: 16px; }
+.imalesson .exhead h1:not(.eyebrow) { font-size: clamp(1.35rem, 2.1vw, 2rem); }
 .imanum { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 16px; }
 .imanum label { font-weight: 600; }
 .imanum input { width: 170px; font: inherit; font-size: 1.12rem; color: var(--ink); background: var(--field); border: 1.5px solid var(--btnline); border-radius: 11px; padding: 9px 13px; }
 .imanum input.okin { border-color: var(--ok); background: var(--okbg); } .imanum input.badin { border-color: var(--bad); }
 /* the spreadsheet beside a calculation: the same three parts as an exercise in the other courses (work view in style.css) */
 html.workview .imalesson, html.workview .imalesson > #q { display: contents; }
-html.workview .imalesson > :is(.imabar, .imatop) { grid-column: 2; min-width: 0; }
+html.workview .imalesson > :is(.imabar, .imatop, .exhead, .lecpath) { grid-column: 2; min-width: 0; }
 .imalesson:has(.exgrid) { max-width: none; } .imalesson .exgrid { margin-top: 0; }
 .imalesson .left #hints { margin-top: 16px; } .imalesson > #q > .panel.right { position: relative; top: auto; margin-top: 16px; }
 .imalesson .gridwrap { height: 300px; } /* where the page scrolls (lessons, phones): a low sheet, so that the hints stay close */
@@ -119,8 +120,8 @@ html.workview .imalesson > :is(.imabar, .imatop) { grid-column: 2; min-width: 0;
 @media (max-width: 560px) { .imatw table.data { font-size: .85rem; } .imatw table.data td, .imatw table.data th { padding: 6px 7px; } .imatw table.data td:first-child, .imatw table.data th:first-child { padding-left: 0; } .imatools { grid-template-columns: 1fr; } .imatext, .imaq1 { padding: 18px; } .imaoral p { margin-left: 0; } }
 /* phones: the drawings use the full width of the card and bigger letters */
 @media (max-width: 560px) { .imafig { margin: 14px -12px; } .imafig .tx { font-size: 18px; } .imafig .tx.s { font-size: 16px; fill: var(--ink); } :root[data-course="ima"] .fbbar .btn.big { padding-inline: 10px; white-space: nowrap; }
-  /* after a wrong calculation: two buttons fit, three do not (New numbers and Back come back after the solution) */
-  :root[data-course="ima"] .fbbtns:has(#check:not(.hidden)):has(#next:not(.hidden)) > :is(#fresh, a.ghost:not(#next)) { display: none; } }
+  /* after a wrong calculation: two buttons fit, three do not (Back comes back after the right answer) */
+  :root[data-course="ima"] .fbbtns:has(#check:not(.hidden)):has(#next:not(.hidden)) > a.ghost:not(#next) { display: none; } }
 /* very low windows (phone on its side, 400% zoom): the bottom bar scrolls with the page, or it covers half of the question */
 @media (max-height: 420px) { :root[data-course="ima"] .fbbar { position: static; } }
 /* phones: three buttons in the bar (New numbers, Check again, Next) must not run out of the screen */
@@ -129,3 +130,4 @@ html.workview .imalesson > :is(.imabar, .imatop) { grid-column: 2; min-width: 0;
 /* phone on its side: a lower card, so that its two buttons fit under it */
 @media (max-height: 500px) { .imacard { min-height: 130px; padding: 16px; gap: 10px; } }
 .imalesson #card .checkrow { scroll-margin-bottom: 14px; }
+.lecpath + #q { margin-top: 14px; }

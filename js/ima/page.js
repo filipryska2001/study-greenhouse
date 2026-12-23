@@ -3,7 +3,7 @@ import { newSeed, parseAnswer, candidates } from '../core.js';
 import { KEY, UNITS, ITEMS, byId, KIND, makeQ, S, reload, save, level, due, mark, unitStats, pickItems, buildTest, testQ, dropped } from './bank.js';
 import FORMULAS from './formulas.js';
 import { imaWords, wordsHTML } from '../plain.js';
-import { sheetHTML, wireSheet, leaveSheet } from './calcsheet.js';
+import { sheetHTML, wireSheet, leaveSheet, workOf, keepWork, hasWork, asExercise } from './calcsheet.js';
 import { checkCalc, hintsFor, fmt, num, minus, partWhy, orderWhy } from './kit.js';
 
 // the course's own stylesheet; wait for it (at most 2 seconds) so that nothing flashes without style
@@ -219,23 +219,33 @@ function lesson(u, i) {
 
 // ---------- the question on screen. Works for all four kinds. ----------
 // needs #q, #check and #next on the page. onDone(ok) is called once, after the first check.
-function ask(x, { onDone = () => {}, focus = true, lesson = false } = {}) {
+// slot: where the work on a calculation is kept (see calcsheet.js)
+function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_lesson' } = {}) {
   const it = byId[x.id], q = makeQ(x.id, x.seed), box = $('#q'), btn = $('#check'), next = $('#next');
   document.body.classList.add('hasbar');
-  const hints = hintsFor(q); let open = 0, first = true, locked = false;
+  const hints = hintsFor(q); let first = true, locked = false;
+  const calc = q.kind === 'calc', st = (calc && workOf(slot, x.seed, q.q)) || { seed: x.seed, q: q.q, raw: {} }, keep = () => { if (calc) keepWork(slot, st); };
+  let open = Math.min(hints.length, Math.max(0, Math.trunc(+st.open) || 0)); const shut = new Set(Array.isArray(st.shut) ? st.shut : []); // hints: how many are open, and which of them are folded again
   const say = { mc: 'Pick one answer', calc: 'Work it out and type the number', read: 'Pick one answer in every line', order: 'Tap the steps in the right order' }[q.kind];
   ctx.setFeedback('', lesson ? 'First read, then answer' : say, q.kind === 'mc' ? '<span class="kbd">1</span>–<span class="kbd">' + q.o.length + '</span> picks, <span class="kbd">Enter ↵</span> checks' : '<span class="kbd">Enter ↵</span> checks');
   const body = { mc: mcHTML, calc: calcHTML, read: readHTML, order: orderHTML }[q.kind](q);
   const seen = [q.q, q.label, q.table, ...(q.o || []).map((o) => o.t), ...(q.parts || []).flatMap((p) => [p.label, ...p.o]), ...(q.list || [])].join(' ; '); // what stands on the page before the answer
-  const card = `<div class="panel imaq1 prose"><p class="imaqt" id="qt">${q.q}</p>${q.fig || ''}${q.table || ''}${body}${wordsHTML(imaWords(seen, { before: it.u }))}<div class="imafb" id="fb" role="status"></div></div>`, below = `<div id="hints"></div><p class="reportrow">${ctx.reportButton()}</p>`;
+  const card = `<div class="panel imaq1 prose"><p class="imaqt" id="qt">${q.q}</p>${q.fig || ''}${q.table || ''}${body}${wordsHTML(imaWords(seen, { before: it.u }))}<div class="imafb" id="fb" role="status"></div></div>`, notes = lesson ? '' : ctx.notesHTML(`ima/${x.id}`);
+  const below = `<div id="hints"></div>${calc ? `<div class="panel solution imasol hidden" id="solution">${stepsHTML(q)}</div>` : notes}<p class="reportrow">${ctx.reportButton()}</p>`;
   // a calculation has a spreadsheet: beside the question as in the other courses, in a lesson under it
-  box.innerHTML = q.kind !== 'calc' ? card + below : lesson ? `${card}${sheetHTML}${below}` : `<div class="exgrid"><div class="left">${card}${below}</div><div class="rightcol">${sheetHTML}</div></div>`;
+  box.innerHTML = !calc ? card + below : lesson ? `${card}${sheetHTML}${below}` : `<div class="exgrid"><div class="left">${card}${below}</div><div class="rightcol">${sheetHTML}${notes}</div></div>`;
+  if (!lesson) ctx.wireNotes(`ima/${x.id}`);
   const rep = document.getElementById('reportBtn'); if (rep) rep.onclick = () => ctx.openReport(`Market Analytics unit ${it.u} · ${plain(it.title).slice(0, 80)} (${x.id})`, x.seed);
   const drawHints = () => {
     const el = $('#hints'); if (!hints.length || locked) { el.innerHTML = ''; return; }
     const name = hints.length === 3 ? ['Where to start', 'What is what', 'The steps'] : ['A small push'];
-    el.innerHTML = `<div class="panel hints"><h3 role="heading" aria-level="2">Hints</h3>${hints.map((t, i) => (i < open ? `<div class="hint open"><span class="hn">${i + 1}</span><div>${t}${wordsHTML(imaWords(t, { before: it.u, skip: seen }))}</div></div>` : `<button type="button" class="hint closed" ${i === open ? '' : 'disabled'}><span class="hn">${i + 1}</span><span>${i === open ? 'Show hint' : 'Hint'}${hints.length > 1 ? ` ${i + 1}` : ''}</span><span class="hk">${name[i]}</span></button>`)).join('')}</div>`;
-    const b = $('.hint.closed:not([disabled])', el); if (b) b.onclick = () => { open++; drawHints(); const h = $$('.hint.open', el).pop(); h.tabIndex = -1; h.focus({ preventScroll: true }); }; // the new hint is read out; Tab goes to the next one
+    el.innerHTML = `<div class="panel hints"><h3 role="heading" aria-level="2">Hints</h3><p class="muted small">Open a hint only when you are stuck.</p>${hints.map((t, i) => (i >= open ? `<button type="button" class="hint closed" ${i === open ? '' : 'disabled'}><span class="hn">${i + 1}</span><span>${i === open ? 'Show hint' : 'Hint'}${hints.length > 1 ? ` ${i + 1}` : ''}</span><span class="hk">${name[i]}</span></button>`
+      : shut.has(i) ? `<button type="button" class="hint reopen" data-i="${i}"><span class="hn">${i + 1}</span><span>Hint ${i + 1} is closed</span><span class="hk">Show it again</span></button>`
+      : `<div class="hint open"><span class="hn">${i + 1}</span><div>${t}${wordsHTML(imaWords(t, { before: it.u, skip: seen }))}</div><button type="button" class="hintx" data-i="${i}" aria-label="Close hint ${i + 1}" title="Close this hint">×</button></div>`)).join('')}</div>`;
+    const at = (i) => { const h = $$('.hint', el)[i]; if (h.tagName !== 'BUTTON') h.tabIndex = -1; h.focus({ preventScroll: true }); }; // the new hint is read out; Tab goes to the next one
+    const saved = () => { st.open = open; st.shut = [...shut]; keep(); };
+    const b = $('.hint.closed:not([disabled])', el); if (b) b.onclick = () => { open++; saved(); drawHints(); at(open - 1); };
+    $$('.hintx, .hint.reopen', el).forEach((h) => { h.onclick = () => { const i = +h.dataset.i; if (h.classList.contains('hintx')) shut.add(i); else shut.delete(i); saved(); drawHints(); at(i); }; });
   };
   drawHints();
   const fb = $('#fb'), told = imaWords(seen, { before: it.u });
@@ -265,7 +275,18 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false } = {}) {
   }
   if (q.kind === 'calc') {
     const inp = $('#num', box); if (focus && matchMedia('(hover: hover)').matches) inp.focus({ preventScroll: true }); // not on phones: the keyboard would cover the question
-    const sheet = wireSheet({ q, inp, cellBtn: $('#cell', box), grid: $('.exgrid', box), key: `${x.id}:${x.seed}`, locked: () => locked });
+    if (typeof st.num === 'string') inp.value = st.num;
+    inp.addEventListener('input', () => { st.num = inp.value; keep(); });
+    const sheet = wireSheet({ q, inp, cellBtn: $('#cell', box), grid: $('.exgrid', box), st, keep });
+    const sol = $('#solution', box), solBtn = document.createElement('button');
+    solBtn.type = 'button'; solBtn.id = 'solBtn'; solBtn.className = 'btn ghost big'; solBtn.textContent = 'Show solution'; solBtn.title = 'Show solution (S)'; btn.before(solBtn);
+    const mine = () => { inp.classList.remove('okin', 'badin'); inp.removeAttribute('aria-invalid'); };
+    // changed after it was right: it can be checked again, as in the other courses
+    inp.addEventListener('input', () => { mine(); if (!btn.classList.contains('hidden')) return; btn.classList.remove('hidden'); next.classList.replace('primary', 'ghost'); });
+    solBtn.onclick = () => {
+      sol.classList.remove('hidden'); sol.scrollIntoView({ block: 'start', behavior: ctx.reduceMotion() ? 'auto' : 'smooth' });
+      if (first) { finish(false, 'Here are the steps', 'Compare them with yours. This question comes back later.'); next.classList.replace('primary', 'ghost'); } // seen before the first try: not solved
+    };
     document.onkeydown = keys(() => {});
     check = () => {
       const p = sheet.read((t) => parseAnswer(t.replace('−', '-'))); let c = null;
@@ -274,9 +295,20 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false } = {}) {
       const r = checkCalc(q, c);
       if (r.empty) { show(`<p>${inp.value.trim() ? 'I cannot read this as a number. Type a number, for example 0.512, or a cell of the spreadsheet, for example B4.' : r.msg}</p>`, 'near'); return reveal($('.imanum')); }
       inp.classList.toggle('okin', r.ok); inp.classList.toggle('badin', !r.ok); inp.setAttribute('aria-invalid', !r.ok);
-      if (r.ok) { show(`<p><b>${r.msg}</b></p>${stepsHTML(q)}`, 'ok'); finish(true, 'Right!', first ? 'Compare your steps with the solution.' : 'You found the mistake yourself. Well done.'); inp.disabled = $('#cell', box).disabled = true; return lock(); }
-      show(`<p><b>How to fix it:</b> ${r.msg}</p><button type="button" class="btn small ghost" id="sol">Show the solution</button>`, 'bad');
-      $('#sol').onclick = () => { show(stepsHTML(q), ''); inp.disabled = $('#cell', box).disabled = true; lock(); ctx.setFeedback('bad', 'Here are the steps', 'Compare them with yours. This question comes back later.'); };
+      if (r.ok) {
+        st.done = 1; keep(); show(`<p><b>${r.msg}</b></p>`, 'ok'); sol.classList.remove('hidden');
+        finish(true, 'Right!', first ? 'Compare your steps with the solution.' : 'You found the right way. Well done.');
+        btn.classList.add('hidden'); next.classList.replace('ghost', 'primary'); next.focus({ preventScroll: true }); return reveal(fb);
+      }
+      show(`<p><b>How to fix it:</b> ${r.msg}</p><button type="button" class="btn small ghost xpbtn" id="xp">Explain my mistake</button><div class="xpbox hidden" id="xpbox"></div>`, 'bad');
+      const xb = $('#xp'), xo = $('#xpbox');
+      xb.onclick = async () => {
+        if (xb.hasAttribute('aria-busy')) return;
+        if (!xo.classList.contains('hidden')) { xo.classList.add('hidden'); xb.textContent = 'Explain my mistake'; return; }
+        xb.setAttribute('aria-busy', 'true'); xb.textContent = 'Reading your sheet…';
+        await new Promise((ok) => setTimeout(ok, 30)); // the button is drawn first: the reading can take a moment
+        await sheet.explain(xo); xb.removeAttribute('aria-busy'); xb.textContent = 'Hide explanation'; xo.classList.remove('hidden');
+      };
       finish(false, 'Not yet', 'Read the tip and try again. You can also go on.');
       btn.textContent = 'Check again'; next.classList.replace('primary', 'ghost'); reveal(fb); // one green button: try again
     };
@@ -308,29 +340,42 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false } = {}) {
     };
   }
   btn.onclick = check;
-  // the letters from the "?" list: H next hint, N new numbers, S solution (calculations, after a first try)
-  Object.assign(ctx.pageKeys, { h: () => { $('.hint.closed:not([disabled])')?.click(); reveal($('#hints')); }, n: () => $('#fresh')?.click(), s: () => $('#sol')?.click() });
+  // the letters from the "?" list: H next hint, N new numbers, S solution (calculations)
+  Object.assign(ctx.pageKeys, { h: () => { $('.hint.closed:not([disabled])')?.click(); reveal($('#hints')); }, n: () => $('#newBtn')?.click(), s: () => $('#solBtn')?.click() });
   function keys(more) { return (ev) => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey || busy() || ev.target.closest?.('.sheet,.suggest')) return; // the spreadsheet has its own keys
     if (ev.key === 'Enter') { if (ev.repeat) return; if (!locked && ev.target.closest?.('.imao:not(.sel),.imasel button:not(.sel)')) return; // Enter on an answer picks it, a second Enter checks
-      if (ev.target.closest?.('a,button,summary') && !ev.target.closest('.imao,.imarow,.imaord')) return; ev.preventDefault(); if (locked) next.click(); else check(); return; }
+      if (ev.target.closest?.('a,button,summary') && !ev.target.closest('.imao,.imarow,.imaord')) return; ev.preventDefault(); if (locked || btn.classList.contains('hidden')) next.click(); else check(); return; }
     if (!ev.target.closest?.('input,textarea')) more(ev.key);
   }; }
 }
 const mcHTML = (q) => `<div class="imaos" role="radiogroup" aria-labelledby="qt">${q.o.map((o, i) => `<button type="button" class="imao" role="radio" aria-checked="false"><span class="exnum">${i + 1}</span><span>${o.t}</span></button>`).join('')}</div>`;
-const calcHTML = (q) => `<div class="imanum"><label for="num">${q.label}</label><input id="num" aria-describedby="qt fb" autocomplete="off" placeholder="${q.up || q.dp === 0 ? 'e.g. 120' : q.pct ? 'e.g. 35.5%' : q.dp === 1 ? 'e.g. 35.5' : q.dp === 2 ? 'e.g. 0.51' : 'e.g. 0.512'}"><button type="button" class="btn small ghost cellbtn" id="cell" title="Use the selected spreadsheet cell">← cell</button><span class="muted small">${q.up || q.dp === 0 ? 'A whole number' : `${q.dp} decimal${q.dp === 1 ? '' : 's'}`}</span></div>`;
+const calcHTML = (q) => `<div class="imanum"><label for="num">${q.label}</label><input id="num" aria-describedby="qt fb" autocomplete="off" placeholder="${q.up || q.dp === 0 ? 'e.g. 120 or B4' : q.pct ? 'e.g. 35.5% or B4' : q.dp === 1 ? 'e.g. 35.5 or B4' : q.dp === 2 ? 'e.g. 0.51 or B4' : 'e.g. 0.512 or B4'}"><button type="button" class="btn small ghost cellbtn" id="cell" title="Use the selected spreadsheet cell">← cell</button><span class="muted small">${q.up || q.dp === 0 ? 'A whole number' : `${q.dp} decimal${q.dp === 1 ? '' : 's'}`}</span></div>`;
 const readHTML = (q) => `<p class="imapick">Pick <b>one</b> answer in every line. Only one is right.</p><div class="imarows">${q.parts.map((p, i) => `<div class="imarow"><div class="imalab" id="lab${i}">${minus(p.label)}</div><div class="imasel" role="radiogroup" aria-labelledby="lab${i}" aria-describedby="why${i}">${p.o.map((t) => `<button type="button" role="radio" aria-checked="false">${t}</button>`).join('')}</div><div class="imawhy" id="why${i}"></div></div>`).join('')}</div>`;
 const orderHTML = (q) => `<div class="imaos">${q.mix.map((v) => `<button type="button" class="imao imaord"><span class="exnum"></span><span>${q.list[v]}</span></button>`).join('')}</div>`;
-const stepsHTML = (q) => `<div class="solution imasol"><h3>Step by step</h3><ol>${q.steps.map((s, i) => `<li><div>${s.t}</div><code class="xl">${s.shown} = ${minus(num(s.v))}</code>${q.xl ? `<div class="imaxl">${q.xl[i].cell}: <code>${ctx.esc(q.xl[i].f)}</code></div>` : ''}</li>`).join('')}</ol>${q.xl ? `<p class="muted small">The lines with a cell name (like ${q.xl[0].cell}) are for the spreadsheet, after you press Paste the data.${q.sheet[2] ? ` Shorter, all in one cell: <code>${ctx.esc(q.sheet[2])}</code>` : ''}</p>` : ''}<div class="final">${q.label.replace(/ in %$/, '')}: <b>${fmt(q)}</b></div></div>`;
+const stepsHTML = (q) => `<h3>Step-by-step solution</h3><ol>${q.steps.map((s, i) => `<li><div>${s.t}</div><code class="xl">${s.shown} = ${minus(num(s.v))}</code>${q.xl ? `<div class="imaxl">${q.xl[i].cell}: <code>${ctx.esc(q.xl[i].f)}</code></div>` : ''}</li>`).join('')}</ol>${q.xl ? `<p class="muted small">The lines with a cell name (like ${q.xl[0].cell}) are for the spreadsheet, after you press Paste the data.${q.sheet[2] ? ` Shorter, all in one cell: <code>${ctx.esc(q.sheet[2])}</code>` : ''}</p>` : ''}<div class="final">${q.label.replace(/ in %$/, '')}: <b>${fmt(q)}</b></div>`;
 
 // ---------- one question type on its own ----------
-function single(it) {
-  const u = UNITS[it.u - 1], k = u.items.indexOf(it), nx = u.items[k + 1];
+function single(it, fresh = false) {
+  const u = UNITS[it.u - 1], k = u.items.indexOf(it), pv = u.items[k - 1], nx = u.items[k + 1], calc = it.kind === 'calc', what = calc ? 'New numbers' : 'New question';
+  // a calculation that is still open goes on with the same numbers
+  const old = calc && workOf(it.id), on = old && !old.done && !fresh && old.seed > 0 && hasWork(old) ? workOf(it.id, old.seed, makeQ(it.id, old.seed).q) : null, seed = on ? on.seed : newSeed();
+  const arrow = (to, sign, name, key) => `<a class="btn ghost iconish ${to ? '' : 'off'}" ${to ? `href="#/ima/q/${to.id}"` : ''} title="${name} question ( ${key} )" aria-label="${name} question">${sign}</a>`;
+  const lv = level(it.id), eye = `${KIND[it.kind]} · question ${k + 1} of ${u.items.length} · <span class="lvchip lv${lv}">${LV[lv]}</span>`, named = it.kind !== 'mc' || it.fresh; // a fixed quiz question has no other title than itself
   ctx.setTitle(plain(it.title).slice(0, 60)); ctx.setLast(plain(it.title).slice(0, 80), `Market Analytics · unit ${u.n}`);
-  withPanel(`${crumbs(uLink(u), KIND[it.kind])}<div class="imalesson"><div class="imatop"><h1 class="eyebrow">${KIND[it.kind]} · ${k + 1} of ${u.items.length}</h1>${fBtn}</div><div id="q"></div></div>
-    ${ctx.feedbackBar(`${it.fresh ? `<button class="btn ghost big" id="fresh">${it.kind === 'calc' ? 'New numbers' : 'New question'}</button>` : ''}<button class="btn primary big" id="check">Check</button><a class="btn primary big hidden" id="next" href="${nx ? `#/ima/q/${nx.id}` : `#/ima/u/${u.n}`}">${nx ? 'Next <span class="imalong">question </span>' : 'Back to the unit '}→</a>`)}`, u);
-  const f = $('#fresh'); if (f) f.onclick = () => { single(it); toTitle(); };
-  ask({ id: it.id, seed: newSeed() });
+  withPanel(`${crumbs(uLink(u), KIND[it.kind])}<div class="imalesson"><div class="exhead"><div>${named ? `<p class="eyebrow">${eye}</p><h1>${it.title}</h1>` : `<h1 class="eyebrow">${eye}</h1>`}</div>
+      <div class="exbtns">${arrow(pv, '←', 'Previous', '[')}${arrow(nx, '→', 'Next', ']')}<button type="button" class="btn ghost" id="recapBtn" title="Formulas (F)">Formulas</button>${it.fresh ? `<button type="button" class="btn ghost" id="newBtn" title="${what} (N)">↻ ${what}</button>` : ''}${calc ? '<button type="button" class="btn ghost" id="dlBtn" title="Download this question as an Excel file: your spreadsheet with its formulas, the question, your answer, your notes and the solution">↓ Download</button>' : ''}</div></div>
+    <nav class="lecpath" aria-label="Questions in this unit">${u.items.map((x) => `<a href="#/ima/q/${x.id}" class="lv${level(x.id)} ${x === it ? 'cur' : ''}" title="${plain(x.title).replace(/"/g, '&quot;')}" aria-label="${plain(x.title).replace(/"/g, '&quot;')}, ${LV[level(x.id)].toLowerCase()}" ${x === it ? 'aria-current="page"' : ''}></a>`).join('')}</nav>
+    <div id="q"></div></div>
+    ${ctx.feedbackBar(`<button class="btn primary big" id="check">Check</button><a class="btn primary big hidden" id="next" href="${nx ? `#/ima/q/${nx.id}` : `#/ima/u/${u.n}`}">${nx ? 'Next <span class="imalong">question </span>' : 'Back to the unit '}→</a>`)}`, u);
+  const f = $('#newBtn'); if (f) f.onclick = () => {
+    const was = calc && workOf(it.id); keepWork(it.id, null); single(it, true); window.scrollTo(0, 0); toTitle();
+    if (hasWork(was)) ctx.toastUndo('New numbers.', () => { keepWork(it.id, { ...was, done: 0 }); go(`#/ima/q/${it.id}`); });
+  };
+  const dl = $('#dlBtn'); if (dl) dl.onclick = () => { const w = workOf(it.id, seed) || {}; ctx.download({ n: u.n, title: u.title, course: { ...ctx.course, unit: 'Unit' }, recap: FORMULAS[u.n] || '' }, { title: plain(it.title), ch: u.title }, asExercise(makeQ(it.id, seed)), { sheet: w.raw, sizes: w.sizes, fmt: w.fmt, inputs: [w.num || ''] }); };
+  Object.assign(ctx.pageKeys, { '[': () => { if (pv) go(`#/ima/q/${pv.id}`); }, ']': () => { if (nx) go(`#/ima/q/${nx.id}`); } });
+  ask({ id: it.id, seed }, { slot: it.id, onDone: () => { // the level above the question shows the new state at once
+    const v = level(it.id), chip = $('.exhead .lvchip'), dot = $('.lecpath .cur'); chip.className = `lvchip lv${v}`; chip.textContent = LV[v]; dot.className = `lv${v} cur`; } });
 }
 
 // ---------- a practice round ----------
@@ -354,7 +399,7 @@ function run() {
   $('#quit').onclick = () => { S.run = null; save(); roundOver(R.back); location.hash = R.back; };
   $('#next').onclick = () => { R.i++; save(); run(); window.scrollTo(0, 0); toTitle(); };
   if (x.r !== null) { R.i++; save(); return run(); } // answered before the page was reloaded
-  ask(x, { onDone: (ok) => {
+  ask(x, { slot: '_round', onDone: (ok) => {
     x.r = ok ? 1 : 0; if (R.title === MIX) $('h1').append(` · this was unit ${it.u}: ${UNITS[it.u - 1].title}`);
     if (!ok && !x.again) R.list.push({ id: x.id, seed: newSeed(), again: 1, r: null }); // a wrong one comes once more at the end
     save();
