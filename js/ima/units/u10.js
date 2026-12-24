@@ -1,5 +1,6 @@
 // Unit 10: check the structural model
 import { mc, mcg, cal, read, order, table, f3, runSteps } from '../kit.js';
+import { tLimits } from '../lookup.js';
 
 const f2lv = (v) => (v < 0.02 ? 0 : v < 0.15 ? 1 : v < 0.35 ? 2 : 3);
 // draws new numbers until all typical mistakes and half-way results are different, so that the student always gets the fitting text
@@ -63,7 +64,7 @@ export default {
     read('10-sig', 'Which arrows are significant?', (r) => {
       const n = r.shuffle(['Quality → Satisfaction', 'Price → Satisfaction', 'Satisfaction → Loyalty', 'Trust → Loyalty']), ci = (b, t) => [b, t, b - 1.96 * Math.abs(b) / t, b + 1.96 * Math.abs(b) / t];
       const rows = r.shuffle([ci(r.step(0.34, 0.52, 0.01), r.step(4.1, 6.9, 0.01)), ci(-r.step(0.15, 0.24, 0.01), r.step(2.2, 2.9, 0.01)), ci(r.step(0.06, 0.11, 0.01), r.step(0.8, 1.4, 0.01)), ci(r.step(0.12, 0.16, 0.01), r.step(1.7, 1.87, 0.01))]);
-      return { q: 'The level is 5% (two-sided). Judge each hypothesis "there is an effect".', table: table(['Arrow', 'Path', 't-value', '95% interval'], rows.map((x, i) => [n[i], f3(x[0]), x[1].toFixed(2), `[${f3(x[2])}; ${f3(x[3])}]`])), parts: rows.map((x, i) => ({ label: n[i], o: ['Significant', 'Not significant'], a: x[1] > 1.96 ? 0 : 1,
+      return { q: 'The level is 5% (two-sided). Judge each hypothesis "there is an effect".', table: table(['Arrow', 'Path', 't-value', '95% interval'], rows.map((x, i) => [n[i], f3(x[0]), x[1].toFixed(2), `[${f3(x[2])}; ${f3(x[3])}]`])) + tLimits, parts: rows.map((x, i) => ({ label: n[i], o: ['Significant', 'Not significant'], a: x[1] > 1.96 ? 0 : 1,
         no: x[1] > 1.96 ? { 1: x[0] < 0 ? 'Maybe the minus sign confused you. It only shows the direction: when one goes up, the other goes down.' : '"Not significant" would need a t-value below 1.96 and zero inside the interval. Here neither of the two is true.' }
           : { 0: x[1] > 1.65 ? `You may have used 1.65, but this is the limit for the 10% level. Here the level is 5%, so t must be above 1.96.` : 'For a significant path, t must be above 1.96 and zero must be outside of the interval.' }, why: x[1] > 1.96 ? `t = ${x[1].toFixed(2)} is above 1.96, and zero is not in the interval.${x[0] < 0 ? ' The effect is negative, but this is still a real effect.' : ''}` : `t = ${x[1].toFixed(2)} is below 1.96, and zero is in the interval.` })), hint: 't above 1.96, and no zero in the interval. A minus sign is no problem.' }; }),
     cal('10-total', 'Total effect', clean((r) => {
