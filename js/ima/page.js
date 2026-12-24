@@ -4,8 +4,9 @@ import { KEY, UNITS, ITEMS, byId, KIND, makeQ, S, reload, save, level, due, mark
 import FORMULAS from './formulas.js';
 import { deepOf, FROM } from './deep.js';
 import { imaWords, wordsHTML } from '../plain.js';
-import { sheetHTML, wireSheet, leaveSheet, workOf, keepWork, hasWork, asExercise } from './calcsheet.js';
+import { leaveSheet, workOf, keepWork, hasWork, asExercise } from './calcsheet.js';
 import { lookup } from './lookup.js';
+import { toolOf, toolsHTML, wireTools, howHTML, solution, scriptOf } from './tools.js';
 import { checkCalc, hintsFor, fmt, num, minus, partWhy, orderWhy, xlLine, xlList, xlNote } from './kit.js';
 import { place } from './cells.js';
 
@@ -104,7 +105,7 @@ const SLIDES = [
     v: '<div class="vhints"><span>✓ · What is a construct?</span><span>2 · What is a loading?</span><span class="dim">3 · When is it high enough?</span></div>' },
   { k: 'Read the output', t: 'Judge tables like in SmartPLS.', p: 'You get a table with new numbers and say what is fine and what is not, as in the test and in your report.',
     v: '<div class="vsheet"><span></span><span>Construct</span><span>AVE</span><span>1</span><span>Trust</span><span>0.68</span><span>2</span><span>Quality</span><span>0.57</span><span>3</span><span>Price</span><span class="vsel">0.43 too low</span></div>' },
-  { k: 'Spreadsheet', t: 'Calculate like in Excel.', p: 'Every calculation has a real spreadsheet next to it. AVERAGE, SQRT and STDEV.S work the way you know them.',
+  { k: 'Four programs', t: 'Calculate in Excel, SPSS, SmartPLS or R.', p: 'Every calculation has the four programs next to it. You choose one, and the hints and the solution use its language.',
     v: '<div class="vsheet"><span></span><span>A</span><span>B</span><span>1</span><span>Effect</span><span>0.24</span><span>2</span><span>Standard error</span><span>0.08</span><span>3</span><span>t-value</span><span class="vsel">=B1/B2</span></div>' },
   { k: 'Explained answers', t: 'See why it was wrong.', p: 'After every answer you read the reason in simple words. From unit 4 on, a longer text explains the idea behind it.',
     v: '<div class="vfb"><span class="vbad">✕ The AVE of 0.43 is fine</span><span class="vtip">The AVE should be at least 0.50. Then the construct explains half or more of its questions.</span><span class="vok">✓ The AVE of 0.43 is too low</span></div>' },
@@ -228,7 +229,7 @@ const deepHTML = (l) => (l.length ? `<section class="panel imadeep prose" aria-l
 function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_lesson' } = {}) {
   const it = byId[x.id], q = makeQ(x.id, x.seed), box = $('#q'), btn = $('#check'), next = $('#next');
   document.body.classList.add('hasbar');
-  const hints = hintsFor(q); let first = true, locked = false;
+  let hints = hintsFor(q), first = true, locked = false;
   const calc = q.kind === 'calc', st = (calc && workOf(slot, x.seed, q.q)) || { seed: x.seed, q: q.q, raw: {} }, keep = () => { if (calc) keepWork(slot, st); };
   let open = Math.min(hints.length, Math.max(0, Math.trunc(+st.open) || 0)); const shut = new Set(Array.isArray(st.shut) ? st.shut : []); // hints: how many are open, and which of them are folded again
   const say = { mc: 'Pick one answer', calc: 'Work it out and type the number', read: 'Pick one answer in every line', order: 'Tap the steps in the right order' }[q.kind];
@@ -236,9 +237,9 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
   const body = { mc: mcHTML, calc: calcHTML, read: readHTML, order: orderHTML }[q.kind](q);
   const seen = [q.q, q.label, q.table, ...(q.o || []).map((o) => o.t), ...(q.parts || []).flatMap((p) => [p.label, ...p.o]), ...(q.list || [])].join(' ; '); // what stands on the page before the answer
   const card = `<div class="panel imaq1 prose"><p class="imaqt" id="qt">${q.q}</p>${q.fig || ''}${q.table || ''}${lookup(x.id)}${body}${wordsHTML(imaWords(seen, { before: it.u }))}<div class="imafb" id="fb" role="status"></div></div>`, notes = lesson ? '' : ctx.notesHTML(`ima/${x.id}`);
-  const below = `<div id="hints"></div>${calc ? `<div class="panel solution imasol hidden" id="solution">${stepsHTML(q)}</div>` : ''}<div id="deep"></div>${calc ? '' : notes}<p class="reportrow">${ctx.reportButton()}</p>`;
+  const below = `<div id="hints"></div>${calc ? `<div class="panel solution imasol hidden" id="solution"></div>` : ''}<div id="deep"></div>${calc ? '' : notes}<p class="reportrow">${ctx.reportButton()}</p>`;
   // a calculation has a spreadsheet: beside the question as in the other courses, in a lesson under it
-  box.innerHTML = !calc ? card + below : lesson ? `${card}${sheetHTML}${below}` : `<div class="exgrid"><div class="left">${card}${below}</div><div class="rightcol">${sheetHTML}${notes}</div></div>`;
+  box.innerHTML = !calc ? card + below : lesson ? `${card}${toolsHTML(toolOf(st))}${below}` : `<div class="exgrid"><div class="left">${card}${below}</div><div class="rightcol">${toolsHTML(toolOf(st))}${notes}</div></div>`;
   if (!lesson) ctx.wireNotes(`ima/${x.id}`);
   const rep = document.getElementById('reportBtn'); if (rep) rep.onclick = () => ctx.openReport(`Market Analytics unit ${it.u} · ${plain(it.title).slice(0, 80)} (${x.id})`, x.seed);
   // hint 3 and the solution name the cells where the student has the numbers, also when they were not pasted
@@ -290,7 +291,12 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
     const inp = $('#num', box); if (focus && matchMedia('(hover: hover)').matches) inp.focus({ preventScroll: true }); // not on phones: the keyboard would cover the question
     if (typeof st.num === 'string') inp.value = st.num;
     inp.addEventListener('input', () => { st.num = inp.value; keep(); });
-    sheet = wireSheet({ q, inp, cellBtn: $('#cell', box), grid: $('.exgrid', box), st, keep, changed: cellNames }); cellNames();
+    // the hints and the solution speak the language of the program that is open: Excel, SPSS, SmartPLS or R
+    const onTool = (t) => {
+      const base = hintsFor(q); hints = t === 'xl' ? base : [...base.slice(0, -1), `${base[base.length - 1].replace(/<div data-xl="list">[\s\S]*$/, '')}${howHTML(q, x.id, t)}`];
+      $('#solution', box).innerHTML = stepsHTML(q, solution(q, x.id, t)); drawHints(); cellNames();
+    };
+    sheet = wireTools({ q, id: x.id, inp, cellBtn: $('#cell', box), grid: $('.exgrid', box), st, keep, changed: cellNames, onTool }); cellNames();
     const sol = $('#solution', box), solBtn = document.createElement('button');
     solBtn.type = 'button'; solBtn.id = 'solBtn'; solBtn.className = 'btn ghost big'; solBtn.textContent = 'Show solution'; solBtn.title = 'Show solution (S)'; btn.before(solBtn);
     const mine = () => { inp.classList.remove('okin', 'badin'); inp.removeAttribute('aria-invalid'); };
@@ -306,7 +312,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
       if (p?.error) { show(`<p>${p.error}</p>`, 'near'); return reveal($('.imanum')); }
       if (p) { c = q.pct ? (p.alt !== undefined ? [p.v, p.alt] : [p.v]) : candidates(p, 'num'); if (q.pct && !p.pct && Math.abs(p.v) < 1) c.push(p.v * 100); }
       const r = checkCalc(q, c);
-      if (r.empty) { show(`<p>${inp.value.trim() ? 'I cannot read this as a number. Type a number, for example 0.512, or a cell of the spreadsheet, for example B4.' : r.msg}</p>`, 'near'); return reveal($('.imanum')); }
+      if (r.empty) { show(`<p>${inp.value.trim() ? 'I cannot read this as a number. Type a number, for example 0.512, or a cell of the spreadsheet, for example B4.'.replace(/, or a cell.*/, (t) => (toolOf(st) === 'xl' ? t : '.')) : r.msg}</p>`, 'near'); return reveal($('.imanum')); }
       inp.classList.toggle('okin', r.ok); inp.classList.toggle('badin', !r.ok); inp.setAttribute('aria-invalid', !r.ok);
       if (r.ok) {
         st.done = 1; keep(); show(`<p><b>${r.msg}</b></p>`, 'ok'); sol.classList.remove('hidden');
@@ -318,7 +324,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
       xb.onclick = async () => {
         if (xb.hasAttribute('aria-busy')) return;
         if (!xo.classList.contains('hidden')) { xo.classList.add('hidden'); xb.textContent = 'Explain my mistake'; return; }
-        xb.setAttribute('aria-busy', 'true'); xb.textContent = 'Reading your sheet…';
+        xb.setAttribute('aria-busy', 'true'); xb.textContent = 'Reading your work…';
         await new Promise((ok) => setTimeout(ok, 30)); // the button is drawn first: the reading can take a moment
         await sheet.explain(xo); xb.removeAttribute('aria-busy'); xb.textContent = 'Hide explanation'; xo.classList.remove('hidden');
       };
@@ -356,7 +362,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
   // the letters from the "?" list: H next hint, N new numbers, S solution (calculations)
   Object.assign(ctx.pageKeys, { h: () => { $('.hint.closed:not([disabled])')?.click(); reveal($('#hints')); }, n: () => $('#newBtn')?.click(), s: () => $('#solBtn')?.click() });
   function keys(more) { return (ev) => {
-    if (ev.ctrlKey || ev.metaKey || ev.altKey || busy() || ev.target.closest?.('.sheet,.suggest')) return; // the spreadsheet has its own keys
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || busy() || ev.target.closest?.('.sheet,.suggest,.prog,.toolsw')) return; // the spreadsheet has its own keys
     if (ev.key === 'Enter') { if (ev.repeat) return; if (!locked && ev.target.closest?.('.imao:not(.sel),.imasel button:not(.sel)')) return; // Enter on an answer picks it, a second Enter checks
       if (ev.target.closest?.('a,button,summary') && !ev.target.closest('.imao,.imarow,.imaord')) return; ev.preventDefault(); if (locked || btn.classList.contains('hidden')) next.click(); else check(); return; }
     if (!ev.target.closest?.('input,textarea')) more(ev.key);
@@ -366,8 +372,10 @@ const mcHTML = (q) => `<div class="imaos" role="radiogroup" aria-labelledby="qt"
 const calcHTML = (q) => `<div class="imanum"><label for="num">${q.label}</label><input id="num" aria-describedby="qt fb" autocomplete="off" placeholder="${q.up || q.dp === 0 ? 'e.g. 120 or B4' : q.pct ? 'e.g. 35.5% or B4' : q.dp === 1 ? 'e.g. 35.5 or B4' : q.dp === 2 ? 'e.g. 0.51 or B4' : 'e.g. 0.512 or B4'}"><button type="button" class="btn small ghost cellbtn" id="cell" title="Use the selected spreadsheet cell">← cell</button><span class="muted small">${q.up || q.dp === 0 ? 'A whole number' : `${q.dp} decimal${q.dp === 1 ? '' : 's'}`}</span></div>`;
 const readHTML = (q) => `<p class="imapick">Pick <b>one</b> answer in every line. Only one is right.</p><div class="imarows">${q.parts.map((p, i) => `<div class="imarow"><div class="imalab" id="lab${i}">${minus(p.label)}</div><div class="imasel" role="radiogroup" aria-labelledby="lab${i}" aria-describedby="why${i}">${p.o.map((t) => `<button type="button" role="radio" aria-checked="false">${t}</button>`).join('')}</div><div class="imawhy" id="why${i}"></div></div>`).join('')}</div>`;
 const orderHTML = (q) => `<div class="imaos">${q.mix.map((v) => `<button type="button" class="imao imaord"><span class="exnum"></span><span>${q.list[v]}</span></button>`).join('')}</div>`;
-const stepsHTML = (q, p = q.xl && place(q)) => `<h3>Step-by-step solution</h3><ol>${q.steps.map((s, i) => `<li><div>${s.t}</div><code class="xl">${s.shown} = ${minus(num(s.v))}</code>${p ? `<div class="imaxl" data-xl="${i}">${xlLine(p.steps[i])}</div>` : ''}</li>`).join('')}</ol>${q.xl ? `<p class="muted small" data-xl="note">${xlNote(p)}</p>` : ''}<div class="final">${q.label.replace(/ in %$/, '')}: <b>${fmt(q)}</b></div>`;
+// way = solution() of tools.js: the same steps in SPSS, SmartPLS or R. Without it: the cells of the spreadsheet
+const stepsHTML = (q, way = null, p = !way && q.xl && place(q)) => `<h3>Step-by-step solution</h3>${way?.head || ''}<ol>${q.steps.map((s, i) => `<li><div>${s.t}</div><code class="xl">${s.shown} = ${minus(num(s.v))}</code>${p ? `<div class="imaxl" data-xl="${i}">${xlLine(p.steps[i])}</div>` : way?.step?.(i) || ''}</li>`).join('')}</ol>${way?.foot || ''}${p ? `<p class="muted small" data-xl="note">${xlNote(p)}</p>` : ''}<div class="final">${q.label.replace(/ in %$/, '')}: <b>${fmt(q)}</b></div>`;
 
+const saveText = (name, t) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
 // ---------- one question type on its own ----------
 function single(it, fresh = false) {
   const u = UNITS[it.u - 1], k = u.items.indexOf(it), pv = u.items[k - 1], nx = u.items[k + 1], calc = it.kind === 'calc', what = calc ? 'New numbers' : 'New question';
@@ -377,7 +385,7 @@ function single(it, fresh = false) {
   const lv = level(it.id), eye = `${KIND[it.kind]} · question ${k + 1} of ${u.items.length} · <span class="lvchip lv${lv}">${LV[lv]}</span>`, named = it.kind !== 'mc' || it.fresh; // a fixed quiz question has no other title than itself
   ctx.setTitle(plain(it.title).slice(0, 60)); ctx.setLast(plain(it.title).slice(0, 80), `Market Analytics · unit ${u.n}`);
   withPanel(`${crumbs(uLink(u), KIND[it.kind])}<div class="imalesson"><div class="exhead"><div>${named ? `<p class="eyebrow">${eye}</p><h1>${it.title}</h1>` : `<h1 class="eyebrow">${eye}</h1>`}</div>
-      <div class="exbtns">${arrow(pv, '←', 'Previous', '[')}${arrow(nx, '→', 'Next', ']')}<button type="button" class="btn ghost" id="recapBtn" title="Formulas (F)">Formulas</button>${it.fresh ? `<button type="button" class="btn ghost" id="newBtn" title="${what} (N)">↻ ${what}</button>` : ''}${calc ? '<button type="button" class="btn ghost" id="dlBtn" title="Download this question as an Excel file: your spreadsheet with its formulas, the question, your answer, your notes and the solution">↓ Download</button>' : ''}</div></div>
+      <div class="exbtns">${arrow(pv, '←', 'Previous', '[')}${arrow(nx, '→', 'Next', ']')}<button type="button" class="btn ghost" id="recapBtn" title="Formulas (F)">Formulas</button>${it.fresh ? `<button type="button" class="btn ghost" id="newBtn" title="${what} (N)">↻ ${what}</button>` : ''}${calc ? '<button type="button" class="btn ghost" id="dlBtn" title="Download your work on this question: an Excel file with the question, your formulas and the solution. In RStudio and SPSS you get your script instead">↓ Download</button>' : ''}</div></div>
     <nav class="lecpath" aria-label="Questions in this unit">${u.items.map((x) => `<a href="#/ima/q/${x.id}" class="lv${level(x.id)} ${x === it ? 'cur' : ''}" title="${plain(x.title).replace(/"/g, '&quot;')}" aria-label="${plain(x.title).replace(/"/g, '&quot;')}, ${LV[level(x.id)].toLowerCase()}" ${x === it ? 'aria-current="page"' : ''}></a>`).join('')}</nav>
     <div id="q"></div></div>
     ${ctx.feedbackBar(`<button class="btn primary big" id="check">Check</button><a class="btn primary big hidden" id="next" href="${nx ? `#/ima/q/${nx.id}` : `#/ima/u/${u.n}`}">${nx ? 'Next <span class="imalong">question </span>' : 'Back to the unit '}→</a>`)}`, u);
@@ -385,7 +393,7 @@ function single(it, fresh = false) {
     const was = calc && workOf(it.id); keepWork(it.id, null); single(it, true); window.scrollTo(0, 0); toTitle();
     if (hasWork(was)) ctx.toastUndo('New numbers.', () => { keepWork(it.id, { ...was, done: 0 }); go(`#/ima/q/${it.id}`); });
   };
-  const dl = $('#dlBtn'); if (dl) dl.onclick = () => { const w = workOf(it.id, seed) || {}; ctx.download({ n: u.n, title: u.title, course: { ...ctx.course, unit: 'Unit' }, recap: FORMULAS[u.n] || '' }, { title: plain(it.title), ch: u.title }, asExercise(makeQ(it.id, seed), w.raw), { sheet: w.raw, sizes: w.sizes, fmt: w.fmt, inputs: [w.num || ''] }); };
+  const dl = $('#dlBtn'); if (dl) dl.onclick = () => { const w = workOf(it.id, seed) || {}, own = scriptOf(makeQ(it.id, seed), w); if (own) return saveText(`${plain(it.title).replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase()}.${own.ext}`, own.text); ctx.download({ n: u.n, title: u.title, course: { ...ctx.course, unit: 'Unit' }, recap: FORMULAS[u.n] || '' }, { title: plain(it.title), ch: u.title }, asExercise(makeQ(it.id, seed), w.raw), { sheet: w.raw, sizes: w.sizes, fmt: w.fmt, inputs: [w.num || ''] }); };
   Object.assign(ctx.pageKeys, { '[': () => { if (pv) go(`#/ima/q/${pv.id}`); }, ']': () => { if (nx) go(`#/ima/q/${nx.id}`); } });
   ask({ id: it.id, seed }, { slot: it.id, onDone: () => { // the level above the question shows the new state at once
     const v = level(it.id), chip = $('.exhead .lvchip'), dot = $('.lecpath .cur'); chip.className = `lvchip lv${v}`; chip.textContent = LV[v]; dot.className = `lv${v} cur`; } });

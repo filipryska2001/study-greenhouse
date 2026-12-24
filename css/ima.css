@@ -146,3 +146,10 @@ html.workview .imalesson > :is(.imabar, .imatop, .exhead, .lecpath) { grid-colum
 .imalook summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
 .imalook[open] { padding-bottom: 10px; }
 .imalook table.data :is(td, th) { text-align: left; white-space: normal; }
+/* the switch between Excel, SPSS, SmartPLS and RStudio (js/ima/tools.js) */
+.toolsw { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 12px; font-size: .92rem; font-weight: 600; }
+.toolsw > div { display: inline-flex; padding: 3px; border-radius: 11px; background: var(--line2); }
+.toolsw button { font: inherit; color: var(--ink2); background: none; border: 0; border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.toolsw button:hover { color: var(--ink); } .toolsw button[aria-checked=true] { background: var(--sage); color: var(--paper); }
+@media (max-width: 420px) { .toolsw button { padding: 8px 10px; } }
+@media (forced-colors: active) { .toolsw button[aria-checked=true] { outline: 3px solid Highlight; } }
