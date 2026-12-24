@@ -99,6 +99,13 @@ for (const it of bank.ITEMS) for (let s = 1; s <= SEEDS; s++) {
     if (q.kind === 'calc' && !kit.checkCalc(q, [parseFloat(kit.fmt(q).replace('−', '-'))]).ok) fail(`${id}: the shown answer is refused`, `seed ${seed}: ${q.value}`);
   } catch (err) { fail(`${id}: ${err.message}`, `seed ${seed}`); }
 }
+// the longer explanation after an answer: every question from unit 4 on has one, and every text is used
+const deep = await js('ima/deep.js'), used = new Set();
+for (const it of bank.ITEMS) if (it.u >= deep.FROM) try {
+  const l = await deep.deepOf(it.id, it.u); scan(l, `Explanation of ${it.id}`, 0); l.forEach((d) => used.add(`${it.u} ${d.title}`));
+  if (!l.length) fail(`Market Analytics ${it.u}/${it.id}: no longer explanation in js/ima/deep/u${it.u}.js`);
+} catch (err) { fail(`Market Analytics ${it.u}/${it.id}: its longer explanation does not load: ${err.message}`); }
+for (const u of bank.UNITS) if (u.n >= deep.FROM) for (const [t] of Object.values((await js(`ima/deep/u${u.n}.js`)).default.texts)) if (!used.has(`${u.n} ${t}`)) fail(`js/ima/deep/u${u.n}.js: no question shows "${t}"`);
 console.log(`Market Analytics: ${bank.ITEMS.length} question types, ${made} questions.`);
 
 // ---- every file that is named in index.html or in an import exists ----
