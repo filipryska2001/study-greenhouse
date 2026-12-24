@@ -5,6 +5,7 @@ import FORMULAS from './formulas.js';
 import { deepOf, FROM } from './deep.js';
 import { imaWords, wordsHTML } from '../plain.js';
 import { sheetHTML, wireSheet, leaveSheet, workOf, keepWork, hasWork, asExercise } from './calcsheet.js';
+import { lookup } from './lookup.js';
 import { checkCalc, hintsFor, fmt, num, minus, partWhy, orderWhy } from './kit.js';
 
 // the course's own stylesheet; wait for it (at most 2 seconds) so that nothing flashes without style
@@ -233,7 +234,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
   ctx.setFeedback('', lesson ? 'First read, then answer' : say, q.kind === 'mc' ? '<span class="kbd">1</span>–<span class="kbd">' + q.o.length + '</span> picks, <span class="kbd">Enter ↵</span> checks' : '<span class="kbd">Enter ↵</span> checks');
   const body = { mc: mcHTML, calc: calcHTML, read: readHTML, order: orderHTML }[q.kind](q);
   const seen = [q.q, q.label, q.table, ...(q.o || []).map((o) => o.t), ...(q.parts || []).flatMap((p) => [p.label, ...p.o]), ...(q.list || [])].join(' ; '); // what stands on the page before the answer
-  const card = `<div class="panel imaq1 prose"><p class="imaqt" id="qt">${q.q}</p>${q.fig || ''}${q.table || ''}${body}${wordsHTML(imaWords(seen, { before: it.u }))}<div class="imafb" id="fb" role="status"></div></div>`, notes = lesson ? '' : ctx.notesHTML(`ima/${x.id}`);
+  const card = `<div class="panel imaq1 prose"><p class="imaqt" id="qt">${q.q}</p>${q.fig || ''}${q.table || ''}${lookup(x.id)}${body}${wordsHTML(imaWords(seen, { before: it.u }))}<div class="imafb" id="fb" role="status"></div></div>`, notes = lesson ? '' : ctx.notesHTML(`ima/${x.id}`);
   const below = `<div id="hints"></div>${calc ? `<div class="panel solution imasol hidden" id="solution">${stepsHTML(q)}</div>` : ''}<div id="deep"></div>${calc ? '' : notes}<p class="reportrow">${ctx.reportButton()}</p>`;
   // a calculation has a spreadsheet: beside the question as in the other courses, in a lesson under it
   box.innerHTML = !calc ? card + below : lesson ? `${card}${sheetHTML}${below}` : `<div class="exgrid"><div class="left">${card}${below}</div><div class="rightcol">${sheetHTML}${notes}</div></div>`;
