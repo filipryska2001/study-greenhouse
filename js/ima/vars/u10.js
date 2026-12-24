@@ -10,7 +10,7 @@ export default String.raw`
 @10-overfit ! Are people so easy to explain?
 Q What does <b>overfit</b> mean?
 + The model has also learned the luck in this one sample | So it looks great here and gets worse with new people.
-- The model has too many people | Many people make overfit less likely.
+- The model has many more people in it than it needs | Many people make overfit less likely.
 - The model is a bit too small | Overfit happens more with big models.
 - The people have answered too many questions | It is about the model and not about tired people.
 Q A model has R² = 0.93 in your sample. For new people it predicts badly. What happened?
@@ -30,7 +30,7 @@ Q A student learns the answers of an old exam by heart. The new exam goes badly.
 - Reliability | This is about questions that agree with each other.
 Q "Satisfaction" explains "joy" with R² = 0.95. What is another possible reason besides overfit?
 + The two constructs are nearly the same thing | Then one explains the other with no effort.
-- The sample is from two countries | This does not make R² so high.
+- The sample is from two countries that are alike | This does not make R² so high.
 - The path is negative | The sign does not make R² so high.
 - There are missing answers | This does not make R² so high.
 Q R² = 0.12 for the price of a share. What should you think?
@@ -56,7 +56,7 @@ Q Why does a very big model with few people often get a high R²?
 Q Your R² is 0.91. Which sentence belongs in an <b>honest</b> report?
 + "This is very high, so we also tested the model on new data." | You see the risk and you check it.
 - "Our model is nearly perfect." | A very high R² can come from overfit.
-- "91% of the customers are satisfied." | R² is not a share of people.
+- "91% of the customers are satisfied with what the firm does." | R² is not a share of people.
 - "No more tests are needed." | A very high R² needs more tests and not fewer.
 
 @10-r2vsq2 ! Which people does R² look at?
@@ -77,7 +77,7 @@ Q R² is 0.60. A friend says: "So we can predict new customers well." What do yo
 - No, 0.60 is weak | 0.60 is between moderate and substantial. But this is not the point.
 Q Why is it <b>easier</b> to explain old people than new people?
 + The model was built with the old ones | It has already seen their answers.
-- New people always lie | They do not. The model just does not know them.
+- New people always lie when they answer | They do not. The model just does not know them.
 - Old people have more money | "Old" here means: already in the data.
 - New people have no answers | They have answers. The model has not seen them yet.
 Q Which pair is right?
@@ -97,7 +97,7 @@ Q Model A: R² 0.70, bad for new people. Model B: R² 0.55, good for new people.
 - None, R² must be above 0.75 | This is no fixed rule.
 Q You add a useless predictor. What happens to <b>R²</b>?
 + It stays the same or goes up a little | This is why R² alone is not enough.
-- It goes down | R² never goes down when you add a predictor.
+- It goes down by a large amount | R² never goes down when you add a predictor.
 - It turns negative | This can happen to Q²predict, not to R².
 - It becomes 1 | For this the model must explain everything.
 Q Which question can you answer with <b>R²</b>?
@@ -115,7 +115,7 @@ Q Which question can you <b>not</b> answer with R²?
 Q Q²predict is <b>−0.04</b>. What does this mean?
 + The model is worse than just guessing the mean | So it has no power to predict here.
 - The path is negative | This is about prediction and not about a path.
-- The model is very good | Below 0 is bad.
+- The model is very good at predicting new people | Below 0 is bad.
 - The program made a mistake | Q²predict can be negative.
 Q What is the simplest guess that Q²predict compares the model with?
 + The mean of the people you know | For a new person you just say "average".
@@ -126,7 +126,7 @@ Q Q²predict is 0.18. What do you do <b>next</b>?
 + Compare the errors of PLS-SEM with those of the linear model | This is the second step.
 - Stop, the power is high | Above 0 is only the first step.
 - Delete the model | Above 0 is a good start.
-- Check if 0.18 is above 0.708 | 0.708 is the limit for loadings.
+- Check if 0.18 is above the limit of 0.708 for a good question | 0.708 is the limit for loadings.
 Q Which Q²predict tells you to <b>stop</b> and think again?
 + −0.10 | The model is worse than guessing the mean.
 - 0.05 | It is above 0. Go on with step 2.
@@ -144,7 +144,7 @@ Q For what do you look at Q²predict?
 - The size of the sample | Q²predict does not tell you this.
 Q A Q²predict of 0 means that the model is …
 + just as good as guessing the mean | So it does not help you.
-- perfect | A perfect model would get 1.
+- perfect in every single case | A perfect model would get 1.
 - not significant | Q²predict is not a p-value.
 - too big | It says nothing about the size of the model.
 Q Which two steps do you take with PLSpredict, in the right order?
@@ -197,21 +197,21 @@ Q What is <b>k</b> in "k folds"?
 Q Does PLSpredict need <b>new</b> people from outside?
 + No, it hides a part of your data and plays "new people" | A clever trick: each part is new for the model one time.
 - Yes, 10 of them | The 10 is the number of parts.
-- Yes, a second survey | One survey is enough.
+- Yes, you need a second survey with completely new people | One survey is enough.
 - No, it predicts people it already knows | The hidden part is not known to the model.
 Q What is the difference between PLSpredict and <b>bootstrapping</b>?
 + PLSpredict tests predictions, bootstrapping tests if an effect is just luck | Both use only your own data, but for another question.
 - There is no difference | They answer different questions.
-- PLSpredict needs new people, bootstrapping does not | Both use only your data.
+- PLSpredict needs new people from outside, bootstrapping uses the old ones | Both use only your data.
 - Bootstrapping is only for formative constructs | It works for all paths.
 Q You want to know if a cake recipe works for other cooks. Which plan is like PLSpredict?
 + Nine cooks write the recipe, the tenth tries it, and then they swap | Everybody tries it once without having helped.
-- All ten write the recipe and say that it is good | They judge their own work. This is like R².
+- All ten write the recipe together and then say that it is good | They judge their own work. This is like R².
 - One cook writes ten recipes | Nobody else tests them.
 - You buy ten cakes | This does not test the recipe.
 Q After all 10 parts are predicted, what do you compare?
 + The predicted answers with the real answers | The gaps are the errors.
-- The 10 parts with each other | You want to know how good the predictions are.
+- The 10 parts of the data with each other | You want to know how good the predictions are.
 - The names of the people | They play no role.
 - The number of arrows | It stays the same.
 
@@ -270,7 +270,7 @@ Q Your friend chooses the model with BIC <b>−15</b> and not the one with −60
 @10-vifstruct ! What happens when two predictors tell the same story?
 Q You expected a plus, but the path from "joy" to loyalty is <b>−0.25</b>. "Joy" and "satisfaction" are both predictors. What do you check first?
 + The VIF | With strong overlap a path can get the wrong sign.
-- The BIC |
+- The BIC | BIC compares several models for the same outcome. That is not what is asked here.
 - The number of folds | This belongs to PLSpredict.
 - The names of the constructs | They do not change the sign.
 Q Which check comes <b>first</b> in the structural model?
@@ -295,7 +295,7 @@ Q Two predictors overlap strongly. Which number can still look <b>good</b>?
 - The path of each one, it stays exact | The paths get shaky.
 Q "Trust" and "satisfaction" both point at loyalty. VIF = 5.9. What is a possible solution?
 + Join them into one construct, if this makes sense | Then nothing is double.
-- Add "joy" as a third one | This gives you even more overlap.
+- Add "joy" as a third construct next to them | This gives you even more overlap.
 - Delete loyalty | It is the outcome. You want to explain it.
 - Turn the arrows around | This does not remove the overlap.
 Q In which case do you need <b>no</b> VIF check in the structural model?
@@ -311,11 +311,11 @@ Q You also know the VIF from unit 9. What does it compare <b>here</b>?
 Q Price and quality overlap (VIF 7). Price gets +0.30 and quality −0.10. What do you write?
 + That the two paths cannot be trusted because of the overlap | First solve the overlap, then read the paths.
 - That quality makes people less loyal | The minus can come from the overlap.
-- That price is three times as important | The numbers are shaky.
+- That price is three times as important for loyalty as quality is | The numbers are shaky.
 - That the sample was too big | This has nothing to do with it.
 Q Why can overlap turn a plus into a <b>minus</b>?
 + The model cannot see which of the two does the work | It may give one too much and take it back from the other.
-- The VIF subtracts from the path | The VIF is only a warning. It changes nothing.
+- The VIF is subtracted from the path at the end | The VIF is only a warning. It changes nothing.
 - The people changed their minds | The answers stay the same.
 - The program shows random signs | It calculates. But with overlap the result is shaky.
 
@@ -337,7 +337,7 @@ Q What was the <b>idea</b> of the GoF?
 - One score for each person | PLS gives you these scores anyway.
 Q Why did studies say <b>no</b> to the GoF?
 + It gives good grades to bad models too | So it does not help you to choose.
-- It is too hard to calculate | This was not the problem.
+- It is too hard to calculate for most people | This was not the problem.
 - It is only for big samples | This was not the problem.
 - It was always negative | This was not the problem.
 Q <b>SRMR</b> below 0.08 is called good. Where does this rule come from?
@@ -357,17 +357,17 @@ Q A smoke alarm rings also when there is no fire, and is silent when there is on
 - BIC | It really helps you to compare models.
 Q Your teacher asks: "How good is your model?" Which answer is best?
 + "R² is 0.52, and it predicts new people better than the linear model." | You explain two different and useful things.
-- "GoF is 0.40." | This index cannot spot bad models.
+- "GoF is 0.40, and this is above the limit that the old books give." | This index cannot spot bad models.
 - "All arrows are drawn." | This says nothing about how good it is.
 - "The VIF is 2." | This is good, but it only tells you that there is little overlap.
 Q "We leave out the GoF." How do you explain this in <b>one</b> sentence?
 + "Studies showed that it cannot tell good models from bad ones." | This is the real reason.
-- "It did not look good in our study." | Never leave out a number because you do not like it.
+- "It did not look good in our study, so we did not show it." | Never leave out a number because you do not like it.
 - "We had no space." | This is not a reason.
 - "We forgot it." | You left it out for a good reason.
 Q What about <b>Q² from blindfolding</b>, another old check?
 + The newer books use PLSpredict in its place | You still see it in older articles.
 - It is the newest check | It is an older one.
-- It is the same as the GoF | It is another number. Above 0 was good.
+- It is the same number as the old GoF | It is another number. Above 0 was good.
 - It tests the overlap | This is the VIF.
 `;

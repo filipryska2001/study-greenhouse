@@ -94,7 +94,7 @@ const sheetOK = (q, id, seed) => {
   if (!place(q, own, SheetModel).steps.every((x) => x.mine)) fail(`${id}: right steps in other cells are not seen`, `seed ${seed}`);
 };
 // the same solution in R and SPSS (translated from the spreadsheet formulas), run in the practice programs, and the SmartPLS report
-const { inR, inSpss } = await js('ima/tools/translate.js'), { R } = await js('ima/tools/rlang.js'), { Spss } = await js('ima/tools/spss.js'), PLS = await js('ima/tools/pls.js'), toolText = await js('ima/tools.js');
+const { inR, inSpss } = await js('ima/tools/translate.js'), { R } = await js('ima/tools/rlang.js'), { Spss } = await js('ima/tools/spss.js'), PLS = await js('ima/tools/pls.js'), kitText = await js('ima/vartext.js'), toolText = await js('ima/tools.js');
 const toolsOK = (q, name, seed, id) => {
   const near = (a, b) => typeof a === 'number' && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), end = q.steps.length - 1, right = (i, v) => near(v, q.steps[i].v) || (i === end && near(v, q.value));
   const r = inR(q), E = new R(), log = E.run([...r.data, ...r.code, r.short || 'NULL'].join('\n')), er = log.find((x) => x.k === 'err' || x.k === 'warn'); if (er) return fail(`${name}: the solution in R stops: ${er.s}`, `seed ${seed}`);
@@ -105,19 +105,40 @@ const toolsOK = (q, name, seed, id) => {
   for (const l of Object.values(p.run)) for (const t of l) for (const row of t.rows) if (row.slice(1).some((v) => v !== null && !Number.isFinite(v))) fail(`${name}: a number is missing in the SmartPLS table ${t.t}`, `seed ${seed}`);
   for (const t of ['spss', 'pls', 'r']) { const w = toolText.solution(q, id, t); scan([toolText.howHTML(q, id, t), w.head || '', w.foot || ''], `${name} in ${t}`, seed); }
 };
+// every question has at least 10 other versions, and all of them are looked at
+const vary = await js('ima/variations.js'); try { await vary.load(bank.UNITS.map((u) => u.n)); } catch (err) { fail(`Market Analytics: the texts in js/ima/vars cannot be read: ${err.message}`); }
+const strip = (t) => t.replace(/<[^>]+>/g, ''), texts = { n: 0, long: 0 };
+for (const u of bank.UNITS) for (const [id, x] of Object.entries(kitText.parse((await js(`ima/vars/u${u.n}.js`)).default))) {
+  const w = `Market Analytics ${u.n}/${id} in js/ima/vars`, it = bank.byId[id]; if (!it || it.u !== u.n) { fail(`${w}: no such question in this unit`); continue; }
+  if ((x.list.length || x.lines.length) < 10) fail(`${w}: fewer than 10 versions`);
+  if (x.list.length && !x.hint) fail(`${w}: no hint`);
+  for (const q of x.list) {
+    if (!q.right || !q.why || q.wrong.length !== 3) fail(`${w}: a version needs one right option with its reason and three wrong ones`, q.q);
+    texts.n++; if (strip(q.right || '').length > 1.25 * Math.max(...q.wrong.map(([o]) => strip(o).length)) + 5) texts.long++;
+  }
+}
+if (texts.long > 0.1 * texts.n) fail(`Market Analytics: in ${texts.long} of ${texts.n} versions the right option is clearly the longest. Students see that`);
 let made = 0;
 if (new Set(bank.ITEMS.map((it) => it.id)).size !== bank.ITEMS.length) fail('Market Analytics: two questions have the same id');
-for (const it of bank.ITEMS) for (let s = 1; s <= SEEDS; s++) {
-  const id = `Market Analytics ${it.u}/${it.id}`, seed = seedOf(s);
+for (const it of bank.ITEMS) { const n = vary.versions(it), shown = new Map(); if (n < 11) fail(`Market Analytics ${it.u}/${it.id}: only ${n} versions`);
+for (let s = 1; s <= Math.max(SEEDS, n); s++) {
+  const x = seedOf(s), v = s % n, seed = x - (x % n) + v || n, id = `Market Analytics ${it.u}/${it.id} version ${v}`;
   try {
     const q = bank.makeQ(it.id, seed); made++; scan(q, id, seed);
+    // two versions must never look the same, apart from the numbers and the order of the options
+    const face = [strip(q.q), ...(q.o || []).map((o) => strip(o.t)).sort(), ...(q.parts || []).map((p) => strip(p.label)), q.fig || ''].join('|').replace(/[\d.,−]+/g, '#'), other = shown.get(face);
+    if (other !== undefined && other !== v && !q.parts) fail(`${id}: the same as version ${other}`, face.slice(0, 120)); shown.set(face, v);
+    if (q.o?.some((o) => !o.why) || q.parts?.some((p) => !p.why || p.o.some((_, i) => i !== p.a && !p.no?.[i]))) fail(`${id}: an option has no reason`, `seed ${seed}`);
+    if (q.parts && new Set(q.parts.map((p) => p.label)).size !== q.parts.length) fail(`${id}: two lines are the same`, `seed ${seed}`);
+    if (q.parts?.some((p) => new Set(p.o).size !== p.o.length)) fail(`${id}: two options of a line are the same`, `seed ${seed}`);
     if (q.o && q.o.filter((o) => o.ok).length !== 1) fail(`${id}: not exactly one right option`, `seed ${seed}`);
     if (q.o && new Set(q.o.map((o) => o.t)).size !== q.o.length) fail(`${id}: two options are the same`, `seed ${seed}`);
     if (q.parts?.some((p) => !(p.a >= 0 && p.a < p.o.length))) fail(`${id}: a part has no right option`, `seed ${seed}`);
     if (q.kind === 'calc') { sheetOK(q, id, seed); toolsOK(q, id, seed, it.id); }
     if (q.kind === 'calc' && !kit.checkCalc(q, [parseFloat(kit.fmt(q).replace('−', '-'))]).ok) fail(`${id}: the shown answer is refused`, `seed ${seed}: ${q.value}`);
+    const t = bank.testQ({ id: it.id, seed, part: s }); scan(t, `${id} in the mock exam`, seed);
   } catch (err) { fail(`${id}: ${err.message}`, `seed ${seed}`); }
-}
+} }
 // the longer explanation after an answer: every question from unit 4 on has one, and every text is used
 const deep = await js('ima/deep.js'), used = new Set();
 for (const it of bank.ITEMS) if (it.u >= deep.FROM) try {

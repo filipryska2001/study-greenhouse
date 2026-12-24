@@ -9,6 +9,10 @@ const ARR = [['q', 't'], ['s', 't'], ['t', 'l']];
 // on = results on the way (steps): "you are on the way" fits them better than a mistake
 const uniq = (m, on = [], tol = 0.003) => m.filter(([v], i) => ![...on, ...m.slice(0, i).map((x) => x[0])].some((w) => Math.abs(w - v) <= Math.max(tol, 0.004 * Math.abs(v))));
 
+// 7-endo: two causes, a middle one and the outcome, one model for every version
+const MODELS = [['Quality', 'Service', 'Satisfaction', 'Loyalty'], ['Price', 'Design', 'Trust', 'Buying'], ['Training', 'Contacts', 'Skill', 'Export'], ['Safety', 'Comfort', 'Joy', 'Return'], ['Pay', 'Respect', 'Wellbeing', 'Effort'], ['Taste', 'Health', 'Value', 'Purchase'], ['Clarity', 'Feedback', 'Motivation', 'Grade'],
+  ['Speed', 'Privacy', 'Trust', 'Use'], ['Style', 'Fame', 'Image', 'Demand'], ['Advice', 'Honesty', 'Closeness', 'Renewal'], ['Research', 'Courage', 'Innovation', 'Growth']];
+
 export default {
   n: 7, id: 'pls', title: 'PLS-SEM: the basics', blurb: 'What a path model is, how to read one, and when to use PLS-SEM.',
   lesson: [
@@ -71,10 +75,10 @@ export default {
       ['Put customers into groups that are alike', 'To put people into groups you use cluster analysis. PLS-SEM works with arrows between constructs, not with groups of people.'],
       ['Show that the null hypothesis is really true', 'No method can show that H0 is true. You can only reject it or not reject it.']],
       'It makes the unexplained part of the outcomes as small as possible. So it gives a high R² and is good for prediction.', 'Think of R².'),
-    mcg('7-endo', 'Find the endogenous constructs', (r) => {
-      const [a, b, c, d] = r.pick([['Quality', 'Service', 'Satisfaction', 'Loyalty'], ['Price', 'Design', 'Trust', 'Buying'], ['Training', 'Contacts', 'Skill', 'Export']]);
+    mcg('7-endo', 'Find the endogenous constructs', (r, n) => {
+      const [a, b, c, d] = MODELS[n];
       return { q: 'Which constructs are <b>endogenous</b>?', fig: pathModel({ q: [70, 50, a], s: [70, 170, b], t: [280, 110, c], l: [490, 110, d] }, ARR), right: `${c} and ${d}`, wrong: [[`${a} and ${b}`, 'No arrow points at these two. The arrows only go out from them. Such constructs are called exogenous.'], [`Only ${d}`, `${d} is right, but you missed one. ${c} also has arrows pointing at it, from ${a} and ${b}.`], [`Only ${c}`, `${c} is right, but you missed one. ${d} also has an arrow pointing at it, from ${c}.`]],
-        why: 'Endogenous = at least one arrow points at it. The model explains it.', hint: 'Look for circles with an arrow pointing <b>at</b> them.' }; }),
+        why: 'Endogenous = at least one arrow points at it. The model explains it.', hint: 'Look for circles with an arrow pointing <b>at</b> them.' }; }, 'words'),
     mc('7-inner', 'What is the structural (inner) model?', 'The arrows between the constructs', [
       ['The links from constructs to questions', 'The links from a construct to its questions (circle to boxes) are the measurement model, also called the outer model.'],
       ['The list of all people in the sample', 'The list of people belongs to your data. A model is the drawing with circles and arrows.'],
@@ -123,7 +127,7 @@ export default {
       return { q: `In your model, <b>${a}</b> arrows point at satisfaction, <b>${b}</b> at trust and <b>${c}</b> at loyalty. All constructs are reflective, so the arrows between a construct and its questions do not count. How many people does the 10-times rule ask for?`, right: `${m * 10}`, wrong: [[`${sum * 10}`, `You used all ${sum} arrows together. Only the construct with the <b>most</b> arrows counts, and that is ${m}.`], [`${m}`, `You found the right construct (${m} arrows), but you forgot to multiply by 10.`], [`${Math.min(a, b, c) * 10}`, 'This is the construct with the fewest arrows. Use the one with the most.']],
         why: `The most arrows at one construct: ${m}. Times 10 = ${m * 10}. Remember that this is only a rough guide.`, hint: 'Find the construct with the most arrows pointing at it.' }; }),
     cal('7-inverse', 'Inverse square root method', (r) => {
-      const p = r.pick([0.12, 0.15, 0.18, 0.2, 0.22, 0.25, 0.3]), w = Math.floor(2.486 / p);
+      const p = r.step(0.11, 0.32, 0.01), w = Math.floor(2.486 / p);
       return { q: `The smallest path you want to find is <b>${p}</b>. You use a 5% level and 80% power, so the constant is <b>2.486</b>. How many people do you need at least?`, label: 'Number of people', dp: 0, up: true, sheet: [[['Constant', 2.486], ['Smallest path', p]], ['=B1/B2', '=ROUNDUP({1}^2,0)']], steps: [{ t: 'Divide the constant by the smallest path', x: `2.486 / ${p}` }, { t: 'Square it and round up to a whole person. With fewer people you could easily miss a path of this size', x: '{1}^2' }],
         mist: uniq([[Math.ceil(2.486 / p), 'You forgot to square, and you rounded too early. Multiply the exact result of the division by itself. Round up to a whole person only at the end.'], [Math.ceil((2.486 * p) ** 2), 'You multiplied. Divide 2.486 by the path, then square the result.'], [Math.ceil(2.486 / p / p), 'You squared only the path. Divide first, then square the whole result.'], [Math.ceil(2.486 ** 2 / p), 'You squared only 2.486. Divide first, then square the whole result.'], [Math.ceil(2 * 2.486 / p), 'You multiplied by 2. Squaring means that you multiply the number by itself.']]),
         limits: [w * w, (w + 1) ** 2, `2.486 ÷ ${p} lies between ${w} and ${w + 1}. So the square must lie between ${w} × ${w} = ${w * w} and ${w + 1} × ${w + 1} = ${(w + 1) ** 2}.`],

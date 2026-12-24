@@ -1390,7 +1390,7 @@ const SHORTCUTS = [
   ['Ctrl K  or  /', 'Search exercises and lectures'],
   ['Enter', 'Check your answer, then go on'],
   ['H', 'Open the next hint'],
-  ['N', 'New numbers'],
+  ['N', 'New numbers or a new question'],
   ['S', 'Show the solution'],
   ['F', 'Formulas side panel'],
   ['[  and  ]', 'Previous / next exercise'],

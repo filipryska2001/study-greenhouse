@@ -18,7 +18,7 @@ Q A loading is <b>0.60</b>. How big is the <b>error</b> of this question?
 - 60% | This is the loading. Square it, then take 1 minus this.
 Q Why do people often say <b>0.70</b> and not 0.708?
 + It is nearly the same and easier to remember | 0.70 × 0.70 = 0.49, so nearly half.
-- 0.70 explains 70% of the question | 0.70 × 0.70 = 0.49, so it explains 49%.
+- 0.70 explains exactly 70% of the question | 0.70 × 0.70 = 0.49, so it explains 49%.
 - 0.70 is the limit for AVE | The limit for AVE is 0.50.
 - 0.70 is the limit for HTMT | The limits for HTMT are 0.85 and 0.90.
 Q Two questions: A has a loading of 0.92, B of 0.71. Which one shows the construct better?
@@ -30,7 +30,7 @@ Q What is the <b>error</b> of a question?
 + The part that has nothing to do with the construct | The construct does not explain it.
 - A typing mistake of the person | A typing mistake can be a part of it, but error here means everything the construct does not explain.
 - The loading times 2 | It is 1 minus the squared loading.
-- The number of people who did not answer | This is missing data.
+- The number of people who did not answer it | This is missing data.
 Q With a loading of <b>exactly 0.708</b>, how is the question split?
 + Half construct, half error | 0.708 × 0.708 = 0.50.
 - 71% construct, 29% error | You must square the loading first.
@@ -50,7 +50,7 @@ Q Which question asks for the same thing as "Is the loading 0.708 or higher"?
 + Is there at least as much construct as error in this question? | At 0.708 it is half and half.
 - Is this question different from all the others? | A loading does not compare questions with each other.
 - Is the question significant? | For this you need a p-value.
-- Did at least 71% of the people answer? | A loading is not about how many people answered.
+- Did at least 71% of the people answer this question? | A loading is not about how many people answered.
 Q What does the loading connect?
 + One question and its construct | It shows how strong this link is.
 - Two constructs | This is a path.
@@ -101,11 +101,11 @@ Q Which question do you delete <b>first</b>, without looking at anything else?
 Q A friend deletes every question below 0.708 at once. What is wrong with this?
 + Some of them could stay if AVE and reliability are fine | Then you lose meaning for nothing.
 - Nothing, this is the rule | From 0.40 to just below 0.708 you must look first.
-- You may only delete questions above 0.708 | These are the good ones.
+- You may only delete questions that are above 0.708 | These are the good ones.
 - You must ask the people first | They do not decide about your measure.
 Q Loading <b>0.49</b>, AVE 0.44. Without this question the AVE is 0.46. Is this a good reason to delete it?
 + Not really, the AVE is still below 0.50 | Deleting helps only if the value gets above its limit.
-- Yes, 0.46 is above the limit | The limit for AVE is 0.50.
+- Yes, 0.46 is above the limit for AVE | The limit for AVE is 0.50.
 - Yes, 0.49 is below 0.50 | 0.50 is the limit for AVE. For loadings, "always delete" starts below 0.40.
 - No, 0.49 is above 0.708 | It is below 0.708.
 
@@ -127,7 +127,7 @@ Q A construct has a reliability of <b>0.92</b>. What do you do?
 - Write that it is not reliable | It is reliable. You only need to be careful.
 Q Many people clicked "4" for <b>every</b> question. What happens to the reliability?
 + It gets very high, but this is not a good sign | This is straight-lining. People did not really read.
-- It gets very low | The same answers everywhere look like perfect agreement.
+- It gets very low, and this is a bad sign | The same answers everywhere look like perfect agreement.
 - It does not change | It does. The answers now agree too well.
 - It turns negative | The answers go together, so it is not negative.
 Q What does <b>reliability</b> of a reflective construct tell you?
@@ -142,12 +142,12 @@ Q A <b>first study</b> of a new topic has a reliability of 0.64. What do you say
 - Not usable in any study | Below 0.60 it would be too low for all.
 Q A <b>normal</b> study of a well-known topic has a reliability of 0.64. What do you say?
 + Too low, it should be 0.70 or more | 0.64 is OK only in exploratory research.
-- Good, it is above 0.60 | This lower limit is only for new, exploratory research.
+- Good, it is above the limit of 0.60 | This lower limit is only for new, exploratory research.
 - Too high | Too high starts at 0.95.
 - Good, it is above 0.50 | 0.50 is the limit for AVE.
 Q You have 0.96 and want to get into the good range. What helps?
 + Drop or rewrite questions that are copies of each other | Then each question brings something of its own.
-- Add another copy | Then it gets even higher.
+- Add another copy of a question that works well | Then it gets even higher.
 - Ask only happy people | This does not make the questions different.
 - Round it down to 0.90 | You may never change a result like this.
 Q How would the answers look with a reliability of <b>0.45</b>?
@@ -157,7 +157,7 @@ Q How would the answers look with a reliability of <b>0.45</b>?
 - Nobody answers | Then you could not calculate it.
 Q Which statement about the limits is right?
 + They are the same for alpha, ρA and ρc | 0.70 to 0.90 is good for all three.
-- Alpha must be above 0.95 | From 0.95 it is too high.
+- Alpha must be above 0.95 in every study | From 0.95 it is too high.
 - ρc has no limit | It has the same limits as the others.
 - Only ρA has a limit | All three have the same limits.
 
@@ -195,11 +195,11 @@ Q Alpha says 0.69, ρc says 0.80. Why are they different?
 Q Which one is "careful", so often a bit <b>too low</b>?
 + Cronbach's alpha | If alpha is good, the others are normally good too.
 - ρc | It is often a bit too high.
-- ρA | It lies in the middle.
+- The AVE of the construct | It lies in the middle.
 - AVE | It is not a reliability number.
 Q What do alpha, ρA and ρc have in common?
 + All three show if the questions agree with each other | They are three numbers for the same idea.
-- All three compare two constructs | HTMT does this.
+- All three compare one construct with another construct | HTMT does this.
 - All three are for formative constructs | They are for reflective ones only.
 - All three must be below 0.50 | They should be between 0.70 and 0.90.
 Q Alpha is <b>0.71</b>. What do you expect for ρc of the same construct?
@@ -217,7 +217,7 @@ Q Which one is <b>not</b> a number for reliability?
 Q What does an AVE of <b>0.62</b> tell you?
 + The construct explains 62% of its questions on average | This is above 50%, so it is fine.
 - 62% of the people agree | AVE is not a share of people.
-- The construct explains 62% of the outcome | This would be R².
+- The construct explains 62% of the outcome in the model | This would be R².
 - 62% is error | The error is the rest: 38%.
 Q Which AVE does <b>not</b> pass?
 + 0.48 | The limit is 0.50.
@@ -226,7 +226,7 @@ Q Which AVE does <b>not</b> pass?
 - 0.71 | It is above 0.50.
 Q What does the check with AVE ask?
 + Does the construct explain its own questions well enough? | This is called convergent validity.
-- Is the construct different from the others? | This is discriminant validity. You use HTMT.
+- Is the construct different enough from all the others? | This is discriminant validity. You use HTMT.
 - Is the sample big enough? | AVE does not look at this.
 - Are the arrows strong? | This is the structural model.
 Q How do you get the AVE?
@@ -242,7 +242,7 @@ Q Two questions have the squared loadings 0.70 and 0.50. What is the AVE?
 Q The AVE is 0.46. What could you do?
 + Look for a question with a low loading and think about dropping it | A weak question pulls the AVE down.
 - Add more people until the AVE is 0.50 | More people do not make a weak question strong.
-- Delete the question with the highest loading | It helps the AVE. Look at the weakest one.
+- Delete the question with the highest loading and look at the AVE again | It helps the AVE. Look at the weakest one.
 - Use the limit 0.40 | The limit for AVE is 0.50.
 Q With an AVE <b>below 0.50</b>, what is bigger?
 + The error | On average there is more error than construct in the questions.
@@ -279,7 +279,7 @@ Q Which HTMT is the best sign that two constructs are <b>different</b>?
 Q Joy and satisfaction are close in meaning. Their HTMT is <b>0.94</b>. What does this mean?
 + Your people do not really see two different things | It is above 0.90, so maybe you have one construct with two names.
 - They are totally different things | Then the HTMT would be low.
-- The questions of joy do not agree | You see this in the reliability.
+- The questions of joy do not agree with each other | You see this in the reliability.
 - Everything is fine | The limit is 0.90 here.
 Q What does <b>discriminant validity</b> mean?
 + A construct is really different from the others | HTMT checks this.
@@ -288,17 +288,17 @@ Q What does <b>discriminant validity</b> mean?
 - No group of people is treated badly | The word sounds like this, but here it is about constructs.
 Q What does HTMT compare?
 + Correlations between two constructs with correlations inside each one | Inside should be much higher than between.
-- The mean of two constructs | The level of the answers does not matter here.
+- The mean of one construct with the mean of another construct | The level of the answers does not matter here.
 - The people of two countries | HTMT compares constructs and not countries.
 - The loading and the weight | These belong to one question.
 Q The HTMT of two constructs is too high. What is a possible solution?
 + Join them into one construct, if this makes sense | People see them as one thing anyway.
-- Ask fewer people | This does not make the two ideas different.
+- Ask fewer people and calculate the HTMT again | This does not make the two ideas different.
 - Draw an arrow between them | The problem is in the questions, not in the arrows.
 - Delete a third construct | It has nothing to do with the problem.
 Q Why does the limit go up to <b>0.90</b> for trust and satisfaction?
 + They are close in meaning, so more similar answers are normal | You allow a bit more.
-- They have more questions | The number of questions does not decide.
+- They have more questions than all the other constructs | The number of questions does not decide.
 - They are formative | HTMT is for reflective constructs.
 - They are more important | It is about the meaning being close.
 Q Which one is the <b>better</b> check for discriminant validity today?
@@ -350,7 +350,7 @@ Q The upper end of an HTMT interval is <b>1.03</b>. What does this tell you?
 - The sample is perfect | It does not tell you this.
 Q Where does the interval for HTMT come from?
 + From thousands of new samples drawn from your own data | This is bootstrapping.
-- From a second survey | You use the answers that you have.
+- From a second survey with thousands of new people | You use the answers that you have.
 - From a book | The limit comes from a book. The interval comes from your data.
 - From the lowest and highest answer | It comes from many HTMT values.
 Q Study A has 80 people, study B has 2,000. Both have HTMT = 0.80. Which interval is <b>shorter</b>?
@@ -373,7 +373,7 @@ Q The limit is 0.85. One pair has 0.75 to 0.83, the other 0.79 to 0.91. Which pa
 Q "Service" is built from delivery, returns and staff. Alpha is <b>0.31</b>. Is this a problem?
 + No, alpha is not made for formative constructs | The parts do not have to agree.
 - Yes, it must be 0.70 or more | This limit is only for reflective constructs.
-- Yes, you must delete the staff | You would lose a part of the meaning.
+- Yes, you must delete the staff to lift alpha | You would lose a part of the meaning.
 - No, 0.31 is a good alpha | It would be very low for a reflective construct.
 Q For which construct do you use AVE, reliability and HTMT?
 + Trust, measured with three similar questions | This is reflective.
@@ -383,11 +383,11 @@ Q For which construct do you use AVE, reliability and HTMT?
 Q Why do the four checks of this unit not work for <b>formative</b> constructs?
 + They ask if the questions agree, and here they need not | The parts are different things.
 - Formative constructs have no questions | They have several. They are just different parts.
-- Formative constructs have no data | They have data like all others.
+- Formative constructs have no data that you could use | They have data like all others.
 - The program does not show the numbers | This is not the reason. The numbers would make no sense.
 Q A friend deletes a part of a formative construct because its <b>loading is 0.50</b>. What is wrong?
 + The limit 0.708 is for reflective constructs | For formative ones you use other checks.
-- Nothing, 0.50 is always too low | This is only true for reflective constructs, and also there you look first.
+- Nothing, a loading of 0.50 is always too low | This is only true for reflective constructs, and also there you look first.
 - The loading must be 0 | A loading does not have to be 0.
 - A formative part has no name | It has one. This is not the problem.
 Q Your model has trust (reflective) and service (formative). For which one do you report the <b>AVE</b>?
@@ -414,7 +414,7 @@ Q AVE and formative constructs: which picture fits?
 + A thermometer is good, but not for weight | It is a good tool for another thing.
 - A broken thermometer | AVE is not broken. It is only for reflective constructs.
 - Two thermometers in one room | This fits reflective questions: both should show the same.
-- A thermometer without numbers | AVE gives a number. It just makes no sense here.
+- A thermometer that has lost its numbers | AVE gives a number. It just makes no sense here.
 Q Which checks <b>do</b> fit a formative construct?
 + Other ones: redundancy analysis, VIF and weights | You learn them in unit 9.
 - None, you must believe it | You can check it, just in another way.

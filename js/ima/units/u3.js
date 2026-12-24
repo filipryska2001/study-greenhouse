@@ -5,6 +5,10 @@ import { mc, mcg, cal, read, table, f2, num } from '../kit.js';
 // on = results on the way (steps): "you are on the way" fits them better than a mistake
 const uniq = (m, on = [], tol = 0.003) => m.filter(([v], i) => ![...on, ...m.slice(0, i).map((x) => x[0])].some((w) => Math.abs(w - v) <= Math.max(tol, 0.004 * Math.abs(v))));
 
+// 3-corr: two things that go in opposite directions, one pair for every version
+const STORIES = [['price', 'bikes sold', 'the price goes up'], ['waiting time', 'satisfaction', 'the waiting time goes up'], ['number of mistakes', 'trust', 'there are more mistakes'], ['noise in the hotel', 'quality of sleep', 'there is more noise'], ['distance to the shop', 'number of visits', 'the distance gets longer'], ['delay of the flight', 'joy of the passengers', 'the delay gets longer'],
+  ['length of the survey', 'number of finished surveys', 'the survey gets longer'], ['stress at work', 'wellbeing of the employees', 'there is more stress'], ['number of adverts in the app', 'time spent in the app', 'there are more adverts'], ['age of the machine', 'speed of the machine', 'the machine gets older'], ['temperature outside', 'demand for hot chocolate', 'it gets warmer outside']];
+
 export default {
   n: 3, id: 'data', title: 'Getting the data ready', blurb: 'Scale types, averages and spread, missing answers, outliers and strange answer patterns.',
   lesson: [
@@ -99,10 +103,10 @@ export default {
           [(x - m) * s, `You multiplied. Divide the distance from the mean by ${s}.`], [s / (x - m), 'You turned the fraction around. The distance from the mean goes on top, the standard deviation goes below.'], [x - m / s, 'You divided only the mean. First take the answer minus the mean, then divide the whole result.']]),
         limits: [up ? 0 : -N, up ? N : 0, `The answer ${x} lies ${num(d)} ${up ? 'above' : 'below'} the mean. The standard deviation ${s} fits into this distance less than ${N} time${N > 1 ? 's' : ''}. So the z-value must lie between ${up ? `0 and ${N}` : `−${N} and 0`}.`],
         hints: ['A z-value tells how many standard deviations a number is away from the mean.', `Answer = ${x}, mean = ${m}, standard deviation = ${s}. An answer below the mean gives a negative z-value.`] }; }),
-    mcg('3-corr', 'Read a correlation', (r) => {
-      const v = r.pick([0.62, 0.71, 0.78, 0.83]), [a, b, c] = r.pick([['price', 'bikes sold', 'the price goes up'], ['waiting time', 'satisfaction', 'the waiting time goes up'], ['number of mistakes', 'trust', 'there are more mistakes']]);
+    mcg('3-corr', 'Read a correlation', (r, n) => {
+      const v = r.step(0.61, 0.84, 0.01), [a, b, c] = STORIES[n];
       return { q: `The correlation between ${a} and ${b} is <b>−${v}</b>. What does it say?`, right: `When ${c}, ${b} normally go${b === 'bikes sold' ? '' : 'es'} down`, wrong: [['There is almost no link between the two', 'Look at the size, not the sign. ' + v + ' is far away from 0, so the link is strong.'], [`When ${c}, ${b} normally go${b === 'bikes sold' ? '' : 'es'} up`, 'The minus sign means that they move in opposite directions: one goes up when the other goes down. With a plus sign you would be right.'], [`It proves what causes ${b}`, 'A correlation never proves a cause. A third thing can be behind both.']],
-        why: `The minus sign means opposite directions. The size (${v}) means the link is strong.`, hint: 'The sign gives the direction. The size gives the strength.' }; }),
+        why: `The minus sign means opposite directions. The size (${v}) means the link is strong.`, hint: 'The sign gives the direction. The size gives the strength.' }; }, true),
     mc('3-missing', 'In one survey question, 3% of the answers are missing. What is a simple and accepted solution?', 'Put in the mean of that question', [
       ['Put in a zero for each missing answer', 'Zero is not on the scale and would pull the mean down.'],
       ['Delete the question from the survey', 'With only 3% missing you would lose a good question for nothing.'],
@@ -129,7 +133,7 @@ export default {
       ['Stop the study, the data cannot be used', 'A few unusual people do not break a study. All the other answers are still good, and the unusual ones can teach you something.']],
       'They are real. They may be firms that rent out bikes. You can study them on their own, or show the results with and without them.', 'They are real customers. Who could they be?'),
     mcg('3-skew', 'Skewness and kurtosis', (r) => {
-      const bad = r.pick([-2.31, 2.24, 2.45, -2.42]), k = r.pick([0.32, 0.41, 0.58]);
+      const bad = r.step(2.21, 2.58, 0.01) * r.pick([-1, 1]), k = r.step(0.21, 0.69, 0.01);
       return { q: `A question has skewness <b>${String(bad).replace('-', '−')}</b> and kurtosis <b>${String(k).replace('-', '−')}</b>. What do you conclude?`, right: 'The data is not normal, because of the skewness', wrong: [['The data is not normal, because of the kurtosis', `The kurtosis lies between −1 and +1, so it is fine. Look at the skewness.`], ['The data is normal, both values are fine', `Only the kurtosis is fine. The skewness ${String(bad).replace('-', '−')} is outside −1 to +1, and both numbers must be fine.`], ['Nothing, you need the mean to say this', 'The mean only tells where the middle is, not what the shape looks like. For the shape you check if both numbers lie between −1 and +1.']],
         why: 'The rule: between −1 and +1 is fine. The skewness is outside. The data is pulled to one side. (Some books accept values from −2 to +2. Here you use the stricter rule.)', hint: 'Both numbers should lie between −1 and +1.' }; }),
     read('3-clean', 'Keep or take out?', (r) => {

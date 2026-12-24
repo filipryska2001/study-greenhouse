@@ -26,17 +26,17 @@ Q A dot lies exactly <b>on</b> the line. What is its residual?
 Q What does <b>OLS</b> (ordinary least squares) do?
 + It picks the line with the smallest squared residuals together | "Least squares" means exactly this.
 - It picks the line that hits the most dots | Often the best line hits no dot at all.
-- It picks the line with the highest constant | The constant is not what it looks at.
+- It picks the line with the highest constant that is possible | The constant is not what it looks at.
 - It deletes the dots that are far away | OLS uses all the dots. It deletes nobody.
 Q You see a plot with a line and dots. Where do you see the residuals?
 + In the gaps up or down between the dots and the line | Each gap is one residual.
 - In the place where the line starts | This is the constant.
-- In how steep the line is | This is the coefficient.
+- In how steep the line is from the left to the right | This is the coefficient.
 - In the number of dots | This is the number of people.
 Q The model says loyalty 4.2 and the real loyalty is 5. What does the residual of 0.8 stand for?
 + What the model does not get right for this person | Something that is not in the model made this person more loyal.
 - How much trust this person has | Trust is a predictor. The residual is about the outcome.
-- How good the model is for all people | For this you look at R². A residual belongs to one person.
+- How good the whole model is for all the people | For this you look at R². A residual belongs to one person.
 - How many predictors are missing | It is a distance and not a count.
 Q When are the residuals of a model <b>small</b>?
 + When the line is close to the dots | Then the model predicts people well.
@@ -62,7 +62,7 @@ Q Two people have the same trust, but one is more loyal. The line gives both the
 @5-whyadj ! What happens to R² when you add a useless predictor?
 Q You add "shoe size" to a model of loyalty. What happens to the normal <b>R²</b>?
 + It stays the same or goes up a little | R² never goes down when you add a predictor, also when it is useless.
-- It goes down | This can happen to adjusted R². The normal R² never goes down.
+- It goes down by a large amount | This can happen to adjusted R². The normal R² never goes down.
 - It becomes negative | A normal R² lies between 0 and 1.
 - It becomes 1 | R² would only be 1 if the model explained everything.
 Q You add "shoe size" to a model of loyalty. What happens to the <b>adjusted</b> R²?
@@ -83,11 +83,11 @@ Q What does adjusted R² take into account that R² does not?
 Q R² is 0.50 and adjusted R² is 0.49. What does this small gap tell you?
 + You do not have too many useless predictors | The penalty is small.
 - The model is wrong | A small gap is normal and good.
-- The sample is far too small | With a very small sample the gap would be bigger.
+- The sample is far too small for this model | With a very small sample the gap would be bigger.
 - The predictors overlap | You see overlap in the VIF.
 Q R² is 0.60 and adjusted R² is 0.31. What does this big gap tell you?
 + There are too many predictors for so few people | A lot of the 0.60 comes from adding things, not from real links.
-- The model is very good | 0.60 looks good, but the penalty takes half of it away.
+- The model is very good and explains nearly all of Y | 0.60 looks good, but the penalty takes half of it away.
 - Y is nominal | The gap does not tell you about the scale of Y.
 - The residuals are all zero | Then R² would be 1.
 Q A friend puts 25 predictors in a model with 40 people and is happy about R² = 0.80. What do you say?
@@ -99,7 +99,7 @@ Q Two models have the <b>same</b> number of predictors and the same people. Whic
 + R² or adjusted R², both give the same order | The penalty is the same for both models.
 - Only the constant | The constant does not tell you how good a model is.
 - Only the VIF | The VIF looks at overlap between predictors.
-- None, you cannot compare them | You can. It is even easier when they have the same number of predictors.
+- None, you cannot compare two different models | You can. It is even easier when they have the same number of predictors.
 Q Why is it <b>not fair</b> to compare a model with 2 and one with 10 predictors by R²?
 + R² never goes down when you add predictors | So the big model gets a head start.
 - R² goes down with each predictor | It is the other way round. It never goes down.
@@ -135,11 +135,11 @@ Q What is a <b>standardized</b> coefficient good for?
 Q Betas: service 0.38 (p = 0.001), design 0.52 (p = 0.21). Which one do you name first in the report?
 + Service, it is the one that is significant | First check if a predictor is significant. Design could be just luck.
 - Design, 0.52 is the biggest | It is bigger, but p = 0.21 says that it can easily be luck.
-- Both, they are equally strong | They have different betas, and only one is significant.
+- Both, because they are equally strong here | They have different betas, and only one is significant.
 - None, both are below 1 | Betas are normally below 1. That is fine.
 Q Beta of quality = 0.50. What does it mean?
 + One standard deviation more quality goes with 0.50 standard deviations more Y | Betas count in standard deviations.
-- Quality explains 50% of Y | The explained share is R².
+- Quality explains 50% of the differences in Y, so one half of all that we want to know | The explained share is R².
 - One point more quality gives 50 euro | A beta has no unit.
 - Quality is significant at 50% | For this you look at the p-value.
 Q A table shows b and beta. You want to <b>predict</b> loyalty for a customer with trust = 5 points. Which column do you use?
@@ -159,7 +159,7 @@ Q Which predictor is the <b>weakest</b>? Betas: −0.08, 0.15, −0.33, 0.27.
 - The one with 0.27 | It is the second strongest.
 Q Why do you ignore the <b>sign</b> when you look for the strongest predictor?
 + The sign shows the direction, the size shows the strength | −0.6 is just as strong as +0.6.
-- A minus is always a mistake | A minus is normal, for example for price.
+- A minus is always a mistake that the program has made | A minus is normal, for example for price.
 - A minus means "no effect" | "No effect" would be close to 0.
 - The program adds the sign by chance | The sign has a clear meaning: Y goes down when X goes up.
 
@@ -171,7 +171,7 @@ Q "Age" and "years in the job" are both in your model. What do you expect?
 - No residuals | Every model has residuals.
 Q Trust has a VIF of 1.1. What does this mean?
 + It hardly overlaps with the other predictors | 1 is the lowest value: no overlap at all.
-- It has almost no effect on Y | VIF says nothing about Y.
+- It has almost no effect on the outcome Y | VIF says nothing about Y.
 - It overlaps very much | Then the VIF would be 5 or more.
 - It explains 11% of Y | The explained share is R².
 Q What is <b>multicollinearity</b>?
@@ -186,7 +186,7 @@ Q Which one is a <b>real problem</b> in this course?
 - VIF = 3.6 | From 3, but below 5: be careful. It is not a real problem yet.
 Q What happens to a coefficient when its predictor has a very high VIF?
 + It gets shaky and can even get the wrong sign | The model cannot tell which of the predictors does the work.
-- It becomes exactly 0 | It can be any number. That is the problem.
+- It becomes exactly 0 and leaves the model | It can be any number. That is the problem.
 - It gets more exact | It gets less exact, because the predictors are mixed up.
 - It becomes the constant | The constant is another part of the model.
 Q The VIF of price comes from a small regression. Which variables predict price in it?
@@ -202,16 +202,16 @@ Q A predictor overlaps with <b>nothing</b>. What is its VIF?
 Q All VIFs are below 2. What can you say?
 + The predictors do not get in each other's way | Below 3 is fine.
 - The model explains Y well | You see this in R².
-- All predictors are significant | You see this in the p-values.
+- All the predictors in the model are significant | You see this in the p-values.
 - The residuals are normal | You check this with a plot of the residuals.
 Q Which question does the VIF answer?
 + How much does this predictor repeat the others? | A high number means: a lot.
-- How much of Y is explained? | This is R².
+- How much of Y do all the predictors explain? | This is R².
 - How strong is this predictor? | This is the beta.
 - Could this result be luck? | This is the p-value.
 Q "Price in euro" and "price in kroner" are both predictors. What goes wrong?
 + They are the same thing, so the VIF is extremely high | One can be calculated from the other. Drop one of them.
-- Nothing, more numbers are better | The model cannot tell the two apart.
+- Nothing, more numbers in a model are always better | The model cannot tell the two apart.
 - Y gets two units | Y does not change.
 - The sample gets half as big | The number of people stays the same.
 
@@ -244,26 +244,26 @@ Q A VIF is 3.8. What do you do?
 Q Why is "just ignore it" bad when the VIF is 12?
 + You cannot trust the single coefficients | One of them may even have the wrong sign.
 - R² becomes 0 | R² can still be high. That is why people overlook the problem.
-- The program stops | The program gives you numbers. They are just not safe.
+- The program stops and shows no result | The program gives you numbers. They are just not safe.
 - The people must answer again | The answers are fine. The predictors are too much alike.
 Q Which step makes a high VIF <b>worse</b>?
 + Adding another predictor of the same kind | Now three say the same thing.
-- Dropping one of the two | This makes it better.
+- Dropping one of the two predictors that overlap | This makes it better.
 - Joining the two into one | This makes it better.
 - Checking the theory | This does not change the VIF, but it helps you to choose.
 Q You join "quality of food" and "quality of drinks" into "quality of menu". What did you do?
 + You turned two overlapping predictors into one | Now the model has one clear predictor.
 - You made the VIF higher | There is less overlap now.
 - You added a new outcome | It is still a predictor.
-- You removed half of the guests | You did not touch the people.
+- You removed half of the guests from the data | You did not touch the people.
 Q Two predictors overlap (VIF 6), but you only want to <b>predict</b> Y and not explain it. What is still true?
 + You should not explain Y with the single coefficients | The model as a whole can predict well, but you cannot say which one does the work.
 - The VIF is now 1 | Your goal does not change the VIF.
-- Both coefficients are now exact | They are still shaky.
+- Both of the coefficients are now exact and easy to explain | They are still shaky.
 - R² is now useless | R² still tells you how much the model explains.
 Q After you drop "years in the job", the VIF of "age" goes from 7 to 1.3. What do you do next?
 + Run the model again and read the new coefficients | Now you can trust the coefficient of age much more.
-- Put "years in the job" back in | Then the problem is back.
+- Put "years in the job" back in and drop the outcome | Then the problem is back.
 - Drop age as well | Its VIF is fine now.
 - Report the old coefficients | They come from the model with the problem.
 
@@ -285,7 +285,7 @@ Q What is the usual <b>fix</b> for heteroskedasticity?
 - More dummy variables | They bring groups into the model. They do not repair the spread of the errors.
 Q How does a residual plot look when everything is <b>fine</b>?
 + An even cloud with the same spread everywhere | No fan, no curve.
-- A fan that opens to the right | This is heteroskedasticity.
+- A fan that opens wider and wider to the right | This is heteroskedasticity.
 - A fan that closes to the right | This is heteroskedasticity too, just the other way.
 - A curve like a U | Then the link is not a straight line.
 Q The residual plot shows a clear <b>U shape</b>. What is wrong?
@@ -327,7 +327,7 @@ Q A regression shows: people who get more e-mails buy more (p < 0.001). Can the 
 - No, there is no link | There is a link. It is just not clear what causes what.
 Q What could you do to show that service <b>causes</b> loyalty?
 + An experiment: better service for a random half | Chance makes the two halves alike. So a difference comes from the service.
-- A regression with more people | More people make the link more exact. They do not show a cause.
+- A regression with many more people in it | More people make the link more exact. They do not show a cause.
 - A regression with a higher R² | A high R² shows a strong link and not a cause.
 - A survey with nicer questions | Better questions help you to measure. They do not show a cause.
 Q In a regression, trust explains loyalty well. Your friend turns it around: loyalty explains trust, just as well. What does this show?
@@ -357,7 +357,7 @@ Q Which part of the rules for a cause does a regression check?
 - All three | It checks only one of them.
 Q You put the most likely third things (age, income) into the model, and trust still matters. What is the most careful sentence?
 + Trust is linked to loyalty, also for people of the same age and income | This is stronger than before, but other third things may still be missing.
-- It is now proven that trust causes loyalty | There can always be a third thing that you did not think of.
+- It is now proven for people of every age that trust causes loyalty | There can always be a third thing that you did not think of.
 - Age and income cause trust | You did not test this.
 - Trust has no effect | It still matters in the model.
 Q Training in May, sales in June, and a regression shows a link. Which rule for a cause is <b>better</b> now than in one single survey?
@@ -369,5 +369,5 @@ Q The boss reads "significant effect" and says: "So it is the cause!" What do yo
 + In statistics, "effect" means a link in the model | The word does not promise a cause.
 - Significant always means cause | It means that luck is not a good explanation.
 - There is no effect at all | The model does show one.
-- It is only a cause if R² is above 0.5 | R² does not decide if something is a cause.
+- It is only a cause if R² is also above 0.5 | R² does not decide if something is a cause.
 `;

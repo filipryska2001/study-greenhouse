@@ -2,6 +2,7 @@
 import { rng, newSeed } from '../core.js';
 import { saveObj, savedText } from '../save.js';
 import { asChoice } from './kit.js';
+import { make, versions, versionOf } from './variations.js';
 import u1 from './units/u1.js';
 import u2 from './units/u2.js';
 import u3 from './units/u3.js';
@@ -21,11 +22,11 @@ export const UNITS = [u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12, u13, u1
 export const ITEMS = UNITS.flatMap((u) => u.items.map((it) => Object.assign(it, { u: u.n })));
 export const byId = Object.assign(Object.create(null), Object.fromEntries(ITEMS.map((it) => [it.id, it]))); // no built-in names: a saved id like "constructor" is simply unknown
 export const KIND = { mc: 'Quiz', calc: 'Calculation', read: 'Read and judge', order: 'Put in order' };
-export const makeQ = (id, seed) => byId[id].gen(rng(seed));
+export const makeQ = (id, seed) => make(byId[id], seed); // load() of variations.js must have run for its unit
 
 // ---- saved progress ----
 export const KEY = 'rfl-ima-v1';
-const VER = 2; // raise it when an update changes the answers of questions: a mock exam that is open at that moment no longer fits and is dropped
+const VER = 3; // raise it when an update changes the answers of questions: a mock exam that is open at that moment no longer fits and is dropped
 const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 export let dropped = false; // an open test was thrown away because of an update: the exam page says so
 function read() {
@@ -39,7 +40,9 @@ function read() {
   const ex = obj(s.exam), cur = ex.cur && s.ver === VER && okList(ex.cur.list).length ? { list: okList(ex.cur.list).map((x) => ({ id: x.id, seed: +x.seed, part: +x.part || 0, a: Number.isInteger(x.a) ? x.a : null })), start: +ex.cur.start || Date.now(), min: +ex.cur.min || 60, i: Math.max(0, Math.trunc(+ex.cur.i) || 0), done: +ex.cur.done || 0, late: ex.cur.late ? 1 : 0 } : null;
   const hist = (Array.isArray(ex.hist) ? ex.hist : []).map(obj).map((x) => ({ pct: +x.pct || 0, n: +x.n || 0, at: +x.at || 0 }));
   dropped = !cur && !!okList(ex.cur?.list).length && !ex.cur.done;
-  return { items, seen, cards, run, exam: { cur, hist }, credit: +s.credit || 0 };
+  // which versions of a question the student has seen: one bit for each
+  const vs = {}; for (const [k, v] of Object.entries(obj(s.vs))) if (byId[k] && Number.isInteger(v) && v > 0) vs[k] = v % 2 ** 30;
+  return { items, vs, seen, cards, run, exam: { cur, hist }, credit: +s.credit || 0 };
 }
 export let S = read();
 export const reload = () => { S = read(); };
@@ -56,6 +59,19 @@ export function save() {
   const done = Object.values(S.items).filter((x) => x.ok > 0).length;
   saveObj(KEY, { ...S, ver: VER, done, total: ITEMS.length });
 }
+
+// ---- new questions and new numbers. The version of a question is seed % versions (variations.js) ----
+const seedFor = (it, v) => { const s = newSeed(), n = versions(it), x = s - (s % n) + v; return x > 0 ? x : x + n; };
+export const sawVersion = (x) => { const v = versionOf(byId[x.id], x.seed), m = S.vs[x.id] || 0; if (!(m & (1 << v))) { S.vs[x.id] = m | (1 << v); save(); } };
+// another version, first the ones the student has not seen. x = the question on the screen (its version does not come again)
+export function freshSeed(id, x) {
+  const it = byId[id], now = x ? versionOf(it, x.seed) : -1, had = S.vs[id] || (S.items[id]?.n ? 1 : 0), all = Array.from({ length: versions(it) }, (_, v) => v).filter((v) => v !== now);
+  if (!had && !x) return seedFor(it, 0); // the very first time: the question of the lesson
+  let left = all.filter((v) => !(had & (1 << v)));
+  if (!left.length) { left = all; S.vs[id] = 0; } // all seen: start again
+  return seedFor(it, left[Math.floor(Math.random() * left.length)]);
+}
+export const newNumbers = (x) => seedFor(byId[x.id], versionOf(byId[x.id], x.seed));
 
 // ---- how well does the student know a question type? 0 new, 1 tried, 2 right once, 3 right three times in a row ----
 export const level = (id) => { const p = S.items[id]; return !p || !p.n ? 0 : p.miss || !p.ok ? 1 : p.run >= 3 ? 3 : 2; };
@@ -81,7 +97,7 @@ export function pickItems(pool, n, mix = false) {
   const nth = new Map(all.map((it) => [it, (had[it.u] = (had[it.u] || 0) + 1)])); // its number inside its own unit
   const left = (mix ? all.sort((a, b) => nth.get(a) - nth.get(b)) : all).slice(0, n), out = [];
   while (left.length) { const i = left.findIndex((it) => it.u !== out[out.length - 1]?.u); out.push(left.splice(Math.max(0, i), 1)[0]); }
-  return out.map((it) => ({ id: it.id, seed: newSeed() }));
+  return out.map((it) => ({ id: it.id, seed: freshSeed(it.id) }));
 }
 
 // ---- the timed test: only multiple choice, like the real one. The main methods get more questions. ----

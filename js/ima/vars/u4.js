@@ -28,7 +28,7 @@ Q A test starts like a court: "innocent until shown guilty". What is "innocent" 
 - The sample | The sample gives you the evidence. It is not one of the two statements.
 Q What does it mean to <b>reject H0</b>?
 + You no longer believe that nothing is going on | Your data would be very strange if H0 were true.
-- You have proven H1 for all time | A test never proves anything for all time. It only makes H0 hard to believe.
+- You have proven that H1 is true for all time | A test never proves anything for all time. It only makes H0 hard to believe.
 - You throw away your data | The data stays. You only stop believing in H0.
 - You stop the study without a result | Rejecting H0 <b>is</b> a result.
 Q A hotel gives half of its guests a free drink and compares the ratings. What is H0?
@@ -38,17 +38,17 @@ Q A hotel gives half of its guests a free drink and compares the ratings. What i
 - The guests like free drinks | Maybe, but the test is about the ratings.
 Q H1 is: "Germans and Poles spend different amounts on travel." What is the H0 for it?
 + Germans and Poles spend the same on travel | H0 is the "no difference" version of H1.
-- Germans spend more than Poles | This is still a difference.
+- Germans spend more on travel than Poles do | This is still a difference.
 - Poles spend more than Germans | This is still a difference.
 - Nobody spends money on travel | H0 is not about zero money. It is about zero difference.
 Q Why do you start with H0 and not with the thing you hope for?
 + So that you ask how strange the data would be if nothing was going on | Then you do not believe in an effect too fast.
-- Because H0 is always true | It is not always true. You often reject it.
+- Because H0 is always true, and H1 is only a wish that you cannot test | It is not always true. You often reject it.
 - Because H1 cannot be written down | You write down both. But the test starts from H0.
 - Because it makes the sample smaller | It does not change the sample.
 Q The word <b>effect</b> in a test means …
 + a difference or a link that is really there | For example, two groups differ, or two things move together.
-- the size of the sample | This is n, the number of people.
+- the size of the sample that you need for the test | This is n, the number of people.
 - the limit of 0.05 | This is the significance level.
 - a mistake in the data | A mistake is not an effect. You repair it before you test.
 Q Four countries are compared on trust. What is H0?
@@ -61,7 +61,7 @@ Q Four countries are compared on trust. What is H0?
 Q What does p = 0.01 tell you?
 + If nothing is going on, a result like this is rare: 1% of samples | So you do not believe that nothing is going on.
 - The chance that H0 is true is 1% | p starts from the idea that H0 <b>is</b> true. It cannot also be the chance for it.
-- The effect is as small as 1% | p does not tell you the size of the effect.
+- The effect is very small: it is as small as 1% of the full scale | p does not tell you the size of the effect.
 - 1% of the people changed their mind | p is not a share of people.
 Q What does p = 0.40 tell you?
 + If nothing is going on, a result like this is quite normal | It comes up in 40% of samples. So it can easily be luck.
@@ -80,12 +80,12 @@ Q Your friend says: "p = 0.04, so H0 is true with a chance of 4%." What is the r
 - p is about the size of the effect | p does not tell you the size. It tells you how rare such data is, if H0 is true.
 Q Study A has p = 0.001, study B has p = 0.04. What can you say?
 + The data of A speaks more strongly against H0 | Such a result would be even rarer if nothing was going on.
-- The effect in A is bigger | You cannot see this. A may just have many more people.
+- The effect in study A is bigger than in study B | You cannot see this. A may just have many more people.
 - H0 is more likely in A | It is the opposite: the data of A speaks more against H0.
 - Study B has no result | 0.04 is below 0.05, so B is significant too.
 Q You throw a coin and get 10 heads in a row. How does the p-value way of thinking go?
 + With a fair coin this would be very rare, so I doubt the coin | "Fair coin" is H0. The data would be strange, so you reject it.
-- The coin is fair with a chance of 50% | 50% is the chance for one throw. The question is how rare 10 in a row is.
+- The coin is fair with a chance of 50%, so 10 heads mean nothing | 50% is the chance for one throw. The question is how rare 10 in a row is.
 - The next throw must be tails | A coin does not remember. And this is not what p asks.
 - 10 throws prove nothing at all | They do not prove it for all time. But 10 in a row is very rare with a fair coin.
 Q What does a p-value <b>not</b> tell you?
@@ -107,7 +107,7 @@ Q A big p-value (0.60) can have two reasons. Which two?
 + There is no effect, or the sample is too small to see it | That is why a big p does not prove H0.
 - The effect is huge, or the sample is huge | Both would make p small and not big.
 - H0 is proven, or H1 is proven | A test does not prove one of them.
-- The scale is nominal, or the mean is missing | Then you could not do this test at all.
+- The scale is nominal, or the mean is missing for some people | Then you could not do this test at all.
 
 @4-ci ! Look for zero. Is it inside the range?
 Q The 95% confidence interval of a difference is [0.2; 0.9]. What do you say?
@@ -139,7 +139,7 @@ Q The interval for the effect of price is [−0.02; 0.30]. The boss says: "It is
 + Not surely, zero and small minus values are also possible | Zero is inside the range, so the effect is not significant.
 - Right, 0.30 is positive | The upper end is positive, but the range starts below zero.
 - Wrong, it is surely negative | Most of the range is above zero. You just cannot be sure.
-- Right, the middle is above zero | The middle is 0.14. But the range still holds zero.
+- Right, the middle of the interval is well above zero | The middle is 0.14. But the range still holds zero.
 Q p = 0.03 for a difference. What do you expect for the 95% interval?
 + Zero is not inside | p below 0.05 and "no zero in the 95% interval" say the same thing.
 - Zero is inside | Then p would be above 0.05.
@@ -154,7 +154,7 @@ Q You write [0.12; 0.48]. What is the best sentence for a manager?
 + The effect is probably between 0.12 and 0.48, so it is there | Zero is not inside. And the manager sees how big it can be.
 - The effect is exactly 0.48 | This is only the upper end of the range.
 - There may be no effect | Zero is not inside, so "no effect" is not a likely value.
-- 12% to 48% of customers like it | The numbers are about the effect and not about a share of customers.
+- Between 12% and 48% of all our customers like it | The numbers are about the effect and not about a share of customers.
 Q For a <b>difference</b> between two groups, why do you look for zero in the interval?
 + Zero would mean "no difference" | If zero is a likely value, you cannot say that the groups differ.
 - Zero would mean "no people" | The interval is about the difference and not about the number of people.
@@ -261,7 +261,7 @@ Q Which story is a Type II error?
 - "Music changes nothing," says the study, and it does not | This is a right decision.
 Q A very small study finds p = 0.30 for a new price. Which sentence is best?
 + We found no effect, but the study may be too small to see it | A big p in a small study can be a Type II error.
-- The price has no effect, this is now proven | A big p never proves that there is no effect.
+- The price has no effect, and this small study has proven it | A big p never proves that there is no effect.
 - The price has a strong effect | p = 0.30 does not show an effect.
 - This is surely a false alarm | For a false alarm, the study must say that there <b>is</b> an effect.
 
@@ -270,7 +270,7 @@ Q A study has 80% power. What does this mean?
 + If the effect is real, you find it in 8 of 10 studies | Power is the chance to find an effect that is there.
 - 80% of the people have answered | This is the response rate.
 - The effect is real with a chance of 80% | Power starts from the idea that the effect <b>is</b> there. Then it says how often you find it.
-- p must be below 0.80 | p must be below 0.05. Power is another number.
+- p must be below 0.80 before you can call an effect real | p must be below 0.05. Power is another number.
 Q Power = 1 − beta. Beta is 0.10. How much power do you have?
 + 0.90 | 1 − 0.10 = 0.90. You find a real effect in 9 of 10 studies.
 - 0.10 | This is beta, the risk to miss the effect.
@@ -293,7 +293,7 @@ Q What is the <b>usual goal</b> for power?
 - 50% | Then finding a real effect would be like tossing a coin.
 Q You have very <b>low</b> power and find nothing. What do you know?
 + Very little, the effect may still be there | Your study could hardly see it.
-- There is surely no effect | You would probably have missed it, even if it was there.
+- There is surely no effect in the population | You would probably have missed it, even if it was there.
 - There is surely an effect | You found nothing. So you cannot say this either.
 - Your level was 80% | 80% is the usual goal for power, and yours was low.
 Q Which error gets less likely when power goes up?
@@ -372,14 +372,14 @@ Q It is hard to hear a friend in a loud room. What is "asking more people" like?
 @4-big ! Ask two questions: is it real, and is it big?
 Q 80,000 app users: version A gives 4.21 stars, version B 4.23. p = 0.001. What is the best conclusion?
 + It is real, but too small to matter | 0.02 stars will not change what users do.
-- B is much better than A | The gap is only 0.02 stars. A small p does not mean a big gap.
+- Version B is much better than A | The gap is only 0.02 stars. A small p does not mean a big gap.
 - It is only luck | p = 0.001 says that luck is not a good explanation.
 - The test is broken | The test is fine. With so many people it sees tiny gaps.
 Q 30 people tested a new chair. The gap in comfort is 1.4 of 7 points, p = 0.09. What is the best conclusion?
 + It could be big, but it is not shown yet | The gap looks big, but with so few people it can still be luck. Ask more people.
 - It is proven to be useless | A p above 0.05 proves nothing. And the gap is quite big.
 - It is real and big | p is above 0.05, so you cannot say yet that it is real.
-- It is real but tiny | It is not shown to be real, and 1.4 of 7 points is not tiny.
+- It is real but tiny, so forget about it | It is not shown to be real, and 1.4 of 7 points is not tiny.
 Q Which number tells you if an effect is <b>big enough</b> to matter?
 + The effect size | For example the gap between the two means.
 - The p-value | It tells you if the effect is likely to be real, but not how big it is.
@@ -409,7 +409,7 @@ Q Why should you always write the <b>size</b> next to the p-value?
 + Readers need to know if the effect matters | "p < 0.001" alone can hide a gap that is almost nothing.
 - The p-value is always wrong | It is not wrong. It just answers only one of two questions.
 - The size makes p smaller | Writing it down does not change p.
-- A report must have many numbers | It is not about how many. These two numbers answer two different questions.
+- A report must have as many numbers as it can | It is not about how many. These two numbers answer two different questions.
 Q 100,000 guests: women give 8.31, men 8.30, p = 0.02. A newspaper writes: "Women love hotels more!" What is wrong?
 + The gap of 0.01 is almost nothing | It may be real, but nobody would feel it.
 - The p-value is too high | 0.02 is below 0.05. It is significant.
@@ -444,7 +444,7 @@ Q What is the H0 of an ANOVA with four age groups?
 - At least one group is different | This is H1. You believe it when p is small.
 Q Three groups: 5.1, 5.2 and 6.4. The ANOVA is significant. What is the best guess, and how do you check it?
 + The third group differs, check it with a post hoc test | The means give you an idea. The post hoc test tells you if it is more than luck.
-- All three differ, no check is needed | 5.1 and 5.2 are very close. And you do need a check.
+- All three groups differ, so no check is needed any more | 5.1 and 5.2 are very close. And you do need a check.
 - The first group is the best | 5.1 is the lowest mean.
 - No group differs | The ANOVA is significant, so at least one does.
 Q When do you use an ANOVA and not a t-test?
@@ -465,7 +465,7 @@ Q The ANOVA for four brands gives p = 0.30. Your friend wants to do a post hoc t
 Q "ANOVA p = 0.01, so Spain is the best country." What is wrong?
 + ANOVA does not say which country is different | You need the means and a post hoc test.
 - p = 0.01 is not significant | It is far below 0.05.
-- ANOVA cannot be used for countries | It can. Countries are the groups.
+- ANOVA cannot be used to compare countries | It can. Countries are the groups.
 - Spain must be the worst country | You cannot know this from p either.
 Q Why does a small p in ANOVA <b>not</b> mean that all groups differ?
 + One different group is already enough | H0 says "all the same". One group that is different makes this untrue.
@@ -493,7 +493,7 @@ Q Why is a one-sided test <b>easier</b> to pass?
 + Its limit is lower: 1.65 and not 1.96 | At the 5% level, a smaller t is already enough.
 - It needs no data | It needs data like every test.
 - Its limit is higher: 2.58 | 2.58 is the limit for the 1% level in a two-sided test.
-- It has a bigger sample | The sample is the same.
+- It always has a bigger sample of people | The sample is the same.
 Q You have <b>no idea</b> if the new price brings more or fewer guests. Which test do you use?
 + A two-sided test | It looks in both directions. This is the normal choice.
 - A one-sided test for "more" | You have no reason to expect "more".
@@ -516,7 +516,7 @@ Q When do you decide between one-sided and two-sided?
 - When the reader asks for it | You must decide it yourself, before the data.
 Q What is a <b>good</b> reason for a one-sided test?
 + Many earlier studies and a theory say "higher" | You expect one direction before you look.
-- The boss wants a significant result | A wish is not a reason.
+- The boss wants to see a significant result this year | A wish is not a reason.
 - The sample has only 20 people | A small sample does not give you a direction. You need more people.
 - It is quicker to calculate | The computer needs the same time.
 Q You are not sure which one to use. What is the <b>safe</b> choice?

@@ -14,7 +14,7 @@ Q You have 300 answers and use bootstrapping. How many <b>new people</b> must an
 Q What do you learn from bootstrapping?
 + How much a number jumps from sample to sample | This gives you the standard error, t and p.
 - How many people lied | Bootstrapping cannot see this.
-- Which questions to ask next year | It works with the data that you have.
+- Which questions to ask in the survey next year | It works with the data that you have.
 - If the arrows are drawn right | You draw them from your theory.
 Q In the bootstrap a path jumps between <b>0.38 and 0.42</b>. What does this tell you?
 + The path is very stable | It hardly changes from sample to sample.
@@ -29,7 +29,7 @@ Q In the bootstrap a path jumps between <b>−0.20 and 0.35</b>. What does this 
 Q Which picture explains bootstrapping best?
 + You draw names from a hat, and put each name back | So one name can come more than once.
 - You ask your neighbours too | Nobody new is asked.
-- You throw away the bad names | Nobody is thrown away.
+- You draw names from a hat, and throw away the bad ones | Nobody is thrown away.
 - You write new names | Only your own people are in the hat.
 Q What does the computer do with <b>each</b> bootstrap sample?
 + It runs the full model again | Then it sees how the numbers change.
@@ -43,7 +43,7 @@ Q Which result do you get from bootstrapping and <b>not</b> from the normal PLS 
 - R² | You get it from the normal calculation.
 Q What is a <b>standard error</b>?
 + How much a number normally moves from sample to sample | Bootstrapping measures this directly.
-- A mistake that many people make | "Error" here does not mean a mistake.
+- A mistake that many people make when they answer a survey | "Error" here does not mean a mistake.
 - The gap between a dot and the line | This is a residual.
 - The number of wrong answers | It is not about wrong answers.
 Q When does bootstrapping happen?
@@ -70,7 +70,7 @@ Q Your data looks <b>nothing like</b> a normal curve. Can you still get p-values
 - Yes, if you delete half of the people | You would lose good data, and it would not help.
 Q What do the usual formulas for p-values need?
 + Data that is close to a normal curve | PLS-SEM does not demand this.
-- 10,000 people | There is no such rule.
+- Data from at least 10,000 people | There is no such rule.
 - Only formative constructs | It has nothing to do with this.
 - Two surveys | One is enough.
 Q Does bootstrapping make your data normal?
@@ -85,7 +85,7 @@ Q You know that a path is 0.24. Why do you still need bootstrapping?
 - To check if it is above 0.708 | This is the limit for loadings.
 Q Which step comes <b>after</b> the normal PLS calculation?
 + Bootstrapping, to test the numbers | First you get the numbers, then you test them.
-- Collecting data | You did this before.
+- Collecting more data for the same model | You did this before.
 - Drawing the arrows | You did this before.
 - Writing the survey | You did this before.
 Q Why is the p-value in PLS-SEM <b>a tiny bit different</b> each time you run the bootstrap?
@@ -96,7 +96,7 @@ Q Why is the p-value in PLS-SEM <b>a tiny bit different</b> each time you run th
 Q What does bootstrapping look at, if not at a normal curve?
 + At how the results spread over many samples | Your own data shows how much luck there is.
 - At the names of the constructs | Names do not matter.
-- At the results of other studies | It only uses your data.
+- At the results that other studies have found | It only uses your data.
 - At the limit 0.50 | This is the limit for AVE.
 Q Survey answers from 1 to 7 are often not normal. Why is this <b>no problem</b> for PLS-SEM?
 + It uses bootstrapping for the tests | So it does not need the normal curve.
@@ -133,7 +133,7 @@ Q You go from 10,000 to 20,000 samples. What changes?
 Q What must be bigger: the number of bootstrap samples or the number of people?
 + The number of bootstrap samples | This is one of the two easy rules.
 - The number of people | It is the other way round.
-- They must be equal | Equal are the <b>size</b> of each sample and your number of people.
+- They must be equal in every study | Equal are the <b>size</b> of each sample and your number of people.
 - It does not matter | There is a rule for it.
 Q A student writes: "We used <b>300</b> bootstrap samples." What did the student probably mix up?
 + 300 is the round limit of the PLS algorithm | The number of samples should be 10,000.
@@ -159,7 +159,7 @@ Q Is 10,000 the number of people that you need for PLS-SEM?
 + No, it is the number of samples that the computer draws | Your study can have 200 people.
 - Yes, less is not allowed | PLS-SEM works with far fewer people.
 - Yes, but only for formative constructs | It has nothing to do with people.
-- No, you need 10,000 questions | A survey like this would never end.
+- No, you need 10,000 questions, but only a few people | A survey like this would never end.
 
 @9-replace ! What if nobody could appear twice?
 Q You have 200 people and draw 200 <b>without</b> putting back. What do you get?
@@ -170,16 +170,16 @@ Q You have 200 people and draw 200 <b>without</b> putting back. What do you get?
 Q A bootstrap sample has Anna two times and Ben not at all. Is this OK?
 + Yes, this is how drawing with putting back works | Some come more than once, some do not come.
 - No, Ben must be added | Then the sample would not be drawn by chance.
-- No, Anna must be deleted once | She may come more than once.
+- No, one of the two Annas must be deleted first | She may come more than once.
 - Yes, because Ben did not answer | Ben answered. The computer just did not draw him this time.
 Q What does "<b>with putting back</b>" mean?
 + After a person is drawn, this person can be drawn again | So each sample is a bit different.
 - People may change their answers | The answers stay the same.
 - Missing answers are filled in | This is another thing: mean replacement.
-- The samples are sent back to the people | Nobody gets anything back.
+- The samples are sent back to the people who answered | Nobody gets anything back.
 Q Why is it good that the bootstrap samples are all a bit <b>different</b>?
 + You see how much the results move | This is what you want to know.
-- You get more people | They are the same people.
+- You get more people in your study | They are the same people.
 - The mean gets higher | The mean goes a bit up or a bit down.
 - The data gets normal | Bootstrapping does not change the shape.
 Q Can a person be <b>missing</b> in a bootstrap sample?
@@ -200,7 +200,7 @@ Q You draw 4 people from Anna, Ben, Carl and Dina with putting back. Which sampl
 Q In one of your samples a very happy customer comes 4 times. What happens to the mean joy in this sample?
 + It is probably a bit higher than in your data | Other samples will have a lower one. This is the jump that you want to see.
 - It must be the same | Each sample is a bit different.
-- It is wrong and must be deleted | All samples count.
+- It is wrong, so this sample must be deleted | All samples count.
 - It becomes the final result | You look at all 10,000 samples together.
 Q How often can one person appear in one bootstrap sample?
 + As often as chance decides | Zero, one, two or more times.
@@ -227,11 +227,11 @@ Q When must you <b>plan</b> the redundancy analysis?
 Q The path in a redundancy analysis should be 0.708 or higher. Why?
 + Then the parts explain at least half of the overall question | 0.708 × 0.708 = 0.50.
 - Then p is below 0.05 | The limit is about how strong the link is and not about luck.
-- Then the VIF is fine | VIF is about overlap between the parts.
+- Then the VIF of the parts is also below the limit | VIF is about overlap between the parts.
 - Then the sample is big enough | It does not tell you this.
 Q What does the redundancy analysis check?
 + If the parts together catch the whole idea | This is convergent validity.
-- If the parts repeat each other | This is the VIF. The name "redundancy" is a bit misleading.
+- If the parts repeat each other too much | This is the VIF. The name "redundancy" is a bit misleading.
 - If each part matters | You see this in the weights.
 - If two constructs are different | This is HTMT, for reflective constructs.
 Q Which one is convergent validity for a <b>formative</b> construct?
@@ -251,7 +251,7 @@ Q You forgot the overall question in your survey. What can you <b>not</b> do now
 - Bootstrapping | It only needs your data.
 Q "Good stay" = bed + breakfast + location. What is the overall question?
 + "All in all, how good was your stay?" | It asks about the full construct.
-- "How good was the bed?" | This is one part.
+- "How good was the bed in your room?" | This is one part.
 - "How long was your stay?" | This is not about how good it was.
 - "Will you come back?" | This is another construct.
 Q For which construct do you do a redundancy analysis?
@@ -274,7 +274,7 @@ Q What does the <b>weight</b> of a formative question show?
 Q What does the <b>loading</b> of a formative question show?
 + How strongly this part alone is linked to the construct | The other parts do not play a role here.
 - How much it adds next to the others | This is the weight.
-- How much it overlaps with the others | This is the VIF.
+- How strongly this part overlaps with the other parts of it | This is the VIF.
 - How long the page takes to load | This is a joke. It is about the link with the construct.
 Q You check a <b>formative</b> question. What do you look at <b>first</b>?
 + Is its weight significant? | If yes, you keep it and you are done.
@@ -378,7 +378,7 @@ Q What does <b>content validity</b> mean?
 Q "Service" = delivery + returns + staff. Staff has a weak weight. What is the risk if you delete it?
 + Service no longer covers how the staff act | An important part of the idea is gone.
 - The sample gets smaller | The people stay the same.
-- Alpha gets lower | Alpha is not for formative constructs.
+- Alpha gets lower than the limit of 0.70 | Alpha is not for formative constructs.
 - Delivery gets faster | You only change your measure.
 Q Your theory says that <b>safety</b> is a part of quality. The numbers for it are weak but in between. What is a good choice?
 + Keep it, because the theory needs it | The meaning counts, not only the numbers.
@@ -389,7 +389,7 @@ Q How can you get good content validity <b>before</b> the survey?
 + Read earlier studies and ask experts which parts belong to the idea | Then you do not forget a part.
 - Calculate the AVE | You have no data yet, and AVE is not for formative constructs.
 - Ask only one question | One question cannot cover all parts.
-- Take the parts that are easiest to ask | Then important parts can be missing.
+- Take the parts that are easiest to ask, and drop all of the others | Then important parts can be missing.
 Q Which list has the <b>best</b> content validity for "a good app"?
 + Speed, look, safety, easy to use | It covers many different parts.
 - Speed, how fast it opens, how fast it loads | All three are about speed.
@@ -403,7 +403,7 @@ Q A part is weak in the numbers, and another part already covers the same meanin
 Q Numbers or meaning: who has the last word when you delete a <b>formative</b> part?
 + Meaning, after you looked at the numbers | The parts build the construct.
 - Only the numbers | Then you may lose an important part.
-- The program | The program does not understand the meaning.
+- The program, because it knows the numbers best | The program does not understand the meaning.
 - The people who answered | They only gave the answers.
 Q Your construct "healthy life" has sport, sleep and food. An expert says: "Smoking is missing." Which problem is this?
 + Content validity | A part of the idea is not covered.
@@ -418,7 +418,7 @@ Q Can a statistics program tell you if an important part is <b>missing</b>?
 Q You delete "easy returns" and the report still says "service". What should you do?
 + Tell the reader that returns are not included | Then everybody knows what "service" means here.
 - Nothing, nobody will notice | A report must be honest.
-- Write that returns are bad | You did not find this.
+- Write that the returns of this shop are bad | You did not find this.
 - Call the construct "returns" | This is just the part that is gone.
 
 @9-mix

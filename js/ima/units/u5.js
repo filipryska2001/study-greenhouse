@@ -6,6 +6,9 @@ import { scatter } from '../figs.js';
 // on = results on the way (steps): "you are on the way" fits them better than a mistake
 const uniq = (m, on = [], tol = 0.003) => m.filter(([v], i) => ![...on, ...m.slice(0, i).map((x) => x[0])].some((w) => Math.abs(w - v) <= Math.max(tol, 0.004 * Math.abs(v))));
 
+// 5-dummy: a predictor with groups, one for every version
+const GROUPS = [['country', 'countries'], ['language', 'languages'], ['city', 'cities'], ['brand', 'brands'], ['school', 'schools'], ['job', 'jobs'], ['shop', 'shops'], ['colour', 'colours'], ['age group', 'age groups'], ['bike type', 'bike types'], ['payment method', 'payment methods']];
+
 export default {
   n: 5, id: 'regression', title: 'Regression', blurb: 'One line that explains an outcome: coefficients, R², and when predictors get in each other’s way.',
   lesson: [
@@ -54,8 +57,8 @@ export default {
         limits: [+B0, +num(b0 + (b1 + b2) * Math.max(t, q)), `Loyalty must be above the constant ${B0}, because you add two parts to it. It must be below ${num(b0 + (b1 + b2) * Math.max(t, q))}, because this is the result if both numbers were ${Math.max(t, q)}.`],
         hints: ['Put the two values of the customer into the line.', `Constant = ${B0}. Trust = ${t} goes with ${B1}. Quality = ${q} goes with ${B2}. Multiply first, then add.`] }; }),
     mcg('5-coef', 'What a coefficient means', (r) => {
-      const b = r.pick([0.4, 0.35, 0.6, 0.25]);
-      return { q: `Loyalty = 1.1 + <b>${b}</b> × trust. What does ${b} mean?`, right: `One more point of trust goes with ${b} more loyalty`, wrong: [[`The model explains ${b * 100}% of loyalty`, `${b} is not a share here. The share that a model explains is called R². ${b} stands in front of trust, so it is a coefficient.`], [`Loyalty is ${b} when the trust is zero`, 'The value of loyalty when trust is 0 is the constant. Here it is 1.1, the number that stands alone.'], [`One more point of loyalty goes with ${b} more trust`, 'You turned it around. Trust is X (it explains), and loyalty is Y (the outcome). The coefficient tells what happens to Y when X goes up.']],
+      const b = r.step(0.21, 0.69, 0.01), c = r.step(0.8, 1.9, 0.1);
+      return { q: `Loyalty = ${c} + <b>${b}</b> × trust. What does ${b} mean?`, right: `One more point of trust goes with ${b} more loyalty`, wrong: [[`The model explains ${Math.round(b * 100)}% of loyalty`, `${b} is not a share here. The share that a model explains is called R². ${b} stands in front of trust, so it is a coefficient.`], [`Loyalty is ${b} when the trust is zero`, `The value of loyalty when trust is 0 is the constant. Here it is ${c}, the number that stands alone.`], [`One more point of loyalty goes with ${b} more trust`, 'You turned it around. Trust is X (it explains), and loyalty is Y (the outcome). The coefficient tells what happens to Y when X goes up.']],
         why: `A coefficient says how much Y changes when X goes up by 1.`, hint: 'What happens to Y when X goes up by 1?' }; }),
     mc('5-resid', 'What is a residual?', 'The real value minus the value from the line', [
       ['The value of Y when all predictors are zero', 'This is the constant (b0), the place where the line starts. A residual belongs to one person: how far is this person from the line?'],
@@ -64,13 +67,13 @@ export default {
       'It is what the line gets wrong for one person. OLS makes the squared residuals together as small as possible.', 'It is the distance between a dot and the line.'),
     cal('5-residcalc', 'Calculate a residual', (r) => {
       const b0 = r.pick([0.8, 1.2, 1.5]), b1 = r.pick([0.5, 0.6, 0.7]), x = r.int(2, 6), y = r.int(3, 6), yh = b0 + b1 * x;
-      return { q: `The line is <b>loyalty = ${b0} + ${b1} × trust</b>. A customer with trust <b>${x}</b> has a real loyalty of <b>${y}</b>. What is the residual?`, label: 'Residual', dp: 2, sheet: [[['Constant', b0], ['Coefficient of trust', b1], ['Trust', x], ['Real loyalty', y]], ['=B1+B2*B3', '=B4-{1}']], steps: [{ t: 'Find the value from the line', x: `${b0} + ${b1} * ${x}` }, { t: 'Take the real value minus the value from the line. Above 0 means more loyal than the line says, below 0 means less loyal', x: `${y} - {1}` }],
+      return { q: `The line is <b>loyalty = ${b0} + ${b1} × trust</b>. A customer with trust <b>${x}</b> has a real loyalty of <b>${y}</b>. What is the residual?`, label: 'Residual', dp: 2, sheet: [[['Constant', b0], ['Coefficient of trust', b1], ['Trust', x], ['Real loyalty', y]], ['=B1+B2*B3', '=B4-{1}']], steps: [{ t: 'Find the value from the line', x: `${b0} + ${b1} * ${x}` }, { t: 'Take the real value minus the value from the line. Above 0 means more loyalty than the line says, below 0 means less loyalty', x: `${y} - {1}` }],
         mist: uniq([[yh - y, 'You turned it around. It is the real value minus the value from the line.'], [y - b1 * x, `You forgot the constant. The line gives ${b0} + ${b1} × ${x}, and you take all of it away.`], [y - (b0 + b1) * x, `You added ${b0} and ${b1} first. Multiply first (${b1} × ${x}), then add ${b0}.`],
           [y + yh, 'You added the two values. A residual is a distance, so take the real value minus the value from the line.'], [y - x, `You took loyalty minus trust. First find the loyalty that the line gives for trust ${x}, then take the real loyalty minus this value.`]], [yh]),
         limits: [+num(y - b0 - x), +num(y - b0), `The part ${b1} × ${x} is more than 0 and less than ${x}. So the line gives a value between ${b0} and ${num(b0 + x)}, and the residual must lie between ${num(y - b0 - x).replace('-', '−')} and ${num(y - b0)}.`],
         hints: ['A residual is what the line gets wrong for this customer.', `Real loyalty = ${y}. For the line you put trust = ${x} into the formula.`] }; }),
     mcg('5-r2', 'What R² means', (r) => {
-      const v = r.pick([0.32, 0.41, 0.56, 0.63]), pc = Math.round(v * 100);
+      const v = r.pick([r.step(0.31, 0.47, 0.01), r.step(0.53, 0.68, 0.01)]), pc = Math.round(v * 100);
       return { q: `A regression on satisfaction has <b>R² = ${v}</b>. What does it mean?`, right: `The model explains ${pc}% of the differences in satisfaction`, wrong: [[`${pc}% of the customers are satisfied with the firm`, 'R² does not count people. It is about why satisfaction differs from one customer to the next, and how much of this the model explains.'], [`Satisfaction goes up by ${v} when X goes up by 1`, 'How much Y goes up when X goes up by 1 is a coefficient. R² is about the whole model, not about one X.'], [`The chance that the model is wrong is only ${100 - pc}%`, 'R² is not a chance, and it does not tell if a model is right or wrong. It is a share of the differences.']],
         why: `R² is the share of the differences in Y that the model explains. The other ${100 - pc}% comes from things outside the model.`, hint: 'R² is a share of the differences in Y.' }; }),
     cal('5-adjr2', 'Adjusted R²', (r) => {
@@ -96,7 +99,7 @@ export default {
       ['The sample has too many people in it', 'VIF does not judge the size of the sample. It only shows how much one predictor overlaps with the other predictors.']],
       'Other predictors can explain this one almost fully. Then the model cannot tell them apart.', 'VIF looks at the predictors only.'),
     cal('5-vif', 'VIF from R²', (r) => {
-      const R = r.pick([0.42, 0.55, 0.64, 0.7, 0.75, 0.82, 0.85, 0.88]), [lo, hi] = R < 0.5 ? [1, 2] : R < 0.75 ? [2, 4] : R > 0.75 ? [4, 10] : [2, 10];
+      const R = r.pick([0.75, r.step(0.36, 0.49, 0.01), r.step(0.52, 0.73, 0.01), r.step(0.77, 0.89, 0.01)]), [lo, hi] = R < 0.5 ? [1, 2] : R < 0.75 ? [2, 4] : R > 0.75 ? [4, 10] : [2, 10];
       return { q: `You check the predictor "trust". The other predictors explain it with <b>R² = ${R}</b>. What is the VIF of trust?`, label: 'VIF', dp: 2, sheet: [[['R²', R]], ['=1-B1', '=1/{1}']], steps: [{ t: 'Take 1 minus R². This is called the tolerance', x: `1 - ${R}` }, { t: 'Take 1 divided by the tolerance. Below 3 is fine, 5 or more is a real problem', x: '1 / {1}' }],
         mist: uniq([[1 / R, 'You divided 1 by R². It is 1 divided by (1 − R²).'], [1 / (1 - R * R), 'R² is already squared. Do not square it again.'], [R / (1 - R), 'You put R² on top. The top number is always 1.']]),
         limits: [lo, hi, `R² = 0 gives a VIF of 1, 0.50 gives 2${R === 0.75 ? '' : ', 0.75 gives 4'} and 0.90 gives 10. Your R² is ${R}, so the VIF must lie between ${lo} and ${hi}.`],
@@ -111,10 +114,10 @@ export default {
       ['Straight-lining', 'Straight-lining means that a person gives the same answer everywhere in a survey. The fan shape is about the errors of the line.'],
       ['Perfect fit', 'With a perfect fit all dots lie on the line, and all residuals are 0. Here the residuals even get bigger.']],
       'The spread of the errors is not the same everywhere. Then p-values can be wrong. Robust standard errors can help. They are calculated in a way that still works with uneven spread.', 'Look for the word that means "uneven spread". Hetero = different, skedasticity = spread.'),
-    mcg('5-dummy', 'Dummy variables', (r) => {
-      const k = r.int(3, 6);
-      return { q: `You want to use "country" as a predictor, with <b>${k}</b> countries. How many dummy variables do you need?`, right: String(k - 1), wrong: [[String(k), 'You made a dummy for every country. That is one too many. Leave one country out, and compare the others with it.'], ['1', `One dummy is only 1 or 0, so it can only separate two groups. Here you have ${k} countries.`], [String(k + 1), 'You added one, but you must take one away. You need one <b>less</b> than the number of groups.']],
-        why: `Always one less than the number of groups: ${k} − 1 = ${k - 1}. If all dummies are 0, it is the country you left out.`, hint: 'If all dummies are 0, you still know which country it is.' }; }),
+    mcg('5-dummy', 'Dummy variables', (r, n) => {
+      const k = r.int(3, 9), [one, many] = GROUPS[n];
+      return { q: `You want to use "${one}" as a predictor, with <b>${k}</b> ${many}. How many dummy variables do you need?`, right: String(k - 1), wrong: [[String(k), `You made a dummy for every ${one}. That is one too many. Leave one ${one} out, and compare the others with it.`], ['1', `One dummy is only 1 or 0, so it can only separate two groups. Here you have ${k} ${many}.`], [String(k + 1), 'You added one, but you must take one away. You need one <b>less</b> than the number of groups.']],
+        why: `Always one less than the number of groups: ${k} − 1 = ${k - 1}. If all dummies are 0, it is the ${one} you left out.`, hint: `If all dummies are 0, you still know which ${one} it is.` }; }, true),
     mc('5-causal', 'A regression shows a strong, significant effect of trust on loyalty. Can you say "trust causes loyalty"?', 'Not from the regression alone', [
       ['Yes, because the p-value is small', 'A small p-value only says that luck alone is not a good explanation for the link. It does not say what causes what.'],
       ['Yes, because the R² is above zero', 'R² shows how much of the differences the model explains. It does not say what causes what, and "above zero" is true for almost every model.'],

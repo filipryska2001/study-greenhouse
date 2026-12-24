@@ -57,7 +57,8 @@ const opts = (r, right, wrong, why) => r.shuffle([{ t: right, ok: true, why }, .
 // multiple choice. wrong = [[text, why it is wrong], ...]
 export const mc = (id, q, right, wrong, why, hint) => ({ id, kind: 'mc', title: q, gen: (r) => ({ kind: 'mc', q, why, hint, o: opts(r, right, wrong, why) }) });
 // multiple choice with new numbers or a new story each time: make(r) gives { q, right, wrong, why, hint, fig, table }
-export const mcg = (id, title, make) => ({ id, kind: 'mc', title, fresh: true, gen: (r) => { const m = make(r); return { kind: 'mc', q: m.q, fig: m.fig, table: m.table, why: m.why, hint: m.hint, o: opts(r, m.right, m.wrong, m.why) }; } });
+// own = make(r, version) has its own story for every version, see variations.js
+export const mcg = (id, title, make, own) => ({ id, kind: 'mc', title, fresh: true, own, gen: (r, v = 0) => { const m = make(r, v); return { kind: 'mc', q: m.q, fig: m.fig, table: m.table, why: m.why, hint: m.hint, o: opts(r, m.right, m.wrong, m.why) }; } });
 // the steps as Excel formulas with their cells: [{ cell: 'B2', f: '=AVERAGE(B1:E1)' }, ...]
 const excel = ([rows, fs]) => { const at = (k) => `B${rows.length + k}`; return fs.map((f, i) => ({ cell: at(i + 1), f: f.replace(/\{(\d)\}/g, (_, k) => at(+k)) })); };
 // a small calculation. make(r) gives { q, table, sheet, label, steps, dp, up, pct, mist: [[value, message]], hints: [start, what is what] }
@@ -70,8 +71,8 @@ export const cal = (id, title, make) => ({ id, kind: 'calc', title, fresh: true,
     if (Math.abs(q.value) >= 0.02 && q.mist.every(([v]) => !near(v, q.value, q.dp) && !near(+v.toFixed(q.dp), q.value, q.dp))) break;
   }
   return q; } });
-export const read = (id, title, make) => ({ id, kind: 'read', title, fresh: true, gen: (r) => ({ kind: 'read', ...make(r) }) });
-export const order = (id, title, q, list, why, hint, slips = []) => ({ id, kind: 'order', title, gen: (r) => {
+export const read = (id, title, make, own) => ({ id, kind: 'read', title, fresh: true, own, gen: (r, v = 0) => ({ kind: 'read', ...make(r, v) }) });
+export const order = (id, title, q, list, why, hint, slips = []) => ({ id, kind: 'order', title, steps: list.length, gen: (r) => {
   let mix = r.shuffle(list.map((_, i) => i)); if (mix.every((v, i) => v === i)) mix = mix.reverse();
   return { kind: 'order', q, list, mix, why, hint, slips }; } });
 // feedback for one line of a table question: k = the option the student picked

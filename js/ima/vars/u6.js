@@ -46,7 +46,7 @@ Q Which question can factor analysis answer?
 - Do three countries differ in trust? | This is ANOVA.
 Q What does factor analysis look at?
 + How strongly the questions are correlated | Groups of questions with high correlations become factors.
-- How high the means are | Two questions can have the same mean and nothing in common.
+- How high the means of the questions are | Two questions can have the same mean and nothing in common.
 - Which people did not answer | This is about missing data.
 - Which question was asked first | The order of the questions does not make a factor.
 Q A researcher says: "I want to find types of travellers." Is factor analysis right?
@@ -89,7 +89,7 @@ Q First an EFA with 300 people, then a CFA with 300 <b>new</b> people. Why is th
 Q Which sentence belongs to a <b>CFA</b>?
 + "We expect that these five questions measure trust." | You say before which questions belong together.
 - "Let us see which questions go together." | This is exploratory.
-- "We want to find types of customers." | This is cluster analysis.
+- "We want to find different types of customers." | This is cluster analysis.
 - "We want to predict sales." | This is regression.
 Q Which sentence belongs to an <b>EFA</b>?
 + "We have 25 questions and no idea about the topics behind them." | The data will show the groups.
@@ -99,16 +99,16 @@ Q Which sentence belongs to an <b>EFA</b>?
 Q What must you have <b>before</b> a CFA, but not before an EFA?
 + A theory about which question belongs to which factor | Without it you have nothing to confirm.
 - Answers from people | You need them for both.
-- Questions with numbers | You need them for both.
+- Questions with numbers, for example from 1 to 7 | You need them for both.
 - A computer | You need it for both.
 Q Your theory says two factors. The CFA fits badly. What does this mean?
 + The data does not support your two groups | Think again about the theory, or explore the data.
 - The theory is proven | It is the opposite, the fit is bad.
-- You must delete the people | The people are not the problem. The groups do not fit.
+- You must delete the people who do not fit | The people are not the problem. The groups do not fit.
 - The questions have no numbers | Then you could not have run the CFA.
 Q A student has a clear theory but runs an EFA "to see what comes out". What fits better?
 + A CFA, because the theory gives the groups | Then you test your theory directly.
-- A t-test, because it is easier | A t-test does not look at groups of questions.
+- A t-test, because it is much easier to run | A t-test does not look at groups of questions.
 - An EFA is the only way | With a theory, a CFA is made for this.
 - A cluster analysis | This groups people and not questions.
 
@@ -120,7 +120,7 @@ Q Bartlett's test gives p = 0.002. What does it mean for your factor analysis?
 - Good, there are exactly two factors | Bartlett does not tell you the number of factors.
 Q Bartlett's test gives p = 0.48. What does it mean?
 + The questions may have nothing in common | You cannot reject "not correlated". Then a factor analysis makes no sense.
-- The data is perfect | For Bartlett you want a small p.
+- The data is perfect for a factor analysis | For Bartlett you want a small p.
 - 48% of the questions fit | p is not a share of questions.
 - The factors explain 48% | You get this share from the eigenvalues.
 Q What is the H0 of Bartlett's test?
@@ -135,7 +135,7 @@ Q In many tests a small p is what you hope for. And in Bartlett's test?
 - Here p must be exactly 0.05 | It must be below 0.05.
 Q KMO is 0.82, and Bartlett gives p < 0.001. What do these two say together?
 + The data is good enough for a factor analysis | KMO is above 0.50, and Bartlett is significant.
-- KMO is fine, but Bartlett is bad | p < 0.001 is just what you want.
+- KMO is fine, but the result of Bartlett is bad | p < 0.001 is just what you want.
 - Bartlett is fine, but KMO is bad | 0.82 is really good. The limit is 0.50.
 - Both are bad | Both are good.
 Q Why does factor analysis need questions that are <b>correlated</b>?
@@ -146,7 +146,7 @@ Q Why does factor analysis need questions that are <b>correlated</b>?
 Q Your Bartlett test is <b>not</b> significant. What do you do?
 + Do not run the factor analysis with these questions | There is no sign that they belong together.
 - Run it and hope for the best | You would look for groups that are probably not there.
-- Turn p around, so 1 − p | You may not change a result.
+- Turn p around, so that you report 1 − p | You may not change a result.
 - Add 10 factors | More factors do not help when the questions have nothing in common.
 Q Which pair do you check <b>before</b> a factor analysis?
 + KMO and Bartlett | They tell you if the questions have enough in common.
@@ -155,7 +155,7 @@ Q Which pair do you check <b>before</b> a factor analysis?
 - VIF and R² | They belong to regression.
 Q "p = 0.01, so there is no correlation." What is wrong with this sentence about Bartlett's test?
 + A small p speaks against "no correlation" | You reject H0, so the questions are correlated.
-- p should be compared with 1 | You compare it with 0.05.
+- p should be compared with 1 and not with 0.05 | You compare it with 0.05.
 - Bartlett is about means | It is about correlations between the questions.
 - Nothing is wrong | Low p: H0 must go. And H0 is "no correlation".
 Q Ten questions were filled with random numbers. What do you expect from Bartlett's test?
@@ -168,11 +168,11 @@ Q Ten questions were filled with random numbers. What do you expect from Bartlet
 Q A factor has an eigenvalue of 3. What does this mean?
 + It explains as much as 3 questions together | That is a useful factor.
 - It has 3 questions in it | It can have more or fewer. The number says how much it explains.
-- It explains 3% | You must divide by the number of questions to get a percentage.
+- It explains 3% of all the answers together | You must divide by the number of questions to get a percentage.
 - It is the third factor | It is not its place in the list.
 Q A factor has an eigenvalue of 0.6. Do you keep it with the Kaiser rule?
 + No, it explains less than one question | You want to make things simpler, and this factor does not help.
-- Yes, 0.6 is above 0.5 | 0.5 is the limit for KMO. For eigenvalues it is 1.
+- Yes, 0.6 is above the limit of 0.5 | 0.5 is the limit for KMO. For eigenvalues it is 1.
 - Yes, it is above zero | Being above zero is not enough. The limit is 1.
 - No, it must be above 10 | The limit is 1.
 Q Why is the limit of the Kaiser rule exactly <b>1</b>?
@@ -239,7 +239,7 @@ Q A question has loadings 0.21, 0.18 and 0.25. What do you do with it?
 - Call it a cross-loading | For a cross-loading you need two loadings of 0.40 or more.
 Q "I wait too long" has a loading of −0.70 on "good service". What does the minus say?
 + People who find the service good do not feel that they wait long | The question is the other way round. The link is strong.
-- The question does not belong to service | 0.70 is a strong link. The minus is only the direction.
+- The question does not belong to service at all, so you must delete it | 0.70 is a strong link. The minus is only the direction.
 - The question is wrong | It is fine. It just asks for the bad side.
 - The service is bad | The loading is not about how good the service is.
 Q Which loading shows the <b>strongest</b> link?
@@ -264,7 +264,7 @@ Q A question has a loading of 0.80 on factor 1. How much of this question does f
 - 8% | You must square the loading: 0.80 × 0.80 = 0.64.
 Q How do you find the <b>name</b> of a factor?
 + Look at the questions with high loadings and ask what they share | The computer cannot do this for you.
-- Take the name of the first question in the survey | It may not even belong to this factor.
+- Take the name of the first question that you asked in the survey | It may not even belong to this factor.
 - The program writes it | The program only writes "Factor 1".
 - Take the question with the lowest loading | It has the least to do with the factor.
 
@@ -316,7 +316,7 @@ Q You have only 4 questions, and one has a cross-loading. What do you think abou
 - Nothing, you must always drop it | You <b>may</b> drop it. Think first.
 Q What do you want to see in a <b>good</b> loading table?
 + Each question high on one factor and low on the others | Then it is clear what belongs where.
-- Each question high on all factors | Then all questions have cross-loadings.
+- Each question high on all of the factors at the same time | Then all questions have cross-loadings.
 - Each question low on all factors | Then the questions belong nowhere.
 - All loadings the same | Then you cannot see any groups.
 
@@ -330,7 +330,7 @@ Q What does a table look like <b>after</b> a good rotation?
 + One high loading per question, the others low | Then you can see at once what belongs where.
 - All loadings are the same | Then you could not see any groups.
 - All loadings are above 1 | A loading is a correlation. It is never above 1.
-- There are more factors than before | The number of factors stays the same.
+- There are more factors than before the rotation | The number of factors stays the same.
 Q Rotation is like turning a photo that hangs crooked. What stays the same?
 + The picture itself | You only see it better. In the same way the total explained stays the same.
 - How easy it is to look at | This is what gets better.
@@ -339,7 +339,7 @@ Q Rotation is like turning a photo that hangs crooked. What stays the same?
 Q When do you rotate?
 + After you have chosen the number of factors | You only rotate the factors that you keep.
 - Before you check KMO | First you must know if the data is good enough.
-- After you have named the factors | You need the clear loadings to find the names.
+- After you have named all of the factors | You need the clear loadings to find the names.
 - Before you ask people | You need the answers first.
 Q Before the rotation: 0.55 and 0.50. After it: 0.73 and 0.12. What happened to this question?
 + It is clear now where it belongs | It has one high loading and one low one.
@@ -360,7 +360,7 @@ Q Which two families of rotation are there?
 + Factors stay uncorrelated, or factors may correlate | Orthogonal (varimax) and oblique (promax, oblimin).
 - For men, or for women | Rotation has nothing to do with who answered.
 - Before the survey, or after it | You always do it after you have the data.
-- With people, or with questions | It always works with the loadings of the questions.
+- Rotations with people, or rotations with questions | It always works with the loadings of the questions.
 Q Your unrotated table is messy: everything loads a bit on factor 1. What do you do?
 + Rotate and look again | This is normal before a rotation.
 - Stop, the data is bad | A messy first table is normal.
@@ -400,7 +400,7 @@ Q You used promax. The two factors have a correlation of 0.02. What does this te
 - You must delete one factor | Two topics that are not linked are perfectly fine.
 Q Why is an oblique rotation often closer to real life?
 + Topics in people's heads are often linked | People who like the service often trust the firm too.
-- It explains 100% | No rotation changes how much is explained.
+- It always explains 100% of the answers | No rotation changes how much is explained.
 - It is newer | New does not mean closer to real life.
 - It needs fewer people | It needs the same people.
 Q Orthogonal means "at a right angle". What does this mean for the factors?
@@ -410,7 +410,7 @@ Q Orthogonal means "at a right angle". What does this mean for the factors?
 - They are very strong | It says nothing about how strong they are.
 Q Your two factors have a correlation of 0.55 after oblimin. A friend wants to use varimax. What do you say?
 + Varimax would force them to be uncorrelated, and they are not | The oblique rotation fits better here.
-- Good idea, then the correlation becomes real | Varimax hides the link. It does not make anything more real.
+- Good idea, because then the correlation of the factors becomes real | Varimax hides the link. It does not make anything more real.
 - You need no rotation then | You need one that lets the factors correlate.
 - 0.55 is not a correlation | It is one, and quite a strong one.
 Q Match: varimax and promax.
@@ -420,7 +420,7 @@ Q Match: varimax and promax.
 - Both: only for two factors | Both work with any number of factors.
 Q You do <b>not know</b> if your factors are correlated. What is a safe way?
 + Start with an oblique rotation and look at the correlation | If it is close to 0, you can still use varimax.
-- Start with varimax and look at the correlation | Varimax always gives 0. So you would never find out.
+- Start with varimax and look at the correlation of the factors there | Varimax always gives 0. So you would never find out.
 - Toss a coin | You can find it out with the data.
 - Do not rotate | Then the loadings stay messy.
 
@@ -447,18 +447,18 @@ Q "Fast repair" also depends on a missing spare part. Which method uses this spe
 - None of the two | One of them uses all the variance.
 Q Your friend writes: "We did a PCA, also called factor analysis." What do you say?
 + They are close, but not the same, so write which one you used | People often mix the names. A report should be clear.
-- This is right, there is no difference | PCA uses all variance, factor analysis only the shared part.
+- This is right, there is no difference, so you can use both names | PCA uses all variance, factor analysis only the shared part.
 - PCA is a survey method | PCA is a way to analyse data that you already have.
 - Factor analysis is only for people | It groups questions.
 Q What do PCA and factor analysis have in common?
 + Both turn many questions into fewer numbers | And the results are often close to each other.
-- Both group people | None of them does. This is cluster analysis.
+- Both put the people into groups that are alike | None of them does. This is cluster analysis.
 - Both explain one outcome | None of them has an outcome.
 - Both use only the shared part | PCA uses all the variance.
 Q What is the goal of PCA in one sentence?
 + Keep as much of the data as possible in fewer numbers | It makes the data smaller.
 - Test a theory about groups | This is confirmatory factor analysis.
-- Find the reason behind the answers | This is closer to factor analysis.
+- Find the hidden reason that stands behind the answers | This is closer to factor analysis.
 - Compare three or more means | This is ANOVA.
 Q A question has a lot of variance that <b>no other</b> question shares. Which method hardly uses this question?
 + Factor analysis | It looks only at what is shared.

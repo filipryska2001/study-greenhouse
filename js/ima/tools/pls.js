@@ -2,6 +2,7 @@
 // and their reports. SmartPLS has no formula language: its language is "which calculation, which table, which number".
 // All tables of a project are worked out from one model, so they fit together, and the numbers of the question are in them.
 import { rng } from '../../core.js';
+import { reword } from '../variations.js';
 import { phi } from './rlang.js';
 
 // ---- a model: cons = { name: [loadings] }, edges = [[from, to, path]], in causal order ----
@@ -143,6 +144,7 @@ export const cellOf = (p, g) => { const t = tablesOf(p, g.calc).find((x) => x.t 
 // the project of a question. Unknown question or numbers that do not fit any more: only the numbers of the question, to finish by hand
 export function project(q, id) {
   let p = cache.get(q); if (p) return p;
+  if (q.base) { p = reword(project(q.base, id), q.words); cache.set(q, p); return p; } // a version with other constructs (variations.js)
   const D = q.sheet[0].map((x) => x.slice(1)), r = rng(Math.abs(Math.round(q.value * 1e6) + D.flat().reduce((a, x, i) => a + Math.round(+x * 1000) * (i + 3), 7)) + 1);
   try {
     if (Object.hasOwn(P, id)) {

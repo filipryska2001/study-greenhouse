@@ -15,7 +15,7 @@ export default String.raw`
 @1-rq ! A good question says who you study and which things you connect, and data can answer it.
 Q A hotel chain plans a guest survey. Which research question is the best one?
 + Does friendly staff make guests in Norway more satisfied? | It names who you study (guests in Norway) and which two things you connect (friendly staff and satisfaction).
-- What makes people happy when they travel? | This is far too wide. It does not say which people, and "happy" can come from a thousand things.
+- What makes people happy when they travel to other countries? | This is far too wide. It does not say which people, and "happy" can come from a thousand things.
 - Should the hotel hire ten more people? | This is a decision for the manager. Data can help with it, but it cannot answer it directly.
 - Is it right to charge more in summer? | "Right" asks for an opinion. Data can show how guests react to a price, but not what is right.
 Q What is the problem with this research question? "What do people think about brands?"
@@ -244,7 +244,7 @@ Q You want to know how people pay <b>today</b>. The only free table is from 2012
 Q Why do you often <b>combine</b> secondary data with your own survey?
 + Your survey can ask what the old data does not show | Secondary data gives you the background fast. Your own questions fill the gaps.
 - Secondary data is not allowed alone | It is allowed. Many good studies use only secondary data.
-- Your survey makes the old data newer | Old data stays old. Your survey gives you new data next to it.
+- Your own survey makes the old data newer than it is | Old data stays old. Your survey gives you new data next to it.
 - Two kinds of data prove your theory | Data never proves a theory for all time, also not two kinds of it.
 Q A firm sells in Peru. A study about shoppers in Canada is free. Why should the firm be careful?
 + Shoppers in Peru may act in another way | The data was collected about other people. It may not hold for Peru.
@@ -264,7 +264,7 @@ Q Which problem do you <b>not</b> have with secondary data?
 Q A table shows average income per <b>country</b>. You want to know if income changes how <b>each customer</b> shops. What is the problem?
 + The table does not show single customers | You need the income of each person, but the table has only one number for a whole country.
 - Income is not a number | Income is a number. The problem is that you have only one per country.
-- Averages are always wrong | An average can be right and useful. It just does not tell you about each customer.
+- Averages are always wrong, so nobody should use them | An average can be right and useful. It just does not tell you about each customer.
 - Customers have no income | Customers do have an income. But this table does not show it for each of them.
 Q You find great secondary data, but one important question is missing in it. What can you do?
 + Collect this part yourself | You cannot add a question to an old survey. But you can ask it in your own small survey.
@@ -369,10 +369,10 @@ Q Why does an experiment help with the "third thing" problem?
 + Chance makes the groups alike in everything else | So a third thing is about the same in both groups, and it cannot explain the difference.
 - It asks more people than a survey | An experiment can be small. It helps because chance makes the groups.
 - It needs no data | An experiment also needs data. You measure what happens in both groups.
-- It asks people for the third thing | You often do not even know the third thing. Chance spreads it over both groups.
+- It asks all the people in the study what the third thing is | You often do not even know the third thing. Chance spreads it over both groups.
 Q Which sentence uses the word "cause" in the right way?
 + Free service was given first, other reasons were ruled out, and buying went up | All three rules are there: they move together, the service came first, and no third thing explains it.
-- Service and buying are both high in our survey | You only see that they go together. The time order and the third thing are missing.
+- Service and buying are both high in our survey, so good service must be the cause | You only see that they go together. The time order and the third thing are missing.
 - Buying went up, and later we gave free service | The service came after. A cause must come before its effect.
 - Many managers believe in free service | What people believe is not a rule for a cause.
 
@@ -425,7 +425,7 @@ Q A shop in Oslo gets new music, a shop in Bergen does not. Oslo sells more. Why
 Q What is the group that does <b>not</b> get the new thing good for?
 + It shows what happens without the change | You compare the two groups. The difference shows what the change did.
 - It makes the study cheaper | It may cost less, but this is not the reason. You need it to compare.
-- It gives you the average age | You can get the average age from any group. This group is there to compare.
+- It gives you the average age of the people | You can get the average age from any group. This group is there to compare.
 - It is not needed | Without it you cannot know if things would have changed anyway.
 
 @1-construct ! Which one can you not see or count directly?
@@ -452,7 +452,7 @@ Q "This bank keeps its promises", rated from 1 to 7. What is this sentence for t
 Q Why do you ask several questions about trust and not just look at it?
 + Trust is hidden, you only see the answers | You cannot see trust itself. Several answers together give you a good picture of it.
 - One question is not allowed | It is allowed, but one question catches a hidden thing badly.
-- People like long surveys | Most people like short ones. You ask several questions because trust is hidden.
+- People like long surveys with many questions | Most people like short ones. You ask several questions because trust is hidden.
 - Trust has a unit like kilo | It has no unit, and you cannot weigh it. That is the reason why you need questions.
 Q Which pair has one construct and one thing you can count?
 + Loyalty and number of orders | Loyalty is hidden. Orders can be counted.
@@ -462,7 +462,7 @@ Q Which pair has one construct and one thing you can count?
 Q Someone says: "I can see that customers are loyal, they came back three times." What do they really see?
 + A number of visits, not the loyalty itself | People can also come back because there is no other shop. Loyalty is hidden, and visits are only a sign of it.
 - The loyalty itself | You cannot see loyalty. You see how often they came. They may have other reasons.
-- A theory about loyalty | A theory explains why people are loyal. They only counted visits.
+- A theory about loyalty and where it comes from | A theory explains why people are loyal. They only counted visits.
 - Nothing that can be measured | Visits can be counted. But a visit is not the same as loyalty.
 Q Which list has <b>only</b> constructs?
 + Trust, motivation, joy | All three are hidden. You need questions to measure them.
@@ -541,11 +541,11 @@ Q You ask people in Japan and Italy the same question about "service". In Japan 
 Q What does <b>equivalence</b> mean in a study with several countries?
 + The idea and the measure are the same in each country | Only then does a difference in the numbers tell you something about the people.
 - The results are the same in each country | The results may be different. That is what you want to find out.
-- The samples have the same number of people | Different sample sizes are fine. Equivalence is about the meaning.
+- The samples have the same number of people in each country | Different sample sizes are fine. Equivalence is about the meaning.
 - The countries are equally rich | Countries may differ in many ways. Equivalence is about what you measure.
 Q Polish customers give 4.9 for trust and Danish customers 5.6. The Polish translation was bad. What can you say?
 + Nothing sure, the words may explain the gap | If the questions do not mean the same, the difference can come from the translation.
-- Danes trust more, 5.6 is higher | The number is higher, but the questions may not mean the same in both languages.
+- Danes trust more, because 5.6 is higher than 4.9 | The number is higher, but the questions may not mean the same in both languages.
 - Poles do not trust any brand | 4.9 is above the middle of a 1 to 7 scale. And the bad translation makes the number unsafe.
 - The scale was too long | You do not know this. The known problem is the translation.
 Q In country A people like to pick 7. In country B they mostly stay between 3 and 5. What is this?
@@ -556,7 +556,7 @@ Q In country A people like to pick 7. In country B they mostly stay between 3 an
 Q Which step helps you most to compare countries in a fair way?
 + Test that the questions mean the same everywhere | Without this, you compare apples with oranges.
 - Ask the same number of men and women | This can be useful, but it does not help if the questions mean different things.
-- Send all surveys on the same day | The day is not so important. The meaning of the questions is.
+- Send all the surveys on the same day in every country | The day is not so important. The meaning of the questions is.
 - Use the longest questions you have | Long questions are harder to translate. This makes it worse.
 Q The idea "customer club" does not exist in one of your four countries. What does this mean for your study?
 + You cannot compare this idea in all four | Equivalence starts with the idea itself. If it does not exist, people cannot give a useful answer.
@@ -603,7 +603,7 @@ Q Who should do the translation <b>back</b>?
 Q Which two texts do you compare in back-translation?
 + The first English text and the one that came back | Both are in the same language, so you can see at once what has changed.
 - The English text and the Polish text | You can only do this if you know both languages well. Back-translation helps you when you do not.
-- The Polish text and the German text | These are two translations. You do not see which one is right.
+- The Polish text and the German text of the same survey | These are two translations. You do not see which one is right.
 - The survey and the answers | The answers come later. Here you check the questions.
 Q When do you do the back-translation?
 + Before the pretest | You repair the text first. Then you test it with a few people in this language.
@@ -632,7 +632,7 @@ Q You run the same survey in four countries. For which languages do you need bac
 - For none, if the survey is short | Also one wrong word in a short survey can change the meaning.
 Q What does back-translation help you to reach?
 + Questions with the same meaning in each language | This is a part of equivalence. You need it before you compare countries.
-- The same answers in each language | The answers may differ. Only the meaning of the questions must be the same.
+- The same answers from the people in each language | The answers may differ. Only the meaning of the questions must be the same.
 - A bigger effect in each language | It does not change effects. It checks words.
 - A cheaper survey in each language | It costs a bit more. But it saves you from wrong results.
 
@@ -692,7 +692,7 @@ Q A firm keeps four shared questions for all countries and adds two special ones
 Q Which sentence is a good hypothesis for a bank?
 + The easier the app, the more often people use it. | It is a statement, it links two things (easy app and use), and it says the direction.
 - Why do people use our app? | This is a question. A hypothesis is a statement.
-- Our app must be easier next year. | This is a plan. You cannot test it with data.
+- Our app must be much easier to use next year. | This is a plan. You cannot test it with data.
 - The app is quite good for people. | This is too vague. It does not link two things.
 Q What is missing in this hypothesis? "Training is linked to sales."
 + The direction | Does more training go with more sales or with fewer? A good hypothesis says it.
@@ -707,7 +707,7 @@ Q What is wrong with this hypothesis? "Good leaders are important."
 Q Turn this into a hypothesis: "Does waiting time change satisfaction?"
 + The longer people wait, the less satisfied they are. | Now it is a statement with two things and a direction (more waiting, less satisfaction).
 - Is waiting time bad for satisfaction? | This is still a question.
-- We should make the waiting time shorter. | This is advice for the firm. You cannot test it with data.
+- We should make the waiting time in our shops shorter. | This is advice for the firm. You cannot test it with data.
 - Waiting and satisfaction are two things. | It is a statement, but it does not say how the two are linked.
 Q Which one is a hypothesis with a <b>negative</b> direction?
 + The higher the price, the fewer people buy. | One goes up and the other goes down. That is a negative direction.
@@ -736,7 +736,7 @@ Q Where does a good hypothesis come from in a deductive study?
 - From the wish of the boss | A wish is not a reason. You need an explanation from theory.
 Q Which sentence can you <b>test</b> with a survey?
 + Older guests are more loyal than younger guests. | You can ask for age and loyalty and compare. The data can support it or not.
-- Guests should be nice to the staff. | "Should" is an opinion. Data cannot test it.
+- Guests should always be nice to the hotel staff. | "Should" is an opinion. Data cannot test it.
 - What makes guests loyal? | This is a question, not a statement that you can test.
 - Loyalty is a beautiful thing. | "Beautiful" is an opinion. Data cannot test it.
 

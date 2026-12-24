@@ -23,7 +23,7 @@ Q Which sentence is the question of <b>regression</b>?
 - Is the upper left corner empty? | This is a look at the plot for NCA.
 Q "Speaking the language is necessary for this job." You speak it well. What do you know?
 + You may get the job, but it is not promised | Necessary makes it possible and does not promise it.
-- You will get the job | This would be sufficient.
+- You will get the job, this is now certain | This would be sufficient.
 - You will not get the job | You have what is needed. It is possible.
 - The language does not matter | Without it you cannot get the job.
 Q What is another word for a necessary condition?
@@ -96,7 +96,7 @@ Q A dot lies in the <b>lower right</b>. A friend says: "So trust is not necessar
 Q You see an empty upper left corner in your plot. What do you need to be <b>sure</b>?
 + Theory, a d of 0.1 or more, and p below 0.05 | You need all three.
 - Nothing more | A small corner can be empty by luck.
-- A high R² | R² is about the average and not about the corner.
+- A high R² and a path that is significant | R² is about the average and not about the corner.
 - An AVE above 0.50 | This is a check of the questions.
 Q A plot has dots <b>everywhere</b>, in all four corners. What does NCA say?
 + X is not necessary for Y | Y can be high with a low X.
@@ -144,7 +144,7 @@ Q What is the <b>empty area</b> in NCA?
 + The space between the ceiling line and the upper left corner | No dots are there.
 - The space under the ceiling line | The dots are there.
 - The space next to the plot | It is not a part of the plot.
-- The space for missing answers | Missing answers are not in the plot.
+- The space for all the answers that are missing in the data | Missing answers are not in the plot.
 Q What is a <b>ceiling</b> in daily life, and why does the name fit?
 + The top of a room, and the dots stay under it | It shows how high Y can go.
 - The floor of a room, and the dots stand on it | You turned it around.
@@ -195,7 +195,7 @@ Q For which ceiling line is the accuracy <b>always 100%</b>?
 Q Your CR-FDH line has an accuracy of <b>71%</b>. What do you think?
 + The straight line does not fit well, try the stairs | Too many dots lie above it.
 - This is very good | It should be close to 100%, for example above 95%.
-- 71% of the people are loyal | It is the share of dots on or below the line.
+- 71% of the people in the sample are loyal | It is the share of dots on or below the line.
 - X explains 71% of Y | This would be R².
 Q You are not sure if your data has few or many levels. What do you do?
 + Run both lines and compare | If they say the same, you are safe.
@@ -209,7 +209,7 @@ Q A scale from 1 to 7 has how many <b>levels</b>, and which line fits?
 - 1 level, so none | People can choose 7 answers.
 Q How can you remember which line is <b>straight</b>?
 + The R in CR stands for regression, and this line is straight | The E in CE stands for envelopment.
-- The E in CE stands for even | It stands for envelopment: the stairs wrap around the dots.
+- The E in CE stands for even, and even means straight | It stands for envelopment: the stairs wrap around the dots.
 - The F in FDH stands for flat | FDH = free disposal hull.
 - The C stands for curve | Both names start with C. It stands for ceiling.
 
@@ -221,14 +221,14 @@ Q The permutation test in NCA gives <b>p = 0.003</b>. What does it mean?
 - d is 0.003 | d is another number.
 Q The permutation test in NCA gives <b>p = 0.35</b>. What does it mean?
 + An empty corner like this comes up by luck quite often | So you cannot say that X is necessary.
-- X is surely necessary | You need p below 0.05.
+- X is surely necessary for a high value of Y | You need p below 0.05.
 - d is large | p does not tell you the size.
 - 35% of the area is empty | This would be d = 0.35.
 Q What does the computer do in the <b>permutation test</b> of NCA?
 + It gives the Y values to other people at random, again and again | So every real link is broken.
 - It asks new people | It only uses your data.
 - It deletes the dots in the corner | It deletes nobody.
-- It draws samples with putting back | This is bootstrapping.
+- It draws samples with putting back, 10,000 times or more | This is bootstrapping.
 Q d = 0.25, but <b>p = 0.20</b>. Is X necessary?
 + No, the corner can be luck | You need d of 0.1 or more <b>and</b> p below 0.05.
 - Yes, d is above 0.1 | This is only one of the things you need.
@@ -269,13 +269,13 @@ Q When is the corner in your plot <b>most</b> likely to be just luck?
 Q For 50% loyalty the table shows <b>NN</b> for trust and 10% for quality. What do you need?
 + At least 10% quality, trust can be at any level | NN = not necessary.
 - At least 10% of both | Trust is not necessary at this level.
-- No quality, but full trust | You turned it around.
+- No quality at all, but the full level of trust | You turned it around.
 - 50% of both | 50% is the level of loyalty.
 Q Trust is NN for 40% loyalty and <b>45%</b> for 90% loyalty. What does this mean?
 + Trust becomes necessary only for high loyalty | For low loyalty you can do without it.
 - Trust is never necessary | At 90% loyalty you need at least 45%.
 - Trust is always necessary | At 40% loyalty it is not.
-- The table has a mistake | This is very normal in such tables.
+- The table has a mistake in one of the rows | This is very normal in such tables.
 Q A row says: loyalty 80%, trust 35%, quality 30%. A customer has <b>trust 60% and quality 20%</b>. Is 80% loyalty possible?
 + No, quality is too low | You need both. More trust cannot make up for it.
 - Yes, 60% trust makes up for it | Nothing can replace a necessary condition.
@@ -283,7 +283,7 @@ Q A row says: loyalty 80%, trust 35%, quality 30%. A customer has <b>trust 60% a
 - No, trust is too high | Too high is no problem. 35% is the minimum.
 Q A row says: loyalty 80%, trust 35%, quality 30%. A customer has <b>trust 40% and quality 30%</b>. What do you know?
 + 80% loyalty is possible, but not promised | Both minimum levels are reached.
-- 80% loyalty is sure | Necessary does not promise the outcome.
+- 80% loyalty is sure for this customer | Necessary does not promise the outcome.
 - 80% loyalty is not possible | Both minimum levels are reached.
 - The customer has 70% loyalty | You never add them.
 Q Trust goes from 1 to 5. What is the level <b>50%</b>?
@@ -294,7 +294,7 @@ Q Trust goes from 1 to 5. What is the level <b>50%</b>?
 Q What does a <b>bottleneck table</b> tell a manager?
 + How much of each condition is needed at least for a goal | It is the most useful table for a manager.
 - Which customers are the best | It is about conditions and not about single customers.
-- How much Y goes up when X goes up by 1 | This is a path or a coefficient.
+- How much Y goes up on average when X goes up by 1 | This is a path or a coefficient.
 - How many people answered | You do not see this there.
 Q In a bottleneck table, what does <b>0%</b> mean for a condition?
 + The lowest value in the data | 0% to 100% is the way from the lowest to the highest.
@@ -305,7 +305,7 @@ Q All conditions are <b>NN</b> for a loyalty of 20%. What does this mean?
 + You can reach 20% loyalty without a minimum of any condition | A low goal is easy.
 - 20% loyalty is not possible | It is possible for everybody.
 - The table is empty by mistake | NN is a real result.
-- You need 20% of each condition | NN = not necessary.
+- You need at least 20% of each condition to reach this level | NN = not necessary.
 Q Your goal goes from 60% to 100% loyalty. What do you expect in the table?
 + The minimum levels get higher | A higher goal normally needs more.
 - The minimum levels get lower | A higher goal does not need less.
@@ -341,11 +341,11 @@ Q Why do you check the measures <b>before</b> NCA?
 Q You run NCA only with people who are <b>very loyal</b>. What goes wrong?
 + You cannot see if low loyalty goes with low trust | You need low and high values of Y.
 - Nothing | The plot needs the full range.
-- The people are too many | You have fewer people now.
+- The people are too many for this kind of test | You have fewer people now.
 - The people are offended | Nobody will know.
 Q Which file do you take from PLS-SEM to NCA?
 + A table with one row per person and one column per construct | These are the scores.
-- A table with the paths | They are for the whole sample.
+- A table with all the paths and their p-values from the model | They are for the whole sample.
 - A picture of the model | NCA needs numbers.
 - A list of p-values | They are for the whole sample.
 Q What does NCA <b>not</b> need?
@@ -383,7 +383,7 @@ Q In a <b>regression</b>, low trust can be balanced by a low price. And in NCA?
 Q A car has no fuel. The driver washes it and buys new tyres. What does this show?
 + Nothing can replace a necessary condition | Without fuel it does not run.
 - Fuel is sufficient | A car with fuel but no engine does not run.
-- Clean cars need no fuel | It still does not run.
+- Clean cars do not need any fuel | It still does not run.
 - New tyres are not useful | They are useful, but they do not replace the fuel.
 Q The table says: 80% loyalty needs 35% trust and 30% quality. A firm has <b>10% trust and 100% quality</b>. What does it get?
 + No 80% loyalty, because trust is too low | Full quality cannot replace it.
@@ -397,7 +397,7 @@ Q After the minimum of trust is reached, the discount <b>helps</b>. Is this agai
 - No, because the discount is trust | A discount is not trust.
 Q Which advice comes from <b>NCA</b>?
 + "First make sure that every must-have reaches its minimum." | This opens the way.
-- "Put all the money into the strongest driver." | This comes from the paths.
+- "Put all the money into the strongest driver of loyalty." | This comes from the paths.
 - "Balance a weak point with a strong point." | This does not work for a must-have.
 - "Ask only your best customers." | You need all kinds of customers.
 Q Two conditions are necessary: trust and quality. How many of them must be OK?
@@ -417,7 +417,7 @@ Q "We have low trust, so we need twice as much quality." Which way of thinking i
 - MICOM: the same meaning in both groups | This is about comparing groups.
 Q When would the discount help even <b>without</b> trust?
 + When trust is not necessary for loyalty | Then there is no bottleneck.
-- When trust is necessary | Then the missing trust blocks it.
+- When trust is a must-have for loyalty | Then the missing trust blocks it.
 - Always | Not if trust is necessary.
 - When d is 0.6 | Then trust would be a very strong must-have.
 
@@ -454,7 +454,7 @@ Q Which outlier is <b>no</b> danger for the empty upper left corner?
 - A person with a bit of trust and the highest loyalty | This dot is close to the corner.
 Q How can you show the reader that one person does <b>not</b> decide your result?
 + Run NCA with and without this person and show both | The reader can see how much changes.
-- Do not talk about the person | A report must be honest.
+- Do not talk about this person in the report | A report must be honest.
 - Say that all is fine | Show it with numbers.
 - Delete the plot | The plot helps the reader.
 Q Why is it wrong to delete people <b>only</b> because d gets bigger?
@@ -464,13 +464,13 @@ Q Why is it wrong to delete people <b>only</b> because d gets bigger?
 - It is not wrong | It is a kind of cheating.
 Q Two teams have the same data. Team A deleted one odd person, and d is 0.31. Team B did not, and d is 0.09. What do you learn?
 + The result depends on one person, so be careful | It is not very stable.
-- Team A is right, bigger is better | Bigger is not better. It depends on why they deleted the person.
+- Team A is right, because a bigger d is always better | Bigger is not better. It depends on why they deleted the person.
 - Team B made a mistake | They used all the data.
 - d has nothing to do with the dots | It is made from the empty area.
 Q Which step helps you to find a strange dot <b>early</b>?
 + Look at the scatter plot before you calculate | You see it with your own eyes.
 - Look only at the p-value | It does not show you single people.
-- Write the conclusion first | You need results first.
+- Write the conclusion before you see the data | You need results first.
 - Use fewer people | A strange dot matters even more then.
 
 @13-necsuf

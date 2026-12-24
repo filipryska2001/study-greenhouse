@@ -34,7 +34,7 @@ Q How is <b>part 2</b> graded?
 - It is not graded | It counts 9 ECTS.
 Q Which part counts <b>more</b> ECTS?
 + Part 2, the report with the oral | It counts 9 ECTS.
-- Part 1, the test | It counts 1 ECTS.
+- Part 1, the multiple-choice test | It counts 1 ECTS.
 - Both the same | It is 1 and 9.
 - None | Together they count 10.
 Q How long is the <b>report</b> about?
@@ -44,7 +44,7 @@ Q How long is the <b>report</b> about?
 - As many as you like | There is a limit. Check the course page.
 Q You are writing the test (part 1) and forgot the limit for AVE. What can you do?
 + Think, because you may not look it up | No help is allowed. So learn the numbers before.
-- Open the book | No help is allowed in part 1.
+- Open the course book and find it | No help is allowed in part 1.
 - Ask your group | You write it alone and without help.
 - Use this app | No help is allowed in part 1.
 Q What does the <b>oral</b> look like?
@@ -66,7 +66,7 @@ Q The path is 0.04 with p = 0.52. How do you write this about <b>H2</b>?
 - "H2 did not work." | This has no numbers, so nobody can check it.
 Q What must a <b>good</b> sentence about a hypothesis have?
 + The word "supported" or "not supported", the path and the p-value | Then the reader can check it.
-- The word "proven" and the path | "Proven" is too strong.
+- The word "proven", the path and the name of the program you used | "Proven" is too strong.
 - Only the p-value | The reader also wants to know how strong the effect is.
 - Only the word "significant" | The reader needs the numbers.
 Q Which one belongs in the report for a <b>formative</b> construct?
@@ -87,7 +87,7 @@ Q "Trust has an effect on loyalty (p = 0.001)." What is <b>missing</b>?
 Q What do you say about your sample in the report?
 + How many people, how you found them, and what you did with missing answers | Then the reader can judge it.
 - Only that it was big | Give the number.
-- The names of the people | You must protect the people.
+- The names of the people, where they live and what they said to you | You must protect the people.
 - Nothing, the results are enough | The reader must know who answered.
 Q Which sentence about the size of an effect is good?
 + "The effect is medium (f² = 0.19)." | It gives the name and the number.
@@ -107,7 +107,7 @@ Q Which word should you <b>never</b> use about a hypothesis?
 Q Which sentence helps the reader to understand <b>why</b> you chose the method?
 + "We used PLS-SEM, because we want to predict loyalty." | It links the method to the goal.
 - "We used PLS-SEM." | This does not say why.
-- "We used the best method." | This does not say why it fits you.
+- "We used PLS-SEM, because it is the best method." | This does not say why it fits you.
 - "PLS-SEM was in the lecture." | This is not a reason from research.
 
 @14-limit ! What would a good researcher do?
@@ -115,22 +115,22 @@ Q You asked only students. What do you write?
 + "Our results may not be true for all customers." | You name the weak point and what it means.
 - Nothing, nobody will notice | The examiner will.
 - "Students are like all other people." | You do not know this.
-- "We asked all kinds of people." | This is not true.
+- "We asked all kinds of people in the country." | This is not true.
 Q p = <b>0.06</b>. Your level was 5%. What do you do?
 + Write "not supported" and give the p-value | You stay with the level that you chose before.
-- Change the level to 10% | You must choose the level before you see the numbers.
+- Change the level to 10%, so that it fits | You must choose the level before you see the numbers.
 - Write p = 0.05 | You may never change a result.
 - Leave the hypothesis out | This is dishonest.
 Q Why does it make you <b>stronger</b> to name your own weak points?
 + It shows that you understand your study | And the examiner will see them anyway.
 - The report gets longer | Length is not a goal.
-- The weak points go away then | They stay, but the reader can judge them.
+- The weak points go away when you name them | They stay, but the reader can judge them.
 - It does not, hide them | The examiner will ask about them.
 Q Four of your five hypotheses are supported. What do you do with the <b>fifth</b>?
 + Report it like the others and think about reasons | A result that is not significant is still a result.
 - Put it in a drawer | This is dishonest.
 - Write that you had only four | This is not true.
-- Turn it into the opposite | You may not change a hypothesis after you saw the result.
+- Turn it into the opposite, so that it is supported | You may not change a hypothesis after you saw the result.
 Q You had one survey at <b>one time</b>. Which limit do you name?
 + "We cannot show what causes what." | You do not know what came first.
 - "We had too many people." | This is not a limit.
@@ -143,17 +143,17 @@ Q You asked people in <b>two countries</b> only. What do you write?
 - Nothing | The reader should know how far the results go.
 Q A group writes: "Our study has no limits." What does the examiner think?
 + They did not think about it enough | Every study has weak points.
-- This is a perfect study | There is no perfect study.
+- This is a perfect study without any problem | There is no perfect study.
 - This is honest | Every study has weak points.
 - This is the rule | It is normal to name limits.
 Q What is a good limit sentence <b>made of</b>?
 + The weak point and what it means for the results | "Convenience sample, so maybe not true for all."
-- The weak point and an excuse | "We had no time" does not help the reader.
+- The weak point and an excuse for why it happened | "We had no time" does not help the reader.
 - Only the weak point | Also say what it means.
 - A promise that all is fine | The reader wants to know the weak point.
 Q After you saw the data, you find a <b>new</b> surprising link. What do you do?
 + Report it as something new to test in a later study | You did not expect it before.
-- Write it as H1, as if you had known it | This is dishonest.
+- Write it as H1, as if you had known it from the start | This is dishonest.
 - Delete it | It can be interesting. Just say that it was not planned.
 - Say that it is proven | One surprise can be luck.
 Q Which one is <b>dishonest</b>?
@@ -171,7 +171,7 @@ Q In the results part you have shown that the questions measure well. What comes
 Q What does <b>not</b> belong in the results part?
 + "We think that firms should lower prices." | This is advice. It belongs to the discussion.
 - "The AVE of trust is 0.61." | This is a fact. You had to find what does <b>not</b> belong there.
-- "The path is 0.38 (p = 0.001)." | This is a fact. You had to find what does <b>not</b> belong there.
+- "The path is 0.38, and it is significant (p = 0.001)." | This is a fact. You had to find what does <b>not</b> belong there.
 - "R² of loyalty is 0.52." | This is a fact. You had to find what does <b>not</b> belong there.
 Q Where do you put the table with loadings, reliability and AVE?
 + At the start of the results | It shows that the questions work.
@@ -187,7 +187,7 @@ Q Why does the reader want to see the <b>measurement</b> before the arrows?
 + Bad questions make the arrows useless | First show that the ruler is good.
 - The arrows are secret | They are shown just after it.
 - The alphabet says so | M comes before S, but this is not the reason.
-- The tables are smaller | The size is not the reason.
+- The tables of this part are smaller | The size is not the reason.
 Q What comes <b>before</b> the results part?
 + The method | First how you did it, then what you found.
 - The discussion | It comes after the results.
@@ -212,7 +212,7 @@ Q You have a <b>formative</b> construct too. Where do you report its checks?
 + In the measurement part, before the paths | Redundancy analysis, VIF and weights.
 - After the paths | You need good measures first.
 - In the discussion | The checks are facts, so they belong to the results.
-- Nowhere, it needs no check | It needs other checks, not none.
+- Nowhere, because it does not need a check | It needs other checks, not none.
 
 @14-causal ! What can one survey at one time show?
 Q Which word is <b>too strong</b> for one survey at one time?
@@ -222,7 +222,7 @@ Q Which word is <b>too strong</b> for one survey at one time?
 - "is related to" | This is a careful word. You had to find the one that is too strong.
 Q "Our survey shows that ads make people happy." How do you write it more carefully?
 + "People who see more ads are also happier." | You only say that the two go together.
-- "Ads always make people happy." | This is even stronger.
+- "Ads always make all people happy." | This is even stronger.
 - "Happy people cause ads." | This is a cause too, just the other way.
 - "Ads are happiness." | Two things can be linked and still be different.
 Q Which study can say <b>most</b> about a cause?
@@ -232,7 +232,7 @@ Q Which study can say <b>most</b> about a cause?
 - A survey with 10,000 people at one time | More people do not show what came first.
 Q In a hypothesis you write "Trust has a positive <b>effect</b> on loyalty". Is this OK?
 + Yes, "effect" is the normal word for an arrow in the model | Be careful when you speak about the real world.
-- No, this word is never allowed | For a path it is the normal word.
+- No, this word is never allowed in a report on a survey | For a path it is the normal word.
 - Yes, because the survey proves it | A survey does not prove a cause.
 - No, you must write "destroys" | This would be a negative effect.
 Q You asked the same people in <b>March and in June</b>. Trust was measured first. What is better now?
@@ -243,7 +243,7 @@ Q You asked the same people in <b>March and in June</b>. Trust was measured firs
 Q "Loyal customers trust us more." Your friend reads: "Trust makes them loyal." Could it also be the <b>other way</b>?
 + Yes, maybe loyal customers learn to trust the firm | One survey cannot tell you the direction.
 - No, arrows never lie | You drew the arrow yourself.
-- No, trust always comes first | You did not measure this.
+- No, because trust always comes first in life | You did not measure this.
 - Yes, and this is now proven | One survey cannot prove this either.
 Q Which sentence belongs in the <b>limits</b> of a study with one survey?
 + "We cannot say what came first." | This is the weak point of one point in time.
@@ -254,12 +254,12 @@ Q Why does a <b>theory</b> help you to speak about the direction?
 + It gives a good reason why X should come first | But it is still not a proof.
 - It replaces the data | You need both.
 - It proves the direction | It only gives a good reason.
-- It makes the p-value smaller | It does not change the numbers.
+- It makes the p-value of the arrow smaller | It does not change the numbers.
 Q A newspaper writes: "Study proves: loyal customers live longer." What is wrong?
 + "Proves" is too strong, and maybe health explains both | They are only linked.
 - Nothing | One study does not prove a cause.
 - "Loyal" is a wrong word | The problem is the word "proves".
-- The study needs a higher R² | R² does not show a cause.
+- The study needs a higher R² before it can prove this | R² does not show a cause.
 Q Your path is 0.55 with p < 0.001. Does this change what you can say about the <b>cause</b>?
 + No, a strong link is still only a link | How you collected the data decides this.
 - Yes, above 0.50 it is a cause | There is no such limit.
@@ -270,11 +270,11 @@ Q Your path is 0.55 with p < 0.001. Does this change what you can say about the 
 Q "Why did you use <b>10,000</b> bootstrap samples?" What is the best answer?
 + "So that the p-values stay nearly the same when you run it again." | This is a reason.
 - "The program had this number." | This is not a reason.
-- "Because we had 10,000 people." | The number of samples is not the number of people.
+- "Because we had 10,000 people who answered our survey." | The number of samples is not the number of people.
 - "Because more is more." | Say what it is good for.
 Q "Why is <b>service</b> formative in your model?" What is the best answer?
 + "Delivery, returns and staff are different parts that build service." | You explain it with the meaning.
-- "Because the alpha was too low." | You decide it from the meaning, before you see the numbers.
+- "Because the alpha was too low, so we changed it to formative." | You decide it from the meaning, before you see the numbers.
 - "Because our teacher likes it." | This is not a reason from research.
 - "All constructs are formative." | Trust, for example, is normally reflective.
 Q They ask about a part that <b>another student</b> in your group wrote. What do you do?
@@ -284,37 +284,37 @@ Q They ask about a part that <b>another student</b> in your group wrote. What do
 - Talk about your own part | Answer the question that they ask.
 Q "What is the <b>weak point</b> of your sample?" What is the best answer?
 + "We asked people online, so older people are probably missing." | You name it and say what it means.
-- "There is none." | Every sample has a weak point.
+- "There is none, because we asked a lot of people." | Every sample has a weak point.
 - "It was too much work." | This is not a weak point of the sample.
 - "You must tell us." | You should know your own study.
 Q Which <b>three steps</b> make a good answer?
 + What you did, why you did it, what the weak point is | Short and complete.
-- Your name, your age, your group | They ask about your study.
+- Your name, your age and what your group did | They ask about your study.
 - What you did, what you did, what you did | The reason is missing.
 - A joke, a joke, a result | Give a reason and a weak point.
 Q You do <b>not know</b> the answer. What is the best thing to do?
 + Say what you do know, and think out loud | The examiner sees how you think.
-- Say nothing for ten minutes | You lose all the time.
+- Say nothing until the ten minutes are over | You lose all the time.
 - Make up a number | Made-up numbers are dishonest.
 - Talk about the weather | Stay with the question.
 Q "Why did you use <b>HTMT</b>?" What is the best answer?
 + "It finds constructs that are too much alike better than the old check." | This is a real reason.
 - "The name sounds good." | This is not a reason.
-- "Because HTMT must be high." | Low is good for HTMT.
+- "Because HTMT must be as high as possible for a good construct." | Low is good for HTMT.
 - "For our formative construct." | HTMT is for reflective constructs.
 Q How do you best <b>train</b> for the oral?
 + Say the answers out loud before you look at the model answer | In the exam you must speak too.
-- Read the report ten times without speaking | You must be able to say it in your own words.
+- Read the report ten times without speaking a single word | You must be able to say it in your own words.
 - Learn only your own part | They can ask about every part.
 - Learn the page numbers | They ask about reasons and not about pages.
 Q "Is your result <b>true for all</b> customers in Europe?" What is the best answer?
 + "No, we asked only Danish students. It may be different for others." | Honest and clear.
 - "Yes, of course." | Your sample cannot show this.
-- "Yes, because p is small." | A small p does not make a sample better.
+- "Yes, because the p-value of our main path is very small." | A small p does not make a sample better.
 - "No, our study is worthless." | It is useful, but it has a limit.
 Q "Why did you keep a question with a <b>loading of 0.65</b>?" What is the best answer?
 + "AVE and reliability were fine, and the question is important for the meaning." | This is the rule for 0.40 to 0.708.
-- "0.65 is above 0.708." | It is below.
+- "0.65 is above the limit of 0.708, so there was no reason to delete it." | It is below.
 - "We forgot to delete it." | Give a reason from the rules.
 - "Loadings do not matter." | They do.
 
@@ -327,7 +327,7 @@ Q What does it mean that a study can be <b>repeated</b>?
 Q Which detail helps others <b>most</b> to repeat your analysis?
 + The program with its version and the settings | Then they can do the same steps.
 - The colour of your tables | This changes nothing in the analysis.
-- How long you worked | This does not help them.
+- How many hours you have worked on it | This does not help them.
 - The name of your computer | This changes nothing in the analysis.
 Q Why do you put all your <b>survey questions</b> in the appendix?
 + Others can see and use what you asked | And they can judge your measures.
@@ -336,7 +336,7 @@ Q Why do you put all your <b>survey questions</b> in the appendix?
 - The people want to see them again | It is for the readers of the study.
 Q "We cleaned the data." What is <b>missing</b> in this sentence?
 + How you did it, for example whom you removed and why | Else nobody can do the same.
-- The name of the person who did it | This is not needed.
+- The name of the person in your group who did it | This is not needed.
 - How long it took | This is not needed.
 - Nothing | Nobody can copy this step.
 Q Two groups use the same data and get <b>different</b> results. What should they compare first?
@@ -348,10 +348,10 @@ Q Which sentence belongs to a report that can be <b>repeated</b>?
 + "We used 10,000 bootstrap samples and percentile intervals." | Clear settings.
 - "We used the normal settings." | Nobody knows what "normal" means.
 - "We used many samples." | How many?
-- "The computer did the rest." | Say what it did.
+- "The computer did the rest of the work for us." | Say what it did.
 Q Why do you name the <b>version</b> of the program?
 + Another version can calculate in a slightly different way | Then others can get other numbers.
-- The newest version is always right | Older ones can be right too.
+- The newest version is always right, the old ones are wrong | Older ones can be right too.
 - The firm pays you for it | Nobody pays you for it.
 - It makes the p-value smaller | It does not change the numbers.
 Q Your data is private. How can others still <b>follow</b> your study?
@@ -366,7 +366,7 @@ Q Which one is <b>not</b> a good reason to report your settings?
 - "Then the reader understands how we got the numbers" | This is a good reason. You had to find the bad one.
 Q Who is happy about a very clear <b>method</b> part?
 + A researcher who wants to do the same study in another country | All the steps are there.
-- A manager who only wants the advice | The advice is in the discussion.
+- A manager who only wants to read the advice at the end | The advice is in the discussion.
 - Nobody | It is one of the most important parts.
 - Only the printer | It is for the readers.
 

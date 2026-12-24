@@ -43,7 +43,7 @@ Q A guest rates the room with 6, another with 3. What can you say for sure?
 Q What makes a 1 to 7 scale better for taking a mean?
 + Clear labels and the same distance on both sides of the middle | Then people see it as equal steps.
 - Labels that only praise the product | Then the scale is not balanced, and people are pushed up.
-- A different scale for each person | Then you cannot put the answers together.
+- A different scale for each person, so that everybody feels fine | Then you cannot put the answers together.
 - No middle and no labels at all | Then each person understands the numbers in another way.
 Q Is the step from 1 to 2 on an agree scale <b>surely</b> as big as the step from 6 to 7?
 + No, we only treat it like that | Strictly you know only the order. With a well-made scale, researchers treat the steps as equal.
@@ -89,7 +89,7 @@ Q Which one has <b>no</b> true zero?
 - The waiting time in minutes | 0 minutes means no waiting. That is a true zero.
 Q Which sentence needs a <b>ratio</b> scale to be right?
 + "This firm sells three times as much as that one." | "Three times as much" only works with a true zero, like in sales.
-- "This firm is in first place." | A place needs only an order. Ordinal is enough.
+- "This firm is in first place, and that one is second." | A place needs only an order. Ordinal is enough.
 - "This firm is from Spain." | A country is only a name. Nominal is enough.
 - "It is 5 °C warmer than yesterday." | For a difference you need equal steps. Interval is enough.
 Q Interval and ratio have one thing in common. Which one?
@@ -99,7 +99,7 @@ Q Interval and ratio have one thing in common. Which one?
 - No order | Both have an order.
 Q You can turn an answer on a ratio scale into groups like low, middle, high. What do you lose?
 + The exact steps between the numbers | "High" can be 100 or 1,000. Now you only have an order.
-- The order | Low, middle and high still have an order.
+- The order of the groups from low to high | Low, middle and high still have an order.
 - Nothing | You do lose something. Two people in the same group can have very different numbers.
 - The names | You even get names now: low, middle and high. You lose the exact numbers.
 Q Which question gives you a <b>ratio</b> scale?
@@ -188,7 +188,7 @@ Q Flight delays in minutes: 5, 5, 10, 10, 15 and 300. A newspaper writes "averag
 - The average should be 300 | 300 is the one flight that was very late.
 Q When are the mean and the median <b>about the same</b>?
 + When the numbers lie evenly around the middle | Then nothing pulls the mean to one side.
-- When there is one very high number | Then the mean goes up and the median stays.
+- When there is one very high number in the data | Then the mean goes up and the median stays.
 - When there is one very low number | Then the mean goes down and the median stays.
 - Never | They are often close, for example for 4, 5 and 6: both are 5.
 Q House prices in a town: most cost about 300, and three cost over 5,000 (thousand euro). What should a normal buyer look at?
@@ -236,13 +236,13 @@ Q One person skipped 9 of 30 questions. What do you do?
 Q One person skipped 2 of 40 questions. For both questions, only 1% of all people have a gap. What do you do?
 + Keep the person and fill in the means | 5% missing for the person is below 15%, and 1% per question is below 5%.
 - Take the person out | You would lose 38 good answers. The limit for one person is 15%.
-- Take out both questions | Nearly everybody has answered them. They are good questions.
+- Take out both questions for all people | Nearly everybody has answered them. They are good questions.
 - Ask the person's friend | You cannot take the answers of another person.
 Q Which two things do you check when answers are missing?
 + How much is missing for each person and for each question | The limits are about 15% for a person and 5% for a question.
 - How old and how rich the people are | This can be useful, but it does not tell you how much is missing.
 - The mean and the median of the full data | They show the middle and not the gaps.
-- The name and the address of each person | People should be anonymous. And this does not tell you how much is missing.
+- The name and the address of each person who has a gap | People should be anonymous. And this does not tell you how much is missing.
 Q What does <b>casewise deletion</b> mean?
 + You leave out the full person | One case is one person. All answers of this person go.
 - You leave out the full question | "Case" means person and not question.
@@ -287,7 +287,7 @@ Q Why do you use mean replacement only when <b>little</b> is missing?
 - With many gaps, the program stops | The program can do it. But the result would not be good.
 Q Real answers: 2, 4, 6, 8. One more person has a gap. You fill in the mean, 5. What is a bit untrue now?
 + This person looks perfectly average | You do not know the real answer. It could be 1 or 9.
-- The sum of the numbers | The new sum is 25, and this fits to 5 numbers with the mean 5.
+- The sum of the five numbers is wrong | The new sum is 25, and this fits to 5 numbers with the mean 5.
 - The number of people | There are 5 people, and that is right.
 - The mean | The mean was 5 and it is still 5.
 Q Which sentence about mean replacement is right?
@@ -317,7 +317,7 @@ Q When you put in the mean, what do you pretend?
 - That the question does not count | The question counts, and you even fill its gaps.
 Q 1% is missing, and you use the mean. Your friend says the spread gets smaller. Who is right to worry?
 + It gets a bit smaller, but with 1% this is no problem | That is why there is a limit of 5%.
-- Your friend, you must never do this | Below 5% it is accepted.
+- Your friend, you must never fill in a mean for a gap | Below 5% it is accepted.
 - Nobody, the spread does not change at all | It does change a little. With 1% you can hardly see it.
 - Your friend, the mean is now wrong | The mean stays the same.
 
@@ -350,7 +350,7 @@ Q Answers of four people to ten questions. Who is the straight-liner?
 Q Why are straight-line answers <b>bad</b> for your study?
 + They make questions look linked that are not | The same number everywhere looks like everything goes together.
 - They make the sample smaller | The person is still in the data. That is the problem.
-- They have too many gaps | They have no gaps at all.
+- They leave too many gaps in the data for a test | They have no gaps at all.
 - They are always low | They can be low, middle or high. The problem is that they are all the same.
 Q "I never fly." And later: "I flew three times this year." What do you see in this person's answers?
 + A contradiction | Both cannot be true. This person did not read well.
@@ -438,7 +438,7 @@ Q A bank has 1,000 private customers and 4 that move millions. The numbers are r
 - Say that all customers move millions | Only 4 of about 1,000 do.
 Q When is it <b>right</b> to delete an outlier?
 + When it is a mistake that you cannot repair | Then the number is not true and not useful.
-- When it makes your result worse | You may not delete data because you do not like it.
+- When it makes the result of your study look worse | You may not delete data because you do not like it.
 - When it is higher than the mean | About half of all numbers are higher than the mean.
 - When the person is unusual | Unusual people are real people. They can teach you something.
 Q A few shoppers spend ten times more than all others. What could you learn from them?
@@ -474,7 +474,7 @@ Q An airline sees 5 passengers with 150 flights a year. The staff say: "These ar
 Q You show your results with and without 3 unusual firms, and both are nearly the same. What do you learn?
 + The 3 firms do not change your result | That is good news. You can keep them and say so.
 - The 3 firms are mistakes | You cannot see this here. You only see that they do not matter much.
-- Your sample is too small | If a few firms do not change the result, this is a good sign.
+- Your sample of firms is too small to use | If a few firms do not change the result, this is a good sign.
 - You must delete all firms | There is no reason for this.
 
 @3-scales

@@ -35,7 +35,7 @@ Q What does <b>full</b> mediation mean?
 Q What does <b>partial</b> mediation mean?
 + A part of the effect goes through the mediator, a part goes direct | Both ways are significant.
 - Only a part of the people answered | It is not about the people.
-- The mediator has only one question | It is not about the questions.
+- The mediator has only one question, so it is measured only in part | It is not about the questions.
 - The effect is not significant | Both effects are significant here.
 Q Ads make people trust a firm, and trust makes them buy. The direct arrow "ads → buying" is not significant. What do you tell the boss?
 + Ads only help because they build trust | The full effect goes through trust.
@@ -101,7 +101,7 @@ Q A new app saves time (this makes users happy) but also sends many messages (th
 - At none of them | The two effects tell the firm what to do.
 Q Indirect <b>0.18</b> (p = 0.01) and direct <b>−0.05</b> (p = 0.44). Is this competitive?
 + No, the direct effect is not significant | So it is indirect-only.
-- Yes, the signs are different | The sign counts only if both are significant.
+- Yes, the two signs are different | The sign counts only if both are significant.
 - Yes, one is minus | The sign counts only if both are significant.
 - No, both must be minus | For competitive, one is plus and one is minus.
 Q Which of these is a kind of <b>partial</b> mediation?
@@ -114,7 +114,7 @@ Q Which of these is a kind of <b>partial</b> mediation?
 Q Why should you <b>not</b> use the Sobel test for an indirect effect?
 + It needs normal data, and a × b is mostly not normal | So it often misses a real effect.
 - It is only for big firms | This has nothing to do with firms.
-- It needs 10,000 people | This is not the reason.
+- It needs at least 10,000 people in every study | This is not the reason.
 - It finds too many effects | It is the other way round. It misses effects.
 Q You bootstrap an indirect effect. The 95% interval goes from <b>0.08 to 0.31</b>. What do you say?
 + The indirect effect is significant | 0 is not inside.
@@ -139,21 +139,21 @@ Q Path a and path b are both significant. Do you still need to test a × b?
 Q A test is called "weak". What does this mean for the Sobel test?
 + It often misses an effect that is really there | Its power is low.
 - It is easy to use | "Weak" is about finding effects.
-- It only finds strong constructs | It is about effects and not about constructs.
+- It only finds constructs that are strong | It is about effects and not about constructs.
 - It breaks the computer | It is about finding effects.
 Q An old thesis used the Sobel test and found "no mediation". What could you do?
 + Test the indirect effect again with bootstrapping | Maybe the old test missed it.
-- Believe it, old tests are always right | This test often misses real effects.
+- Believe it, because old tests are always right | This test often misses real effects.
 - Delete the mediator | First test it in a good way.
 - Add the two paths | You must multiply, and then test.
 Q What does the bootstrap do with a <b>mediation</b> model?
 + It calculates a × b for each of the 10,000 samples | So you see how much the indirect effect jumps.
 - It asks for a new mediator | You choose the mediator from theory.
-- It removes the direct arrow | The arrow stays in the model.
+- It removes the direct arrow from every sample | The arrow stays in the model.
 - It makes a × b normal | It does not need a normal curve.
 Q What must you do <b>before</b> you test the indirect effect?
 + Explain with theory why this mediator is in the middle | And check that your questions measure well.
-- Delete the direct arrow | You need it to find the type.
+- Delete the direct arrow between X and Y from the model | You need it to find the type.
 - Turn the arrows around | They come from your theory.
 - Nothing, just start | A mediator without theory is only a number.
 Q Which test for an indirect effect fits data that is <b>not normal</b>?
@@ -175,17 +175,17 @@ Q What is a <b>specific</b> indirect effect?
 - The effect for one person | Effects are for the full sample.
 Q You test trust alone and get 0.25. With joy in the model, trust gets only 0.10. Why?
 + Trust took credit for the work of joy before | The two overlap.
-- Trust is not a mediator any more | It can still be one, just a smaller one.
+- Trust is not a mediator any more in this model | It can still be one, just a smaller one.
 - The program made a mistake | This is normal when mediators overlap.
 - People trust less now | The answers did not change.
 Q You have two mediators. Why is <b>one model</b> with both better than two models?
 + You see what each one does next to the other | In two models, each can take credit for the other.
 - One model is faster to draw | This is not the reason.
 - Two models are not allowed | You may, but the result can be wrong.
-- One model needs no bootstrapping | You always need it for the test.
+- One model does not need any bootstrapping | You always need it for the test.
 Q The way through trust is significant, the way through joy is not. Both are in one model. What do you say?
 + Trust carries the effect, joy does not | You look at each specific indirect effect.
-- There is no mediation | Trust is a mediator here.
+- There is no mediation in this model at all | Trust is a mediator here.
 - Both carry the effect | The way through joy is not significant.
 - You must delete trust | It is the one that works.
 Q "Service works because people feel safe, and also because they save time." How many mediators do you see?
@@ -200,7 +200,7 @@ Q Specific indirect effects: trust 0.20, joy −0.20. The total indirect effect 
 - Nothing | The reader should know both.
 Q What can go wrong when you add trust and joy together into <b>one</b> mediator?
 + You cannot see which one carries the effect | They are two different ideas.
-- The model has too many arrows | It has fewer arrows.
+- The model has too many arrows after this step | It has fewer arrows.
 - The people must answer again | You already have the answers.
 - The effect becomes a moderator | Joining two things does not do this.
 Q Which picture shows <b>two mediators</b>?
@@ -264,13 +264,13 @@ Q A hotel finds: breakfast matters much for families and little for business gue
 + To put the money for breakfast into family hotels | The effect is not the same for all guests.
 - That breakfast does not matter | It matters much for families.
 - That business guests become families | The type of guest does not change.
-- That families should be asked twice | This has nothing to do with it.
+- That families should answer the survey two times | This has nothing to do with it.
 
 @11-simpleeff ! The data is standardized. So the average of the moderator is 0.
 Q Why is the path from X to Y true for an <b>average</b> moderator?
 + The average is 0, and 0 times the interaction adds nothing | The data is standardized.
 - Most people are average | This is not the reason. Look at the formula.
-- The program deletes all others | Nobody is deleted.
+- The program deletes all the people who are not average | Nobody is deleted.
 - The moderator has no effect | It does. But at 0 its part disappears.
 Q What is the name for the path from X to Y when a moderator is in the model?
 + Simple effect | It is true for an average value of the moderator.
@@ -289,7 +289,7 @@ Q Effect of ads 0.30, interaction with age −0.20. For which people is the effe
 - All people | With a moderator the effect is not the same for all.
 Q "The effect of price is −0.35 for everybody." Your model has a significant moderator. What is wrong?
 + The effect is −0.35 only for an average moderator | For others it is stronger or weaker.
-- It must be +0.35 | The sign is not the problem.
+- The effect must be +0.35 for everybody | The sign is not the problem.
 - Price has no effect | It has one. It just changes.
 - Nothing | With a moderator the effect is not the same for everybody.
 Q In standardized data, what does the moderator value <b>0</b> mean?
@@ -301,7 +301,7 @@ Q In standardized data, what does the moderator value <b>−1</b> mean?
 + One standard deviation below average | The mean is 0 and the standard deviation is 1.
 - One year younger | The unit is standard deviations and not years.
 - A mistake in the data | A minus is normal here.
-- The average | The average is 0.
+- Exactly the average of all people | The average is 0.
 Q Simple effect 0.25, interaction 0.05. How do you <b>report</b> the 0.25?
 + "For customers with average switching costs, the effect is 0.25." | You say for whom it is true.
 - "For all customers the effect is 0.25." | It is not the same for everybody.
@@ -323,10 +323,10 @@ Q What happens in <b>stage 1</b> of the two-stage approach?
 + You run the model without the interaction and save the scores | One score per person and construct.
 - You multiply the scores | This is stage 2.
 - You collect new data | You use the data that you have.
-- You draw the slope plot | You do this at the end.
+- You draw the slope plot and look if the two lines are parallel | You do this at the end.
 Q What happens in <b>stage 2</b> of the two-stage approach?
 + You multiply the two scores and put the result in the model | This is the interaction term.
-- You run the model without the interaction | This is stage 1.
+- You run the model without the interaction one more time | This is stage 1.
 - You delete the moderator | You need it.
 - You check the VIF of the people | People have no VIF.
 Q Your moderator is a <b>formative</b> construct. Which approach works?
@@ -347,11 +347,11 @@ Q Anna has satisfaction 1.5 and switching costs 2. What is her value on the <b>i
 Q What is a <b>score</b> in the two-stage approach?
 + One number per person for a construct | It is made from the answers of this person.
 - The grade of the model | A score belongs to a person and a construct.
-- The number of questions | A score is made from the answers.
+- The number of questions of a construct | A score is made from the answers.
 - The p-value of a path | This is not a score.
 Q Why is it called <b>two-stage</b>?
 + First you get the scores, then you use them for the interaction | Two steps one after the other.
-- You need two surveys | One is enough.
+- You need two surveys with the same people, one after the other | One is enough.
 - You need two moderators | One is enough.
 - The model must have two outcomes | One is enough.
 Q The product indicator approach multiplies all questions of X with all questions of the moderator. 3 and 4 questions give how many products?
@@ -374,7 +374,7 @@ Q Which advantage does the two-stage approach <b>not</b> have?
 Q One line in the slope plot goes up strongly, the other is nearly flat. What does it mean?
 + The effect depends on the moderator | Strong for one group, weak for the other.
 - There is no moderation | Then the lines would be parallel.
-- There is full mediation | A slope plot is about moderation.
+- There is a full mediation in the model | A slope plot is about moderation.
 - The data is wrong | This is a normal and interesting result.
 Q In the slope plot, the line for <b>high</b> switching costs is steeper. What does it mean?
 + Satisfaction matters more when switching costs are high | Steeper = stronger effect.
@@ -384,7 +384,7 @@ Q In the slope plot, the line for <b>high</b> switching costs is steeper. What d
 Q The lines <b>cross</b> like an X: one goes up, one goes down. What does it mean?
 + The effect is plus for one group and minus for the other | This is strong moderation.
 - There is no moderation | Then the lines would be parallel.
-- Both groups have the same effect | One goes up and one goes down.
+- Both groups have the same effect, but not the same level | One goes up and one goes down.
 - The plot is wrong | Lines may cross.
 Q What do the two lines in a slope plot normally stand for?
 + A low and a high value of the moderator | So you can compare the two effects.
@@ -394,7 +394,7 @@ Q What do the two lines in a slope plot normally stand for?
 Q The lines are parallel, but one is <b>higher</b>. What does this tell you?
 + The moderator changes the level of Y, but not the effect of X | This is why you also draw its direct arrow.
 - The effect of X is stronger in the higher group | Parallel = the same effect.
-- Nothing is different | The level is different.
+- Nothing is different between the two groups of customers | The level is different.
 - There is moderation | For this the slopes must be different.
 Q Slopes of three plots. Which one shows the <b>strongest</b> moderation?
 + 0.10 and 0.70 | The two effects are most different.
@@ -413,12 +413,12 @@ Q Both lines are <b>flat</b>. What does this mean?
 - Y is 0 | The level can be high. It just does not change.
 Q Why is a slope plot useful in a report?
 + The reader sees at once how the effect changes | It is easier than a number for the interaction.
-- It replaces the p-value | You still need it.
+- It replaces the p-value of the interaction | You still need it.
 - It shows the sample size | You do not see it there.
 - It makes the effect stronger | A picture does not change the effect.
 Q The lines look <b>a little</b> different, but the interaction has p = 0.47. What do you say?
 + There is no moderation, the difference can be luck | Always check the p-value too.
-- There is moderation, I can see it | A small difference can be luck.
+- There is moderation, because I can see it in the plot | A small difference can be luck.
 - The plot is wrong | It shows the numbers. They are just not significant.
 - There is mediation | A slope plot does not show this.
 
@@ -426,7 +426,7 @@ Q The lines look <b>a little</b> different, but the interaction has p = 0.47. Wh
 Q Your model has "satisfaction → loyalty" and the interaction, but <b>no arrow</b> from switching costs to loyalty. What is the problem?
 + The interaction may get credit for what switching costs do alone | So the result can be wrong.
 - The model has a loop | A loop goes back to the start. There is none here.
-- Loyalty is no outcome any more | It still is.
+- Loyalty is no outcome any more, so the model cannot be calculated | It still is.
 - No problem | The moderator can also change loyalty by itself.
 Q Which three arrows must point at the outcome Y in a moderation model?
 + X, the moderator and the interaction | All three can explain something.

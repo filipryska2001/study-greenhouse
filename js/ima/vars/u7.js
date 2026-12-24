@@ -31,16 +31,16 @@ Q A path from price to satisfaction is <b>−0.30</b>. What does the minus mean?
 + When price goes up, satisfaction goes down | The two move in opposite directions.
 - The path is not significant | A minus only shows the direction.
 - The model is wrong | A minus is normal, for example for price.
-- Satisfaction is negative | It is about the link and not about the level.
+- The satisfaction of the customers is negative | It is about the link and not about the level.
 Q What is a <b>path coefficient</b> close to?
 + A standardized regression coefficient | Both are normally between −1 and 1 and show the strength of a link.
-- A mean | A mean shows the middle of the answers.
+- The mean of all the answers to a question | A mean shows the middle of the answers.
 - A sample size | It counts people.
 - A p-value | It tells you if a link could be just luck.
 Q You could test the chain with three separate regressions. What is the advantage of SEM?
 + It tests all links at once and works with constructs | It also takes into account that answers are never perfect.
 - It needs no data | Every method needs data.
-- It proves what is the cause | The arrows come from your theory. SEM does not prove them.
+- It proves which construct is the cause of the others | The arrows come from your theory. SEM does not prove them.
 - It makes every path significant | It shows what is in the data, and no more.
 Q What can SEM work with that you <b>cannot see</b> directly?
 + Constructs like trust | It measures them with several survey questions.
@@ -62,7 +62,7 @@ Q In which case is one normal regression <b>enough</b>?
 Q PLS-SEM gives a high R² for loyalty. Why is this no surprise?
 + Its goal is to explain as much of the outcomes as possible | A high R² means that a lot is explained.
 - R² is always 1 in PLS-SEM | It can be any number from 0 to 1.
-- It deletes the people who do not fit | It uses all people.
+- It deletes all the people who do not fit into the model | It uses all people.
 - It copies the covariance table | This is the goal of CB-SEM.
 Q Which method wants to copy the table of all <b>covariances</b> as well as possible?
 + CB-SEM | If the theory can copy the real table, it fits the data.
@@ -76,12 +76,12 @@ Q "What will our customers do next year?" Which kind of SEM fits this goal bette
 - None, you need a t-test | A t-test only compares two means.
 Q What does PLS-SEM make as <b>small</b> as possible?
 + The part of the outcomes that is not explained | Then R² gets as high as possible.
-- The number of questions | You choose the questions, not the method.
+- The number of questions that people must answer | You choose the questions, not the method.
 - The number of arrows | You draw the arrows from your theory.
 - The sample | You want a big sample, not a small one.
 Q What is a <b>covariance</b>?
 + A number that shows how two questions move together | It is like a correlation.
-- The part of an answer that is just luck | This is closer to the error.
+- The part of an answer that is just luck or noise | This is closer to the error.
 - The number of outcomes | This is something that you count in the drawing.
 - The mean of two questions | A mean shows the level. A covariance shows if they move together.
 Q Which programs are known for <b>CB-SEM</b>?
@@ -101,7 +101,7 @@ Q Which program is known for <b>PLS-SEM</b>?
 - Word | You write your report there.
 Q A boss asks: "What drives loyalty the most?" Why does PLS-SEM fit?
 + It explains the outcome and shows how strong each driver is | You can compare the paths.
-- It shows which customers are alike | This is cluster analysis.
+- It shows which customers are alike and puts them into groups | This is cluster analysis.
 - It shows that the theory is true | No method can prove a theory.
 - It needs no survey | It needs data like all other methods.
 Q PLS-SEM and CB-SEM: what do they have in <b>common</b>?
@@ -113,7 +113,7 @@ Q PLS-SEM and CB-SEM: what do they have in <b>common</b>?
 @7-inner ! Inner = between the circles. Outer = between a circle and its boxes.
 Q What is the <b>outer</b> model?
 + The links between a construct and its questions | It is also called the measurement model.
-- The arrows between the constructs | This is the inner model.
+- The arrows that go between the constructs | This is the inner model.
 - The people outside of the sample | They are not in any model.
 - The constructs that nobody measured | Every construct needs a measure.
 Q In a drawing of a path model, what is a <b>circle</b>?
@@ -123,7 +123,7 @@ Q In a drawing of a path model, what is a <b>circle</b>?
 - A person | People are not drawn.
 Q In a drawing of a path model, what is a <b>box</b>?
 + An indicator, so a survey question | You can see the answers to it directly.
-- A construct | A construct is a circle.
+- A construct that nobody can see | A construct is a circle.
 - A hypothesis | A hypothesis is an arrow between circles.
 - An outcome | An outcome is a circle with an arrow pointing at it.
 Q "Trust → loyalty" belongs to which part of the model?
@@ -195,7 +195,7 @@ Q "Being drunk" is measured with "I walk strangely" and "I speak unclearly". Why
 - Only one of them can be true | They normally come together.
 Q "Being drunk" is measured with number of beers and number of wines. Why is this <b>formative</b>?
 + Both build it, and one can be high without the other | A person can drink five beers and no wine.
-- Both are signs of being drunk | They are causes and not signs.
+- Both are signs of being drunk, so they go up together | They are causes and not signs.
 - They always go up together | People often drink only one of them.
 - They are numbers | Numbers can be used in both kinds of measure.
 Q What do you expect from the answers to three <b>reflective</b> questions on joy?
@@ -207,7 +207,7 @@ Q Which set is <b>reflective</b>?
 + "I like this shop", "This shop makes me happy", "I enjoy this shop" | All three say nearly the same.
 - Low prices, long opening hours, big car park | Three different parts. This is formative.
 - Number of e-mails, letters and calls | Three different parts. This is formative.
-- Size of the house, number of cars, savings | Three different parts. This is formative.
+- The size of the house, the number of cars, the money you have saved | Three different parts. This is formative.
 Q Which set is <b>formative</b>?
 + Fast Wi-Fi, quiet room, good breakfast | Three different parts that build a good stay.
 - "I trust them", "I can rely on them", "They are honest" | All go up together. This is reflective.
@@ -234,7 +234,7 @@ Q How can you see in a drawing which kind of measure it is?
 + By the direction of the arrows between circle and boxes | Out = reflective. In = formative.
 - By the number of boxes | Both kinds can have many boxes.
 - By the size of the circle | The size means nothing.
-- By the colour of the arrows | The direction counts, not the colour.
+- By the colour of the arrows between the circles | The direction counts, not the colour.
 Q Two constructs: at A the arrows go in from the boxes, at B they go out to the boxes. Which one is right?
 + A is formative, B is reflective | In = formative. Out = reflective.
 - A is reflective, B is formative | You turned it around.
@@ -243,7 +243,7 @@ Q Two constructs: at A the arrows go in from the boxes, at B they go out to the 
 Q A student draws arrows from beers and wines <b>out of</b> "being drunk". What is wrong?
 + The arrows should go in, because drinks make you drunk | The drinks build the construct.
 - Nothing, this is right | It would mean that being drunk causes the drinks. The course sees it the other way.
-- Beers and wines should be circles | They are measured directly, so they are boxes.
+- Beers and wines should be circles and not boxes | They are measured directly, so they are boxes.
 - There may be only one arrow | There can be many.
 Q May one model have reflective <b>and</b> formative constructs?
 + Yes, you choose for each construct | Trust can be reflective and service formative.
@@ -262,7 +262,7 @@ Q "The answers are like a <b>mirror</b> of the construct." Which word belongs to
 - Standardized | This is about numbers without a unit.
 Q Who decides if a construct is reflective or formative?
 + You, from the meaning of the construct and its questions | You decide before you collect the data.
-- The computer, from the p-values | You must tell the program how to draw it.
+- The computer, from the p-values of the questions | You must tell the program how to draw it.
 - The people who answer | They only answer the questions.
 - The sample size | The number of people does not change the meaning.
 
@@ -286,7 +286,7 @@ Q Why do you <b>not</b> use Cronbach's alpha to decide which part of a formative
 + The parts do not have to agree with each other | Alpha checks if questions say nearly the same.
 - Alpha is only for facts | Alpha is for several questions on the same feeling or idea.
 - Alpha needs only one question | It needs at least two.
-- Alpha is always 1 there | It can be low, and this is no problem there.
+- Alpha is always 1 for a formative construct | It can be low, and this is no problem there.
 Q A formative construct "health" has: sport, sleep, food, smoking. Which reason to drop "smoking" is <b>bad</b>?
 + "It does not go together with the other three" | In a formative construct it does not have to.
 - "Our theory says that smoking is not a part of it" | This can be a good reason, because the meaning decides.
@@ -301,7 +301,7 @@ Q "Service" = delivery + returns + staff. Later you find: staff was dropped. Whi
 + "We measured the full service of the firm" | Without the staff, it is not the full service.
 - "We asked 200 people" | The number of people is still right.
 - "We used a survey" | This is still right.
-- "Delivery is a part of service" | This is still right.
+- "Delivery is one part of the service" | This is still right.
 Q You drop one of three <b>reflective</b> questions on trust. What happens to the meaning?
 + It stays nearly the same | The other two say nearly the same thing.
 - It changes completely | This can happen with formative parts.
@@ -316,7 +316,7 @@ Q A friend says: "Two of the three parts are enough, they are all about service.
 + Each part covers something that the others do not | Fast delivery tells you nothing about the staff.
 - Yes, two are always enough | This can be true for a reflective construct. Here the parts are different.
 - Yes, and one is even better | Then even more of the meaning is lost.
-- No, you always need exactly three | The number is free. The meaning must be complete.
+- No, you always need exactly three parts for a construct | The number is free. The meaning must be complete.
 
 @7-badreason ! Is it about the goal and the model, or is it an excuse?
 Q "We only got 25 answers, so we use PLS-SEM." What do you say?
@@ -341,7 +341,7 @@ Q You have 40 people and want to find a small path of 0.10. Is PLS-SEM the solut
 - No, you need CB-SEM with 40 people | The sample is too small there too.
 Q "My data is not normal." Is this a reason for PLS-SEM?
 + Yes, it is one of the reasons in this unit | PLS-SEM does not need normal data.
-- No, PLS-SEM needs normal data | It does not.
+- No, PLS-SEM works only with normal data | It does not.
 - No, then you need a t-test | A t-test does not test a path model.
 - No, you must delete the data | Data that is not normal is common.
 Q Which sentence sounds like an <b>excuse</b> and not like a reason?
@@ -363,7 +363,7 @@ Q Which reason is a good one for <b>CB-SEM</b> and not for PLS-SEM?
 + I want to test how well the whole theory fits the data | CB-SEM has a test for this.
 - I have formative constructs | This speaks for PLS-SEM.
 - I want to predict | This speaks for PLS-SEM.
-- I need scores for later | This speaks for PLS-SEM.
+- I need a score for each person for a later step | This speaks for PLS-SEM.
 Q In your report you must say why you used PLS-SEM. Which sentence is the best?
 + "We want to predict loyalty, and service is formative." | Both are real reasons.
 - "The sample was too small for other methods." | This alone is not a good reason.
@@ -393,7 +393,7 @@ Q Why do you need <b>more</b> people for a small path?
 - Small paths are always negative | Small and negative are two different things.
 Q What does the number <b>2.486</b> in the formula stand for?
 + A fixed number for a 5% level and 80% power | With another level, you use another number.
-- The smallest path | This is the number that you divide by.
+- The smallest path that you expect in the model | This is the number that you divide by.
 - The number of arrows | You need the arrows for the 10-times rule.
 - The mean of the answers | The formula does not use any answers.
 Q You have 100 people. Is this enough to find a path of 0.10?
@@ -418,14 +418,14 @@ Q Two teams: A wants to find a path of 0.15, B a path of 0.30. Who needs more pe
 - Both need the same | The path is in the formula.
 Q Why is this method better than the <b>10-times rule</b>?
 + It looks at how big an effect you want to find | The 10-times rule only counts arrows, and it often gives too few people.
-- It always gives a smaller number | It often gives a bigger number.
+- It always gives a smaller number of people | It often gives a bigger number.
 - It needs no formula | It has a formula: (2.486 ÷ path)².
 - It counts the arrows better | It does not count arrows at all.
 
 @7-order ! Would you trust a result from a broken ruler?
 Q A friend starts with the path coefficients and loves them. What did your friend forget?
 + To check first if the questions measure well | Bad questions make the paths useless.
-- To delete the small paths | You never delete results because they are small.
+- To delete all the small paths from the model | You never delete results because they are small.
 - To ask the boss | You can check the results without the boss.
 - To draw the model again | It is drawn already. First check the measurement.
 Q The loadings of trust are terrible. What about the path "trust → loyalty" = 0.60?
@@ -450,7 +450,7 @@ Q PLS repeats its steps until the numbers <b>almost stop changing</b>. What is t
 - Rotation | You know this from factor analysis.
 Q The algorithm did <b>not</b> stop before 300 rounds. What do you do?
 + Do not use the results, look for the problem | The numbers were still changing.
-- Use the results, 300 is a lot | The numbers are not stable yet.
+- Use the results, because 300 rounds are a lot | The numbers are not stable yet.
 - Take the mean of all the rounds | You need the stable end result.
 - Set the limit to 10 | Then it stops even earlier, but nothing is solved.
 Q What does the PLS algorithm make for each person and each construct?
@@ -465,7 +465,7 @@ Q You have checked the measurement model, and all is fine. What comes next?
 - The conclusion | First you must look at the arrows.
 Q Which picture explains why you check the measurement first?
 + With a broken ruler you cannot say how long the table is | The questions are the ruler, the arrows are the table.
-- With a long ruler you measure faster | It is about being right and not about being fast.
+- With a long ruler you can measure faster than with a short one | It is about being right and not about being fast.
 - With two tables you need two rulers | This has nothing to do with the order.
 - With no table you need no ruler | This has nothing to do with the order.
 Q When do you look at <b>mediation</b>?
@@ -498,7 +498,7 @@ Q A person misunderstands one question. When is this <b>less</b> bad?
 Q What does "reliable" mean here?
 + The answers to the questions agree with each other | You need at least two questions to see this.
 - The people are honest | You cannot see this from one number.
-- The result is good for the firm | Reliable is not the same as good news.
+- The result is good for the firm and its boss | Reliable is not the same as good news.
 - The construct has a strong effect | This is the path and not the measure.
 Q You used one question for the sales of a firm last year. Is this a problem?
 + No, sales are a fact | One question is fine for facts.
@@ -512,12 +512,12 @@ Q Your survey is too long. Where can you save questions <b>without</b> much risk
 - Ask only once about stress | Then you cannot check how good the measure is.
 Q "Our construct 'love for the brand' has one question. It works, the program shows a loading of 1." What do you say?
 + With one question the loading is always 1, so it tells you nothing | There is nothing to compare it with.
-- Perfect, 1 is the best measure | It is only 1 because there is no other question.
+- Perfect, 1 is the highest loading, so this is the best measure | It is only 1 because there is no other question.
 - 1 is too low | A loading can never be above 1.
 - The program has a mistake | This is normal with one question.
 Q Three questions on joy: two people give 6, 6, 7 and 2, 1, 2. What do you see that you could not see with <b>one</b> question?
 + Each person answers the three in a similar way | So the questions agree with each other.
-- The mean of joy | You also get a mean from one question.
+- The mean of joy for these two people | You also get a mean from one question.
 - Who is happier | You could also see this with one question.
 - The number of people | This has nothing to do with the number of questions.
 Q What is the best plan for a <b>feeling</b> like satisfaction?

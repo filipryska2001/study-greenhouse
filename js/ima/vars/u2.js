@@ -149,11 +149,11 @@ Q A firm sells in 5 countries. It draws customers at random in <b>all 5</b>. Its
 Q You split shops into small, medium and large, and draw 20 at random from each. What are "small, medium and large" here?
 + The strata, the groups you draw from | Strata is the word for these groups. You draw from every one of them.
 - The sampling frame | The frame is the list with the shops. The sizes are the groups that you make from it.
-- The sample | The sample is the 60 shops that you draw.
+- The sample, so all the shops that you ask | The sample is the 60 shops that you draw.
 - The population | The population is all the shops together.
 Q Which one is stratified sampling?
 + 50 members drawn at random from each of 4 clubs, and there are only 4 | Every group is used, and chance picks inside each one.
-- 2 of 40 clubs drawn at random, and all members asked | Only some of the groups are used. That is cluster sampling.
+- 2 of 40 clubs drawn at random, and all members of these two clubs asked | Only some of the groups are used. That is cluster sampling.
 - The first 50 members who walk in | You take who comes first. Chance does not draw anybody.
 - Every 20th name on one long list | This is systematic sampling. No groups are made.
 Q Stratified sampling is a <b>probability</b> sample. Why?
@@ -163,7 +163,7 @@ Q Stratified sampling is a <b>probability</b> sample. Why?
 - It is cheap | It is not cheap: you need lists for all groups. And the price does not decide this.
 Q 5% of the guests of a hotel are families, and you need to learn about them too. What helps?
 + Draw from families and from other guests separately | This is stratified sampling. Then you surely have enough families.
-- Draw a small sample from all guests | Then you may get only one or two families, or none.
+- Draw one small sample from the full list of all guests | Then you may get only one or two families, or none.
 - Ask only guests who are easy to reach | You do not know if families are among them.
 - Take every 10th guest | Then you still get only about 5% families.
 Q Which two steps make up stratified sampling, in the right order?
@@ -346,7 +346,7 @@ Q Which error gets <b>smaller</b> with a bigger sample?
 - Bias from people who do not answer | The same kind of people still does not answer.
 Q What is <b>bias</b>?
 + Something that pushes the result to one side again and again | It does not go away when you repeat the study in the same way.
-- A small difference that comes from chance | This is sampling error.
+- A small difference between samples that comes only from chance | This is sampling error.
 - A person who answers too fast | This is a problem with one person. Bias pushes the whole result.
 - The distance between two answers | This has to do with spread, not with bias.
 Q You call people at home at 10 in the morning. Workers do not pick up. You call twice as many people. What changes?
@@ -367,7 +367,7 @@ Q A magazine once asked 2 million rich people how all Americans would vote. It w
 Q You add 500 answers from the same online group that you used before. Which problem is <b>not</b> solved?
 + People outside the group are still missing | Same place, same kind of people. The bias stays.
 - The sample is too small | This is solved: you have 500 more answers.
-- The chance error is too big | This gets better with more answers.
+- The chance error is too big in a small sample | This gets better with more answers.
 - You have no answers | You had some and now you have 500 more.
 Q Your questions say "our great service". How can you remove this bias?
 + Write neutral questions | The push comes from the words. So you must change the words.
@@ -384,7 +384,7 @@ Q Sampling error or bias: which one can you see as "bad luck"?
 Q You toss a coin 10 times and get 7 heads. With 1,000 tosses you get 503. What does this show?
 + With more tosses, chance evens out | It is the same with people: a bigger sample has a smaller sampling error.
 - The coin has changed | It is the same coin. Only the number of tosses is different.
-- 1,000 tosses are biased | 503 of 1,000 is very close to one half. That is what you expect.
+- 1,000 tosses are more biased than 10 | 503 of 1,000 is very close to one half. That is what you expect.
 - 10 tosses are better | 7 of 10 is far away from one half. Few tosses jump more.
 Q Two random samples of 50 guests give 4.8 and 5.2 for the same hotel. Why are they different?
 + Sampling error | By chance there are other people in each sample. This is normal.
@@ -398,7 +398,7 @@ Q Which sample has the <b>smallest</b> sampling error? All are random.
 - All the same | The size matters: a bigger random sample has a smaller error.
 Q What is sampling error?
 + The gap between sample and population that comes from chance | You asked only some people. By chance they are a bit different from all.
-- A mistake that you made while typing | This is a typing mistake. Sampling error happens also when you do everything right.
+- A mistake that you made while typing the answers into the computer | This is a typing mistake. Sampling error happens also when you do everything right.
 - A question that pushes people | This is a leading question. It gives bias.
 - A person who did not answer | This is non-response.
 Q Can you bring the sampling error to <b>zero</b>?
@@ -423,7 +423,7 @@ Q A random sample of 400 has some sampling error. What happens with 1,600?
 - The error turns into bias | Bias has a fixed reason, like a wrong list. It does not come from size.
 Q Which one is an example of sampling error?
 + By luck, your 60 people are a bit older than all customers | Next time they may be a bit younger. That is chance.
-- Your list has no old people on it | They are missing every time. That is bias.
+- Your list has no old people on it, so nobody can draw them | They are missing every time. That is bias.
 - Your question says "our wonderful shop" | It pushes everybody in the same direction. That is bias.
 - Angry customers never answer | They are missing every time. That is non-response bias.
 Q Does a big <b>convenience</b> sample have a small total error?
@@ -551,7 +551,7 @@ Q When do you do the pretest?
 + After the questions are written and before you send them out | Then you have something to test, and you can still change it.
 - Before you write the questions | Then there is nothing to test yet.
 - After you have all the answers | Then it is too late to change a question.
-- At the same time as the full survey | Then people already get the questions with mistakes.
+- At the same time as the full survey, with the same people | Then people already get the questions with mistakes.
 Q Which problem can a pretest find?
 + The survey takes 40 minutes | You see that people get tired, and you can make it shorter.
 - The p-value is above 0.05 | A pretest has too few people for this. You see it only at the end.
@@ -580,7 +580,7 @@ Q What do you normally do with the <b>answers</b> from the pretest?
 Q Which question is best to ask people in a pretest?
 + "What do you think this question means?" | If people tell you something else than you meant, the question is unclear.
 - "Do you like our firm?" | This does not tell you if the questions are clear.
-- "Can you bring ten friends?" | This would be snowball sampling. A pretest needs only a few people.
+- "Can you bring ten friends who also answer?" | This would be snowball sampling. A pretest needs only a few people.
 - "Is our hypothesis right?" | People cannot tell you this. You test it with data.
 Q A friend says: "A pretest costs a week. Leave it out." What is the best answer?
 + A mistake in the survey costs much more | After you send it, you cannot take the questions back.
@@ -598,7 +598,7 @@ Q What does common method bias do to the link between two things?
 + It makes it look stronger than it is | The answers go together partly because of the method, not because of the things.
 - It makes it always zero | It normally adds something to the link. It does not remove it.
 - It turns plus into minus | A shared mood pushes both answers in the same direction. So the link looks stronger.
-- It changes nothing | It can change a lot. That is why you must think about it.
+- It turns every plus into a minus | It can change a lot. That is why you must think about it.
 Q Which plan has the <b>biggest</b> risk of common method bias?
 + One survey with all questions on a 1 to 7 scale | Same person, same time, same kind of scale.
 - Trust from a survey, sales from the cash desk | Two different sources. They do not share the method.
@@ -617,16 +617,16 @@ Q "Everything in my study comes from one survey." Which problem should you name 
 Q What is the "method" in "common method bias"?
 + The way you measure, for example one survey | All answers share it. This alone can make them go together.
 - The way you pick the people | This is sampling. Here it is about how you measure.
-- The test you do in the program | The bias is already in the answers, before you test anything.
+- The test you do in the program at the end | The bias is already in the answers, before you test anything.
 - The way you write the report | The bias is already in the answers, long before the report.
 Q Why does asking <b>more people</b> not remove common method bias?
 + Each person still answers everything in the same way | The problem is inside every single survey, so more surveys do not help.
 - More people means more chance error | More people means less chance error. But this is not chance.
-- More people give shorter answers | The number of people does not change the answers of each one.
+- More people always give shorter answers to each question | The number of people does not change the answers of each one.
 - It does remove it | It does not. Every new person has the same problem.
 Q Which one is <b>common method bias</b> and not another problem?
 + A tired person gives low marks to everything | The mood of one person goes into all the answers.
-- Old customers are not on the list | They are missing in the sampling frame. This is another bias.
+- Old customers are not on the list you draw from | They are missing in the sampling frame. This is another bias.
 - Angry customers do not reply | This is non-response bias.
 - By luck you asked more women | This is sampling error.
 Q You measure stress and sleep in one survey and find a very strong link. What should you ask yourself?
@@ -658,7 +658,7 @@ Q You cannot get another source. What still helps <b>a bit</b>?
 - Tell people your hypothesis | Then they answer so that it fits. This makes it worse.
 Q Why does it help to <b>mix</b> the order of the questions?
 + People think again and do not just repeat their last answer | It breaks the habit of clicking the same number.
-- People finish the survey faster | It does not make the survey shorter.
+- People finish the whole survey faster and with fewer mistakes | It does not make the survey shorter.
 - People cannot see the questions | They see all of them, just in another order.
 - The sample becomes random | The order of the questions does not change who you ask.
 Q Trust comes from the customer, and service quality is rated by a test buyer. Why is this good?
@@ -683,7 +683,7 @@ Q Four students want to lower common method bias. Who has the best plan?
 - Per: "All loyalty questions right after the trust questions" | Then people see the link and try to give answers that match.
 Q What do anonymous answers, mixed order and other scale types have in common?
 + They help a bit, but one person still answers everything | The best help is another source for the outcome.
-- They remove the bias fully | They only make it smaller. All answers still come from one person.
+- They remove the bias fully, so you never have to check it | They only make it smaller. All answers still come from one person.
 - They make the bias bigger | They make it smaller, but they do not remove it.
 - They only work with interviews | They are made for surveys.
 Q A hotel wants to know if friendly staff bring guests back. What is the best measure of "coming back"?
@@ -701,7 +701,7 @@ Q 1,000 guests got the survey and 200 answered. Which question should you ask yo
 Q What is <b>non-response bias</b>?
 + People who do not answer are different from those who do | Then your answers do not show the whole group.
 - People answer with "I do not know" | They did answer. The problem is the people who send nothing back.
-- People answer the same number everywhere | This is called straight-lining.
+- People who answer give the same number for every question | This is called straight-lining.
 - People get the survey two times | This is a mistake in sending. It is not about who stays silent.
 Q Why are <b>late</b> answers useful in this check?
 + Late people almost did not answer | So they are probably a bit like the ones who never answer.
@@ -711,7 +711,7 @@ Q Why are <b>late</b> answers useful in this check?
 Q Early answers: mean 5.6. Late answers: mean 4.1. What does this tell you?
 + People who never answered may be less happy | Late people are less happy. The silent ones are probably like them. So your result may be too good.
 - There is no problem | The two groups are clearly different. That is a warning.
-- Late people made mistakes | They only answered later. Their answers count too.
+- Late people made mistakes when they answered | They only answered later. Their answers count too.
 - The scale is broken | The same scale was used for both. The people are different.
 Q Early and late answers look the <b>same</b>. What can you say?
 + It is a good sign, but no proof | You still have no answer from the silent ones. But there is no sign of a problem.
@@ -736,11 +736,11 @@ Q Your response rate is 90%. What does this mean for non-response bias?
 Q You know the age of all people on your list. How can this help you?
 + Compare the age of those who answered with the full list | If the ones who answered are much younger, you know who is missing.
 - Delete everybody over 60 | Then you make the problem worse.
-- Ask only people of the same age | Then you no longer have a picture of all people.
+- Ask only people of the same age, so that everybody is alike | Then you no longer have a picture of all people.
 - Take the average age as a result | One average tells you nothing about who is missing.
 Q Which survey has a problem with non-response bias?
 + A survey on stress, and the most stressed have no time to answer | The people you need most are missing. So stress looks lower than it is.
-- A survey where all 50 workers answer | Nobody is missing here.
+- A survey at a small firm where all of the 50 workers answer | Nobody is missing here.
 - A survey with an unclear question | This is a problem with the question, not with who answers.
 - A survey with two languages | This needs a good translation. It does not mean that people are missing.
 

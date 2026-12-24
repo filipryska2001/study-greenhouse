@@ -80,7 +80,7 @@ export default {
         no: x[2] === 0 ? { 1: 'You were too careful. Here all three things are there: a good theory, a d that is big enough, and a small p.' }
           : { 0: x[1] < 0.05 ? 'You looked only at p. You need both: d of 0.1 or more, and p below 0.05.' : x[0] >= 0.1 ? 'You looked only at d. You need both: d of 0.1 or more, and p below 0.05.' : 'For "necessary" you need d of 0.1 or more and p below 0.05. Here both are missing.' }, why: x[0] < 0.1 && x[1] < 0.05 ? `p is fine, but d = ${f2(x[0])} is below 0.1. The effect is too small.` : x[0] >= 0.1 && x[1] < 0.05 ? `d = ${f2(x[0])} is 0.1 or more, and p = ${f3(x[1])} is below 0.05.` : x[0] >= 0.1 ? `d is big enough, but p = ${f3(x[1])} is above 0.05. The empty corner can be luck.` : `d = ${f2(x[0])} is below 0.1, and p = ${f3(x[1])} is above 0.05.` })), hint: 'You need both: d of 0.1 or more, and p below 0.05.' }; }),
     mcg('13-dsize', 'Name the size of d', (r) => {
-      const d = r.pick([0.06, 0.14, 0.22, 0.34, 0.42, 0.56]), k = size(d), N = ['Small', 'Medium', 'Large', 'Very large'], L = ['below 0.1', 'from 0.1, but below 0.3', 'from 0.3, but below 0.5', '0.5 or more'];
+      const d = r.pick([r.step(0.03, 0.08, 0.01), r.step(0.12, 0.27, 0.01), r.step(0.32, 0.47, 0.01), r.step(0.52, 0.64, 0.01)]), k = size(d), N = ['Small', 'Medium', 'Large', 'Very large'], L = ['below 0.1', 'from 0.1, but below 0.3', 'from 0.3, but below 0.5', '0.5 or more'];
       return { q: `An NCA gives <b>d = ${f2(d)}</b>. What size is this?`, right: N[k], wrong: N.map((x, i) => [x, `"${x}" means ${L[i]}. Your d is ${f2(d)}, which is ${i < k ? 'higher' : 'lower'}.`]).filter((_, i) => i !== k), why: `"${N[k]}" means ${L[k]}, and ${f2(d)} fits here.`, hint: 'Below 0.1 is small. Medium starts at 0.1, large at 0.3 and very large at 0.5.' }; }),
     mc('13-perm', 'What does the permutation test in NCA tell you?', 'If the empty corner could be just luck', [
       ['If the data follows a normal curve', 'The test does not look at the shape of the data. NCA works without a normal curve.'],
@@ -88,10 +88,10 @@ export default {
       ['If the questions agree with each other', 'This is reliability. You check it before NCA, for example with alpha. The permutation test is about the empty corner.']],
       'The computer mixes X and Y again and again. If an empty corner this big often comes up by luck, p is high.', 'The computer mixes X and Y at random, so every real link is gone. Then it looks if an empty corner still appears.'),
     read('13-bottle', 'Read a bottleneck table', (r) => {
-      const t = r.pick([20, 25]), rows = [['60%', NN, NN, '10%'], ['80%', `${t}%`, NN, '30%'], ['100%', `${t + 35}%`, '15%', '45%']];
+      const t = 5 * r.int(4, 7), rows = [['60%', NN, NN, '10%'], ['80%', `${t}%`, NN, '30%'], ['100%', `${t + 35}%`, '15%', '45%']];
       // three customers: one who can reach only 60%, one 80% and one 100%
-      const [T, P, Q, A] = r.pick([[10, 20, 35, 0], [40, 5, 35, 1], [t + 45, 20, 50, 2]]);
-      return { q: 'How much do you need at least? NN = not necessary. The percentages go from the lowest value in the data (0%) to the highest (100%). "Price" is how good people find the price.', table: table(['Loyalty', 'Trust', 'Price', 'Quality'], rows), parts: [
+      const [T, P, Q, A] = r.pick([[10, 20, 35, 0], [t + 15, 5, 35, 1], [t + 45, 20, 50, 2]]);
+      return { q: 'How much do you need at least? NN = not necessary. The percentages go from the lowest value in the data (0%) to the highest (100%). "Price" means how happy people are with the price.', table: table(['Loyalty', 'Trust', 'Price', 'Quality'], rows), parts: [
         { label: 'Which conditions are necessary for 60% loyalty?', o: ['Only quality', 'Trust and quality', 'All three'], a: 0, no: { 1: 'Look at trust in the 60% row. It says NN, and this means that trust is not necessary at this level.', 2: 'NN means "not necessary". In the 60% row, trust and price both say NN.' }, why: 'In the 60% row, trust and price are NN. Only quality has a number.' },
         { label: `A customer has ${T}% trust, ${P}% price and ${Q}% quality. What is the highest level that is possible?`, o: ['60%', '80%', '100%'], a: A,
           no: { 0: { 1: `For 80% loyalty, every number in this row must be reached. ${T}% trust is not enough, because you need ${t}%. More quality cannot make up for it.`, 2: `For 100% loyalty, every number in the last row must be reached. ${T}% trust is not enough there, because you need ${t + 35}%.` },
