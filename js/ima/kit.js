@@ -10,6 +10,7 @@
 //         slips = [[a, b, 'text']]: shown when step a stands after step b (it must come before)
 //   calc.limits = [low, high, 'text']: shown when the number is outside what is possible
 import { esc } from '../core.js';
+import { place } from './cells.js';
 
 // ---- numbers ----
 // a last 5 is rounded up, like at school (0.5475 gives 0.548), although the computer stores it as a bit less
@@ -125,10 +126,14 @@ export function checkCalc(q, cands) {
   return { ok: false, msg: `Not right yet. Start again with step 1: ${lower(S[0].t)}. <code>${esc(S[0].open)}</code> Open the hints if you want more help.` };
 }
 
-// "in cell B2 type =AVERAGE(B1:E1)", for every step. The cells fit when the data was pasted
-const xlHTML = (q) => `<ul class="imaxl">${q.xl.map((x) => `<li>${x.cell}: <code>${esc(x.f)}</code></li>`).join('')}</ul>`;
+// The formulas in the spreadsheet. p = place() of cells.js: the cells as they are in the student's sheet right now.
+// page.js writes these lines again after every change in the sheet
+export const xlLine = (s) => (s.mine ? `<b class="imahave">✓ You have this in ${s.cell}:</b> <code>${esc(s.f)}</code>` : `${s.cell}: <code>${esc(s.f)}</code>`);
+export const xlMissing = (p) => (!p.missing?.length ? '' : p.missing.length === 1 ? ` The number ${minus(p.missing[0])} is not in your sheet yet, so it stands in the formula itself.` : ` The numbers ${minus(p.missing.join(', '))} are not in your sheet yet, so they stand in the formula itself.`);
+export const xlList = (p, filled) => `${p.found ? 'In your spreadsheet, type:' : `In the spreadsheet, press ${filled ? '<b>Clear</b> and then ' : ''}<b>Paste the data</b>. Then type:`}<ul class="imaxl">${p.steps.map((s) => `<li>${xlLine(s)}</li>`).join('')}</ul>${xlMissing(p)}`;
+export const xlNote = (p, filled) => `${p.found && !p.home ? 'The cell names fit the numbers in your spreadsheet.' + xlMissing(p) : p.found ? `The lines with a cell name (like ${p.steps[0].cell}) are for the spreadsheet.` : `The lines with a cell name (like ${p.steps[0].cell}) are for the spreadsheet, after you press ${filled ? 'Clear and then ' : ''}Paste the data.`}${p.short ? ` Shorter, all in one cell: <code>${esc(p.short)}</code>` : ''}`;
 export function hintsFor(q) {
-  if (q.kind === 'calc') return [...q.hints, `Do it like this and work out the numbers yourself:<ol>${q.steps.map((s) => `<li>${s.t}<br><code>${esc(s.open)}</code></li>`).join('')}</ol>In the spreadsheet, press <b>Paste the data</b>. Then type:${xlHTML(q)}`];
+  if (q.kind === 'calc') return [...q.hints, `Do it like this and work out the numbers yourself:<ol>${q.steps.map((s) => `<li>${s.t}<br><code>${esc(s.open)}</code></li>`).join('')}</ol><div data-xl="list">${xlList(place(q))}</div>`];
   return q.hint ? [q.hint] : [];
 }
 

@@ -4,16 +4,18 @@ import { wireLayout } from '../layout.js';
 import { wireAnswer, answerFrom, loadHelp, helpError } from '../ansfield.js';
 import { loadObj, saveObj } from '../save.js';
 import { esc } from '../core.js';
+import { place, homeData } from './cells.js';
+import { xlMissing } from './kit.js';
 
 let S = null, asked = null;
 const load = () => (asked ||= import('../sheet.js').then((m) => { S = m; }).catch((e) => { asked = null; throw e; }));
 (globalThis.requestIdleCallback || setTimeout)(() => load().catch(() => {}));
 
-export const sheetHTML = `<div class="panel right"><div class="sheethead"><h3 role="heading" aria-level="2">Spreadsheet</h3><div>
+export const sheetHTML = `<div class="sheethead"><h3 role="heading" aria-level="2">Spreadsheet</h3><div>
   <button type="button" class="btn small ghost" id="loadBtn" title="Fills in the numbers from the question for you (names in column A, values next to them)">Paste the data</button>
   <button type="button" class="btn small ghost" id="clearBtn">Clear</button></div></div>
   <div id="sheet"><p class="muted small">Loading the spreadsheet…</p></div>
-  <p class="muted small">Start a formula with <code>=</code>, for example <code>=B1/B2</code>. While you type a formula, click a cell to put it in. Then select the cell with your result and press <b>← cell</b> next to the answer box.</p></div>`;
+  <p class="muted small">Start a formula with <code>=</code>, for example <code>=B1/B2</code>. While you type a formula, click a cell to put it in. Then select the cell with your result and press <b>← cell</b> next to the answer box.</p>`;
 
 // the next page may have no spreadsheet: give it back the normal, scrolling page
 export function leaveSheet() {
@@ -29,46 +31,60 @@ export function workOf(slot, seed, text) { // text = the question: after an upda
   return w && typeof w === 'object' && (seed === undefined || w.seed === seed) && (text === undefined || w.q === text) ? w : null;
 }
 export const keepWork = (slot, st) => { const all = loadObj(WORK); if (st) all[slot] = st; else delete all[slot]; saveObj(WORK, all); };
-export const hasWork = (st) => !!st && (!!String(st.num || '').trim() || Object.keys(st.raw || {}).length > 0);
+export const hasWork = (st) => !!st && (!!String(st.num || '').trim() || Object.keys(st.raw || {}).length > 0 || !!st.r?.script || !!st.spss?.vars?.length || !!st.pls?.calc);
 
-const dataOf = (q) => { const d = {}; q.sheet[0].forEach((row, i) => row.forEach((v, c) => { d['ABCDEFGH'[c] + (i + 1)] = String(v); })); return d; };
 // the question written like an exercise of the other courses: for the Excel download and for "Explain my mistake"
-export const asExercise = (q) => ({ text: `${q.q}${q.table || ''}`, data: q.sheet[0], hints: q.hints, steps: q.steps.map((s, i) => ({ t: s.t, x: q.xl[i].f, v: String(+s.v.toFixed(6)) })), answers: [{ label: q.label, value: q.value, kind: 'num', dp: q.dp }] });
+export const asExercise = (q, raw) => { const p = place(q, raw, S?.SheetModel); return { text: `${q.q}${q.table || ''}`, data: q.sheet[0], hints: q.hints, steps: q.steps.map((s, i) => ({ t: s.t, x: p.steps[i].f, v: String(+s.v.toFixed(6)) })), answers: [{ label: q.label, value: q.value, kind: 'num', dp: q.dp }] }; };
 
 // "Explain my mistake" of the other courses reads the sheet and finds the wrong cell. Some of its sentences are about
 // money and time. They do not fit here: then the steps are compared one by one instead.
-const MONEY = /\b(money|periods?|years?|yearly|months?|monthly|growth factor|interest|rate|payments?|loan|cash|discount\w*|invest\w*|NPV|compound\w*)\b/i;
+const MONEY = /\b(money|returns?|periods?|years?|yearly|months?|monthly|growth factor|interest|rate|payments?|loan|cash|discount\w*|invest\w*|NPV|compound\w*)\b/i;
+const unesc = (f) => f.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const text = (h) => h.replace(/<[^>]+>/g, ' ');
 export function explainWith(explain, SheetModel, q, model, typed) {
-  const cells = Object.fromEntries(q.xl.map((x) => [x.cell, x.f])), names = Object.fromEntries(q.xl.map((x, i) => [x.cell, q.steps[i].t.split(/\. /)[0].replace(/\.$/, '')]));
-  try {
-    const h = explain(asExercise(q), 0, model, typed, dataOf(q), { cells, names, answers: [q.xl[q.xl.length - 1].cell], lib: [], alts: [] });
-    if (h && !MONEY.test(text(h)) && !/None of them gives/.test(h)) return h;
+  const raw = model.raw, p = place(q, raw, SheetModel), home = homeData(q), moved = p.found && !p.home;
+  // the solution moves to the cells where the student has the numbers. With a number missing there, the engine cannot follow
+  const at = q.xl.map((x) => (moved ? p.ref[x.cell] : x)), cells = Object.fromEntries(at.map((x) => [x.cell, x.f])), names = Object.fromEntries(at.map((x, i) => [x.cell, q.steps[i].t.split(/\. /)[0].replace(/\.$/, '')]));
+  if (!moved || p.whole) try {
+    let h = explain(asExercise(q), 0, model, typed, moved ? p.data : home, { cells, names, answers: [at[at.length - 1].cell], lib: [], alts: [] });
+    // the engine knows squares from the variance. In a question about loadings that reason is wrong
+    if (h && !/standard deviation/i.test(q.q)) h = h.replace(/(<b>Square it\.<\/b>) [^<.]* is a standard deviation\. This place needs [^<]*?\(\^2\)\./g, '$1 This step needs the number times itself (^2).');
+    // never name an empty cell of the solution as if the student had a number there
+    const t = h && text(h), empty = t && Object.keys(home).some((c) => c[0] !== 'A' && raw[c] === undefined && new RegExp(`\\b${c}\\b`).test(t));
+    // The engine can take one number for another when they are equal by chance (n − 1 = 3 and the mean = 3). Its formula must also
+    // hold with other numbers. If it does not, but the formula of a step does in the same cell, that step is the right advice.
+    const end = String(typed).replace(/[=$\s]/g, '').toUpperCase(), one = t && t.match(/Click cell ([A-Z]\d+)[^]*?Type this formula instead:\s*(=\S+)/);
+    if (one && p.holds && !/Mistake 1 of/.test(t) && !p.holds({ [one[1]]: unesc(one[2]) }, end)) {
+      const k = at.findIndex((x) => p.holds({ [one[1]]: x.f }, end));
+      if (k >= 0) return `<div class="xp"><p><b>Look at cell ${one[1]}.</b> It must do step ${k + 1}: ${q.steps[k].t.replace(/\.$/, '')}.</p><p>You typed <code>${esc(raw[one[1]])}</code>. Type this formula instead: <code>${esc(at[k].f)}</code></p></div>`;
+    }
+    if (h && !empty && !MONEY.test(t) && !/None of them gives/.test(h)) return h;
   } catch (_) { /* the simple way below */ }
-  const given = dataOf(q), mine = Object.keys(model.raw).filter((c) => given[c] !== model.raw[c]), has = (v) => mine.find((c) => { const u = model.value(c); return typeof u === 'number' && Math.abs(u - v) <= 1e-6 * Math.max(1, Math.abs(v)); });
-  const vals = q.steps.map((s, i) => (i === q.steps.length - 1 ? q.value : s.v)), at = vals.map(has), k = at.findIndex((c) => !c);
-  if (!mine.length) return `<div class="xp"><p>Your spreadsheet is still empty, so I cannot see your steps. Press <b>Paste the data</b> and start with step 1: ${q.steps[0].t}</p><p>Formula: <code>${esc(q.xl[0].f)}</code></p></div>`;
-  if (k < 0) return `<div class="xp"><p>All steps in your spreadsheet are right. The right answer is in cell ${at[at.length - 1]}. Select this cell and press <b>← cell</b>.</p></div>`;
-  return `<div class="xp">${at.slice(0, k).map((c, i) => `<p>✓ Step ${i + 1} is right (your cell ${c}).</p>`).join('')}<p><b>Look at step ${k + 1}:</b> ${q.steps[k].t}</p><p>I do not find its result in your sheet. With the data pasted, the formula is <code>${esc(q.xl[k].f)}</code>.</p></div>`;
+  const given = p.data, mine = Object.keys(raw).filter((c) => given[c] !== raw[c]), has = (v) => mine.find((c) => { const u = model.value(c); return typeof u === 'number' && Math.abs(u - v) <= 1e-6 * Math.max(1, Math.abs(v)); });
+  const vals = q.steps.map((s, i) => (i === q.steps.length - 1 ? q.value : s.v)), got = vals.map(has), k = got.findIndex((c) => !c), paste = Object.keys(raw).length ? 'press <b>Clear</b> and then <b>Paste the data</b>' : 'press <b>Paste the data</b>';
+  if (!mine.length) return `<div class="xp"><p>${p.found ? 'Your spreadsheet has only the numbers of the question, so I cannot see your steps. Start' : `Your spreadsheet is still empty, so I cannot see your steps. Press <b>Paste the data</b> and start`} with step 1: ${q.steps[0].t}</p><p>Type in ${p.steps[0].cell}: <code>${esc(p.steps[0].f)}</code></p></div>`;
+  if (got[got.length - 1]) return `<div class="xp"><p>The right answer is already in your spreadsheet, in cell ${got[got.length - 1]}. Select this cell and press <b>← cell</b>.</p></div>`;
+  return `<div class="xp">${got.slice(0, k).map((c, i) => `<p>✓ Step ${i + 1} is right (your cell ${c}).</p>`).join('')}<p><b>Look at step ${k + 1}:</b> ${q.steps[k].t.replace(/\.$/, '')}.</p><p>I do not find its result in your sheet. ${p.found ? '' : `The easy way: ${paste}. `}Type in ${p.steps[k].cell}: <code>${esc(p.steps[k].f)}</code>${xlMissing(p) && `.${xlMissing(p)}`}</p></div>`;
 }
 
 // grid = the two columns (none in a lesson). read(parse) gives the answer: a number, a cell name (B4) or { error }
-// st = the saved work of this question, keep() saves it
-export function wireSheet({ q, inp, cellBtn, grid, st, keep }) {
+// st = the saved work of this question, keep() saves it, changed() runs after every change in the sheet
+export function wireSheet({ q, inp, cellBtn, grid, st, keep, changed = () => {} }) {
   const links = st.links && typeof st.links === 'object' ? st.links : (st.links = {}), box = document.getElementById('sheet');
   let view = null, field = null;
   const build = () => {
     if (!box.isConnected) return; // already at another question
     const model = new S.SheetModel(st.raw), copy = (x) => JSON.parse(JSON.stringify(x));
-    view = new S.SheetView(box, model, (raw) => { st.raw = { ...raw }; keep(); field?.refresh(); }, { sizes: st.sizes, onSizes: (z) => { st.sizes = copy(z); keep(); }, fmt: st.fmt, onFmt: (f) => { st.fmt = copy(f); keep(); } });
+    view = new S.SheetView(box, model, (raw) => { st.raw = { ...raw }; keep(); field?.refresh(); changed(); }, { sizes: st.sizes, onSizes: (z) => { st.sizes = copy(z); keep(); }, fmt: st.fmt, onFmt: (f) => { st.fmt = copy(f); keep(); } });
     view.fbar.placeholder = 'Type a number or a formula like =B1/B2';
     field = wireAnswer(inp, 0, { view, links, save: keep });
-    const set = (raw) => { view.setAll(raw); st.raw = { ...raw }; keep(); field.refresh(); };
-    document.getElementById('loadBtn').onclick = () => { set({ ...model.raw, ...dataOf(q) }); };
+    const set = (raw) => { view.setAll(raw); st.raw = { ...raw }; keep(); field.refresh(); changed(); };
+    document.getElementById('loadBtn').onclick = () => { set({ ...model.raw, ...homeData(q) }); };
     document.getElementById('clearBtn').onclick = () => { set({}); view.resetFmt(); };
     cellBtn.addEventListener('mousedown', (ev) => ev.preventDefault()); // the selected cell stays selected
     cellBtn.onclick = () => field.linkTo(view.sel, cellBtn);
     if (grid) wireLayout(grid);
+    changed(); // the saved sheet can be read now
   };
   if (S) build();
   else load().then(build).catch((e) => { console.error(e); if (box.isConnected && !view) box.innerHTML = '<p class="muted">The spreadsheet could not load. Check your internet and reload the page.</p>'; });
@@ -88,5 +104,5 @@ export function wireSheet({ q, inp, cellBtn, grid, st, keep }) {
       try { X.linkCells(el, view); } catch (_) {}
     } catch (e) { el.innerHTML = helpError(e); }
   };
-  return { read: (parse) => answerFrom(inp.value, links[0], typed(parse)), explain };
+  return { read: (parse) => answerFrom(inp.value, links[0], typed(parse)), explain, Model: () => S?.SheetModel };
 }

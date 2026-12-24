@@ -1,0 +1,277 @@
+// The three practice programs on the screen. They look like the real ones where it helps to find things again later
+// (names of menus, tables and buttons), and they never pretend to be the real programs.
+import { esc } from '../../core.js';
+import { calc, num } from '../kit.js';
+import { R, fmtNums } from './rlang.js';
+import { Spss, FUNCTIONS, nameError } from './spss.js';
+import { inR, inSpss } from './translate.js';
+import { project, tablesOf, cellOf, wayTo, placesOf, CALCS } from './pls.js';
+
+await new Promise((ok) => {
+  if (document.getElementById('toolsCss')) return ok();
+  const l = document.createElement('link'); l.id = 'toolsCss'; l.rel = 'stylesheet'; l.href = 'css/ima-tools.css'; l.onload = l.onerror = ok; setTimeout(ok, 2000); document.head.appendChild(l);
+});
+
+const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}), text = (x) => (typeof x === 'string' ? x : '');
+const btn = (a, t, cls = '', title = '') => `<button type="button" class="btn small ${cls || 'ghost'}" data-a="${a}"${title ? ` title="${title}"` : ''}>${t}</button>`;
+const frame = (name, tools, body, foot) => `<div class="pgwin"><div class="pgtop"><b>${name}</b><span class="muted small">practice version</span><div class="pgtools">${tools}</div></div>${body}</div><p class="muted small">${foot}</p>`;
+// a number the student can click, to take it as the answer
+const nb = (v, s) => `<button type="button" class="pgn" data-v="${v}" title="Click, then press ← number next to the answer box">${esc(s)}</button>`;
+const close = (a, b) => typeof a === 'number' && Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
+
+// what all three have: clicking a number marks it, and "← number" puts it in the answer box
+function picker(el, put, last, say) {
+  let pick = null;
+  const mark = (b) => { el.querySelectorAll('.pgn.on').forEach((x) => x.classList.remove('on')); pick = b; b?.classList.add('on'); };
+  el.addEventListener('click', (ev) => { const b = ev.target.closest('.pgn'); if (b) mark(b); });
+  return { mark, take: () => { const b = pick?.isConnected && pick.offsetParent ? pick : last(); if (b) { mark(b); put(+b.dataset.v, b); } else say('First click the number you want to use.'); } };
+}
+// the steps of the question against the numbers the student has made. names → value
+function compare(q, made, data, codes, word) {
+  const wrong = data.find(([n, v]) => made.has(n) && !close(made.get(n), v));
+  if (wrong) return `<p><b>Look at ${esc(wrong[0])}:</b> you have ${num(made.get(wrong[0]))}, but the question says ${num(wrong[1])}.</p>`;
+  const given = new Set(data.map((d) => d[0])), mine = [...made].filter(([n]) => !given.has(n));
+  if (!mine.length) return `<p>I do not see a calculation yet. Press <b>Paste the data</b> and start with step 1: ${q.steps[0].t}</p><p>${word}: <code>${esc(codes[0])}</code></p>`;
+  const at = q.steps.map((s, i) => mine.find(([, v]) => close(v, s.v) || (i === q.steps.length - 1 && close(v, q.value)))?.[0]), end = at.length - 1;
+  if (at[end]) return `<p>Your calculation is right. The answer is in <b>${esc(at[end])}</b>. ${q.up && !close(made.get(at[end]), q.value) ? 'Round it up to the next whole number.' : 'Click its number and press <b>← number</b>.'}</p>`;
+  const k = at.findIndex((n) => !n);
+  return `${at.slice(0, k).map((n, i) => `<p>✓ Step ${i + 1} is right (<b>${esc(n)}</b>).</p>`).join('')}<p><b>Look at step ${k + 1}:</b> ${q.steps[k].t}</p><p>I do not find its result (${num(q.steps[k].v)}) in your work. ${word}: <code>${esc(codes[k])}</code></p>`;
+}
+
+// ---------- an editor with coloured words, for R and SPSS ----------
+const paint = (src, lang) => esc(src).replace(lang === 'r' ? /(#[^\n]*)|(&quot;[^\n]*?&quot;)|(&lt;-|-&gt;)|([A-Za-z.][\w.]*)(?=\()|(\b\d+\.?\d*\b)/g : /(^\*[^\n]*)|(&quot;[^\n]*?&quot;)|(^\s*[A-Z]{3,}\b|\/[A-Z]+)|([A-Za-z]+)(?=\()|(\b\d+\.?\d*\b)/gim, (m, c, s, a, f, n) => `<i class="${c ? 'c' : s ? 's' : a ? 'a' : f ? 'f' : n ? 'n' : ''}">${m}</i>`);
+const editorHTML = (label) => `<div class="pged"><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="${label}"></textarea></div>`;
+function editor(el, lang, value, onChange, onRun) {
+  const ta = el.querySelector('textarea'), pre = el.querySelector('pre'), draw = () => { pre.innerHTML = `${paint(ta.value, lang)}\n`; }, sync = () => { pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  const set = (v) => { ta.value = v; draw(); sync(); onChange(v); };
+  ta.value = value; draw(); ta.addEventListener('input', () => { draw(); onChange(ta.value); }); ta.addEventListener('scroll', sync);
+  ta.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); ev.stopPropagation(); onRun(); } });
+  return { ta, set, add: (t) => set(`${ta.value.replace(/\s+$/, '')}${ta.value.trim() ? '\n' : ''}${t}\n`) };
+}
+
+// ---------- RStudio ----------
+const RWORDS = [['x <- 5', 'saves 5 under the name x'], ['c(1, 2, 3)', 'puts numbers together'], ['sum(x)', 'adds them up'], ['mean(x)', 'the mean'], ['sd(x)', 'standard deviation'], ['var(x)', 'variance'], ['length(x)', 'how many numbers'], ['sqrt(x)', 'square root'], ['x^2', 'x squared'], ['x[2]', 'the second number of x'], ['ceiling(x)', 'rounds up to a whole number'], ['round(x, 3)', '3 decimals']];
+function rstudio({ el, q, st, keep, put }) {
+  const S = st.r = obj(st.r), T = inR(q); let M = new R(), hist = [], hi = 0;
+  S.script = text(S.script); S.log = Array.isArray(S.log) ? S.log.filter((x) => typeof x === 'string').slice(-60) : [];
+  el.innerHTML = frame('RStudio', btn('paste', 'Paste the data', '', 'Writes the numbers of the question into your script') + btn('clear', 'Clear'),
+    `<div class="pgr"><section class="pgsrc"><div class="pgbar"><span>Script</span><div>${btn('run', 'Run', '', 'Run this line, or the lines you have marked (Ctrl + Enter)')}${btn('all', 'Run all', 'primary')}</div></div>${editorHTML('R script')}</section>
+    <section class="pgcon"><div class="pgbar"><span>Console</span></div><div class="pgout" role="log" aria-label="Console" tabindex="0"></div><label class="pgin"><span aria-hidden="true">&gt;</span><input spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Type one line of R and press Enter"></label></section>
+    <section class="pgenv"><div class="pgbar"><span>Environment</span></div><div class="pgvals"></div><details><summary>Useful words in R</summary><dl>${RWORDS.map(([a, b]) => `<dt><code>${esc(a)}</code></dt><dd>${b}</dd>`).join('')}</dl></details></section></div>`,
+    'Write your steps in the script and press <b>Run all</b>. Then click the number with your result and press <b>← number</b> next to the answer box.');
+  const $ = (s) => el.querySelector(s), out = $('.pgout'), inp = $('.pgin input');
+  const say = (s) => { out.insertAdjacentHTML('beforeend', `<div class="tip">${esc(s)}</div>`); out.scrollTop = 1e6; };
+  const P = picker(el, put, () => [...out.querySelectorAll('.pgn')].pop() || [...el.querySelectorAll('.pgvals .pgn')].pop(), say);
+  const env = () => {
+    $('.pgvals').innerHTML = M.env.size ? `<table>${[...M.env].map(([n, x]) => { const s = x.t === 'num' ? fmtNums(x.v) : x.v.map(String); return `<tr><td>${esc(n)}</td><td>${x.v.length > 1 ? `<span class="muted">num [1:${x.v.length}]</span> ` : ''}${s.slice(0, 8).map((t, i) => (x.t === 'num' && typeof x.v[i] === 'number' ? nb(x.v[i], t) : esc(t))).join(' ')}${s.length > 8 ? ' …' : ''}</td></tr>`; }).join('')}</table>` : '<p class="muted small">Empty. Names you make with &lt;- appear here.</p>';
+  };
+  const run = (src, quiet) => {
+    if (!src.trim()) return;
+    const L = M.run(src); if (!quiet) { S.log.push(src); S.log = S.log.slice(-60); keep(); }
+    out.insertAdjacentHTML('beforeend', L.map((l) => (l.k === 'in' ? `<div class="in">${l.more ? '+' : '&gt;'} ${esc(l.s)}</div>` : l.k === 'out' ? `<div>${l.parts.map((p) => (typeof p.v === 'number' ? nb(p.v, p.s) : esc(p.s))).join('')}</div>` : `<div class="${l.k}">${esc(l.s)}</div>`)).join(''));
+    while (out.children.length > 300) out.firstChild.remove();
+    env(); out.scrollTop = 1e6; if (!quiet) out.scrollIntoView({ block: 'nearest' });
+  };
+  const line = () => { // the marked text, or the line of the cursor; then the cursor goes to the next line
+    const { ta } = E, a = ta.selectionStart, b = ta.selectionEnd, v = ta.value; if (a !== b) return run(v.slice(a, b));
+    let s = v.lastIndexOf('\n', a - 1) + 1, e = v.indexOf('\n', a); if (e < 0) e = v.length;
+    while (e < v.length && !/^\s*[^#\s]/.test(v.slice(s, e))) { s = e + 1; e = v.indexOf('\n', s); if (e < 0) e = v.length; } // empty lines and comments: go to the next line of code
+    const t = v.slice(s, e), n = Math.min(v.length, e + 1); if (!t.trim()) return say('There is no line to run here. Write one, or put the cursor on a line.');
+    run(t); ta.focus({ preventScroll: true }); ta.setSelectionRange(n, n);
+  };
+  const E = editor($('.pged'), 'r', S.script, (v) => { S.script = v; keep(); }, line);
+  const act = {
+    run: line, all: () => { if (!E.ta.value.trim()) return say('The script is empty. Press "Paste the data" to start.'); run(E.ta.value); },
+    paste: () => { const miss = T.data.filter((d) => !E.ta.value.includes(d)); if (miss.length) E.set(`# The numbers of the question\n${miss.join('\n')}\n\n${E.ta.value.replace(/^\s+/, '')}`); run(T.data.join('\n')); E.ta.focus({ preventScroll: true }); E.ta.setSelectionRange(E.ta.value.length, E.ta.value.length); },
+    clear: () => { M = new R(); E.set(''); S.log = []; out.innerHTML = ''; hist = []; env(); keep(); },
+  };
+  el.addEventListener('click', (ev) => { const a = ev.target.closest('[data-a]'); if (a) act[a.dataset.a]?.(); });
+  inp.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { const v = inp.value; inp.value = ''; if (v.trim()) { hist.push(v); run(v); } hi = hist.length; } else if (ev.key === 'ArrowUp' && hi > 0) { ev.preventDefault(); inp.value = hist[--hi]; } else if (ev.key === 'ArrowDown' && hi < hist.length) { ev.preventDefault(); inp.value = hist[++hi] || ''; } else if (ev.key === 'l' && ev.ctrlKey) { ev.preventDefault(); out.innerHTML = ''; }
+  });
+  S.log.forEach((c) => run(c, true)); env();
+  const N = T.N, data = N.rows.flatMap((r) => (r.vec ? [] : r.each.map((n, i) => [n, +r.vals[i]])));
+  return { take: P.take, valueOf: (n) => { const x = M.env.get(n); return x?.t === 'num' && x.v.length === 1 ? x.v[0] : undefined; },
+    explain: () => {
+      const vec = N.rows.find((r) => r.vec && M.env.has(r.vec) && (M.env.get(r.vec).v.length !== r.vals.length || M.env.get(r.vec).v.some((v, i) => !close(v, +r.vals[i]))));
+      if (vec) return `<p><b>Look at ${esc(vec.vec)}:</b> the question says ${vec.vals.join(', ')}. You have ${fmtNums(M.env.get(vec.vec).v).join(', ')}.</p>`;
+      const made = new Map([...M.env].filter(([, x]) => x.t === 'num' && x.v.length === 1).map(([n, x]) => [n, x.v[0]])); if (M.last?.t === 'num' && M.last.v.length === 1 && ![...made.values()].some((v) => close(v, M.last.v[0]))) made.set('your last line', M.last.v[0]);
+      return compare(q, made, data, T.code, 'In R');
+    } };
+}
+
+// ---------- SPSS ----------
+const MENU = {
+  Transform: [['compute', 'Compute Variable…']],
+  Analyze: [['desc', 'Descriptive Statistics → Descriptives…'], ['freq', 'Descriptive Statistics → Frequencies…'], ['reg', 'Regression → Linear…'], ['fac', 'Dimension Reduction → Factor…'], ['rel', 'Scale → Reliability Analysis…']],
+};
+const NEEDS = { reg: ['Linear Regression', 'the coefficients, their t-values, R² and VIF'], fac: ['Factor Analysis', 'eigenvalues, loadings and communalities'], rel: ['Reliability Analysis', "Cronbach's alpha"] };
+const OUTMAX = 60;
+function spss({ el, q, st, keep, put }) {
+  const S = st.spss = obj(st.spss), T = inSpss(q), D = new Spss(S); let out = [], view = 'data', cur = [0, 0], dlg = null;
+  S.syn = text(S.syn); S.log = Array.isArray(S.log) ? S.log.filter((x) => typeof x === 'string').slice(-60) : [];
+  const TABS = [['data', 'Data View'], ['vars', 'Variable View'], ['syn', 'Syntax'], ['out', 'Output']];
+  el.innerHTML = frame('SPSS Statistics', btn('paste', 'Paste the data', '', 'Fills the numbers of the question into the Data View') + btn('clear', 'Clear'),
+    `<div class="pgmenu" role="group" aria-label="Menus">${Object.keys(MENU).map((m) => `<div><button type="button" data-menu="${m}" aria-expanded="false">${m}</button><div class="pgdrop hidden">${MENU[m].map(([a, t]) => `<button type="button" data-a="${a}">${t}</button>`).join('')}</div></div>`).join('')}</div>
+    <div class="pgdlg hidden"></div><div class="pgbody"></div><div class="pgtabs"><div role="tablist" aria-label="Views">${TABS.map(([k, t]) => `<button type="button" role="tab" data-tab="${k}">${t}</button>`).join('')}</div><span class="pgstat" role="status"></span></div>`,
+    'Every number has its own column. Use <b>Transform → Compute Variable</b>, or write commands in <b>Syntax</b>. The table shows few decimals: click a cell to see the full number. Then press <b>← number</b> next to the answer box.');
+  const $ = (s) => el.querySelector(s), body = $('.pgbody'), box = $('.pgdlg'), stat = (t) => { $('.pgstat').textContent = t; };
+  const P = picker(el, put, () => { if (view === 'data') return body.querySelector('td.cur .pgn'); if (view === 'out') { const l = [...body.querySelectorAll('.pgn')]; return l[l.length - 1]; } return null; }, (t) => stat(t));
+  const store = () => { S.vars = D.vars; S.rows = D.rows; keep(); };
+  const f = (v, d) => (v === null || v === undefined ? '.' : (+v).toFixed(d));
+  const rest = () => stat(D.wait.length ? 'Transformations pending: run EXECUTE.' : '');
+
+  const dataView = () => {
+    const C = D.vars.length + Math.max(1, 5 - D.vars.length), Rn = Math.max(6, D.rows.length + 2), v = D.rows[cur[0]]?.[cur[1]], name = D.vars[cur[1]]?.name;
+    body.innerHTML = `<div class="pgcell"><span>${cur[0] + 1} : ${name ? esc(name) : 'new'}</span><input inputmode="decimal" aria-label="Value of the selected cell" value="${v === null || v === undefined ? '' : +v.toPrecision(13)}"></div>
+      <div class="pggrid"><table><thead><tr><th></th>${Array.from({ length: C }, (_, c) => `<th scope="col" class="${D.vars[c] ? '' : 'no'}">${D.vars[c] ? esc(D.vars[c].name) : 'var'}</th>`).join('')}</tr></thead><tbody>${Array.from({ length: Rn }, (_, r) => `<tr><th scope="row" class="${r < D.rows.length ? '' : 'no'}">${r + 1}</th>${Array.from({ length: C }, (_, c) => { const x = D.rows[r]?.[c], on = r === cur[0] && c === cur[1]; return `<td data-r="${r}" data-c="${c}" class="${on ? 'cur' : ''}" tabindex="${on ? 0 : -1}">${x === undefined ? '' : x === null ? '.' : `<span class="pgn" data-v="${x}">${f(x, D.vars[c].dec)}</span>`}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const ed = $('.pgcell input'), shown = ed.value, [R0, C0] = cur, move = (r, c, focus) => { cur = [Math.max(0, Math.min(Rn - 1, r)), Math.max(0, Math.min(C - 1, c))]; dataView(); const td = body.querySelector('td.cur'); if (focus) td.focus({ preventScroll: false }); };
+    const write = () => {
+      if (ed.value === shown) return true;
+      const t = ed.value.trim().replace(',', '.'), v2 = t === '' || t === '.' ? null : +t; if (v2 !== null && !isFinite(v2)) { stat('Type a number here. Names of variables go in the Variable View.'); return false; }
+      if (v2 === (D.rows[R0]?.[C0] ?? null)) return true;
+      D.flush(); while (D.vars.length <= C0) { let k = 1; while (D.at(`VAR${String(k).padStart(5, '0')}`) >= 0) k++; D.add(`VAR${String(k).padStart(5, '0')}`); }
+      while (D.rows.length <= R0) D.rows.push(D.vars.map(() => null)); D.rows[R0][C0] = v2; store(); return true;
+    };
+    ed.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); if (write()) move(cur[0] + 1, cur[1], true); } if (ev.key === 'Escape') dataView(); });
+    ed.addEventListener('change', () => { if (body.contains(ed) && write()) setTimeout(() => view === 'data' && !body.contains(document.activeElement) && dataView()); });
+    body.querySelectorAll('td').forEach((td) => { td.onclick = () => move(+td.dataset.r, +td.dataset.c, true); td.ondblclick = () => { $('.pgcell input').focus(); }; });
+    body.querySelector('table').onkeydown = (ev) => {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return; const a = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], Enter: [1, 0] }[ev.key];
+      if (a) { ev.preventDefault(); move(cur[0] + a[0], cur[1] + a[1], true); } else if (/^[-\d.,]$/.test(ev.key)) { ev.preventDefault(); const e2 = $('.pgcell input'); e2.focus(); e2.value = ev.key; } else if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); $('.pgcell input').value = ''; write(); dataView(); body.querySelector('td.cur').focus(); }
+    };
+    const on = body.querySelector('td.cur .pgn'); P.mark(on);
+  };
+  const varView = () => {
+    body.innerHTML = D.vars.length ? `<div class="pggrid"><table class="pgvar"><thead><tr><th></th><th>Name</th><th>Type</th><th>Decimals</th><th>Label</th></tr></thead><tbody>${D.vars.map((v, i) => `<tr><th scope="row">${i + 1}</th><td><input data-i="${i}" data-k="name" value="${esc(v.name)}" aria-label="Name of variable ${i + 1}"></td><td>Numeric</td><td><input type="number" min="0" max="8" data-i="${i}" data-k="dec" value="${v.dec}" aria-label="Decimals of ${esc(v.name)}"></td><td><input data-i="${i}" data-k="label" value="${esc(v.label)}" aria-label="Label of ${esc(v.name)}"></td></tr>`).join('')}</tbody></table></div><p class="muted small pgnote">Decimals only changes what you see. SPSS always calculates with the full number.</p>` : '<p class="muted small pgnote">There are no variables yet. Press <b>Paste the data</b>.</p>';
+    body.querySelectorAll('input').forEach((x) => { x.onchange = () => { const v = D.vars[+x.dataset.i], k = x.dataset.k; if (k === 'name') { const bad = nameError(x.value.trim()) || (D.vars.some((o) => o !== v && o.name.toLowerCase() === x.value.trim().toLowerCase()) ? 'There is already a variable with this name.' : ''); if (bad) { stat(bad); x.value = v.name; return; } D.flush(); v.name = x.value.trim(); } else if (k === 'dec') { v.dec = Math.min(8, Math.max(0, Math.trunc(+x.value) || 0)); x.value = v.dec; } else v.label = x.value; stat(''); store(); }; });
+  };
+  const table = (t) => `<table class="pgpiv"><caption>${esc(t.t)}</caption><thead><tr><th></th>${t.cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map((c) => `<td>${!c ? '' : c.v === null ? '.' : nb(c.v, f(c.v, c.d))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const outView = () => { body.innerHTML = `<div class="pgout pgouts" tabindex="0" aria-label="Output">${out.length ? out.map((o) => (o.log ? `<pre class="log">${esc(o.log)}</pre>` : o.err ? `<pre class="err">${esc(o.err)}</pre>${o.tip ? `<div class="tip">${esc(o.tip)}</div>` : ''}` : o.tip ? `<div class="tip">${esc(o.tip)}</div>` : table(o))).join('') : '<p class="muted small">Nothing here yet. Tables from the Analyze menu and messages appear here.</p>'}</div>`; body.firstChild.scrollTop = 1e6; };
+  const synView = () => {
+    body.innerHTML = `<div class="pgbar"><span>Every command ends with a period (.)</span><div>${btn('runsel', 'Run line', '', 'Runs the command of the cursor, or what you have marked (Ctrl + Enter)')}${btn('runall', 'Run all', 'primary')}</div></div>${editorHTML('SPSS syntax')}`;
+    const sel = () => { const { ta } = E, v = ta.value; if (ta.selectionStart !== ta.selectionEnd) return exec(v.slice(ta.selectionStart, ta.selectionEnd)); let at = 0; for (const c of v.match(/[^]*?\.[ \t]*\n|[^]+$/g) || []) { if (ta.selectionStart <= at + c.length - (c.endsWith('\n') ? 1 : 0)) return exec(c); at += c.length; } stat('Put the cursor on a command first.'); };
+    const E = editor($('.pged'), 's', S.syn, (v) => { S.syn = v; keep(); }, sel); synView.sel = sel;
+  };
+  const show = (v) => { view = v; el.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === v)); P.mark(null); ({ data: dataView, vars: varView, syn: synView, out: outView })[v](); };
+  const exec = (src) => {
+    if (!src.trim()) return stat('There is nothing to run yet.');
+    const r = D.run(src); out = [...out, ...r].slice(-OUTMAX); if (!r.some((x) => x.err)) S.log = [...S.log, src.trim()].slice(-60); store();
+    const said = r.some((x) => x.err || x.t || x.tip), i = D.new ? D.at(D.new) : -1;
+    if (said) show('out'); else { if (i >= 0) cur = [0, i]; if (i >= 0 || view === 'data') show('data'); } rest(); return !r.some((x) => x.err);
+  };
+
+  // ---- the windows of the menus ----
+  const shut = () => { dlg = null; box.classList.add('hidden'); box.innerHTML = ''; };
+  const openDlg = (name, html, wire) => { dlg = name; box.innerHTML = html; box.classList.remove('hidden'); wire?.(); box.querySelector('input,textarea,select,button')?.focus({ preventScroll: true }); box.scrollIntoView({ block: 'nearest' }); };
+  const names = () => D.vars.map((v) => `<button type="button" data-ins="${esc(v.name)}">${esc(v.name)}</button>`).join('') || '<span class="muted small">No variables yet. Press Paste the data.</span>';
+  const feet = `<div class="pgfeet">${btn('dok', 'OK', 'primary')}${btn('dpaste', 'Paste', '', 'Writes the command into Syntax and does not run it')}${btn('dcancel', 'Cancel')}</div>`;
+  let make = null; // the command of the open window
+  const compute = () => openDlg('compute', `<h4>Compute Variable</h4><div class="pgcomp"><label>Target Variable<input class="tv" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="e.g. step1"></label><span aria-hidden="true">=</span><label>Numeric Expression<textarea class="ne" rows="2" spellcheck="false" autocapitalize="off"></textarea></label></div>
+      <div class="pgins"><div><small>Variables</small>${names()}</div><div><small>Signs</small>${['+', '-', '*', '/', '**', '(', ')'].map((k) => `<button type="button" data-ins="${k}">${k}</button>`).join('')}</div><div><small>Functions</small>${FUNCTIONS.map(([x, t]) => `<button type="button" data-ins="${x}" title="${t}">${x.replace('( )', '')}</button>`).join('')}</div></div><p class="pgerr" role="alert"></p>${feet}`, () => {
+    const ne = box.querySelector('.ne'), tv = box.querySelector('.tv'), err = box.querySelector('.pgerr');
+    box.querySelectorAll('[data-ins]').forEach((b) => { b.onmousedown = (ev) => ev.preventDefault(); b.onclick = () => { const x = b.dataset.ins, a = ne.selectionStart, e = ne.selectionEnd, pad = /^(\+|-|\*|\/)$/.test(x) ? ` ${x} ` : x.replace('( )', '()'); ne.setRangeText(pad, a, e, 'end'); if (/\( \)$/.test(x)) ne.setSelectionRange(ne.selectionEnd - 1, ne.selectionEnd - 1); ne.focus(); }; });
+    make = () => { const t = tv.value.trim(), e = ne.value.trim().replace(/\s*\n\s*/g, ' ').replace(/\.$/, ''), bad = !t ? 'Give the new variable a name under Target Variable.' : nameError(t) || (!e ? 'Write the calculation under Numeric Expression.' : /^=/.test(e) ? 'Leave out the = sign here. SPSS puts it in for you.' : ''); if (bad) { err.textContent = bad; return null; } return `COMPUTE ${t} = ${e}.\nEXECUTE.`; };
+    make.try = (c) => { const r = new Spss({ vars: D.vars, rows: D.rows }).run(c).find((x) => x.err); if (r) err.textContent = r.tip || r.err; return !r; };
+  });
+  const pickVars = (title, cmd, stats) => openDlg(title, `<h4>${title}</h4><div class="pgpick"><fieldset><legend>Variable(s)</legend>${D.vars.map((v, i) => `<label><input type="checkbox" name="v" value="${esc(v.name)}" ${D.vars.length === 1 ? 'checked' : ''}> ${esc(v.name)}</label>`).join('') || '<span class="muted small">No variables yet. Press Paste the data.</span>'}</fieldset><fieldset><legend>${cmd === 'FREQUENCIES' ? 'Statistics' : 'Options'}</legend>${stats.map(([k, t, on]) => `<label><input type="checkbox" name="s" value="${k}" ${on ? 'checked' : ''}> ${t}</label>`).join('')}</fieldset></div><p class="pgerr" role="alert"></p>${feet}`, () => {
+    make = () => { const g = (n) => [...box.querySelectorAll(`[name=${n}]:checked`)].map((x) => x.value), v = g('v'), s = g('s'); if (!v.length) { box.querySelector('.pgerr').textContent = 'Pick at least one variable.'; return null; } return `${cmd} VARIABLES=${v.join(' ')}${s.length ? `\n  /STATISTICS=${s.join(' ')}` : ''}.`; };
+    make.try = () => true;
+  });
+  const act = {
+    paste: () => { D.load(T.vars); out.push({ log: '* The numbers of the question are in the Data View.' }); cur = [0, 0]; store(); show('data'); stat(''); if (dlg === 'compute') { const a = box.querySelector('.tv').value, b = box.querySelector('.ne').value; compute(); box.querySelector('.tv').value = a; box.querySelector('.ne').value = b; } },
+    clear: () => { D.vars = []; D.rows = []; D.wait = []; out = []; S.syn = ''; S.log = []; cur = [0, 0]; shut(); store(); show('data'); stat(''); },
+    compute, desc: () => pickVars('Descriptives', 'DESCRIPTIVES', [['MEAN', 'Mean', 1], ['STDDEV', 'Std. deviation', 1], ['VARIANCE', 'Variance'], ['MIN', 'Minimum', 1], ['MAX', 'Maximum', 1], ['SUM', 'Sum']]), freq: () => pickVars('Frequencies', 'FREQUENCIES', [['MEAN', 'Mean'], ['MEDIAN', 'Median'], ['STDDEV', 'Std. deviation'], ['VARIANCE', 'Variance'], ['MINIMUM', 'Minimum'], ['MAXIMUM', 'Maximum']]),
+    dok: () => { const c = make?.(); if (c && make.try(c)) { shut(); exec(c); } }, dpaste: () => { const c = make?.(); if (c) { S.syn = `${S.syn.replace(/\s+$/, '')}${S.syn.trim() ? '\n' : ''}${c}\n`; keep(); shut(); show('syn'); } }, dcancel: shut,
+    runall: () => exec(S.syn), runsel: () => synView.sel(),
+  };
+  for (const k of Object.keys(NEEDS)) act[k] = () => openDlg(k, `<h4>${NEEDS[k][0]}</h4><p>In the real SPSS, this window gives you ${NEEDS[k][1]}. It needs the answers of all people. This question only gives a few numbers, so use <b>Transform → Compute Variable</b> here.</p><div class="pgfeet">${btn('compute', 'Open Compute Variable', 'primary')}${btn('dcancel', 'Close')}</div>`);
+  const menus = (open) => el.querySelectorAll('[data-menu]').forEach((b) => { const on = b === open && b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); b.nextElementSibling.classList.toggle('hidden', !on); });
+  el.addEventListener('click', (ev) => { const m = ev.target.closest('[data-menu]'); menus(m); if (m) return; const t = ev.target.closest('[data-tab]'); if (t) { show(t.dataset.tab); return rest(); } const a = ev.target.closest('[data-a]'); if (a) act[a.dataset.a]?.(); });
+  el.addEventListener('keydown', (ev) => { if (ev.key !== 'Escape') return; const m = el.querySelector('[data-menu][aria-expanded=true]'); if (m) { menus(null); m.focus(); } else if (dlg) shut(); });
+  const outside = (ev) => { if (!el.isConnected) document.removeEventListener('click', outside); else if (!el.contains(ev.target)) menus(null); }; document.addEventListener('click', outside);
+  show('data');
+  const first = () => D.rows[0] || [];
+  return { take: P.take, valueOf: (n) => { D.flush(); const i = D.at(n); return i >= 0 && D.rows.length === 1 ? D.rows[0][i] ?? undefined : undefined; },
+    explain: () => {
+      D.flush();
+      if (T.raw) {
+        const i = D.at(T.raw), have = i < 0 ? [] : D.rows.map((r) => r[i]).filter((v) => v !== null), want = T.vars[0].slice(1);
+        if (!have.length) return '<p>The Data View is still empty. Press <b>Paste the data</b>, then open <b>Analyze → Descriptive Statistics → Descriptives</b>.</p>';
+        if (have.length !== want.length || have.some((v, k) => v !== want[k])) return `<p><b>Look at the column ${esc(T.raw)}:</b> the question says ${want.join(', ')}. You have ${have.join(', ')}.</p>`;
+        return `<p>Your data is right. Open <b>Analyze → Descriptive Statistics → Descriptives</b>, take ${esc(T.raw)} and press OK. The number you need is the <b>${esc(q.label)}</b> in the table, not one of its neighbours.</p>`;
+      }
+      return compare(q, new Map(D.vars.map((v, i) => [v.name, first()[i]]).filter((x) => typeof x[1] === 'number')), T.vars.map(([n, v]) => [n, +v]), T.code, 'In SPSS');
+    } };
+}
+
+// ---------- SmartPLS ----------
+const wrap = (t) => t.split(' ').reduce((l, w) => { const e = `${l[l.length - 1]} ${w}`.trim(); if (e.length <= 10 || !l[l.length - 1]) l[l.length - 1] = e; else l.push(w); return l; }, ['']).map((w) => cut(w, 13));
+const cut = (t, n = 15) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+// the model as a drawing: blue circles for constructs, yellow boxes for indicators. The numbers appear after a calculation.
+function modelSVG(d, done) {
+  const T = (x, y, t, c = '', a = 'middle') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" class="${c}">${esc(t)}</text>`, W = 640;
+  const line = (x1, y1, x2, y2, c = '') => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" marker-end="url(#pgarr)" class="${c}"/>`, box = (x, y, w, t) => `<rect x="${(x - w / 2).toFixed(1)}" y="${(y - 11).toFixed(1)}" width="${w}" height="22" rx="2" class="mv"/>${T(x, y + 4, t, 'mvt')}`;
+  let H = 300, g = '';
+  if (d.kind === 'reg') { H = Math.max(120, d.xs.length * 34 + 20); d.xs.forEach((x, i) => { const y = 27 + i * 34 + (H - 20 - d.xs.length * 34) / 2; g += line(220, y, 408, H / 2) + box(150, y, 140, x); }); g += box(480, H / 2, 140, d.y); } else if (d.kind === 'pca') {
+    const n = Math.min(d.k, 8); H = n * 28 + 20; for (let i = 0; i < n; i++) { const y = 24 + i * 28; g += line(396, H / 2, 254, y) + box(180, y, 140, i === n - 1 && d.k > n ? `… question_${d.k}` : `question_${i + 1}`); } g += `<circle cx="440" cy="${H / 2}" r="42" class="lv"/>${T(440, H / 2 + 4, 'PCA', 'lvt')}`;
+  } else {
+    const { names, edges } = d, into = (c) => edges.filter((e) => e[1] === c), depth = {}; names.forEach((c) => { depth[c] = into(c).length ? 1 + Math.max(...into(c).map((e) => depth[e[0]])) : 0; });
+    const max = Math.max(...Object.values(depth)), at = {}, col = Array.from({ length: max + 1 }, (_, k) => names.filter((c) => depth[c] === k)); H = Math.max(...col.map((c) => c.length)) > 2 ? 440 : max > 1 ? 340 : 290;
+    col.forEach((l, k) => l.forEach((c, i) => { at[c] = [max ? 170 + (k * 300) / max : 320, l.length > 1 ? 72 + (i * (H - 144)) / (l.length - 1) : k === max ? H / 2 + (max > 1 ? 40 : 0) : k ? 88 : H / 2]; }));
+    edges.forEach(([a, b, v]) => { const [x1, y1] = at[a], [x2, y2] = at[b], L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L; g += line(x1 + ux * 33, y1 + uy * 33, x2 - ux * 37, y2 - uy * 37, 'path'); if (done) g += T(x1 + (x2 - x1) * 0.45, y1 + (y2 - y1) * 0.45 - 6, v.toFixed(3), 'num'); });
+    names.forEach((c) => { const [x, y] = at[c], k = depth[c], n = d.ind[c].length, left = k === 0, side = left ? -1 : k === max ? 1 : 0;
+      d.ind[c].slice(0, 6).forEach((m, i) => { const w = 92, off = (i - (n - 1) / 2); if (side) { const bx = left ? 50 : 590, by = y + off * 27; g += line(x + side * 32, y + off * 8, bx - side * (w / 2 + 3), by, 'thin') + box(bx, by, w, cut(m, 14)); if (done) g += T((x + side * 32 + bx - side * 46) / 2, by + off * -4 - 4, d.loads[c][i].toFixed(2), 'num s'); } else { const up = y < H / 2 ? -1 : 1, bx = x + off * 98, by = y + up * 66; g += line(x + off * 14, y + up * 31, bx, by - up * 14, 'thin') + box(bx, by, w, cut(m, 14)); } });
+      g += `<circle cx="${x}" cy="${y}" r="32" class="lv"/>${[...wrap(c), ...(done && d.R[c] ? [d.R[c].toFixed(3)] : [])].map((t, i, l) => T(x, y + 4 + (i - (l.length - 1) / 2) * 13, t, 'lvt')).join('')}`; });
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The model of this project"><defs><marker id="pgarr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z"/></marker></defs>${g}</svg>`;
+}
+const SETS = { [CALCS.PLS]: 'Path weighting scheme, standardized results, 3,000 iterations', [CALCS.BT]: '10,000 subsamples, percentile bootstrap, two tailed test, significance level 0.05', [CALCS.IPMA]: 'All predecessors of the last construct', [CALCS.NCA]: 'Ceiling line CE-FDH, 10 steps for the bottleneck table, permutation test with 5,000 subsamples', [CALCS.REG]: 'Two tailed test, significance level 0.05, with intercept', [CALCS.PCA]: 'Standardized results' };
+const USE = { [CALCS.PLS]: 'paths, loadings, reliability, R², f², VIF', [CALCS.BT]: 'standard errors, t-values and p-values', [CALCS.IPMA]: 'importance and performance from 0 to 100', [CALCS.NCA]: 'which conditions are necessary', [CALCS.REG]: 'coefficients, R² and VIF', [CALCS.PCA]: 'eigenvalues and loadings' };
+function smartpls({ el, q, id, st, keep, put }) {
+  const S = st.pls = obj(st.pls), p = project(q, id), DV = CALCS.DATA, calcs = Object.keys(p.run).filter((c) => c !== DV); let ask = '';
+  if (!p.run[S.calc]) S.calc = ''; S.sum = text(S.sum);
+  el.innerHTML = frame('SmartPLS', btn('clear', 'Start again'), `<div class="pgmenu" role="group" aria-label="Toolbar"><button type="button" data-a="model">${p.draw ? 'Model' : 'Project'}</button>${p.run[DV] ? '<button type="button" data-a="data">Data</button>' : ''}${calcs.length ? '<div><button type="button" data-menu aria-expanded="false">Calculate</button><div class="pgdrop hidden">' + calcs.map((c, i) => `<button type="button" data-calc="${i}"><b>${esc(c)}</b><small>${USE[c]}</small></button>`).join('') + '</div></div>' : ''}</div><div class="pgdlg hidden"></div><div class="pgbody"></div>`,
+    `SmartPLS has no formulas. You choose a calculation and read the right number in the report. ${p.goal ? 'Click this number and press <b>← number</b> next to the answer box.' : 'For this question you must finish by hand.'}`);
+  el.insertAdjacentHTML('beforeend', '<div class="pgcalc"><label><b>Your calculator</b> <span class="muted small">(not part of SmartPLS)</span><input spellcheck="false" autocomplete="off" placeholder="e.g. 0.8^2 + 0.7^2" aria-describedby="pgsum"></label><output id="pgsum"></output></div>');
+  const $ = (s) => el.querySelector(s), body = $('.pgbody'), box = $('.pgdlg'), sumIn = $('.pgcalc input'), res = $('.pgcalc output');
+  const P = picker(el, put, () => res.querySelector('.pgn'), (t) => { res.textContent = t; });
+  const work = () => { S.sum = sumIn.value; const t = sumIn.value.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/(\d),(\d)/g, '$1.$2').trim(); if (!t) { res.textContent = ''; return; } try { const v = calc(t); if (!isFinite(v)) throw 0; res.innerHTML = `= ${nb(v, num(v, 6))}`; } catch (_) { res.textContent = '…'; } };
+  sumIn.value = S.sum; sumIn.addEventListener('input', () => { work(); keep(); }); work();
+  const about = p.about ? `<p class="pgabout">${p.about}</p>` : '';
+  const shut = () => { ask = ''; box.classList.add('hidden'); };
+  const report = () => {
+    const l = tablesOf(p, S.calc), i = Math.min(l.length - 1, Math.max(0, +S.at || 0)), t = l[i]; S.at = i;
+    const big = (v, c) => (/sample size/.test(c) ? String(v) : v.toFixed(Number.isInteger(v) && (S.calc === DV || /original|possible/.test(t.t + c)) ? 0 : 3));
+    body.innerHTML = `${about}<div class="pgrep"><nav aria-label="Report">${[...new Set(l.map((x) => x.g))].map((g) => `<b>${g}</b>${l.map((x, k) => (x.g === g ? `<button type="button" data-tb="${k}" ${k === i ? 'aria-current="true"' : ''}>${esc(x.t)}</button>` : '')).join('')}`).join('')}</nav>
+      <div class="pgtab" tabindex="0" role="region" aria-label="${esc(t.t)}"><table class="pgpiv"><caption>${esc(t.t)}<small>${esc(S.calc)}</small></caption><thead><tr><th></th>${t.cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map((v, k) => `<td>${v === null || v === undefined ? '' : nb(v, big(v, t.cols[k]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  };
+  const draw = () => {
+    el.querySelectorAll('.pgmenu > button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.a === (S.calc === DV ? 'data' : S.calc ? 'report' : 'model')));
+    if (S.calc) return report();
+    body.innerHTML = `${about}<div class="pgmodel">${p.draw ? modelSVG(p.draw, S.did) : '<p class="muted small">This project has only data and no model. Open <b>Data</b>.</p>'}</div>${calcs.length ? `<p class="muted small pgnote">${S.did ? 'The numbers in the model come from your last calculation. ' : ''}Press <b>Calculate</b> to start a calculation.</p>` : ''}`;
+  };
+  const menu = (on) => { const m = $('[data-menu]'); if (m) { m.setAttribute('aria-expanded', on); m.nextElementSibling.classList.toggle('hidden', !on); } };
+  el.addEventListener('click', (ev) => {
+    const g = (s) => ev.target.closest(s), m = g('[data-menu]'); if (m) return menu(m.getAttribute('aria-expanded') !== 'true'); menu(false);
+    const c = g('[data-calc]'); if (c) { ask = calcs[+c.dataset.calc]; box.innerHTML = `<h4>${esc(ask)}</h4><p class="small">Settings: ${SETS[ask]}.</p><div class="pgfeet">${btn('start', 'Start calculation', 'primary')}${btn('cancel', 'Cancel')}</div>`; box.classList.remove('hidden'); box.querySelector('button').focus({ preventScroll: true }); return; }
+    const t = g('[data-tb]'); if (t) { S.at = +t.dataset.tb; keep(); report(); body.querySelector(`[data-tb="${S.at}"]`).focus({ preventScroll: true }); return; }
+    const a = g('[data-a]')?.dataset.a; if (!a) return;
+    if (a === 'start') { S.calc = ask; S.at = 0; if (ask === CALCS.PLS) S.did = 1; shut(); } else if (a === 'cancel') return shut(); else if (a === 'model') S.calc = ''; else if (a === 'data') { S.calc = DV; S.at = 0; } else if (a === 'clear') { S.calc = ''; S.did = 0; S.at = 0; sumIn.value = ''; work(); shut(); }
+    keep(); draw();
+  });
+  el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { menu(false); shut(); } });
+  const outside = (ev) => { if (!el.isConnected) document.removeEventListener('click', outside); else if (!el.contains(ev.target)) menu(false); }; document.addEventListener('click', outside);
+  draw();
+  return { take: P.take, explain: (v) => {
+    const go = (g) => `<p><b>Go here:</b> ${esc(wayTo(p, g))}. Line <b>${esc(g.row)}</b>, column <b>${esc(g.col)}</b>.</p>`;
+    // the number as it is, or as a percentage; numbers of the goal's own table are the most likely ones
+    const all = isFinite(v) ? placesOf(p, v, q.dp) : [], own = p.goal, hit = all.sort((a, b) => (own ? (b.t === own.t) - (a.t === own.t) || (b.calc === own.calc) - (a.calc === own.calc) : 0))[0];
+    const read = hit ? `<p>Your number is <b>${esc(hit.col)}</b> of <b>${esc(hit.row)}</b> (${esc(hit.g)} → ${esc(hit.t)}).</p>` : '';
+    if (own) return `${read || '<p>I do not find your number in the report of SmartPLS.</p>'}<p>The question asks for: <b>${esc(q.label)}</b>.</p>${go(own)}`;
+    if (!p.take) return `${read}<p>Work it out with <b>Your calculator</b>. Step 1: ${q.steps[0].t}</p><p><code>${esc(q.steps[0].open)}</code></p>`;
+    return `${read ? `${read}<p>This is not the answer yet. SmartPLS only gives the numbers you need.</p>` : ''}<p><b>Take these numbers from the report:</b></p><ul>${p.take.map((g) => `<li>${esc(g.row)}: ${esc(g.col)} = ${num(cellOf(p, g), 3)}</li>`).join('')}</ul><p><b>Then:</b> ${p.hand || q.steps.map((s) => s.t).join('. Then: ')}.</p>`;
+  } };
+}
+
+export const start = (t, o) => ({ r: rstudio, spss, pls: smartpls })[t](o);

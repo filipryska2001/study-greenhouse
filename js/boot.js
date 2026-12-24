@@ -52,7 +52,7 @@ try {
   var at = (/^#\/?(l|exam|finance|bada|ima)(\/|$)/.exec(location.hash) || [])[1], files = [];
   if (!at) return;
   var many = function (path, n) { for (var i = 1; i <= n; i++) files.push(path + i); };
-  if (at === 'ima') { files.push('ima/page', 'ima/bank', 'ima/kit', 'ima/figs', 'ima/calcsheet', 'ima/formulas', 'layout', 'ansfield'); many('ima/units/u', 14); }
+  if (at === 'ima') { files.push('ima/page', 'ima/bank', 'ima/kit', 'ima/figs', 'ima/calcsheet', 'ima/tools', 'ima/tools/translate', 'ima/tools/pls', 'ima/tools/rlang', 'ima/cells', 'ima/formulas', 'ima/deep', 'layout', 'ansfield'); many('ima/units/u', 14); }
   else files.push('sheet', 'fin', 'arith', 'ribbon', 'sheetmenu', 'sheetpics', 'sheetink', 'sheetfind', 'lectures/h', 'refs/helper');
   if (at === 'l' || at === 'exam' || at === 'finance') { many('lectures/l', 9); many('refs/l', 9); }
   if (at === 'exam') files.push('exam', 'exam-problems');

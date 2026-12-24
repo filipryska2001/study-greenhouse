@@ -64,6 +64,7 @@ html.workview .imalesson > :is(.imabar, .imatop, .exhead, .lecpath) { grid-colum
 .imalesson .gridwrap { height: 300px; } /* where the page scrolls (lessons, phones): a low sheet, so that the hints stay close */
 .imaxl { font-size: .94rem; margin-top: 4px; } ul.imaxl { margin: 6px 0 0; padding: 0; list-style: none; } ul.imaxl li { margin: 4px 0; }
 .imaxl code { color: var(--sage-ink); overflow-wrap: anywhere; }
+.imahave { color: var(--sage-ink); font-weight: 600; }
 .imarows { margin-top: 8px; }
 .imarow { border-top: 1px solid var(--line2); padding: 13px 0; }
 .imarow.todo .imalab { color: var(--bad); }
@@ -131,9 +132,24 @@ html.workview .imalesson > :is(.imabar, .imatop, .exhead, .lecpath) { grid-colum
 @media (max-height: 500px) { .imacard { min-height: 130px; padding: 16px; gap: 10px; } }
 .imalesson #card .checkrow { scroll-margin-bottom: 14px; }
 .lecpath + #q { margin-top: 14px; }
+/* the longer explanation after an answer (js/ima/deep.js) */
+.imadeep { margin-top: 16px; padding: 22px 26px; line-height: 1.7; }
+.imadeep h2 { margin: 4px 0 12px; font-size: 1.3rem; line-height: 1.35; }
+.imadeep p, .imadeep ul { margin: 0 0 12px; } .imadeep .eyebrow { margin: 0; } .imadeep ul { padding-left: 22px; } .imadeep li { margin: 5px 0; }
+.imadeep .imaex p { margin: 0 0 8px; } .imadeep .imaex p:last-child, .imadeep > p:last-child, .imadeep > ul:last-child { margin-bottom: 0; }
+.imadeep details { border-top: 1px solid var(--line2); padding: 12px 0; } .imadeep details:last-child { padding-bottom: 0; }
+.imadeep summary { cursor: pointer; font-weight: 600; } .imadeep details[open] summary { margin-bottom: 10px; }
+#deep:not(:empty) + .notes { margin-top: 16px; }
 /* limits to look up under a question */
 .imaq1 .imacap { margin: 14px 0 4px; color: var(--muted); font-size: .92rem; }
 .imalook { margin: 12px 0 16px; border: 1.5px solid var(--line); border-radius: 13px; padding: 0 14px; }
 .imalook summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
 .imalook[open] { padding-bottom: 10px; }
 .imalook table.data :is(td, th) { text-align: left; white-space: normal; }
+/* the switch between Excel, SPSS, SmartPLS and RStudio (js/ima/tools.js) */
+.toolsw { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 12px; font-size: .92rem; font-weight: 600; }
+.toolsw > div { display: inline-flex; padding: 3px; border-radius: 11px; background: var(--line2); }
+.toolsw button { font: inherit; color: var(--ink2); background: none; border: 0; border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.toolsw button:hover { color: var(--ink); } .toolsw button[aria-checked=true] { background: var(--sage); color: var(--paper); }
+@media (max-width: 420px) { .toolsw button { padding: 8px 10px; } }
+@media (forced-colors: active) { .toolsw button[aria-checked=true] { outline: 3px solid Highlight; } }

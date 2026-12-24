@@ -76,7 +76,7 @@ for (let s = 1; s <= Math.max(SEEDS, 400); s++) try { const x = buildExam(seedOf
 console.log(`Mock exam: ${SEEDS} exams.`);
 
 // ---- International Market Analytics: questions ----
-const bank = await js('ima/bank.js'), kit = await js('ima/kit.js'), { SheetModel } = await js('sheet.js');
+const { place } = await js('ima/cells.js'), bank = await js('ima/bank.js'), kit = await js('ima/kit.js'), { SheetModel } = await js('sheet.js');
 // the spreadsheet beside a calculation: the pasted data and the formulas of the solution give the same steps and the same answer
 const sheetOK = (q, id, seed) => {
   if (!q.sheet) return fail(`${id}: a calculation without a spreadsheet`, `seed ${seed}`);
@@ -85,6 +85,25 @@ const sheetOK = (q, id, seed) => {
   const M = new SheetModel(raw), same = (cell, v) => { const u = M.value(cell); if (typeof u !== 'number' || Math.abs(u - v) > 1e-9 * Math.max(1, Math.abs(v))) fail(`${id}: cell ${cell} of the spreadsheet is not the step of the solution`, `seed ${seed}: ${JSON.stringify(u)} instead of ${v}`); };
   if (q.xl.length !== q.steps.length) fail(`${id}: ${q.steps.length} steps, but ${q.xl.length} spreadsheet formulas`, `seed ${seed}`);
   q.xl.forEach((x, i) => same(x.cell, i === q.steps.length - 1 ? q.value : q.steps[i].v)); if (short) same('H9', q.value);
+  // the numbers typed by hand under each other from D5 on: the solution must name those cells, and nothing that is empty
+  const own = {}; let r = 5; rows.forEach((row) => row.slice(1).forEach((v) => { own['D' + r++] = String(v); }));
+  const p = place(q, own, SheetModel); if (!p.found || p.home) return fail(`${id}: the numbers typed in other cells are not found`, `seed ${seed}`);
+  p.steps.forEach((x) => { if (own[x.cell] !== undefined) fail(`${id}: the solution writes over cell ${x.cell}`, `seed ${seed}`); own[x.cell] = x.f; });
+  const T = new SheetModel(own), end = p.steps[p.steps.length - 1].cell; if (Math.abs(T.value(end) - q.value) > 1e-9 * Math.max(1, Math.abs(q.value))) fail(`${id}: the solution in other cells gives another answer`, `seed ${seed}: ${T.value(end)} instead of ${q.value}`);
+  const none = p.steps.map((x) => x.f).join(' ').match(/[A-Z]\d{1,3}(?![\d(])/g).find((c) => own[c] === undefined); if (none) fail(`${id}: the solution names the empty cell ${none}`, `seed ${seed}`);
+  if (!place(q, own, SheetModel).steps.every((x) => x.mine)) fail(`${id}: right steps in other cells are not seen`, `seed ${seed}`);
+};
+// the same solution in R and SPSS (translated from the spreadsheet formulas), run in the practice programs, and the SmartPLS report
+const { inR, inSpss } = await js('ima/tools/translate.js'), { R } = await js('ima/tools/rlang.js'), { Spss } = await js('ima/tools/spss.js'), PLS = await js('ima/tools/pls.js'), toolText = await js('ima/tools.js');
+const toolsOK = (q, name, seed, id) => {
+  const near = (a, b) => typeof a === 'number' && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), end = q.steps.length - 1, right = (i, v) => near(v, q.steps[i].v) || (i === end && near(v, q.value));
+  const r = inR(q), E = new R(), log = E.run([...r.data, ...r.code, r.short || 'NULL'].join('\n')), er = log.find((x) => x.k === 'err' || x.k === 'warn'); if (er) return fail(`${name}: the solution in R stops: ${er.s}`, `seed ${seed}`);
+  q.steps.forEach((_, i) => { if (!right(i, E.env.get(r.N.steps[i]).v[0])) fail(`${name}: step ${i + 1} is different in R`, `seed ${seed}: ${r.code[i]}`); }); if (r.short && !near(E.last.v[0], q.value)) fail(`${name}: the short form in R gives another answer`, `seed ${seed}: ${r.short}`);
+  const s = inSpss(q), X = new Spss(); X.load(s.vars); const out = X.run(`${s.code.join('\n')}\nEXECUTE.`), es = out.find((x) => x.err); if (es) return fail(`${name}: the solution in SPSS stops: ${es.err}`, `seed ${seed}`);
+  if (s.raw) { if (!out.find((x) => x.t).rows[0].some((c) => c && near(c.v, q.value))) fail(`${name}: the SPSS table does not have the answer`, `seed ${seed}`); } else q.steps.forEach((_, i) => { if (!right(i, X.rows[0][X.at(s.N.steps[i])])) fail(`${name}: step ${i + 1} is different in SPSS`, `seed ${seed}: ${s.code[i]}`); });
+  const p = PLS.project(q, id); if (p.general && PLS.PLS_IDS.includes(id)) fail(`${name}: the SmartPLS project does not fit the numbers of the question (js/ima/tools/pls.js)`, `seed ${seed}`);
+  for (const l of Object.values(p.run)) for (const t of l) for (const row of t.rows) if (row.slice(1).some((v) => v !== null && !Number.isFinite(v))) fail(`${name}: a number is missing in the SmartPLS table ${t.t}`, `seed ${seed}`);
+  for (const t of ['spss', 'pls', 'r']) { const w = toolText.solution(q, id, t); scan([toolText.howHTML(q, id, t), w.head || '', w.foot || ''], `${name} in ${t}`, seed); }
 };
 let made = 0;
 if (new Set(bank.ITEMS.map((it) => it.id)).size !== bank.ITEMS.length) fail('Market Analytics: two questions have the same id');
@@ -95,10 +114,17 @@ for (const it of bank.ITEMS) for (let s = 1; s <= SEEDS; s++) {
     if (q.o && q.o.filter((o) => o.ok).length !== 1) fail(`${id}: not exactly one right option`, `seed ${seed}`);
     if (q.o && new Set(q.o.map((o) => o.t)).size !== q.o.length) fail(`${id}: two options are the same`, `seed ${seed}`);
     if (q.parts?.some((p) => !(p.a >= 0 && p.a < p.o.length))) fail(`${id}: a part has no right option`, `seed ${seed}`);
-    if (q.kind === 'calc') sheetOK(q, id, seed);
+    if (q.kind === 'calc') { sheetOK(q, id, seed); toolsOK(q, id, seed, it.id); }
     if (q.kind === 'calc' && !kit.checkCalc(q, [parseFloat(kit.fmt(q).replace('−', '-'))]).ok) fail(`${id}: the shown answer is refused`, `seed ${seed}: ${q.value}`);
   } catch (err) { fail(`${id}: ${err.message}`, `seed ${seed}`); }
 }
+// the longer explanation after an answer: every question from unit 4 on has one, and every text is used
+const deep = await js('ima/deep.js'), used = new Set();
+for (const it of bank.ITEMS) if (it.u >= deep.FROM) try {
+  const l = await deep.deepOf(it.id, it.u); scan(l, `Explanation of ${it.id}`, 0); l.forEach((d) => used.add(`${it.u} ${d.title}`));
+  if (!l.length) fail(`Market Analytics ${it.u}/${it.id}: no longer explanation in js/ima/deep/u${it.u}.js`);
+} catch (err) { fail(`Market Analytics ${it.u}/${it.id}: its longer explanation does not load: ${err.message}`); }
+for (const u of bank.UNITS) if (u.n >= deep.FROM) for (const [t] of Object.values((await js(`ima/deep/u${u.n}.js`)).default.texts)) if (!used.has(`${u.n} ${t}`)) fail(`js/ima/deep/u${u.n}.js: no question shows "${t}"`);
 console.log(`Market Analytics: ${bank.ITEMS.length} question types, ${made} questions.`);
 
 // ---- every file that is named in index.html or in an import exists ----
