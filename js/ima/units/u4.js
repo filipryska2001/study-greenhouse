@@ -1,5 +1,6 @@
 // Unit 4: hypothesis tests
 import { mc, mcg, cal, read, order, table, f2, f3, num } from '../kit.js';
+import { tLimits } from '../lookup.js';
 
 // typical mistakes: two mistakes that give the same number are shown only once (the first one).
 // on = results on the way (steps): "you are on the way" fits them better than a mistake
@@ -81,9 +82,9 @@ export default {
         hints: ['A t-value shows how big the effect is compared with the noise.', `Effect = ${e}. Standard error (the noise) = ${s}.`] }; }),
     read('4-tread', 'Significant or not?', (r) => {
       const v = r.shuffle([1.12, 1.71, 1.83, 2.13, 2.41, 2.77, 3.46, 0.64]).slice(0, 4);
-      return { q: 'You work with a <b>5%</b> level (two-sided) and a normal sample size. Is the effect significant?', parts: v.map((t) => ({ label: `t = ${t.toFixed(2)}`, o: ['Significant', 'Not significant'], a: t > 1.96 ? 0 : 1,
+      return { q: 'You work with a <b>5%</b> level (two-sided) and a normal sample size. Use the table. Is the effect significant?', table: tLimits, parts: v.map((t) => ({ label: `t = ${t.toFixed(2)}`, o: ['Significant', 'Not significant'], a: t > 1.96 ? 0 : 1,
         no: t > 1.96 ? { 1: `You said "not significant". But the effect is ${t.toFixed(2)} times as big as its standard error (the noise), and more than 1.96 times is enough.` } : { 0: `You said "significant". But the effect is only ${t.toFixed(2)} times as big as its standard error (the noise). It must be more than 1.96 times as big.` },
-        why: t > 1.96 ? `${t.toFixed(2)} is above 1.96, the limit for the 5% level.` : t > 1.65 ? `${t.toFixed(2)} is below 1.96. It would only pass at the weaker 10% level (1.65).` : `${t.toFixed(2)} is below 1.96, the limit for the 5% level.` })), hint: 'The limit for 5% is 1.96.' }; }),
+        why: t > 1.96 ? `${t.toFixed(2)} is above 1.96, the limit for the 5% level.` : t > 1.65 ? `${t.toFixed(2)} is below 1.96. It would only pass at the weaker 10% level (1.65).` : `${t.toFixed(2)} is below 1.96, the limit for the 5% level.` })), hint: 'Find the row for 5% in the table. Is t above the number in this row?' }; }),
     mc('4-type1', 'A firm concludes that a new ad works. In truth it does nothing. Which error is this?', 'Type I error', [
       ['Type II error', 'Type II is the opposite: the ad works, but you do not find it.'],
       ['Sampling frame error', 'A sampling frame is the list you pick people from. Here the problem is the conclusion after the test, not the list.'],
