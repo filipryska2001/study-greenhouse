@@ -76,7 +76,7 @@ for (let s = 1; s <= Math.max(SEEDS, 400); s++) try { const x = buildExam(seedOf
 console.log(`Mock exam: ${SEEDS} exams.`);
 
 // ---- International Market Analytics: questions ----
-const bank = await js('ima/bank.js'), kit = await js('ima/kit.js'), { SheetModel } = await js('sheet.js');
+const { place } = await js('ima/cells.js'), bank = await js('ima/bank.js'), kit = await js('ima/kit.js'), { SheetModel } = await js('sheet.js');
 // the spreadsheet beside a calculation: the pasted data and the formulas of the solution give the same steps and the same answer
 const sheetOK = (q, id, seed) => {
   if (!q.sheet) return fail(`${id}: a calculation without a spreadsheet`, `seed ${seed}`);
@@ -85,6 +85,13 @@ const sheetOK = (q, id, seed) => {
   const M = new SheetModel(raw), same = (cell, v) => { const u = M.value(cell); if (typeof u !== 'number' || Math.abs(u - v) > 1e-9 * Math.max(1, Math.abs(v))) fail(`${id}: cell ${cell} of the spreadsheet is not the step of the solution`, `seed ${seed}: ${JSON.stringify(u)} instead of ${v}`); };
   if (q.xl.length !== q.steps.length) fail(`${id}: ${q.steps.length} steps, but ${q.xl.length} spreadsheet formulas`, `seed ${seed}`);
   q.xl.forEach((x, i) => same(x.cell, i === q.steps.length - 1 ? q.value : q.steps[i].v)); if (short) same('H9', q.value);
+  // the numbers typed by hand under each other from D5 on: the solution must name those cells, and nothing that is empty
+  const own = {}; let r = 5; rows.forEach((row) => row.slice(1).forEach((v) => { own['D' + r++] = String(v); }));
+  const p = place(q, own, SheetModel); if (!p.found || p.home) return fail(`${id}: the numbers typed in other cells are not found`, `seed ${seed}`);
+  p.steps.forEach((x) => { if (own[x.cell] !== undefined) fail(`${id}: the solution writes over cell ${x.cell}`, `seed ${seed}`); own[x.cell] = x.f; });
+  const T = new SheetModel(own), end = p.steps[p.steps.length - 1].cell; if (Math.abs(T.value(end) - q.value) > 1e-9 * Math.max(1, Math.abs(q.value))) fail(`${id}: the solution in other cells gives another answer`, `seed ${seed}: ${T.value(end)} instead of ${q.value}`);
+  const none = p.steps.map((x) => x.f).join(' ').match(/[A-Z]\d{1,3}(?![\d(])/g).find((c) => own[c] === undefined); if (none) fail(`${id}: the solution names the empty cell ${none}`, `seed ${seed}`);
+  if (!place(q, own, SheetModel).steps.every((x) => x.mine)) fail(`${id}: right steps in other cells are not seen`, `seed ${seed}`);
 };
 let made = 0;
 if (new Set(bank.ITEMS.map((it) => it.id)).size !== bank.ITEMS.length) fail('Market Analytics: two questions have the same id');

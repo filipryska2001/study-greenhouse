@@ -64,6 +64,7 @@ html.workview .imalesson > :is(.imabar, .imatop, .exhead, .lecpath) { grid-colum
 .imalesson .gridwrap { height: 300px; } /* where the page scrolls (lessons, phones): a low sheet, so that the hints stay close */
 .imaxl { font-size: .94rem; margin-top: 4px; } ul.imaxl { margin: 6px 0 0; padding: 0; list-style: none; } ul.imaxl li { margin: 4px 0; }
 .imaxl code { color: var(--sage-ink); overflow-wrap: anywhere; }
+.imahave { color: var(--sage-ink); font-weight: 600; }
 .imarows { margin-top: 8px; }
 .imarow { border-top: 1px solid var(--line2); padding: 13px 0; }
 .imarow.todo .imalab { color: var(--bad); }

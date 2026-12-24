@@ -6,7 +6,8 @@ import { deepOf, FROM } from './deep.js';
 import { imaWords, wordsHTML } from '../plain.js';
 import { sheetHTML, wireSheet, leaveSheet, workOf, keepWork, hasWork, asExercise } from './calcsheet.js';
 import { lookup } from './lookup.js';
-import { checkCalc, hintsFor, fmt, num, minus, partWhy, orderWhy } from './kit.js';
+import { checkCalc, hintsFor, fmt, num, minus, partWhy, orderWhy, xlLine, xlList, xlNote } from './kit.js';
+import { place } from './cells.js';
 
 // the course's own stylesheet; wait for it (at most 2 seconds) so that nothing flashes without style
 await new Promise((ok) => {
@@ -240,6 +241,12 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
   box.innerHTML = !calc ? card + below : lesson ? `${card}${sheetHTML}${below}` : `<div class="exgrid"><div class="left">${card}${below}</div><div class="rightcol">${sheetHTML}${notes}</div></div>`;
   if (!lesson) ctx.wireNotes(`ima/${x.id}`);
   const rep = document.getElementById('reportBtn'); if (rep) rep.onclick = () => ctx.openReport(`Market Analytics unit ${it.u} · ${plain(it.title).slice(0, 80)} (${x.id})`, x.seed);
+  // hint 3 and the solution name the cells where the student has the numbers, also when they were not pasted
+  let sheet = null;
+  const cellNames = () => {
+    if (!calc) return; const p = place(q, st.raw, sheet?.Model()), filled = Object.keys(st.raw || {}).length > 0;
+    $$('[data-xl]', box).forEach((el) => { const k = el.dataset.xl, h = k === 'list' ? xlList(p, filled) : k === 'note' ? xlNote(p, filled) : xlLine(p.steps[+k]); if (el.innerHTML !== h) el.innerHTML = h; });
+  };
   const drawHints = () => {
     const el = $('#hints'); if (!hints.length || locked) { el.innerHTML = ''; return; }
     const name = hints.length === 3 ? ['Where to start', 'What is what', 'The steps'] : ['A small push'];
@@ -249,6 +256,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
     const at = (i) => { const h = $$('.hint', el)[i]; if (h.tagName !== 'BUTTON') h.tabIndex = -1; h.focus({ preventScroll: true }); }; // the new hint is read out; Tab goes to the next one
     const saved = () => { st.open = open; st.shut = [...shut]; keep(); };
     const b = $('.hint.closed:not([disabled])', el); if (b) b.onclick = () => { open++; saved(); drawHints(); at(open - 1); };
+    cellNames();
     $$('.hintx, .hint.reopen', el).forEach((h) => { h.onclick = () => { const i = +h.dataset.i; if (h.classList.contains('hintx')) shut.add(i); else shut.delete(i); saved(); drawHints(); at(i); }; });
   };
   drawHints();
@@ -282,7 +290,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
     const inp = $('#num', box); if (focus && matchMedia('(hover: hover)').matches) inp.focus({ preventScroll: true }); // not on phones: the keyboard would cover the question
     if (typeof st.num === 'string') inp.value = st.num;
     inp.addEventListener('input', () => { st.num = inp.value; keep(); });
-    const sheet = wireSheet({ q, inp, cellBtn: $('#cell', box), grid: $('.exgrid', box), st, keep });
+    sheet = wireSheet({ q, inp, cellBtn: $('#cell', box), grid: $('.exgrid', box), st, keep, changed: cellNames }); cellNames();
     const sol = $('#solution', box), solBtn = document.createElement('button');
     solBtn.type = 'button'; solBtn.id = 'solBtn'; solBtn.className = 'btn ghost big'; solBtn.textContent = 'Show solution'; solBtn.title = 'Show solution (S)'; btn.before(solBtn);
     const mine = () => { inp.classList.remove('okin', 'badin'); inp.removeAttribute('aria-invalid'); };
@@ -358,7 +366,7 @@ const mcHTML = (q) => `<div class="imaos" role="radiogroup" aria-labelledby="qt"
 const calcHTML = (q) => `<div class="imanum"><label for="num">${q.label}</label><input id="num" aria-describedby="qt fb" autocomplete="off" placeholder="${q.up || q.dp === 0 ? 'e.g. 120 or B4' : q.pct ? 'e.g. 35.5% or B4' : q.dp === 1 ? 'e.g. 35.5 or B4' : q.dp === 2 ? 'e.g. 0.51 or B4' : 'e.g. 0.512 or B4'}"><button type="button" class="btn small ghost cellbtn" id="cell" title="Use the selected spreadsheet cell">← cell</button><span class="muted small">${q.up || q.dp === 0 ? 'A whole number' : `${q.dp} decimal${q.dp === 1 ? '' : 's'}`}</span></div>`;
 const readHTML = (q) => `<p class="imapick">Pick <b>one</b> answer in every line. Only one is right.</p><div class="imarows">${q.parts.map((p, i) => `<div class="imarow"><div class="imalab" id="lab${i}">${minus(p.label)}</div><div class="imasel" role="radiogroup" aria-labelledby="lab${i}" aria-describedby="why${i}">${p.o.map((t) => `<button type="button" role="radio" aria-checked="false">${t}</button>`).join('')}</div><div class="imawhy" id="why${i}"></div></div>`).join('')}</div>`;
 const orderHTML = (q) => `<div class="imaos">${q.mix.map((v) => `<button type="button" class="imao imaord"><span class="exnum"></span><span>${q.list[v]}</span></button>`).join('')}</div>`;
-const stepsHTML = (q) => `<h3>Step-by-step solution</h3><ol>${q.steps.map((s, i) => `<li><div>${s.t}</div><code class="xl">${s.shown} = ${minus(num(s.v))}</code>${q.xl ? `<div class="imaxl">${q.xl[i].cell}: <code>${ctx.esc(q.xl[i].f)}</code></div>` : ''}</li>`).join('')}</ol>${q.xl ? `<p class="muted small">The lines with a cell name (like ${q.xl[0].cell}) are for the spreadsheet, after you press Paste the data.${q.sheet[2] ? ` Shorter, all in one cell: <code>${ctx.esc(q.sheet[2])}</code>` : ''}</p>` : ''}<div class="final">${q.label.replace(/ in %$/, '')}: <b>${fmt(q)}</b></div>`;
+const stepsHTML = (q, p = q.xl && place(q)) => `<h3>Step-by-step solution</h3><ol>${q.steps.map((s, i) => `<li><div>${s.t}</div><code class="xl">${s.shown} = ${minus(num(s.v))}</code>${p ? `<div class="imaxl" data-xl="${i}">${xlLine(p.steps[i])}</div>` : ''}</li>`).join('')}</ol>${q.xl ? `<p class="muted small" data-xl="note">${xlNote(p)}</p>` : ''}<div class="final">${q.label.replace(/ in %$/, '')}: <b>${fmt(q)}</b></div>`;
 
 // ---------- one question type on its own ----------
 function single(it, fresh = false) {
@@ -377,7 +385,7 @@ function single(it, fresh = false) {
     const was = calc && workOf(it.id); keepWork(it.id, null); single(it, true); window.scrollTo(0, 0); toTitle();
     if (hasWork(was)) ctx.toastUndo('New numbers.', () => { keepWork(it.id, { ...was, done: 0 }); go(`#/ima/q/${it.id}`); });
   };
-  const dl = $('#dlBtn'); if (dl) dl.onclick = () => { const w = workOf(it.id, seed) || {}; ctx.download({ n: u.n, title: u.title, course: { ...ctx.course, unit: 'Unit' }, recap: FORMULAS[u.n] || '' }, { title: plain(it.title), ch: u.title }, asExercise(makeQ(it.id, seed)), { sheet: w.raw, sizes: w.sizes, fmt: w.fmt, inputs: [w.num || ''] }); };
+  const dl = $('#dlBtn'); if (dl) dl.onclick = () => { const w = workOf(it.id, seed) || {}; ctx.download({ n: u.n, title: u.title, course: { ...ctx.course, unit: 'Unit' }, recap: FORMULAS[u.n] || '' }, { title: plain(it.title), ch: u.title }, asExercise(makeQ(it.id, seed), w.raw), { sheet: w.raw, sizes: w.sizes, fmt: w.fmt, inputs: [w.num || ''] }); };
   Object.assign(ctx.pageKeys, { '[': () => { if (pv) go(`#/ima/q/${pv.id}`); }, ']': () => { if (nx) go(`#/ima/q/${nx.id}`); } });
   ask({ id: it.id, seed }, { slot: it.id, onDone: () => { // the level above the question shows the new state at once
     const v = level(it.id), chip = $('.exhead .lvchip'), dot = $('.lecpath .cur'); chip.className = `lvchip lv${v}`; chip.textContent = LV[v]; dot.className = `lv${v} cur`; } });
