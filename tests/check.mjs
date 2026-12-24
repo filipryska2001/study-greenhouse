@@ -93,6 +93,18 @@ const sheetOK = (q, id, seed) => {
   const none = p.steps.map((x) => x.f).join(' ').match(/[A-Z]\d{1,3}(?![\d(])/g).find((c) => own[c] === undefined); if (none) fail(`${id}: the solution names the empty cell ${none}`, `seed ${seed}`);
   if (!place(q, own, SheetModel).steps.every((x) => x.mine)) fail(`${id}: right steps in other cells are not seen`, `seed ${seed}`);
 };
+// the same solution in R and SPSS (translated from the spreadsheet formulas), run in the practice programs, and the SmartPLS report
+const { inR, inSpss } = await js('ima/tools/translate.js'), { R } = await js('ima/tools/rlang.js'), { Spss } = await js('ima/tools/spss.js'), PLS = await js('ima/tools/pls.js'), toolText = await js('ima/tools.js');
+const toolsOK = (q, name, seed, id) => {
+  const near = (a, b) => typeof a === 'number' && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), end = q.steps.length - 1, right = (i, v) => near(v, q.steps[i].v) || (i === end && near(v, q.value));
+  const r = inR(q), E = new R(), log = E.run([...r.data, ...r.code, r.short || 'NULL'].join('\n')), er = log.find((x) => x.k === 'err' || x.k === 'warn'); if (er) return fail(`${name}: the solution in R stops: ${er.s}`, `seed ${seed}`);
+  q.steps.forEach((_, i) => { if (!right(i, E.env.get(r.N.steps[i]).v[0])) fail(`${name}: step ${i + 1} is different in R`, `seed ${seed}: ${r.code[i]}`); }); if (r.short && !near(E.last.v[0], q.value)) fail(`${name}: the short form in R gives another answer`, `seed ${seed}: ${r.short}`);
+  const s = inSpss(q), X = new Spss(); X.load(s.vars); const out = X.run(`${s.code.join('\n')}\nEXECUTE.`), es = out.find((x) => x.err); if (es) return fail(`${name}: the solution in SPSS stops: ${es.err}`, `seed ${seed}`);
+  if (s.raw) { if (!out.find((x) => x.t).rows[0].some((c) => c && near(c.v, q.value))) fail(`${name}: the SPSS table does not have the answer`, `seed ${seed}`); } else q.steps.forEach((_, i) => { if (!right(i, X.rows[0][X.at(s.N.steps[i])])) fail(`${name}: step ${i + 1} is different in SPSS`, `seed ${seed}: ${s.code[i]}`); });
+  const p = PLS.project(q, id); if (p.general && PLS.PLS_IDS.includes(id)) fail(`${name}: the SmartPLS project does not fit the numbers of the question (js/ima/tools/pls.js)`, `seed ${seed}`);
+  for (const l of Object.values(p.run)) for (const t of l) for (const row of t.rows) if (row.slice(1).some((v) => v !== null && !Number.isFinite(v))) fail(`${name}: a number is missing in the SmartPLS table ${t.t}`, `seed ${seed}`);
+  for (const t of ['spss', 'pls', 'r']) { const w = toolText.solution(q, id, t); scan([toolText.howHTML(q, id, t), w.head || '', w.foot || ''], `${name} in ${t}`, seed); }
+};
 let made = 0;
 if (new Set(bank.ITEMS.map((it) => it.id)).size !== bank.ITEMS.length) fail('Market Analytics: two questions have the same id');
 for (const it of bank.ITEMS) for (let s = 1; s <= SEEDS; s++) {
@@ -102,7 +114,7 @@ for (const it of bank.ITEMS) for (let s = 1; s <= SEEDS; s++) {
     if (q.o && q.o.filter((o) => o.ok).length !== 1) fail(`${id}: not exactly one right option`, `seed ${seed}`);
     if (q.o && new Set(q.o.map((o) => o.t)).size !== q.o.length) fail(`${id}: two options are the same`, `seed ${seed}`);
     if (q.parts?.some((p) => !(p.a >= 0 && p.a < p.o.length))) fail(`${id}: a part has no right option`, `seed ${seed}`);
-    if (q.kind === 'calc') sheetOK(q, id, seed);
+    if (q.kind === 'calc') { sheetOK(q, id, seed); toolsOK(q, id, seed, it.id); }
     if (q.kind === 'calc' && !kit.checkCalc(q, [parseFloat(kit.fmt(q).replace('−', '-'))]).ok) fail(`${id}: the shown answer is refused`, `seed ${seed}: ${q.value}`);
   } catch (err) { fail(`${id}: ${err.message}`, `seed ${seed}`); }
 }

@@ -1,0 +1,83 @@
+/* The practice programs beside a calculation in Market Analytics: SPSS, SmartPLS and RStudio (js/ima/tools/view.js).
+   Uses the site's colours (variables in style.css), so light and dark both work. */
+.prog { min-width: 0; } .prog > .muted.small { margin: 8px 0 0; }
+.pgwin { border: 1px solid var(--btnline); border-radius: 12px; background: var(--field); overflow: clip; }
+.pgtop { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 7px 10px 7px 14px; background: var(--head); border-bottom: 1px solid var(--line); }
+.pgtools { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.prog button { font: inherit; } .prog .btn.small { font-size: .86rem; white-space: nowrap; }
+.pgbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; min-height: 40px; padding: 4px 8px 4px 14px; font-size: .84rem; font-weight: 600; color: var(--ink2); background: var(--line2); }
+.pgbar > div { display: flex; gap: 6px; }
+.pged, .pgout, .pgin input, .pgcomp input, .pgcomp textarea, .prog pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.55; }
+.pged { position: relative; height: 176px; background: var(--field); resize: vertical; overflow: hidden; min-height: 120px; }
+.pged pre, .pged textarea { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 10px 14px; border: 0; font: inherit; line-height: inherit; white-space: pre; tab-size: 2; letter-spacing: 0; }
+.pged pre { overflow: hidden; color: var(--ink); pointer-events: none; }
+.pged textarea { overflow: auto; resize: none; background: transparent; color: transparent; caret-color: var(--ink); border-radius: 0; }
+.pged textarea::selection { background: color-mix(in srgb, var(--sage) 30%, transparent); }
+.pged textarea:focus-visible { outline-offset: -3px; }
+.pged i { font-style: normal; } .pged .c { color: var(--muted); font-style: italic; } .pged .s { color: var(--ok); } .pged .f, .pged .a { color: var(--sage-ink); font-weight: 600; } .pged .n { color: var(--clay-ink); }
+/* numbers to click */
+.prog button.pgn { font: inherit; color: inherit; background: none; border: 0; padding: 0 2px; margin: 0 -2px; border-radius: 4px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.prog button.pgn:hover { background: var(--sage2); }
+.prog button.pgn.on { background: var(--sage); color: var(--paper); }
+/* RStudio */
+.pgr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, 32%); grid-template-areas: "src env" "con env"; }
+.pgsrc { grid-area: src; min-width: 0; } .pgcon { grid-area: con; min-width: 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; } .pgenv { grid-area: env; min-width: 0; border-left: 1px solid var(--line); font-size: .86rem; }
+.pgout { height: 190px; overflow: auto; padding: 8px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pgout .in { color: var(--sage-ink); } .pgout .err, .pgouts .err { color: var(--bad); } .pgout .warn { color: var(--near); }
+.pgout .tip { font-family: "DM Sans", system-ui, sans-serif; white-space: normal; background: var(--hintbg); border-radius: 8px; padding: 6px 10px; margin: 5px 0; }
+.pgin { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-top: 1px solid var(--line2); font-family: ui-monospace, monospace; color: var(--sage-ink); }
+.pgin input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); padding: 9px 0; border-radius: 0; }
+.pgvals { padding: 6px 12px; overflow-x: auto; } .pgvals table { border-collapse: collapse; width: 100%; } .pgvals td { display: block; overflow-wrap: anywhere; } .pgvals td:first-child { font-weight: 600; margin-top: 6px; }
+.pgenv details { padding: 6px 12px 12px; } .pgenv summary { cursor: pointer; font-weight: 600; } .pgenv dl { margin: 8px 0 0; } .pgenv dt { margin-top: 6px; } .pgenv dd { margin: 0; color: var(--muted); }
+/* menus, windows */
+.pgmenu { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px 8px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.pgmenu > div { position: relative; }
+.pgmenu > button, .pgmenu > div > button { font-size: .92rem; color: var(--ink); background: none; border: 0; border-radius: 7px; padding: 7px 12px; cursor: pointer; }
+.pgmenu [data-menu]::after { content: " ▾"; color: var(--muted); }
+.pgmenu button:hover, .pgmenu [aria-expanded=true], .pgmenu [aria-pressed=true] { background: var(--sage2); }
+.pgdrop { position: absolute; z-index: 20; left: 0; top: 100%; min-width: 270px; max-width: min(430px, 80vw); padding: 5px; background: var(--paper); border: 1px solid var(--btnline); border-radius: 10px; box-shadow: var(--shadow-hi); }
+.pgwin:has([aria-expanded=true]) { overflow: visible; }
+.pgdrop button { display: block; width: 100%; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 7px; padding: 9px 12px; cursor: pointer; font-size: .92rem; } .pgdrop small { display: block; color: var(--muted); }
+.pgdlg { margin: 12px; padding: 14px 16px; background: var(--paper); border: 1px solid var(--btnline); border-radius: 12px; box-shadow: var(--shadow); }
+.pgdlg h4 { margin: 0 0 10px; font-size: 1rem; } .pgdlg p { margin: 0 0 8px; }
+.pgfeet { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pgcomp { display: grid; grid-template-columns: minmax(110px, 34%) auto minmax(0, 1fr); gap: 8px; align-items: start; } .pgcomp > span { padding-top: 30px; font-weight: 600; } .pgcomp label { font-size: .84rem; color: var(--ink2); }
+.pgcomp input, .pgcomp textarea, .pgcalc input, .pgcell input, .pgvar input { width: 100%; color: var(--ink); background: var(--field); border: 1.5px solid var(--btnline); border-radius: 8px; padding: 7px 10px; }
+.pgcomp textarea { resize: vertical; }
+.pgins { display: grid; gap: 6px; margin: 10px 0 0; } .pgins > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; } .pgins small { width: 68px; color: var(--muted); }
+.pgins button { font: 13px ui-monospace, Menlo, Consolas, monospace; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; cursor: pointer; min-width: 30px; } .pgins button:hover { border-color: var(--sage); }
+.pgerr { color: var(--bad); } .pgerr:empty { display: none; } .pgerr:not(:empty) { margin-top: 10px; }
+.pgpick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .pgpick fieldset { border: 1px solid var(--line); border-radius: 9px; padding: 6px 12px 10px; margin: 0; min-width: 0; } .pgpick label { display: block; padding: 4px 0; overflow-wrap: anywhere; }
+/* SPSS */
+.pgcell { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: .88rem; } .pgcell span { min-width: 110px; color: var(--ink2); } .pgcell input { max-width: 260px; font: inherit; }
+.pggrid { overflow: auto; max-height: 330px; } .pggrid table { border-collapse: separate; border-spacing: 0; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.pggrid th { position: sticky; top: 0; z-index: 1; font-weight: 600; text-align: left; padding: 6px 10px; background: var(--head); border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); white-space: nowrap; }
+.pggrid tbody th { left: 0; text-align: right; min-width: 38px; } .pggrid thead th:first-child { left: 0; z-index: 2; } .pggrid th.no { color: var(--muted); font-weight: 400; }
+.pggrid td { min-width: 84px; height: 32px; text-align: right; padding: 4px 10px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); cursor: cell; }
+.pggrid td.cur { outline: 2px solid var(--sage); outline-offset: -2px; background: var(--sage2); }
+.pggrid .pgvar td { text-align: left; cursor: default; } .pgvar input { padding: 5px 8px; min-width: 70px; font: inherit; }
+.pgnote { padding: 8px 14px; margin: 0; }
+.pgtabs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 8px; border-top: 1px solid var(--line); background: var(--head); }
+.pgtabs [role=tablist] { display: flex; flex-wrap: wrap; gap: 2px; } .pgtabs button { font-size: .88rem; color: var(--ink2); background: none; border: 0; border-radius: 7px; padding: 6px 11px; cursor: pointer; } .pgtabs button[aria-selected=true] { background: var(--field); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--btnline); }
+.pgstat { flex: 1 1 160px; text-align: right; font-size: .84rem; color: var(--near); }
+.pgouts { height: auto; min-height: 160px; max-height: 360px; } .pgouts pre { margin: 6px 0; white-space: pre-wrap; } .pgouts .log { color: var(--muted); }
+.pgpiv { border-collapse: collapse; margin: 10px 0 14px; font: 13.5px/1.45 "DM Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; background: var(--field); border-top: 2px solid var(--ink2); border-bottom: 2px solid var(--ink2); }
+.pgpiv caption { font-weight: 600; font-size: 1rem; text-align: left; padding: 4px 0 8px; } .pgpiv caption small { display: block; font-weight: 400; color: var(--muted); }
+.pgpiv th, .pgpiv td { padding: 6px 12px; border-bottom: 1px solid var(--line); } .pgpiv thead th { font-weight: 600; text-align: right; vertical-align: bottom; max-width: 150px; } .pgpiv tbody th { font-weight: 500; text-align: left; } .pgpiv td { text-align: right; }
+/* SmartPLS */
+.pgabout { margin: 0; padding: 9px 14px; background: var(--hintbg); font-size: .94rem; }
+.pgmodel { padding: 8px; } .pgmodel svg { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; }
+.pgmodel line { stroke: var(--ink2); stroke-width: 1.4; } .pgmodel line.thin { stroke-width: .9; } .pgmodel marker path { fill: var(--ink2); }
+.pgmodel .lv { fill: #3f7fbf; } .pgmodel .mv { fill: #f7dd72; stroke: #b99a2c; } .pgmodel text { font-size: 12px; fill: var(--ink); } .pgmodel .lvt { fill: #fff; font-size: 10.5px; font-weight: 600; } .pgmodel .mvt { fill: #2b2611; font-size: 11px; } .pgmodel .num { paint-order: stroke; stroke: var(--field); stroke-width: 4px; font-weight: 600; } .pgmodel .num.s { font-size: 10.5px; font-weight: 400; }
+.pgrep { display: grid; grid-template-columns: minmax(142px, 26%) minmax(0, 1fr); }
+.pgrep nav { border-right: 1px solid var(--line); padding: 8px; background: var(--paper); font-size: .88rem; } .pgrep nav b { display: block; padding: 8px 8px 3px; color: var(--muted); font-size: .78rem; }
+.pgrep nav button { display: block; width: 100%; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 7px; padding: 6px 8px; cursor: pointer; line-height: 1.3; } .pgrep nav button:hover { background: var(--sage2); } .pgrep nav button[aria-current] { background: var(--sage2); font-weight: 600; }
+.pgtab { overflow: auto; padding: 6px 12px; max-height: 430px; } .pgtab .pgpiv th, .pgtab .pgpiv td { padding: 6px 7px; font-size: 13px; } .pgtab .pgpiv thead th { max-width: 92px; } .pgtab .pgpiv tbody th { overflow-wrap: anywhere; min-width: 84px; }
+.pgcalc { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 14px; margin-top: 12px; } .pgcalc label { flex: 1 1 260px; } .pgcalc input { display: block; margin-top: 4px; font: 14px ui-monospace, Menlo, Consolas, monospace; } .pgcalc output { min-width: 110px; padding: 7px 0; font-weight: 600; }
+@media (max-width: 700px) {
+  .pgr { grid-template-columns: minmax(0, 1fr); grid-template-areas: "src" "con" "env"; } .pgenv { border-left: 0; border-top: 1px solid var(--line); }
+  .pgrep { grid-template-columns: minmax(0, 1fr); } .pgrep nav { border-right: 0; border-bottom: 1px solid var(--line); max-height: 190px; overflow: auto; }
+  .pged, .pgout, .pgin input, .pgcomp input, .pgcomp textarea, .pgcalc input, .pgcell input { font-size: 16px; } /* smaller letters make an iPhone zoom in */
+  .pgcomp { grid-template-columns: minmax(0, 1fr); } .pgcomp > span { padding: 0; } .pgpick { grid-template-columns: minmax(0, 1fr); } .pgtop .pgtools { margin-left: 0; } .pgpiv th, .pgpiv td { padding: 6px 8px; }
+}
+@media (forced-colors: active) { .prog button.pgn.on, .pggrid td.cur { outline: 2px solid Highlight; } .pgtabs [aria-selected=true], .pgrep [aria-current], .pgmenu [aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -2px; } .pged textarea { color: CanvasText; } .pged pre { visibility: hidden; } }

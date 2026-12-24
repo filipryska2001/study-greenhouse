@@ -11,11 +11,11 @@ let S = null, asked = null;
 const load = () => (asked ||= import('../sheet.js').then((m) => { S = m; }).catch((e) => { asked = null; throw e; }));
 (globalThis.requestIdleCallback || setTimeout)(() => load().catch(() => {}));
 
-export const sheetHTML = `<div class="panel right"><div class="sheethead"><h3 role="heading" aria-level="2">Spreadsheet</h3><div>
+export const sheetHTML = `<div class="sheethead"><h3 role="heading" aria-level="2">Spreadsheet</h3><div>
   <button type="button" class="btn small ghost" id="loadBtn" title="Fills in the numbers from the question for you (names in column A, values next to them)">Paste the data</button>
   <button type="button" class="btn small ghost" id="clearBtn">Clear</button></div></div>
   <div id="sheet"><p class="muted small">Loading the spreadsheet…</p></div>
-  <p class="muted small">Start a formula with <code>=</code>, for example <code>=B1/B2</code>. While you type a formula, click a cell to put it in. Then select the cell with your result and press <b>← cell</b> next to the answer box.</p></div>`;
+  <p class="muted small">Start a formula with <code>=</code>, for example <code>=B1/B2</code>. While you type a formula, click a cell to put it in. Then select the cell with your result and press <b>← cell</b> next to the answer box.</p>`;
 
 // the next page may have no spreadsheet: give it back the normal, scrolling page
 export function leaveSheet() {
@@ -31,7 +31,7 @@ export function workOf(slot, seed, text) { // text = the question: after an upda
   return w && typeof w === 'object' && (seed === undefined || w.seed === seed) && (text === undefined || w.q === text) ? w : null;
 }
 export const keepWork = (slot, st) => { const all = loadObj(WORK); if (st) all[slot] = st; else delete all[slot]; saveObj(WORK, all); };
-export const hasWork = (st) => !!st && (!!String(st.num || '').trim() || Object.keys(st.raw || {}).length > 0);
+export const hasWork = (st) => !!st && (!!String(st.num || '').trim() || Object.keys(st.raw || {}).length > 0 || !!st.r?.script || !!st.spss?.vars?.length || !!st.pls?.calc);
 
 // the question written like an exercise of the other courses: for the Excel download and for "Explain my mistake"
 export const asExercise = (q, raw) => { const p = place(q, raw, S?.SheetModel); return { text: `${q.q}${q.table || ''}`, data: q.sheet[0], hints: q.hints, steps: q.steps.map((s, i) => ({ t: s.t, x: p.steps[i].f, v: String(+s.v.toFixed(6)) })), answers: [{ label: q.label, value: q.value, kind: 'num', dp: q.dp }] }; };

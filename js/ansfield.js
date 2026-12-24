@@ -53,7 +53,7 @@ export function answerFrom(txt, link, read) {
 }
 
 // a small chip with the number glides from the cell to the answer box, then the box glows once
-function fly(fromEl, toEl, txt) {
+export function fly(fromEl, toEl, txt) {
   toEl.classList.remove('ansglow'); void toEl.offsetWidth; toEl.classList.add('ansglow');
   setTimeout(() => toEl.classList.remove('ansglow'), 900);
   if (!fromEl || reduceMotion()) return;
