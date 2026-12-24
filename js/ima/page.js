@@ -2,6 +2,7 @@
 import { newSeed, parseAnswer, candidates } from '../core.js';
 import { KEY, UNITS, ITEMS, byId, KIND, makeQ, S, reload, save, level, due, mark, unitStats, pickItems, buildTest, testQ, dropped } from './bank.js';
 import FORMULAS from './formulas.js';
+import { deepOf, FROM } from './deep.js';
 import { imaWords, wordsHTML } from '../plain.js';
 import { sheetHTML, wireSheet, leaveSheet, workOf, keepWork, hasWork, asExercise } from './calcsheet.js';
 import { checkCalc, hintsFor, fmt, num, minus, partWhy, orderWhy } from './kit.js';
@@ -103,7 +104,7 @@ const SLIDES = [
     v: '<div class="vsheet"><span></span><span>Construct</span><span>AVE</span><span>1</span><span>Trust</span><span>0.68</span><span>2</span><span>Quality</span><span>0.57</span><span>3</span><span>Price</span><span class="vsel">0.43 too low</span></div>' },
   { k: 'Spreadsheet', t: 'Calculate like in Excel.', p: 'Every calculation has a real spreadsheet next to it. AVERAGE, SQRT and STDEV.S work the way you know them.',
     v: '<div class="vsheet"><span></span><span>A</span><span>B</span><span>1</span><span>Effect</span><span>0.24</span><span>2</span><span>Standard error</span><span>0.08</span><span>3</span><span>t-value</span><span class="vsel">=B1/B2</span></div>' },
-  { k: 'Explained answers', t: 'See why it was wrong.', p: 'After every answer you read the reason in simple words. What you got wrong comes back later.',
+  { k: 'Explained answers', t: 'See why it was wrong.', p: 'After every answer you read the reason in simple words. From unit 4 on, a longer text explains the idea behind it.',
     v: '<div class="vfb"><span class="vbad">✕ The AVE of 0.43 is fine</span><span class="vtip">The AVE should be at least 0.50. Then the construct explains half or more of its questions.</span><span class="vok">✓ The AVE of 0.43 is too low</span></div>' },
   { k: 'Mock exam', t: 'A new test every time.', p: 'Multiple choice with a clock and no help, a score in % and all the answers explained at the end.',
     v: '<div class="vring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>78<small>%</small></b></div>' },
@@ -218,6 +219,8 @@ function lesson(u, i) {
 }
 
 // ---------- the question on screen. Works for all four kinds. ----------
+// the longer explanation of the idea (deep.js): the main one is open, close ideas are folded
+const deepHTML = (l) => (l.length ? `<section class="panel imadeep prose" aria-label="Longer explanation"><p class="eyebrow">Read and learn</p><h2>${l[0].title}</h2>${l[0].html}${l.slice(1).map((d) => `<details><summary>Also read: ${d.title}</summary>${d.html}</details>`).join('')}</section>` : '');
 // needs #q, #check and #next on the page. onDone(ok) is called once, after the first check.
 // slot: where the work on a calculation is kept (see calcsheet.js)
 function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_lesson' } = {}) {
@@ -231,7 +234,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
   const body = { mc: mcHTML, calc: calcHTML, read: readHTML, order: orderHTML }[q.kind](q);
   const seen = [q.q, q.label, q.table, ...(q.o || []).map((o) => o.t), ...(q.parts || []).flatMap((p) => [p.label, ...p.o]), ...(q.list || [])].join(' ; '); // what stands on the page before the answer
   const card = `<div class="panel imaq1 prose"><p class="imaqt" id="qt">${q.q}</p>${q.fig || ''}${q.table || ''}${body}${wordsHTML(imaWords(seen, { before: it.u }))}<div class="imafb" id="fb" role="status"></div></div>`, notes = lesson ? '' : ctx.notesHTML(`ima/${x.id}`);
-  const below = `<div id="hints"></div>${calc ? `<div class="panel solution imasol hidden" id="solution">${stepsHTML(q)}</div>` : notes}<p class="reportrow">${ctx.reportButton()}</p>`;
+  const below = `<div id="hints"></div>${calc ? `<div class="panel solution imasol hidden" id="solution">${stepsHTML(q)}</div>` : ''}<div id="deep"></div>${calc ? '' : notes}<p class="reportrow">${ctx.reportButton()}</p>`;
   // a calculation has a spreadsheet: beside the question as in the other courses, in a lesson under it
   box.innerHTML = !calc ? card + below : lesson ? `${card}${sheetHTML}${below}` : `<div class="exgrid"><div class="left">${card}${below}</div><div class="rightcol">${sheetHTML}${notes}</div></div>`;
   if (!lesson) ctx.wireNotes(`ima/${x.id}`);
@@ -249,8 +252,9 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
   };
   drawHints();
   const fb = $('#fb'), told = imaWords(seen, { before: it.u });
+  const deep = deepOf(x.id, it.u).catch(() => []), long = it.u >= FROM; // asked for now, so that it is there at once after the answer
   const finish = (ok, title, text) => {
-    if (first) { first = false; const give = mark(x.id, ok); if (give && ctx.recordSolve(give)) ctx.celebrate(); onDone(ok); }
+    if (first) { first = false; deep.then((l) => { const el = box.querySelector('#deep'); if (el) el.innerHTML = deepHTML(l); }); const give = mark(x.id, ok); if (give && ctx.recordSolve(give)) ctx.celebrate(); onDone(ok); }
     ctx.setFeedback(ok ? 'ok' : 'bad', title, text);
     next.classList.remove('hidden');
   };
@@ -270,7 +274,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
       const ok = q.o[sel].ok, right = q.o.findIndex((o) => o.ok);
       ops.forEach((o, i) => { o.disabled = true; if (i === right) o.classList.add('right'); else if (i === sel) o.classList.add('wrong'); });
       show(ok ? `<p><b>Why:</b> ${q.why}</p>` : `<p><b>Your answer:</b> ${q.o[sel].why}</p><p><b>The right one:</b> ${q.why}</p>`, ok ? 'ok' : 'bad');
-      finish(ok, ok ? 'Right!' : 'Not this one', ok ? 'Read the short reason, then go on.' : 'Read why. This question comes back later.'); lock();
+      finish(ok, ok ? 'Right!' : 'Not this one', ok ? (long ? 'Read the explanation below, then go on.' : 'Read the short reason, then go on.') : long ? 'Read why, and the explanation below. This question comes back later.' : 'Read why. This question comes back later.'); lock();
     };
   }
   if (q.kind === 'calc') {
@@ -297,7 +301,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
       inp.classList.toggle('okin', r.ok); inp.classList.toggle('badin', !r.ok); inp.setAttribute('aria-invalid', !r.ok);
       if (r.ok) {
         st.done = 1; keep(); show(`<p><b>${r.msg}</b></p>`, 'ok'); sol.classList.remove('hidden');
-        finish(true, 'Right!', first ? 'Compare your steps with the solution.' : 'You found the right way. Well done.');
+        finish(true, 'Right!', first ? (long ? 'Compare your steps with the solution. The explanation is under it.' : 'Compare your steps with the solution.') : 'You found the right way. Well done.');
         btn.classList.add('hidden'); next.classList.replace('ghost', 'primary'); next.focus({ preventScroll: true }); return reveal(fb);
       }
       show(`<p><b>How to fix it:</b> ${r.msg}</p><button type="button" class="btn small ghost xpbtn" id="xp">Explain my mistake</button><div class="xpbox hidden" id="xpbox"></div>`, 'bad');
@@ -531,7 +535,9 @@ function testResult(now) {
     ${missed.length ? `<section class="panel nextbox"><h2>Practise these next</h2><p class="muted">These question types cost you points. They also wait for you under “to repeat”.</p><div class="revlist">${missed.map((r) => `<a class="revitem ${since(r) ? 'isdone' : ''}" href="#/ima/q/${r.x.id}">${since(r) ? '<span class="revwhy">✓ Right since</span>' : ''}<b>${plain(byId[r.x.id].title)}</b><span class="muted small">Unit ${r.u} · ${UNITS[r.u - 1].title}</span></a>`).join('')}</div></section>` : ''}
     <h2>Every question</h2>
     ${rows.map(({ x, q, ok }, i) => `<details class="panel imares ${ok ? 'ok' : 'bad'}"><summary><span class="exnum">${ok ? '✓' : '✕'}</span><span>${i + 1}. ${plain(q.q).slice(0, 130)}${plain(q.q).length > 130 ? '…' : ''}</span></summary><div class="prose"><p>${q.q}</p>${q.fig || ''}${q.table || ''}
-      <p><b>Your answer:</b> ${x.a === null || !q.o[x.a] ? 'none' : q.o[x.a].t}${!ok && x.a !== null && q.o[x.a]?.why ? `. ${q.o[x.a].why}` : ''}</p>${ok ? '' : `<p><b>Right answer:</b> ${q.o.find((o) => o.ok).t}</p>`}<p><b>Why:</b> ${q.why}</p>${q.steps ? `<ol>${q.steps.map((s) => `<li>${s.t}<br><code>${s.shown} = ${minus(num(s.v))}</code></li>`).join('')}</ol>` : ''}<p><a href="#/ima/q/${x.id}">Practise this one →</a></p></div></details>`).join('')}`;
+      <p><b>Your answer:</b> ${x.a === null || !q.o[x.a] ? 'none' : q.o[x.a].t}${!ok && x.a !== null && q.o[x.a]?.why ? `. ${q.o[x.a].why}` : ''}</p>${ok ? '' : `<p><b>Right answer:</b> ${q.o.find((o) => o.ok).t}</p>`}<p><b>Why:</b> ${q.why}</p>${q.steps ? `<ol>${q.steps.map((s) => `<li>${s.t}<br><code>${s.shown} = ${minus(num(s.v))}</code></li>`).join('')}</ol>` : ''}<p><a href="#/ima/q/${x.id}">Practise this one →</a></p><div class="imamore" data-id="${x.id}"></div></div></details>`).join('')}`;
+  // the longer explanation comes when a question is opened
+  $$('.imares').forEach((d) => d.addEventListener('toggle', async () => { const el = $('.imamore', d); if (d.open && !el.innerHTML) el.innerHTML = deepHTML(await deepOf(el.dataset.id, byId[el.dataset.id].u).catch(() => [])); }));
   const f = $('#fix'); if (f) f.onclick = () => startRun(MISSED, rows.filter((r) => !r.ok).map((r) => byId[r.x.id]), rows.length, '#/ima');
   if (now && pass) ctx.celebrate();
 }
