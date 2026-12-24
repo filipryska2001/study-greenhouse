@@ -810,7 +810,7 @@ dialog.smalldlg { max-width: 560px; }
 .privacy h1 { margin-top: .2em; }
 .privacy h2 { font-size: 1.1rem; margin: 1.5em 0 .4em; }
 .privacy li { margin-bottom: .45em; }
-@media (max-width: 520px) { .lbpanel, .privacy { padding: 18px 18px; } .lbtable th:last-child, .lbtable td:last-child { display: none; } }
+@media (max-width: 520px) { .lbpanel, .privacy { padding: 18px 18px; } .lbtable :is(th, td):nth-child(4) { display: none; } /* the date; the points always stay */ }
 .nav .navico { display: none; vertical-align: -3px; }
 @media (max-width: 760px) { .nav .navico { display: inline-block; } .nav .navlbl { display: none; } }
 @media (max-width: 560px) { .top { gap: 8px; padding: 10px 12px; } .topright { gap: 4px; } .nav a { padding: 6px 9px; } main { padding-left: 14px; padding-right: 14px; } }
