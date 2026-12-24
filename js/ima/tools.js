@@ -25,6 +25,7 @@ const REAL = {
   '9-t': [NOPLS, 'summary(boot_model)$bootstrapped_weights'], '10-total': [NOPLS, 'summary(pls_model)$total_effects'], '10-f2': [NOPLS, 'summary(pls_model)$fSquare'], '11-indirect': [NOPLS, 'summary(pls_model)$total_indirect_effects'], '13-scope': ['SPSS has no NCA. With all answers you would use SmartPLS or R.', 'NCA::nca_analysis(data, "trust", "loyalty")'],
 };
 const realHTML = (id, t) => { const x = Object.hasOwn(REAL, id) && REAL[id][t === 'spss' ? 0 : 1]; if (!x) return ''; return t === 'r' ? `<p class="muted small">In your own project you have the answers of all people. Then one line does it: ${code(x)}${/pls_model|boot_model/.test(x) ? ' (package seminr)' : ''}</p>` : `<p class="muted small">${/^SPSS/.test(x) ? x : `In your own project you have the answers of all people. Then the menu does it: ${esc(x)}.`}</p>`; };
+const inWords = (q, h) => (q.words ? q.words(h) : h); // a version with other constructs (variations.js)
 const upText = (q) => `Then round up to the next whole number yourself: ${num(q.steps[q.steps.length - 1].v, 2)} gives ${q.value}.`;
 const spssRaw = (s, q) => `<ol><li>Open <b>Analyze → Descriptive Statistics → Descriptives</b>.</li><li>Take <b>${s.raw}</b> to the right side, choose what you need and press <b>OK</b>.</li><li>Read the number in the table (${esc(q.label)}).</li></ol><p>The same as syntax: ${code(s.code[0])}</p>`;
 const plsHow = (q, id, full) => {
@@ -42,8 +43,8 @@ export function howHTML(q, id, t) {
   return `In SPSS, press <b>Paste the data</b>. Then open <b>Transform → Compute Variable</b> once for each line. Left of the = is the target variable, right of it the expression. Or write the lines in <b>Syntax</b>, with <code>EXECUTE.</code> at the end:<ul class="imaxl">${s.code.map((c) => `<li>${code(c)}</li>`).join('')}</ul>${s.up ? 'Then round up to the next whole number.' : ''}`;
 }
 export const solution = (q, id, t) => {
-  if (t === 'r') { const r = inR(q); return { step: (i) => `<div class="imaxl">R: ${code(r.code[i])}</div>`, foot: `<p class="muted small">First run the lines with the data: ${r.data.map(code).join(' ')}${r.short ? `<br>Shorter, all in one line: ${code(r.short)}` : ''}</p>${realHTML(id, t)}` }; }
-  if (t === 'spss') { const s = inSpss(q); return s.raw ? { head: `<p><b>In SPSS:</b></p>${spssRaw(s, q)}<p><b>This is what SPSS does for you:</b></p>` } : { step: (i) => `<div class="imaxl">SPSS: ${code(s.code[i])}</div>`, foot: `<p class="muted small">These lines work in Syntax after you press Paste the data. Put <code>EXECUTE.</code> at the end. ${s.up ? upText(q) : ''}</p>${realHTML(id, t)}` }; }
+  if (t === 'r') { const r = inR(q); return { step: (i) => `<div class="imaxl">R: ${code(r.code[i])}</div>`, foot: `<p class="muted small">First run the lines with the data: ${r.data.map(code).join(' ')}${r.short ? `<br>Shorter, all in one line: ${code(r.short)}` : ''}</p>${inWords(q, realHTML(id, t))}` }; }
+  if (t === 'spss') { const s = inSpss(q); return s.raw ? { head: `<p><b>In SPSS:</b></p>${spssRaw(s, q)}<p><b>This is what SPSS does for you:</b></p>` } : { step: (i) => `<div class="imaxl">SPSS: ${code(s.code[i])}</div>`, foot: `<p class="muted small">These lines work in Syntax after you press Paste the data. Put <code>EXECUTE.</code> at the end. ${s.up ? upText(q) : ''}</p>${inWords(q, realHTML(id, t))}` }; }
   if (t === 'pls') return { head: `<p><b>In SmartPLS:</b></p>${plsHow(q, id, true)}<p><b>${project(q, id).goal ? 'This is what SmartPLS does for you' : 'The whole calculation'}:</b></p>` };
   return null;
 };

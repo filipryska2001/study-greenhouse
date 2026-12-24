@@ -6,6 +6,19 @@ import { scree } from '../figs.js';
 // on = results on the way (steps): "you are on the way" fits them better than a mistake
 const uniq = (m, on = [], tol = 0.003) => m.filter(([v], i) => ![...on, ...m.slice(0, i).map((x) => x[0])].some((w) => Math.abs(w - v) <= Math.max(tol, 0.004 * Math.abs(v))));
 
+// 6-table: three factors, their questions, and a question that fits the first and the third factor. One set for every version
+const LOADS = [['Service', 'Design', 'Price', 'Fast repair', 'Friendly staff', 'Nice colours', 'Looks modern', 'Good value', 'Good guarantee'],
+  ['Room', 'Food', 'Location', 'Soft bed', 'Clean bathroom', 'Tasty breakfast', 'Fresh fruit', 'Close to the beach', 'Nice view from the window'],
+  ['Teaching', 'Campus', 'Friends', 'Clear lectures', 'Helpful teachers', 'Big library', 'Good canteen', 'I know many students', 'Good group work'],
+  ['Leadership', 'Pay', 'Teamwork', 'My boss listens', 'My boss is fair', 'Good salary', 'Good bonus', 'We help each other', 'My boss brings the team together'],
+  ['Security', 'Ease', 'Help', 'My money is safe', 'My data is safe', 'Easy to log in', 'Easy to pay', 'Fast answers in the chat', 'Quick help after a stolen card'],
+  ['Comfort', 'Punctuality', 'Staff', 'Wide seats', 'Room for my legs', 'Leaves on time', 'Lands on time', 'Friendly crew', 'The crew brings me a pillow'],
+  ['Films', 'Technology', 'Price', 'Many new films', 'Films for every taste', 'Sharp picture', 'Starts at once', 'Cheap every month', 'Many films for the money'],
+  ['Taste', 'Health', 'Planet', 'Tastes fresh', 'Strong flavour', 'Few calories', 'Many vitamins', 'Little plastic', 'Fresh from farms nearby'],
+  ['Advice', 'Style', 'Fit', 'Staff know the clothes', 'Staff tell the truth', 'New trends', 'Beautiful colours', 'Sits well on my body', 'Staff find the right size'],
+  ['Sound', 'Look', 'Battery', 'Deep bass', 'Clear voices', 'Thin and light', 'Nice shape', 'Lasts all day', 'Loud for many hours'],
+  ['Trainers', 'Machines', 'Opening hours', 'Trainers motivate me', 'Trainers explain well', 'New machines', 'Clean machines', 'Open at night', 'A trainer is there also late']];
+
 export default {
   n: 6, id: 'factor', title: 'Factor analysis', blurb: 'Turn many survey questions into a few clear topics.',
   lesson: [
@@ -58,7 +71,7 @@ export default {
       ['A scree plot of the data', 'A scree plot helps you choose the number of factors when you do not know it. Your theory already tells you the factors.']],
       'You confirm (or not) a structure that you already have.', 'You want to confirm something.'),
     mcg('6-kmo', 'Read KMO and Bartlett', (r) => {
-      const k = r.pick([0.38, 0.42, 0.46]), good = r.chance(0.5), g = r.pick([0.78, 0.84, 0.88]);
+      const k = r.step(0.31, 0.47, 0.01), good = r.chance(0.5), g = r.step(0.73, 0.92, 0.01);
       return good
         ? { q: `You get <b>KMO = ${g}</b> and Bartlett's test with <b>p < 0.001</b>. What do you do?`, right: 'Go on, the data fits', wrong: [['Stop, because p is too small', 'Here a small p is good news. The H0 of Bartlett says "the questions are not correlated", and you want to reject it.'], ['Stop, because KMO is not above 1', 'KMO can never be above 1. The rule "above 1" is for eigenvalues. For KMO, 0.50 or higher is enough.'], ['Go on, but only with two factors', 'Going on is right, but these two checks do not tell you the number of factors. You choose it later with the eigenvalues and the scree plot.']], why: 'KMO is above 0.50 and Bartlett is significant (p below 0.05). The questions are correlated enough.', hint: 'KMO should be 0.50 or higher. For Bartlett you want a small p.' }
         : { q: `You get <b>KMO = ${k}</b>. What does it mean?`, right: 'The data does not fit factor analysis', wrong: [['The data fits factor analysis very well', 'KMO must be 0.50 or higher. This is below. You want KMO to be as close to 1 as possible.'], [`The factors explain ${Math.round(k * 100)}% of the data`, 'KMO is not a share that the factors explain. You get that share from the eigenvalues. KMO only tells if the questions have enough in common.'], ['You must keep only one factor', 'KMO does not tell you the number of factors. With such a low KMO you should not even start the factor analysis.']], why: `${k} is below 0.50. The questions have too little in common.`, hint: 'The lowest KMO you accept is 0.50. Is this one high enough?' }; }),
@@ -68,8 +81,8 @@ export default {
       ['A p-value equal to KMO', 'KMO and Bartlett are two different checks, and their numbers do not have to be equal. KMO should be 0.50 or higher. Bartlett gives a p-value.']],
       'H0 says that the questions are not correlated. You want to reject this.', 'H0: "the questions are not correlated". Do you want this to be true?'),
     mcg('6-kaiser', 'Kaiser rule', (r) => {
-      const k = r.int(2, 4), hi = [4.2, 2.6, 1.8, 1.2].slice(0, k), all = [...hi, 0.91, 0.62, 0.44, 0.3].slice(0, 6);
-      return { q: `You have ${k === 2 ? 10 : 12} questions. The six biggest eigenvalues are: <b>${all.map((x) => x.toFixed(2)).join(' · ')}</b>. How many factors do you keep with the Kaiser rule?`, right: String(k), wrong: [[String(k + 1), 'You counted 0.91 too. It is close to 1, but it must be <b>above</b> 1.'], ['6', `You counted all six values, also the small ones like ${all[5].toFixed(2)}. That does not make things simpler. Count only the values above 1.`], [String(k - 1), `You stopped too early. ${all[k - 1].toFixed(2)} is also above 1, and every value above 1 counts.`]],
+      const k = r.int(2, 4), hi = [r.step(3.4, 4.1, 0.01), r.step(2.2, 2.7, 0.01), r.step(1.5, 1.9, 0.01), r.step(1.11, 1.32, 0.01)].slice(0, k), near = r.step(0.86, 0.96, 0.01), all = [...hi, near, r.step(0.56, 0.71, 0.01), r.step(0.4, 0.5, 0.01), r.step(0.22, 0.33, 0.01)].slice(0, 6);
+      return { q: `You have ${k === 2 ? 10 : 12} questions. The six biggest eigenvalues are: <b>${all.map((x) => x.toFixed(2)).join(' · ')}</b>. How many factors do you keep with the Kaiser rule?`, right: String(k), wrong: [[String(k + 1), `You counted ${near.toFixed(2)} too. It is close to 1, but it must be <b>above</b> 1.`], ['6', `You counted all six values, also the small ones like ${all[5].toFixed(2)}. That does not make things simpler. Count only the values above 1.`], [String(k - 1), `You stopped too early. ${all[k - 1].toFixed(2)} is also above 1, and every value above 1 counts.`]],
         why: `${k} values are above 1. A factor below 1 explains less than one single question.`, hint: 'Count the values above 1.' }; }),
     mc('6-eigen', 'Why do we drop factors with an eigenvalue below 1?', 'They explain less than one single question', [
       ['They always have a negative correlation with Y', 'Y is an outcome, like in a regression. Factor analysis has no outcome, only questions. The eigenvalue tells how much a factor explains.'],
@@ -77,7 +90,7 @@ export default {
       ['They have a p-value that is above 0.05', 'The Kaiser rule does not use a p-value. It compares the eigenvalue with 1, because 1 is what one single question is worth.']],
       'You wanted to make things simpler. A factor that is worth less than one question does not help.', 'An eigenvalue is counted in "questions".'),
     mcg('6-scree', 'Read a scree plot', (r) => {
-      const k = r.int(2, 3), v = k === 2 ? [3.9, 2.4, 0.8, 0.6, 0.5, 0.4] : [3.6, 2.5, 1.7, 0.6, 0.5, 0.4];
+      const k = r.int(2, 3), v = [r.step(3.5, 4.1, 0.1), r.step(2.4, 2.8, 0.1), ...(k === 2 ? [0.8] : [r.step(1.6, 1.9, 0.1)]), 0.6, 0.5, 0.4];
       return { q: 'How many factors does this scree plot suggest?', fig: scree(v, 'Only the six biggest are shown. Made-up data.'), right: `${k} factors`, wrong: [[`${k + 1} factors`, `You counted one too many. Factor ${k + 1} is already on the flat part of the line, with an eigenvalue of only ${v[k]}.`], ['1 factor', `You stopped too early. Factor 2 has an eigenvalue of ${v[1]}. It still stands high above the flat part of the line.`], ['6 factors', 'You counted every dot in the plot, also the ones on the flat part. These factors explain very little, so you drop them.']],
         why: `After factor ${k} the line becomes flat. Also, ${k} eigenvalues are above 1. Both rules agree.`, hint: 'Find the place where the line becomes flat. Keep what comes before.' }; }),
     cal('6-explained', 'Explained variance of a factor', (r) => {
@@ -115,17 +128,18 @@ export default {
       ['PCA needs a theory first, and factor analysis never does', 'It is the other way round. PCA needs no theory, but one kind of factor analysis does: confirmatory factor analysis.'],
       ['PCA works with names, and factor analysis with numbers', 'Both need numbers, because they use correlations between the answers. You cannot use names like brands.']],
       'PCA wants to make the data smaller. Factor analysis looks for the hidden topic that the questions share.', 'One wants to shrink the data, the other looks for what questions share.'),
-    read('6-table', 'Read a loading table', (r) => {
-      const F = r.shuffle(['Service', 'Design', 'Price']), Q = r.shuffle([['Fast repair', 'Service'], ['Friendly staff', 'Service'], ['Nice colours', 'Design'], ['Looks modern', 'Design'], ['Good value', 'Price']]);
+    read('6-table', 'Read a loading table', (r, n) => {
+      // the factors A, B, C with the questions a1, a2, b1, b2, c1, and one question that belongs to A and C
+      const [A, B, C, a1, a2, b1, b2, c1, both] = LOADS[n], F = r.shuffle([A, B, C]), Q = r.shuffle([[a1, A], [a2, A], [b1, B], [b2, B], [c1, C]]);
       const x = r.pick(Q), rows = Q.map(([q, f]) => [q, ...F.map((g) => (g === f ? r.step(0.72, 0.89, 0.01) : r.step(0.05, 0.24, 0.01)))]);
-      const crossRow = ['Good guarantee', ...F.map((g) => (g === 'Design' ? 0.11 : g === 'Service' ? 0.56 : 0.53))], all = [...rows, crossRow], names = all.map((z) => z[0]);
-      const xr = all.find((z) => z[0] === x[0]), good = F.indexOf(x[1]), cr = F.flatMap((g, i) => (g === 'Design' ? [] : [i + 1]));
+      const crossRow = [both, ...F.map((g) => (g === B ? r.step(0.08, 0.15, 0.01) : g === A ? r.step(0.55, 0.59, 0.01) : r.step(0.51, 0.54, 0.01)))], all = [...rows, crossRow], names = all.map((z) => z[0]);
+      const xr = all.find((z) => z[0] === x[0]), good = F.indexOf(x[1]), cr = F.flatMap((g, i) => (g === B ? [] : [i + 1]));
       const nof = Object.fromEntries([0, 1, 2].filter((i) => i !== good).map((i) => [i, `On factor ${i + 1}, "${x[0]}" has a loading of only ${f2(xr[i + 1])}. That is weak.`]));
       const noc = Object.fromEntries(rows.map((z, i) => { const h = 1 + F.indexOf(Q[i][1]); return [i, `"${z[0]}" has only one high loading: ${f2(z[h])} on factor ${h}. A cross-loading means two high loadings in one row.`]; }));
-      const N = ['Service', 'Design', 'Price'], hiQ = { Service: '"Fast repair" and "Friendly staff" load', Design: '"Nice colours" and "Looks modern" load', Price: '"Good value" loads' };
+      const N = [A, B, C], hiQ = { [A]: `"${a1}" and "${a2}" load`, [B]: `"${b1}" and "${b2}" load`, [C]: `"${c1}" loads` };
       const non = Object.fromEntries(N.map((g, i) => [i, `${g} fits factor ${F.indexOf(g) + 1}, because ${hiQ[g]} high there. You were asked about factor 1.`]).filter(([i]) => N[i] !== F[0]));
       return { q: 'Loadings after rotation. The factors have no names yet.', table: table(['Question', 'Factor 1', 'Factor 2', 'Factor 3'], all.map((z) => [z[0], ...z.slice(1).map(f2)])),
-        parts: [{ label: `Where does "${x[0]}" belong?`, o: ['Factor 1', 'Factor 2', 'Factor 3'], a: good, no: nof, why: `Its highest loading is ${f2(xr[good + 1])} on factor ${good + 1}. A question belongs to the factor with its highest loading.` }, { label: 'Which question has a cross-loading?', o: names, a: names.indexOf('Good guarantee'), no: noc, why: `Good guarantee has two high loadings: ${f2(crossRow[cr[0]])} on factor ${cr[0]} and ${f2(crossRow[cr[1]])} on factor ${cr[1]}. Think about dropping it.` }, { label: 'What is a good name for factor 1?', o: ['Service', 'Design', 'Price'], a: ['Service', 'Design', 'Price'].indexOf(F[0]), no: non, why: `On factor 1, ${hiQ[F[0]]} highest. This is about ${F[0].toLowerCase()}.` }], hint: 'Go row by row and find the highest number. Two high numbers in one row = cross-loading.' }; }),
+        parts: [{ label: `Where does "${x[0]}" belong?`, o: ['Factor 1', 'Factor 2', 'Factor 3'], a: good, no: nof, why: `Its highest loading is ${f2(xr[good + 1])} on factor ${good + 1}. A question belongs to the factor with its highest loading.` }, { label: 'Which question has a cross-loading?', o: names, a: names.indexOf(both), no: noc, why: `"${both}" has two high loadings: ${f2(crossRow[cr[0]])} on factor ${cr[0]} and ${f2(crossRow[cr[1]])} on factor ${cr[1]}. Think about dropping it.` }, { label: 'What is a good name for factor 1?', o: N, a: N.indexOf(F[0]), no: non, why: `On factor 1, ${hiQ[F[0]]} highest. This is about ${F[0].toLowerCase()}.` }], hint: 'Go row by row and find the highest number. Two high numbers in one row = cross-loading.' }; }, true),
     order('6-steps', 'The steps of a factor analysis', 'Put the steps in the right order.', ['Check KMO and Bartlett', 'Choose the number of factors', 'Rotate the factors', 'Read the loadings and name the factors', "Check each group with Cronbach's alpha"], 'First you check if the data is good enough. You rotate the factors you decided to keep, and you can only name them after the loadings are easy to read. Alpha comes last, because you must know the groups first.', 'You must know how many factors you keep before you rotate them. Cronbach needs finished groups.', [
       [0, 1, 'You chose the number of factors before you checked the data. If KMO is too low, you do not do the factor analysis at all. So check first.'],
       [1, 2, 'You rotated before you chose the number of factors. You only rotate the factors that you keep, so decide first how many.'],

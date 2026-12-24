@@ -32,6 +32,8 @@ h1.eyebrow { line-height: 1.6; }
 .imabar i { display: block; height: 100%; background: var(--sage); border-radius: 99px; }
 .imaq1 { padding: 22px 26px; }
 .imalesson h1.eyebrow { line-height: 1.6; }
+.imacase { display: block; margin-bottom: 8px; color: var(--muted); font-size: .94rem; line-height: 1.5; }
+.imawait { padding: 40px 0; text-align: center; }
 .imaqt { font-size: 1.12rem; line-height: 1.6; margin: 0 0 14px; }
 .imaos { display: grid; gap: 9px; margin-top: 14px; }
 .imao { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--field); border: 1.5px solid var(--line); border-radius: 13px; padding: 11px 14px; cursor: pointer; transition: border-color .15s, background .15s; }
