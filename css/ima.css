@@ -131,6 +131,14 @@ html.workview .imalesson > :is(.imabar, .imatop, .exhead, .lecpath) { grid-colum
 @media (max-height: 500px) { .imacard { min-height: 130px; padding: 16px; gap: 10px; } }
 .imalesson #card .checkrow { scroll-margin-bottom: 14px; }
 .lecpath + #q { margin-top: 14px; }
+/* the longer explanation after an answer (js/ima/deep.js) */
+.imadeep { margin-top: 16px; padding: 22px 26px; line-height: 1.7; }
+.imadeep h2 { margin: 4px 0 12px; font-size: 1.3rem; line-height: 1.35; }
+.imadeep p, .imadeep ul { margin: 0 0 12px; } .imadeep .eyebrow { margin: 0; } .imadeep ul { padding-left: 22px; } .imadeep li { margin: 5px 0; }
+.imadeep .imaex p { margin: 0 0 8px; } .imadeep .imaex p:last-child, .imadeep > p:last-child, .imadeep > ul:last-child { margin-bottom: 0; }
+.imadeep details { border-top: 1px solid var(--line2); padding: 12px 0; } .imadeep details:last-child { padding-bottom: 0; }
+.imadeep summary { cursor: pointer; font-weight: 600; } .imadeep details[open] summary { margin-bottom: 10px; }
+#deep:not(:empty) + .notes { margin-top: 16px; }
 /* limits to look up under a question */
 .imaq1 .imacap { margin: 14px 0 4px; color: var(--muted); font-size: .92rem; }
 .imalook { margin: 12px 0 16px; border: 1.5px solid var(--line); border-radius: 13px; padding: 0 14px; }
