@@ -748,7 +748,10 @@ function renderCourses() {
           : `<a class="card course s-${esc(c.sprout)}" href="${c.home}">${inner}</a>`;
       }).join('')}
     </section>
+
+    ${boardHTML}
   `));
+  wireHomeMotion(); // the leaderboard fades in and is fetched when you scroll near it, as on the course pages
 }
 
 // ---------- lecture page ----------
