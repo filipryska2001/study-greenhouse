@@ -119,7 +119,7 @@ body.hasbar .foot { display: none; }
 .legend i { display: inline-block; flex: none; width: 18px; height: 6px; margin-left: 8px; }
 .dotlv { display: inline-block; flex: none; width: 8px; height: 8px; margin-right: 6px; vertical-align: middle; }
 .lvchip { display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .02em; text-transform: none; padding: 2px 10px; border-radius: 99px; background: var(--line2); color: var(--muted); white-space: nowrap; }
-.lvchip.lv1 { background: color-mix(in srgb, var(--lv1) 22%, transparent); color: var(--near); }
+.lvchip.lv1 { background: color-mix(in srgb, var(--lv1) 22%, transparent); color: color-mix(in srgb, var(--near) 85%, var(--ink)); }
 .lvchip.lv2 { background: var(--sage2); color: var(--sage-ink); }
 .lvchip.lv3 { background: var(--lv3); color: var(--bg); }
 
@@ -284,7 +284,7 @@ body.hasbar .foot { display: none; }
 .hintx:hover, .hintx:focus-visible { background: var(--clay3); color: var(--ink); }
 .hint.reopen { cursor: pointer; align-items: center; background: var(--field); border-style: dashed; }
 .hint.reopen:hover { border-color: var(--clay); background: var(--clay2); }
-.hn { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--clay); color: #fff; display: grid; place-items: center; font-size: .78rem; font-weight: 600; }
+.hn { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--clay-ink); color: var(--paper); display: grid; place-items: center; font-size: .78rem; font-weight: 600; }
 .hk { margin-left: auto; font-size: .78rem; color: var(--muted); }
 .answers, .solution { margin-top: 16px; }
 .solution { animation: pop .3s ease-out; }
@@ -365,7 +365,7 @@ table.data th { font-weight: 600; color: var(--muted); font-size: .82rem; }
 .fbmsg { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .fbmsg b { font-size: 1.08rem; }
 .fbtext { font-size: .9rem; color: var(--muted); }
-.fbicon { flex: none; display: none; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-weight: 700; font-size: 1.2rem; color: #fff; }
+.fbicon { flex: none; display: none; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-weight: 700; font-size: 1.2rem; color: var(--paper); }
 .fbbar.ok { background: var(--okbg); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
 .fbbar.ok .fbicon { display: grid; background: var(--ok); animation: popin .4s cubic-bezier(.2,1.6,.4,1); }
 .fbbar.ok b { color: var(--ok); }
@@ -870,7 +870,7 @@ dialog.smalldlg { max-width: 560px; }
 .exhints .hk { white-space: nowrap; }
 .exhl { font-size: .8rem; font-weight: 600; color: var(--muted); margin-top: 10px; }
 .exhints .hint.unused { background: var(--field); border-color: var(--line); border-style: dashed; }
-.exhints .hint.unused .hn { background: var(--sage3); }
+.exhints .hint.unused .hn { background: var(--sage3); color: #fff; }
 .exhints .hint.used .hk { color: var(--clay); font-weight: 600; }
 .exfacts { display: flex; gap: 6px 28px; flex-wrap: wrap; margin-top: 10px; }
 .histrow.hist4 { grid-template-columns: 1fr auto auto auto; }
@@ -996,7 +996,7 @@ dialog.drawer[open] { animation: slidein .5s var(--spring); }
 .vsheet .vsel { outline: 2px solid var(--sage); outline-offset: -2px; font-family: ui-monospace, monospace; font-size: .8rem; color: var(--sage-ink); }
 .vhints { display: grid; gap: 10px; width: min(100%, 340px); }
 .vhints span { padding: 12px 16px; border-radius: 14px; background: var(--hintbg); border: 1px solid var(--line); font-weight: 500; }
-.vhints .dim { opacity: .45; border-style: dashed; }
+.vhints .dim { opacity: .75; border-style: dashed; }
 .vfb { display: grid; gap: 10px; width: min(100%, 360px); }
 .vfb span { padding: 12px 16px; border-radius: 14px; font-weight: 600; }
 .vbad { background: var(--badbg); color: var(--bad); } .vok { background: var(--okbg); color: var(--ok); }
