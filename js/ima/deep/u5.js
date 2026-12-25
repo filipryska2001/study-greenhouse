@@ -1,4 +1,8 @@
 // Unit 5: the longer explanations after an answer. How to write them: see ../deep.js
+import * as FIGS from '../figs.js';
+
+const plots = FIGS.residuals ? `<div class="imafigs">${FIGS.residuals('even', 'Good: the same spread everywhere.')}${FIGS.residuals('fan', 'A fan: uneven spread.')}${FIGS.residuals('curve', 'A U shape: another problem. The link is not a straight line.')}</div>` : '';
+
 export default {
   texts: {
     line: ['How a regression line predicts', `
@@ -149,6 +153,8 @@ Regression assumes that the dots lie around the line with about the same spread 
 What goes wrong? The line itself is still OK on average. But the computer uses one single number for the noise, and this number is too small in one place and too big in another. So the <b>standard errors</b> are wrong, and with them the t-values and the p-values. You may call something significant that is not.
 
 How do you see it? Make a plot with the predicted values on the bottom and the residuals on the side. A band with the same height is good. A fan or a funnel is bad. There are also tests, for example the Breusch-Pagan test.
+
+${plots}
 
 What do you do?
 
