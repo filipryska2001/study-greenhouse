@@ -21,6 +21,19 @@ const TREAD = [['t', 5, ''], ['t', 1, 'A false alarm would be very expensive for
   ['se', 5, 'The report shows effects and their standard errors, but no t-values.'], ['minus', 5, 'You test what makes people <b>less</b> loyal, so all effects are below 0.'], ['se', 1, 'The program shows only effects and standard errors, and the firm is strict.'], ['t', 10, 'Your teacher allows a softer level.'],
   ['levels', 0, 'In an article you see one, two or three stars behind each effect.'], ['minus', 1, 'You test what makes people leave the shop <b>earlier</b>. All effects are below 0, and you are strict.'], ['se', 10, 'You read an old article. It gives effects and standard errors.']];
 
+// 4-spss: [n, n, mean, mean, standard deviation, standard deviation, Levene F and p, then t, df and p of the first line and of the second line, difference].
+// Every row comes from one calculated test (checked with PSPP). So do not change a single number. A p of 0 means below 0.001
+const SPSS = [
+  [121, 83, 4.81, 4.37, 1.23, 1.18, 0.04, 0.842, 2.538, 202, 0.012, 2.558, 181.141, 0.011, 0.436],
+  [66, 96, 4.91, 4.19, 1.21, 1.89, 18.148, 0, 2.74, 160, 0.007, 2.961, 159.343, 0.004, 0.722],
+  [70, 91, 4.64, 4.42, 1.22, 1.36, 1.373, 0.243, 1.091, 159, 0.277, 1.107, 155.321, 0.27, 0.225],
+  [90, 135, 4.64, 4.5, 1.59, 1.12, 16.554, 0, 0.78, 223, 0.436, 0.729, 146.921, 0.467, 0.141],
+  [88, 126, 4.09, 4.66, 1.28, 1.13, 0.32, 0.572, -3.415, 212, 0.001, -3.341, 171.974, 0.001, -0.568],
+  [126, 114, 4.12, 4.58, 1.65, 1.25, 6.838, 0.009, -2.409, 238, 0.017, -2.442, 231.2, 0.015, -0.46],
+  [147, 36, 4.95, 4.47, 0.95, 1.87, 44.737, 0, 2.181, 181, 0.03, 1.491, 39.466, 0.144, 0.48],
+  [57, 56, 4.98, 4.29, 1.16, 1.28, 1.666, 0.199, 3.043, 111, 0.003, 3.04, 109.562, 0.003, 0.697],
+  [124, 42, 4.18, 4.71, 1.18, 1.84, 19.767, 0, -2.192, 164, 0.03, -1.774, 52.814, 0.082, -0.537]];
+
 export default {
   n: 4, id: 'tests', title: 'Testing hypotheses', blurb: 'p-values, the two kinds of mistakes, and which test fits which question.',
   lesson: [
@@ -38,13 +51,14 @@ export default {
       <p>The limit 0.05 is called the <b>significance level</b> (alpha, α). You choose it <b>before</b> you look at the data.</p>
       <div class="imaex">Memory line: "If p is low, H0 must go."</div>
       <p>Careful: p is <b>not</b> the chance that H0 is true. And a big p does not prove that there is no difference. Maybe your sample was just too small.</p>` },
-    { t: 't-value and confidence interval', c: '4-ci', h: `
+    { t: 'The t-value', c: '4-tread', k: 6, was: 2, since: 1, h: `
       <p>Most tests calculate a <b>t-value</b>: the result divided by its <b>standard error</b>. The standard error says how much the result would jump around if you asked new people again and again. This jumping by luck is also called <b>noise</b>.</p>
       <div class="imaex">The difference is 0.3 and its standard error is 0.1: t = 0.3 ÷ 0.1 = 3. The result is three times as big as the noise.</div>
       <p>A big t means the result is big compared with the noise. For normal survey sizes, these are the limits for a two-sided test:</p>
       <div class="imatw"><table class="data"><tr><th>Level</th><th>t must be above</th></tr><tr><td>10%</td><td>1.65</td></tr><tr><td><b>5%</b></td><td><b>1.96</b></td></tr><tr><td>1%</td><td>2.58</td></tr></table></div>
       <p>If t has a minus sign, leave the sign out when you compare. t = −2.41 counts as 2.41, so it is significant at 5%. The minus only shows the direction.</p>
-      <p>A <b>two-sided</b> test looks in both directions: higher or lower. This is the normal choice. A <b>one-sided</b> test looks in one direction only, for example "Germans are <i>more</i> satisfied". Its limit is lower (1.65 at the 5% level), so it is easier to pass. That is why you may only use it when theory gives you the direction <b>before</b> you see the data.</p>
+      <details><summary>One-sided or two-sided?</summary><p>A <b>two-sided</b> test looks in both directions: higher or lower. This is the normal choice. A <b>one-sided</b> test looks in one direction only, for example "Germans are <i>more</i> satisfied". Its limit is lower (1.65 at the 5% level), so it is easier to pass. That is why you may only use it when theory gives you the direction <b>before</b> you see the data.</p></details>` },
+    { t: 'The confidence interval', c: '4-ci', h: `
       <p>A <b>95% confidence interval</b> gives a range of likely values for the true result. [0.1; 0.5] means from 0.1 to 0.5. Zero would mean "no effect". So the easy rule is: if <b>zero is not inside</b> the range, the result is significant at 5%.</p>` },
     { t: 'Two ways to be wrong', c: '4-type1', h: `
       <ul><li><b>Type I error</b>: you say there is an effect, but there is none. A <b>false alarm</b>. The risk is alpha, normally 5%.</li>
@@ -66,7 +80,10 @@ export default {
       <p>A <b>correlation</b> (unit 3) says how strongly two things move together. A <b>regression</b> (unit 5) draws a line, so you can also predict one thing from the other.</p>
       <p>The H0 of <b>ANOVA</b> (analysis of variance) is: all groups have the same mean. If p is small, you reject this. Then you only know that <b>at least one</b> group is different. To find out which one, you do a <b>post hoc test</b> (post hoc = afterwards). It compares the groups two by two.</p>
       <p>Every test goes the same way:</p>
-      <ol><li>Write H0 and H1.</li><li>Choose the level. This rule comes first, so that nothing you do later can change it.</li><li>Choose the test that fits.</li><li>Calculate the test and the p-value.</li><li>Compare p with the level.</li><li>Say what it means for the firm.</li></ol>` },
+      <ol><li>Write H0 and H1.</li><li>Choose the level. This rule comes first, so that nothing you do later can change it.</li><li>Choose the test that fits.</li><li>Calculate the test and the p-value.</li><li>Compare p with the level.</li><li>Say what it means for the firm.</li></ol>
+      <details class="imalook"><summary>Extra: read a t-test in SPSS</summary>
+      <p>SPSS shows two lines for a t-test with two groups. <b>Levene's test</b> says which one you read. If its Sig. is below 0.05, the answers spread differently in the two groups: read the line <b>Equal variances not assumed</b>. If not, read the first line.</p>
+      <p>Then <b>Sig. (2-tailed)</b> is your p-value. SPSS often writes .000. This does not mean zero. Write p&nbsp;&lt;&nbsp;0.001.</p></details>` },
   ],
   items: [
     mc('4-h0', 'You want to know if Danes and Spaniards differ in trust. What is the null hypothesis?', 'Danes and Spaniards have the same trust', [
@@ -205,6 +222,19 @@ export default {
       [2, 3, 'You calculated before you chose the test. The test tells you which formula to use, so choose it first.'],
       [3, 4, 'You compared p with the level before you calculated p. Calculate first. Then you have a number to compare.'],
       [4, 5, 'You said what it means for the firm before you compared p with the level. First you must know if the result is significant.']]),
+    // extra: 1 = not in the mock exam, until the slides show that the course uses this output
+    Object.assign(read('4-spss', 'Read a t-test from SPSS', (r) => {
+      const [n1, n2, m1, m2, s1, s2, F, pF, t1, df1, p1, t2, df2, p2, d] = r.pick(SPSS), pt = (p) => (p < 0.001 ? '&lt;0.001' : f3(p)), say = (p) => (p < 0.001 ? 'p &lt; 0.001' : `p = ${f3(p)}`);
+      const two = pF < 0.05, p = two ? p2 : p1, sig = p < 0.05, line = two ? 'second' : 'first', slip = (p1 < 0.05) !== (p2 < 0.05) ? ` You read the wrong line: Levene's test sends you to the ${line} one.` : '', high = m1 > m2 ? 0 : 1, L = ['Germany', 'Poland'];
+      const luck = (i) => `${i === high ? `The mean of ${L[i]} is higher in this sample, but` : `The mean of ${L[i]} is lower in this sample. Also`} look at p before you compare the means.${slip}`;
+      return { q: 'You compare the <b>satisfaction</b> of customers in Germany and Poland. This is the SPSS output. The level is 5%.', one: 'You compare the satisfaction of customers in Germany and Poland (5% level). <b>{x}</b>',
+        table: `<div class="imasp"><b>Group Statistics</b>${table(['Country', 'N', 'Mean', 'Std. Deviation'], [['Germany', n1, f2(m1), f2(s1)], ['Poland', n2, f2(m2), f2(s2)]])}<b>Independent Samples Test</b>${table(['', 'Levene F', 'Levene Sig.', 't', 'df', 'Sig. (2-tailed)', 'Mean Diff.'], [['Equal variances assumed', f3(F), pt(pF), f3(t1), df1, pt(p1), f3(d)], ['Equal variances not assumed', '', '', f3(t2), f3(df2), pt(p2), f3(d)]])}</div>`,
+        parts: [{ label: 'Which line do you read?', o: ['Equal variances assumed', 'Equal variances not assumed'], a: two ? 1 : 0, no: { [two ? 0 : 1]: `Look at the Sig. of Levene's test first. ${two ? 'It is below 0.05, so the spread is not equal.' : 'It is not below 0.05, so nothing speaks against an equal spread.'}` },
+          why: two ? `Levene's test is significant (${say(pF)}). So the answers spread differently in the two countries, and you read the second line.` : `Levene's test is not significant (${say(pF)}). So you may read the first line.` },
+        { label: 'What do you report about satisfaction?', o: ['Germany higher', 'Poland higher', 'No clear difference'], a: sig ? high : 2,
+          no: sig ? { [1 - high]: `The difference is significant, but look at the means again.`, 2: `For a clear difference, p must be <b>below</b> 0.05. Here it is.${slip}` } : { 0: luck(0), 1: luck(1) },
+          why: sig ? `In the ${line} line you have ${say(p)}, so the difference is significant. Then look at the means: ${f2(m1)} in Germany and ${f2(m2)} in Poland.` : `In the ${line} line you have ${say(p)}. This is not below 0.05, so the difference can be luck.` }],
+        hint: "Read Levene's test first. It tells you which line counts. Then read p in this line, and the means last." }; }), { extra: 1 }),
   ],
   cards: [
     ['When is a result significant at the 5% level?', 'When <b>p is below 0.05</b>. If p is low, H0 must go.', 1],

@@ -203,9 +203,25 @@ A regression table looks full, but every column answers its own question. Go thr
 A high VIF often goes together with a high p-value. The predictor may be important, but the model cannot see it because of the overlap. So do not write "service does not matter" when its VIF is 6.
 
 <b>Watch out:</b> a predictor can have a big b and a small beta, or the other way round, because b depends on the unit. For the question "which one is the strongest?" you always use the beta.`],
+    spss: ['The three tables of a regression in SPSS', `
+SPSS shows a regression in three tables. Each one answers another question.
+
+- <b>Model Summary:</b> how much does the model explain? R Square is R². Next to it stands the adjusted R², for comparing models.
+- <b>ANOVA:</b> is the model as a whole better than no model? Here you find the F-test. Its H0 says that all coefficients are really 0. You want Sig. below 0.05.
+- <b>Coefficients:</b> what does each single predictor do? One row for each predictor, and one for the constant.
+
+The columns of the last table: <b>B</b> is the normal coefficient, <b>Std. Error</b> says how much B jumps around by luck, <b>Beta</b> is the standardized coefficient, <b>t</b> is B divided by its Std. Error, and <b>Sig.</b> is the p-value.
+
+> <b>Example:</b> B is 0.50 and the Std. Error is 0.10. Then t = 0.50 ÷ 0.10 = 5. The coefficient is 5 times as big as the noise, so Sig. is very small.
+
+Why is the table called ANOVA, when you do not compare groups? It uses the same idea. It compares the differences that the model explains with the differences that are left over.
+
+The constant also has a Sig. You can normally skip it. It only tests if the line starts at 0, and this is rarely your question.
+
+<b>Watch out:</b> the whole model can be significant although some predictors are not. One strong predictor is enough for this. And SPSS often writes .000. This does not mean zero. Write p < 0.001.`],
   },
   of: {
     '5-predict': 'line coef', '5-coef': 'coef line', '5-resid': 'resid r2', '5-residcalc': 'resid line', '5-r2': 'r2 adj', '5-adjr2': 'adj r2', '5-whyadj': 'adj r2',
-    '5-beta': 'beta coef', '5-vifwhat': 'multi vif', '5-vif': 'vif multi', '5-viffix': 'viffix multi', '5-hetero': 'hetero resid', '5-dummy': 'dummy coef', '5-causal': 'causal coef', '5-table': 'regtable beta vif',
+    '5-beta': 'beta coef', '5-vifwhat': 'multi vif', '5-vif': 'vif multi', '5-viffix': 'viffix multi', '5-hetero': 'hetero resid', '5-dummy': 'dummy coef', '5-causal': 'causal coef', '5-table': 'regtable beta vif', '5-output': 'spss regtable vif',
   },
 };

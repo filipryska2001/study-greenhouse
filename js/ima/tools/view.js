@@ -14,7 +14,7 @@ await new Promise((ok) => {
 
 const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}), text = (x) => (typeof x === 'string' ? x : '');
 const btn = (a, t, cls = '', title = '') => `<button type="button" class="btn small ${cls || 'ghost'}" data-a="${a}"${title ? ` title="${title}"` : ''}>${t}</button>`;
-const frame = (name, tools, body, foot) => `<div class="pgwin"><div class="pgtop"><b>${name}</b><span class="muted small">practice version</span><div class="pgtools">${tools}</div></div>${body}</div><p class="muted small">${foot}</p>`;
+const frame = (name, tools, body, foot, menu = '') => `<div class="pgwin"><div class="pgtop"><b>${name}</b><span class="muted small">practice version</span>${menu}<div class="pgtools">${tools}</div></div>${body}</div><p class="muted small">${foot}</p>`;
 // a number the student can click, to take it as the answer
 const nb = (v, s) => `<button type="button" class="pgn" data-v="${v}" title="Click, then press ← number next to the answer box">${esc(s)}</button>`;
 const close = (a, b) => typeof a === 'number' && Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
@@ -30,8 +30,18 @@ function picker(el, put, last, say) {
 const barHeight = () => { const b = document.getElementById('fbbar'); return b && getComputedStyle(b).position !== 'static' ? b.offsetHeight : 0; };
 // the right value, but with fewer decimals (2 or more)
 const rounded = (a, b) => typeof a === 'number' && a !== 0 && [2, 3, 4, 5, 6].some((d) => Math.abs(a - +a.toFixed(d)) < 1e-12 && Math.abs(a - b) <= 0.5 * 10 ** -d + 1e-12);
-// the steps of the question against the numbers the student has made. names → value. parts: the smaller calculations inside the lines
-function compare(q, made, data, codes, word, parts = []) {
+// brackets around each part of a line that has + or -: the lines that then give one of the numbers in want: [line, is a power next to the new brackets]. ev(text) → number
+function brackets(src, ev, want) {
+  const t = [...src.matchAll(/\d+\.?\d*|[A-Za-z_][\w.]*|\*\*|[-+*/^(),]/g)].map((m) => [m[0], m.index, m.index + m[0].length]), out = new Map(); if (t.length > 40) return [];
+  for (let i = 0; i < t.length; i++) for (let j = i + 2, sign = false; j < t.length; j++) {
+    let deep = 0; if (/^[-+]$/.test(t[j - 1][0])) sign = true; if (!sign || t.slice(i, j + 1).some(([x]) => (deep += x === '(' ? 1 : x === ')' ? -1 : 0) < 0) || deep) continue;
+    const s = `${src.slice(0, t[i][1])}(${src.slice(t[i][1], t[j][2])})${src.slice(t[j][2])}`; let v; try { v = ev(s); } catch (_) { continue; } if (want.some((w) => close(v, w))) out.set(s, /(\*\*|\^)\s*$/.test(src.slice(0, t[i][1])) || /^\s*(\*\*|\^)/.test(src.slice(t[j][2])));
+  }
+  return [...out];
+}
+// the steps of the question against the numbers the student has made. names → value. parts: the smaller calculations inside the lines.
+// mend = { lines: [{ n, s, v }] the calculations as the student wrote them, ev, put(n, s): such a line in the language of the program }
+function compare(q, made, data, codes, word, parts, mend) {
   const wrong = data.find(([n, v]) => made.has(n) && !close(made.get(n), v));
   if (wrong) return `<p><b>Look at ${esc(wrong[0])}:</b> you have ${num(made.get(wrong[0]))}, but the question says ${num(wrong[1])}.</p>`;
   const given = new Set(data.map((d) => d[0])), mine = [...made].filter(([n]) => !given.has(n)), end = q.steps.length - 1;
@@ -39,14 +49,22 @@ function compare(q, made, data, codes, word, parts = []) {
   const at = q.steps.map((s, i) => {
     const is = (v) => close(v, s.v) || (i === end && close(v, q.value)), a = mine.find(([, v]) => is(v)); if (a) return { n: `<b>${esc(a[0])}</b>`, v: a[1] };
     const o = mine.find(([, v]) => rounded(v, s.v)); if (o) return { n: `<b>${esc(o[0])}</b>`, v: o[1], short: true };
-    const p = parts.find((x) => is(x.v)); return p ? { n: line(p.s), v: p.v, inside: !p.whole } : null;
+    const p = parts.find((x) => is(x.v)); return p ? { n: line(p.s), v: p.v, inside: !(p.whole && !p.n) } : null;
   });
+  const ticks = () => at.map((x, i) => (x ? `<p>✓ Step ${i + 1} is right (${x.n}).${x.short ? ' You rounded here. Round only at the end.' : ''}</p>` : '')).join('');
+  if (!at[end]) { // are only the brackets missing? Said only when exactly one place gives the right number
+    const want = [q.steps[at.findIndex((x) => !x)].v, q.steps[end].v, q.value];
+    for (const l of mend.lines) {
+      if (!/[-+]/.test(l.s)) continue; const fix = brackets(l.s, mend.ev, q.steps.some((s) => close(l.v, s.v)) ? want.slice(1) : want); if (fix.length !== 1) continue; // 1 / 1 - r2 gives the number of step 1 by chance: then only the end counts
+      return `${q.steps.some((s) => close(l.v, s.v)) ? '' : ticks()}<p><b>Brackets are missing.</b> ${word.slice(3)} does ${fix[0][1] ? 'the power' : 'times and divide'} before plus and minus. Write:</p><p><code>${esc(mend.put(l.n, fix[0][0]))}</code></p>`;
+    }
+  }
   if (!mine.length && !at.some(Boolean)) return `<p>I do not see a calculation yet. Press <b>Paste the data</b> and start with step 1: ${q.steps[0].t}</p><p>${word}: <code>${esc(codes[0])}</code></p>`;
   const z = at[end];
   if (z?.inside) return `<p>The right answer is already in your line: ${z.n}. But the line goes on after it. Use only this part.</p>`;
   if (z) return `<p>Your calculation is right. The answer is in ${z.n}. ${q.up && !close(z.v, q.value) ? 'Round it up to the next whole number.' : z.short ? 'But you rounded it. Take the full number and round only at the end.' : 'Click its number and press <b>← number</b>.'}</p>`;
   const k = at.findIndex((x) => !x);
-  return `${at.map((x, i) => (x ? `<p>✓ Step ${i + 1} is right (${x.n}).${x.short ? ' You rounded here. Round only at the end.' : ''}</p>` : '')).join('')}<p><b>Look at step ${k + 1}:</b> ${q.steps[k].t}</p><p>I do not find its result (${num(q.steps[k].v)}) in your work. ${word}: <code>${esc(codes[k])}</code></p>`;
+  return `${ticks()}<p><b>Look at step ${k + 1}:</b> ${q.steps[k].t}</p><p>I do not find its result (${num(q.steps[k].v)}) in your work. ${word}: <code>${esc(codes[k])}</code></p>`;
 }
 
 // ---------- an editor with coloured words, for R and SPSS ----------
@@ -115,10 +133,12 @@ function rstudio({ el, q, st, keep, put, undo }) {
     explain: () => {
       const vec = N.rows.find((r) => r.vec && M.env.has(r.vec) && (M.env.get(r.vec).v.length !== r.vals.length || M.env.get(r.vec).v.some((v, i) => !close(v, +r.vals[i]))));
       if (vec) return `<p><b>Look at ${esc(vec.vec)}:</b> the question says ${vec.vals.join(', ')}. You have ${fmtNums(M.env.get(vec.vec).v).join(', ')}.</p>`;
-      const made = new Map([...M.env].filter(([, x]) => x.t === 'num' && x.v.length === 1).map(([n, x]) => [n, x.v[0]])), parts = [...M.parts].flatMap(([n, l]) => l.map((x, i) => ({ ...x, whole: !n && i === l.length - 1 })));
-      const done = [...made.values(), ...parts.filter((x) => x.whole).map((x) => x.v)].some((v) => close(v, q.value));
-      if (M.stopped && !done) return `<p><b>Your script stopped at this line:</b> <code>${esc(M.stopped)}</code></p><p>The console shows why. Repair this line first, then press <b>Run all</b>.</p>`;
-      return compare(q, made, data, T.code, 'In R', parts);
+      const made = new Map([...M.env].filter(([, x]) => x.t === 'num' && x.v.length === 1).map(([n, x]) => [n, x.v[0]])), parts = [...M.parts].flatMap(([n, l]) => l.map((x, i) => ({ ...x, n, whole: i === l.length - 1 })));
+      const done = [...made.values(), ...parts.filter((x) => x.whole && !x.n).map((x) => x.v)].some((v) => close(v, q.value));
+      if (M.stopped && !done) return `<p><b>Your script stopped at this line:</b> <code>${esc(M.stopped.slice(0, 200))}</code></p><p>The console shows why. Repair this line first, then press <b>Run all</b>.</p>`;
+      const C = new R(); C.env = new Map(M.env); // a copy: the work of the student stays as it is
+      return compare(q, made, data, T.code, 'In R', parts, { lines: parts.filter((x) => x.whole), put: (n, s) => (n ? `${n} <- ${s}` : s),
+        ev: (s) => { const { list, err } = read(s), v = err || list.length !== 1 ? null : C.ev(list[0].e); return v?.t === 'num' && v.v.length === 1 ? v.v[0] : null; } });
     } };
 }
 
@@ -170,7 +190,7 @@ function spss({ el, q, st, keep, put, undo }) {
   };
   const varView = () => {
     body.innerHTML = D.vars.length ? `<div class="pggrid"><table class="pgvar"><thead><tr><th></th><th>Name</th><th>Type</th><th>Decimals</th><th>Label</th></tr></thead><tbody>${D.vars.map((v, i) => `<tr><th scope="row">${i + 1}</th><td><input data-i="${i}" data-k="name" value="${esc(v.name)}" aria-label="Name of variable ${i + 1}"></td><td>Numeric</td><td><input type="number" min="0" max="8" data-i="${i}" data-k="dec" value="${v.dec}" aria-label="Decimals of ${esc(v.name)}"></td><td><input data-i="${i}" data-k="label" value="${esc(v.label)}" aria-label="Label of ${esc(v.name)}"></td></tr>`).join('')}</tbody></table></div><p class="muted small pgnote">Decimals only changes what you see. SPSS always calculates with the full number.</p>` : '<p class="muted small pgnote">There are no variables yet. Press <b>Paste the data</b>.</p>';
-    body.querySelectorAll('input').forEach((x) => { x.onchange = () => { const v = D.vars[+x.dataset.i], k = x.dataset.k; if (k === 'name') { const bad = nameError(x.value.trim()) || (D.vars.some((o) => o !== v && o.name.toLowerCase() === x.value.trim().toLowerCase()) ? 'There is already a variable with this name.' : ''); if (bad) { stat(bad); x.value = v.name; return; } D.flush(); v.name = x.value.trim(); } else if (k === 'dec') { v.dec = Math.min(8, Math.max(0, Math.trunc(+x.value) || 0)); x.value = v.dec; } else v.label = x.value; stat(''); store(); }; });
+    body.querySelectorAll('input').forEach((x) => { x.onchange = () => { const v = D.vars[+x.dataset.i], k = x.dataset.k; if (k === 'name') { const bad = nameError(x.value.trim()) || (D.vars.some((o) => o !== v && o.name.toLowerCase() === x.value.trim().toLowerCase()) ? 'There is already a variable with this name.' : ''); if (bad) { stat(bad); x.value = v.name; return; } D.flush(); const was = v.name; v.name = x.value.trim(); if (v.name !== was) S.log = [...S.log, `RENAME VARIABLES (${was} = ${v.name}).`].slice(-60); } else if (k === 'dec') { v.dec = Math.min(8, Math.max(0, Math.trunc(+x.value) || 0)); x.value = v.dec; } else v.label = x.value; stat(''); store(); }; });
   };
   const table = (t) => `<table class="pgpiv"><caption>${esc(t.t)}</caption><thead><tr><th></th>${t.cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map((c) => `<td>${!c ? '' : c.v === null ? '.' : nb(c.v, f(c.v, c.d))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const outView = () => { body.innerHTML = `<div class="pgout pgouts" tabindex="0" aria-label="Output">${out.length ? out.map((o) => (o.log ? `<pre class="log">${esc(o.log)}</pre>` : o.err ? `<pre class="err">${esc(o.err)}</pre>${o.tip ? `<div class="tip">${esc(o.tip)}</div>` : ''}` : o.tip ? `<div class="tip">${esc(o.tip)}</div>` : table(o))).join('') : '<p class="muted small">Nothing here yet. Tables from the Analyze menu and messages appear here.</p>'}</div>`; body.firstChild.scrollTop = 1e6; };
@@ -209,7 +229,10 @@ function spss({ el, q, st, keep, put, undo }) {
     make.try = () => true;
   });
   const act = {
-    paste: () => { D.load(T.vars); out.push({ log: '* The numbers of the question are in the Data View.' }); cur = [0, 0]; store(); show('data'); rest(`Data pasted: ${T.vars.length} ${T.vars.length === 1 ? 'variable' : 'variables'}.`); if (dlg === 'compute') { const a = box.querySelector('.tv').value, b = box.querySelector('.ne').value; compute(); box.querySelector('.tv').value = a; box.querySelector('.ne').value = b; } },
+    paste: () => {
+      // a column that got another name comes back: the file for the real SPSS then needs a line that makes it again
+      const back = T.vars.filter(([n, ...v]) => v.length === 1 && D.at(n) < 0 && S.log.some((c) => c.startsWith(`RENAME VARIABLES (${n} = `))).map(([n, v]) => `COMPUTE ${n} = ${v}.`); if (back.length) S.log = [...S.log, ...back].slice(-60);
+      D.load(T.vars); out.push({ log: '* The numbers of the question are in the Data View.' }); cur = [0, 0]; store(); show('data'); rest(`Data pasted: ${T.vars.length} ${T.vars.length === 1 ? 'variable' : 'variables'}.`); if (dlg === 'compute') { const a = box.querySelector('.tv').value, b = box.querySelector('.ne').value; compute(); box.querySelector('.tv').value = a; box.querySelector('.ne').value = b; } },
     clear: () => {
       D.flush(); const was = { vars: D.vars, rows: D.rows, out, syn: S.syn, log: S.log, cmp: S.cmp }, fill = (o) => { D.vars = o.vars; D.rows = o.rows; D.wait = []; D.parts.clear(); out = o.out; S.syn = o.syn; S.log = o.log; S.cmp = o.cmp; cur = [0, 0]; shut(); store(); show('data'); stat(''); };
       fill({ vars: [], rows: [], out: [], syn: '', log: [], cmp: ['', ''] }); if (was.vars.length || was.syn.trim() || was.out.length) undo?.('SPSS is empty now.', () => { if (el.isConnected) fill(was); });
@@ -238,7 +261,8 @@ function spss({ el, q, st, keep, put, undo }) {
       const made = new Map(D.vars.map((v, i) => [v.name, first()[i]]).filter((x) => typeof x[1] === 'number'));
       if (made.size && !T.vars.some(([n]) => D.at(n) >= 0) && ![...made.values()].some((v) => close(v, q.value))) return `<p>Your columns have other names than in my help. Press <b>Paste the data</b>, or change the names in the <b>Variable View</b> to ${T.vars.map(([n]) => `<b>${esc(n)}</b>`).join(', ')}.</p>`;
       if (!D.parts.size && S.log.length) { const X = new Spss(); X.load(T.vars); S.log.forEach((c) => X.run(c)); X.flush(); D.parts = X.parts; } // after a reload: work the lines out again
-      return compare(q, made, T.vars.map(([n, v]) => [n, +v]), T.code, 'In SPSS', [...D.parts].filter(([n]) => D.at(n) >= 0).flatMap(([, l]) => l));
+      return compare(q, made, T.vars.map(([n, v]) => [n, +v]), T.code, 'In SPSS', [...D.parts].filter(([n]) => D.at(n) >= 0).flatMap(([n, l]) => l.map((x, i) => ({ ...x, n, whole: i === l.length - 1 }))),
+        { lines: [...D.parts].filter(([n, l]) => D.at(n) >= 0 && l.length).map(([n, l]) => ({ ...l[l.length - 1], n })), put: (n, s) => `COMPUTE ${n} = ${s}.`, ev: (s) => D.expr(s)(first()) });
     } };
 }
 
@@ -275,8 +299,9 @@ const USE = { [CALCS.PLS]: 'paths, loadings, reliability, R², f², VIF', [CALCS
 function smartpls({ el, q, id, st, keep, put, undo }) {
   const S = st.pls = obj(st.pls), p = project(q, id), DV = CALCS.DATA, calcs = Object.keys(p.run).filter((c) => c !== DV); let ask = '';
   if (!Object.hasOwn(p.run, S.calc)) S.calc = ''; S.sum = text(S.sum);
-  el.innerHTML = frame('SmartPLS', btn('clear', 'Start again'), `<div class="pgmenu" role="group" aria-label="Toolbar"><button type="button" data-a="model">${p.draw ? 'Model' : 'Project'}</button>${p.run[DV] ? '<button type="button" data-a="data">Data</button>' : ''}${calcs.length ? '<div><button type="button" data-menu aria-expanded="false">Calculate</button><div class="pgdrop hidden">' + calcs.map((c, i) => `<button type="button" data-calc="${i}"><b>${esc(c)}</b><small>${USE[c]}</small></button>`).join('') + '</div></div>' : ''}<span class="pgstat" role="status"></span></div><div class="pgdlg hidden"></div><div class="pgbody"></div>`,
-    `SmartPLS has no formulas. You choose a calculation and read the right number in the report. ${p.goal ? 'Click this number and press <b>← number</b> next to the answer box.' : 'For this question you must finish by hand.'}`);
+  el.innerHTML = frame('SmartPLS', btn('clear', 'Start again'), `<div class="pgstat" role="status"></div><div class="pgdlg hidden"></div><div class="pgbody"></div>`,
+    `SmartPLS has no formulas. You choose a calculation and read the right number in the report. ${p.goal ? 'Click this number and press <b>← number</b> next to the answer box.' : 'For this question you must finish by hand.'}`,
+    `<div class="pgmenu" role="group" aria-label="Toolbar"><button type="button" data-a="model">${p.draw ? 'Model' : 'Project'}</button>${p.run[DV] ? '<button type="button" data-a="data">Data</button>' : ''}${calcs.length ? '<div><button type="button" data-menu aria-expanded="false">Calculate</button><div class="pgdrop hidden">' + calcs.map((c, i) => `<button type="button" data-calc="${i}"><b>${esc(c)}</b><small>${USE[c]}</small></button>`).join('') + '</div></div>' : ''}</div>`);
   el.insertAdjacentHTML('beforeend', '<div class="pgcalc"><label><b>Your calculator</b> <span class="muted small">(not part of SmartPLS)</span><input spellcheck="false" autocomplete="off" placeholder="e.g. 0.8^2 + 0.7^2" aria-describedby="pgsum"></label><output id="pgsum"></output></div>');
   const $ = (s) => el.querySelector(s), body = $('.pgbody'), box = $('.pgdlg'), sumIn = $('.pgcalc input'), res = $('.pgcalc output');
   const say = (t) => { $('.pgstat').textContent = t; };
@@ -293,7 +318,7 @@ function smartpls({ el, q, id, st, keep, put, undo }) {
     const list = (x, k) => `${x.sub && x.sub !== l[k - 1]?.sub ? `<i>${x.sub}</i>` : ''}<button type="button" data-tb="${k}" class="${x.sub ? 'sub' : ''}" ${k === i ? 'aria-current="true"' : ''}>${esc(x.t)}</button>`;
     // where there is little room (css), a select box stands in place of the list
     body.innerHTML = `${about}<div class="pgrw"><div class="pgrep"><nav aria-label="Report">${gs.map((g) => `<b>${g}</b>${l.map((x, k) => (x.g === g ? list(x, k) : '')).join('')}`).join('')}</nav>
-      <label class="pgsel"><b>Report</b><select>${gs.map((g) => `<optgroup label="${g}">${l.map((x, k) => (x.g === g ? `<option value="${k}" ${k === i ? 'selected' : ''}>${x.sub ? `${x.sub} → ` : ''}${esc(x.t)}</option>` : '')).join('')}</optgroup>`).join('')}</select></label>
+      <label class="pgsel"><b>Report</b><select>${gs.map((g) => `<optgroup label="${g}">${l.map((x, k) => (x.g === g ? `<option value="${k}" ${k === i ? 'selected' : ''}>${x.sub && !/interval/.test(x.t) ? `${x.sub} → ` : ''}${esc(x.t)}</option>` : '')).join('')}</optgroup>`).join('')}</select></label>
       <div class="pgres"><div class="pgtab" tabindex="0" role="region" aria-label="${esc(t.t)}"><table class="pgpiv"><caption>${esc(t.t)}<small>${esc(S.calc)}</small></caption><thead><tr><th></th>${t.cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r, n) => `<tr><th scope="row">${name(r[0])}</th>${r.slice(1).map((v, k) => `<td>${v === null || v === undefined ? '' : nb(v, big(v, t.cols[k])).replace('<button', `<button data-at="${n},${k}"`)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted small pgmore">More columns: scroll the table to the side.</p>${t.note ? `<p class="muted small pgnote">${t.note}</p>` : ''}</div></div></div>`;
     body.querySelector('select').onchange = (ev) => { S.at = +ev.target.value; keep(); report(); body.querySelector('select').focus({ preventScroll: true }); };
     wide.disconnect(); wide.observe(body.querySelector('.pgtab'));

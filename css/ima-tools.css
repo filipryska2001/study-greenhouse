@@ -31,7 +31,7 @@
 .pgenv details { padding: 6px 12px 12px; } .pgenv summary { cursor: pointer; font-weight: 600; } .pgenv dl { margin: 8px 0 0; } .pgenv dt { margin-top: 6px; } .pgenv dd { margin: 0; color: var(--muted); }
 /* menus, windows */
 .pgmenu { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px 8px; border-bottom: 1px solid var(--line); background: var(--paper); }
-.pgmenu > div { position: relative; } .pgmenu .pgstat { color: var(--muted); align-self: center; padding-right: 6px; } .pgmenu .pgstat:empty { flex: 0 0 0; padding: 0; }
+.pgmenu > div { position: relative; } .pgtop .pgmenu { padding: 0; border: 0; background: none; } /* SmartPLS: in the line of the name, so the report starts higher */ .pgwin > .pgstat { color: var(--muted); text-align: left; padding: 3px 14px; border-bottom: 1px solid var(--line); } .pgwin > .pgstat:empty { display: none; }
 .pgmenu > button, .pgmenu > div > button { font-size: .92rem; color: var(--ink); background: none; border: 0; border-radius: 7px; padding: 7px 12px; cursor: pointer; }
 .pgmenu [data-menu]::after { content: " ▾"; color: var(--muted); }
 .pgmenu button:hover, .pgmenu [aria-expanded=true], .pgmenu [aria-pressed=true] { background: var(--sage2); }
@@ -81,9 +81,15 @@
 /* little room (a phone, or a laptop with the formulas open): a select box in place of the list, so the table gets the full width */
 .pgrw { container-type: inline-size; }
 @container (max-width: 620px) { .pgrep { grid-template-columns: minmax(0, 1fr); } .pgrep nav { display: none; } .pgsel { display: flex; align-items: center; gap: 10px; } .pgres { position: static; } }
-.pgtab { overflow: auto; padding: 6px 12px; max-height: 430px; } .pgtab .pgpiv th, .pgtab .pgpiv td { padding: 6px 7px; font-size: 13px; } .pgtab .pgpiv thead th { max-width: 92px; } .pgtab .pgpiv tbody th { overflow-wrap: break-word; min-width: 112px; } .pgar { white-space: nowrap; }
+.pgtab { overflow: auto; padding: 6px 12px; max-height: 430px; } .pgtab .pgpiv th, .pgtab .pgpiv td { padding: 6px 7px; font-size: 13px; } .pgtab .pgpiv { min-width: min(100%, 330px); } .pgtab .pgpiv thead th { max-width: 112px; } .pgtab .pgpiv tbody th { overflow-wrap: break-word; min-width: 112px; } .pgar { white-space: nowrap; }
 .pgcalc { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 14px; margin-top: 12px; } .pgcalc label { flex: 1 1 260px; } .pgcalc input { display: block; margin-top: 4px; font: 14px ui-monospace, Menlo, Consolas, monospace; } .pgcalc output { min-width: 110px; padding: 7px 0; font-weight: 600; }
+/* a low window (a laptop): less space above the table */
+@media (min-width: 701px) and (max-height: 820px) {
+  .pgtop { padding-top: 3px; padding-bottom: 3px; } .pgtop .btn.small { padding-top: 4px; padding-bottom: 4px; min-height: 0; } .pgmenu { padding-top: 1px; padding-bottom: 1px; } .pgmenu > button, .pgmenu > div > button { padding-top: 5px; padding-bottom: 5px; }
+  .pgwin > .pgstat { padding-top: 0; padding-bottom: 0; } .pgabout { padding-top: 4px; padding-bottom: 4px; font-size: .9rem; } .pgtab { padding-top: 2px; } .pgtab .pgpiv { margin-top: 4px; } .pgtab .pgpiv caption { padding: 2px 0 4px; } .pgtab .pgpiv caption small { display: inline; margin-left: 8px; }
+}
 @media (max-width: 700px) {
+  .pgtop .pgmenu { order: 1; flex-basis: 100%; margin-left: -8px; }
   .pgr { grid-template-columns: minmax(0, 1fr); grid-template-areas: "src" "con" "env"; } .pgenv { border-left: 0; border-top: 1px solid var(--line); }
   /* an open menu uses the width of the program, or its names are cut */
   .pgmenu { position: relative; } .pgmenu > div { position: static; } .pgdrop { left: 8px; right: 8px; min-width: 0; max-width: none; }

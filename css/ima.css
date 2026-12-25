@@ -94,17 +94,31 @@ html.workview .imalesson > :is(.imabar, .imatop, .exhead, .lecpath) { grid-colum
 .imaf { font-size: 1.3rem; font-weight: 600; line-height: 1.35; margin: 0; }
 .imab { font-size: 1.2rem; line-height: 1.5; color: var(--ink2); } .imab b { color: var(--sage-ink); }
 @media (hover: none) { .imakeys { display: none; } }
-.imaall { margin-top: 30px; padding: 14px 20px; } .imaall summary, .imaoral summary, .imares summary { cursor: pointer; font-weight: 500; }
+.imaall { margin-top: 30px; padding: 14px 20px; } .imaall > summary, .imaoral summary, .imares summary { cursor: pointer; font-weight: 500; }
 .imaoral, .imares { padding: 14px 20px; margin-top: 10px; }
 .imaoral summary, .imares summary { display: flex; align-items: center; gap: 14px; list-style: none; }
-.imaall summary { list-style: none; color: var(--sage-ink); font-weight: 600; }
+.imaall > summary { list-style: none; color: var(--sage-ink); font-weight: 600; }
 .imaoral summary::-webkit-details-marker, .imares summary::-webkit-details-marker, .imaall summary::-webkit-details-marker { display: none; }
 /* + and − show that a row opens, as in the Finance course */
 .imaoral summary::after, .imares summary::after { content: "+"; flex: none; margin-left: auto; color: var(--muted); font-size: 1.2rem; line-height: 1; }
 .imaoral[open] summary::after, .imares[open] summary::after { content: "−"; }
-.imaall summary::before { content: "+"; display: inline-block; width: 18px; font-weight: 400; } .imaall[open] summary::before { content: "−"; }
+.imaall > summary::before { content: "+"; display: inline-block; width: 18px; font-weight: 400; } .imaall[open] > summary::before { content: "−"; }
 .imaoral p { margin: 12px 0 2px 44px; line-height: 1.65; }
 .imares .exnum { flex: none; } .imares.ok .exnum { background: var(--okbg); color: var(--ok); } .imares.bad .exnum { background: var(--badbg); color: var(--bad); }
+/* oral practice and the questions on the own report (js/ima/oral.js) */
+.imaoral summary .lvchip { margin-left: auto; } .imaoral summary:has(.lvchip)::after { margin-left: 0; }
+.imaoral ul { margin: 8px 0 2px 44px; padding-left: 20px; line-height: 1.65; }
+.imatext > .imaoq { font-size: clamp(1.3rem, 2.4vw, 1.75rem); line-height: 1.4; margin: 0 0 12px; } .imatext > .lvchip + .imaoq { margin-top: 10px; } .imaoq b { color: var(--sage-ink); font-weight: inherit; } .imaoq:focus { outline: none; }
+.imaans { border-top: 1px solid var(--line2); margin-top: 18px; padding-top: 16px; } .imaans:focus { outline: none; } .imaans > :first-child { margin-top: 0; } .imaans > :last-child { margin-bottom: 0; }
+.imaown { margin: 18px 0 30px; } .imaown fieldset { border: 0; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px 18px; }
+.imaown legend { font-weight: 600; margin-bottom: 8px; } .imaf1 { display: flex; flex-direction: column; gap: 4px; } .imaf1 label { font-size: .94rem; } .imaf1 span:not(:empty) { color: var(--bad); }
+.imaf1 input { width: 100%; font: inherit; color: var(--ink); background: var(--field); border: 1.5px solid var(--btnline); border-radius: 11px; padding: 8px 12px; } .imaf1 input::placeholder { color: var(--muted); opacity: .8; } .imaf1 input[aria-invalid=true] { border-color: var(--bad); }
+/* the worked report (js/ima/report.js) */
+.imarep td:not(:first-child) { white-space: nowrap; } .imarep td b { color: var(--sage-ink); } .imarep small { white-space: normal; display: inline-block; color: var(--muted); }
+.imatext .imacap { margin: 16px 0 4px; color: var(--muted); font-size: .92rem; } .imatext > h2 + .imacap { margin-top: 0; }
+.imaall + .imatext { margin-top: 16px; } #text.imaex { margin-bottom: 0; } #text:focus { outline: none; }
+.imagap { display: inline-block; min-width: 2.6em; margin: 0 2px; border-bottom: 1.5px solid var(--btnline); color: transparent; line-height: 1.1; user-select: none; }
+.imaall > .imafig { margin-top: 14px; } .imaall .imaex { line-height: 1.9; }
 .imatop { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .imatop > .eyebrow { margin: 0; } .imafbtn { flex: none; } .imatop + #q { margin-top: 10px; }
 .imatop .examclock { margin: 0; font-weight: 600; } .examclock.low { color: var(--bad); }
@@ -122,7 +136,7 @@ html.workview .imalesson > :is(.imabar, .imatop, .exhead, .lecpath) { grid-colum
 .imafigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 14px; margin: 16px 0; } .imafigs .imafig { margin: 0; }
 
 @media (max-width: 900px) { .imatools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .imatw table.data { font-size: .85rem; } .imatw table.data td, .imatw table.data th { padding: 6px 7px; } .imatw table.data td:first-child, .imatw table.data th:first-child { padding-left: 0; } .imatools { grid-template-columns: 1fr; } .imatext, .imaq1 { padding: 18px; } .imaoral p { margin-left: 0; } }
+@media (max-width: 560px) { .imaoral ul { margin-left: 0; } .imatw table.data { font-size: .85rem; } .imatw table.data td, .imatw table.data th { padding: 6px 7px; } .imatw table.data td:first-child, .imatw table.data th:first-child { padding-left: 0; } .imatools { grid-template-columns: 1fr; } .imatext, .imaq1 { padding: 18px; } .imaoral p { margin-left: 0; } }
 /* phones: the drawings use the full width of the card and bigger letters */
 @media (max-width: 560px) { .imafig { margin: 14px -12px; } .imafig .tx { font-size: 18px; } .imafig .tx.s { font-size: 16px; fill: var(--ink); } :root[data-course="ima"] .fbbar .btn.big { padding-inline: 10px; white-space: nowrap; }
   /* after a wrong calculation: two buttons fit, three do not (Back comes back after the right answer) */
@@ -172,8 +186,9 @@ html.workview .imalesson .exbtns { flex-wrap: wrap; } @media (max-width: 1340px)
 
 /* on paper: only the question or the lesson, over the whole page */
 @media print {
-  :root[data-course="ima"] :is(.top, .fbbar, .foot, #recapDlg, .reportrow, .skip, .exbtns, .imadots, .lecpath, .colsplit, .drwsplit, .crumbs, .imanext, .xpbtn, #solBtn, .imafbtn, .toolsw, .imawideb, .imatabs, .cellbtn, .sheethead button, .ribbon, body > :not(main, script)) { display: none !important; }
+  :root[data-course="ima"] :is(.top, .fbbar, .foot, #recapDlg, .reportrow, .skip, .exbtns, .imadots, .lecpath, .colsplit, .drwsplit, .crumbs, .imanext, .xpbtn, #solBtn, .imafbtn, .toolsw, .imawideb, .imatabs, .cellbtn, .sheethead button, .ribbon, .imaoff, #sheet .sheetfoot, #sheet ~ p, #try, #commaNote:empty, body > :not(main, script)) { display: none !important; }
   :root[data-course="ima"] :is(body, main#app, .imalesson, .imalesson > #q, .exgrid, .left, .rightcol), :root[data-course="ima"] { display: block !important; width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important; position: static !important; margin: 0 !important; padding: 0 !important; }
+  :root[data-course="ima"] #sheet .gridwrap { height: auto !important; max-height: none !important; min-height: 0 !important; overflow: visible !important; } #text[hidden] { display: block !important; }
   :root[data-course="ima"] .panel { box-shadow: none !important; break-inside: avoid; margin-top: 12px !important; } :root[data-course="ima"] :is(.imadeep, .imatext, .imaq1) { break-inside: auto; }
 }
 .imause { display: none; }
@@ -186,3 +201,12 @@ html.workview .imalesson .exbtns { flex-wrap: wrap; } @media (max-width: 1340px)
 html:not(.workview) .imawideb { display: none; } .imawideb { margin-bottom: 10px; }
 dialog.imawide .imadeep { border: 0; box-shadow: none; padding: 0; background: none; }
 .todaynote { margin: 2px 0 0; }
+
+/* text that must not break: "t-value", "p < 0.001" */
+.imanb { white-space: nowrap; }
+/* mock exam: "Mark for later", and a dot over the bar of a marked question */
+.imaflag { flex: none; margin-left: auto; } .imaflag.on { border-color: var(--bad); color: var(--bad); }
+.imadots .flag::before { content: ""; position: absolute; top: -10px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--bad); }
+@media (forced-colors: active) { .imadots .flag::before { background: CanvasText; } }
+/* phones: the SPSS tables have many columns, so smaller letters and less space */
+@media (max-width: 560px) { .imasp .imatw table.data { font-size: .74rem; letter-spacing: -.01em; } .imasp .imatw table.data :is(td, th) { padding: 6px 3px; } .imasp .imatw table.data th { font-size: .68rem; white-space: normal; } .imasp .imatw table.data :is(td, th):first-child { padding-left: 0; } }

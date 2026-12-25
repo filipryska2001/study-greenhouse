@@ -170,6 +170,28 @@ To find the highest level a customer can reach, start at the lowest row and go u
 What you often see: in the low rows most conditions say NN, and in the high rows more and more numbers appear. This makes sense. For a medium result you need little. For a top result everything must be right.
 
 <b>Percent of what?</b> 0% is the lowest value in the data and 100% is the highest. So 40% quality does not mean 40% of the customers. Some programs also offer <b>percentiles</b>, and there the number does mean a share of the people. Check which one you have.`],
+    level: ['From a percent to a score and back', `
+A bottleneck table says "you need 35% trust". But your customers gave answers on a scale. So a manager will ask: which score is this?
+
+Think of a road. It starts at the lowest value in your data (0%) and ends at the highest value (100%). 35% means: go 35% of the road.
+
+<b>Score = lowest + percent ÷ 100 × (highest − lowest)</b>
+
+- <b>Highest − lowest</b> is the length of the road.
+- <b>Percent ÷ 100</b> is the share that you walk.
+- Then <b>add the lowest value</b>, because the road does not start at 0.
+
+> <b>Example:</b> trust goes from 2 to 7, and you need 35%. The road is 7 − 2 = 5 long. 0.35 × 5 = 1.75. So the score is 2 + 1.75 = 3.75.
+
+The way back, from a score to a percent:
+
+<b>Percent = (score − lowest) ÷ (highest − lowest) × 100</b>
+
+A customer with a score of 4 has (4 − 2) ÷ 5 × 100 = 40%. This is more than 35%, so trust does not block this customer.
+
+Why is this useful? "35% trust" says nothing to a manager. "A trust score of at least 3.75 on our scale from 1 to 7" is a goal that a firm can check in its next survey.
+
+<b>Watch out:</b> NCA counts from the lowest and highest value <b>in your data</b>. If nobody ticked 1, the road starts at 2. In an IPMA (unit 12) it is different: there you take the two ends of the scale.`],
     nn: ['NN: not necessary at this level', `
 NN stands for "not necessary". It is a real answer: for <b>this</b> level of the outcome, the condition can have any value, even the lowest one in your data.
 
@@ -276,6 +298,6 @@ NCA is only two pages in a report, but it adds an answer that PLS-SEM cannot giv
   },
   of: {
     '13-logic': 'logic necsuf', '13-necsuf': 'necsuf logic', '13-corner': 'corner line', '13-line': 'line ceiling', '13-ceiling': 'ceiling line', '13-scope': 'd size', '13-dread': 'three perm', '13-dsize': 'size d', '13-perm': 'perm three',
-    '13-bottle': 'bottle nn', '13-nn': 'nn bottle', '13-combo': 'combo logic', '13-data': 'data combo', '13-replace': 'replace bottle', '13-outlier': 'outlier ceiling', '13-steps': 'steps three',
+    '13-bottle': 'bottle nn', '13-level': 'level bottle', '13-nn': 'nn bottle', '13-combo': 'combo logic', '13-data': 'data combo', '13-replace': 'replace bottle', '13-outlier': 'outlier ceiling', '13-steps': 'steps three',
   },
 };

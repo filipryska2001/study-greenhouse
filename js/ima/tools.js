@@ -52,13 +52,25 @@ export const solution = (q, id, t) => {
 };
 
 // ---- a script instead of an Excel file ----
+// The data of the SPSS file: the columns that the student pasted or typed, with the names they had before the first command. d = the columns of the
+// question, cmds = the commands of the file. Not a column that a command makes. After DELETE VARIABLES a column is gone: then the question's data
+function spssData(d, s, cmds) {
+  const low = (x) => x.toLowerCase(), renamed = [...cmds.matchAll(/^\s*REN\w*\s+VAR\w*\s*\(?\s*([^\s=]+)\s*=\s*([^\s).]+)/gim)].reverse(), before = (n) => renamed.reduce((x, [, a, b]) => (low(x) === low(b) ? a : x), n);
+  const vars = Array.isArray(s.vars) ? s.vars.map((v) => before(String(v?.name))) : [], rows = Array.isArray(s.rows) ? s.rows.filter(Array.isArray) : [];
+  if (!vars.length || new Set(vars.map(low)).size < vars.length || /^\s*DEL\w*\s+VAR/im.test(cmds)) return d;
+  const asked = new Map(d.map((v) => [low(v[0]), v])), made = new Set([...cmds.matchAll(/^\s*COM\w*\s+([^\s=]+)\s*=/gim)].map((m) => low(m[1]))); if (/\/\s*SAVE\b/i.test(cmds)) vars.forEach((v) => made.add(`z${low(v)}`));
+  const own = vars.flatMap((v, i) => (!made.has(low(v)) ? [[v, ...rows.map((r) => r[i])]] : asked.has(low(v)) ? [asked.get(low(v))] : [])), has = new Set(own.map((v) => low(v[0]))), words = new Set((low(cmds).match(/[a-z@#$][\w.@#$]*/g) || []).map((w) => w.replace(/\.$/, '')));
+  if (!own.length) return d;
+  return d.some((v) => !has.has(low(v[0])) && words.has(low(v[0]))) ? [...d, ...own.filter((v) => !asked.has(low(v[0])))] : own; // a name was changed after a command had used it
+}
 export function scriptOf(q, st) {
   const t = toolOf(st), strip = (h) => h.replace(/<br>|<\/tr>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), said = `${q.label}: ${st?.num || ''}`;
   const mine = t === 'r' && (st?.r?.script?.trim() || (Array.isArray(st?.r?.log) ? st.r.log : []).join('\n').trim()); // only worked in the console: its lines
   if (mine) return { ext: 'R', text: `# ${strip(q.q)}\n# My answer. ${said}\n\n${mine}\n` };
   const s = st?.spss; if (t !== 'spss' || !(s?.syn?.trim() || s?.log?.length)) return null;
-  const d = inSpss(q).vars, n = d[0].length - 1;
-  return { ext: 'sps', text: `* ${strip(q.q).replace(/\.(?=\s|$)/g, ',')}\n  My answer, ${said}.\n\nDATA LIST FREE / ${d.map((v) => v[0]).join(' ')}.\nBEGIN DATA\n${Array.from({ length: n }, (_, i) => d.map((v) => v[i + 1]).join(' ')).join('\n')}\nEND DATA.\n\n${[...(s.log || []).filter((c) => !(s.syn || '').includes(c)), (s.syn || '').trim()].filter(Boolean).join('\n')}\n` };
+  const cmds = [...(s.log || []).filter((c) => !(s.syn || '').includes(c)), (s.syn || '').trim()].filter(Boolean).join('\n');
+  const l = spssData(inSpss(q).vars, s, cmds), n = Math.max(...l.map((v) => v.length)) - 1;
+  return { ext: 'sps', text: `* ${strip(q.q).replace(/\.(?=\s|$)/g, ',')}\n  My answer, ${said}.\n\nDATA LIST FREE / ${l.map((v) => v[0]).join(' ')}.\nBEGIN DATA\n${Array.from({ length: n }, (_, i) => l.map((v) => v[i + 1] ?? '.').join(' ')).join('\n')}\nEND DATA.\n\n${cmds}\n` };
 }
 
 // The panel. onTool(t) is called at the start and after every switch, so that the page can write its hints for this program.

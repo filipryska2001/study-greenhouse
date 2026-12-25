@@ -32,6 +32,19 @@ const REGS = [
   [0.29, [-0.01, -0.05, 0.417, 1], [0.04, 0.03, 0.787, 3.4], [0.37, 0.41, 0.0004, 2.7], [0.23, 0.13, 0.379, 6]],
   [0.52, [-0.01, -0.07, 0.248, 1.5], [0.67, 0.49, 0.0004, 3.8], [0.11, 0.12, 0.244, 4.3], [0.24, 0.15, 0.206, 5.7]]];
 
+// 5-output: [people, [R, R², adjusted R²], [F, p], constant [B, Std. Error, t, p], then for trust, quality and price [B, Std. Error, Beta, t, p, VIF]].
+// Every row comes from one calculated regression (checked with PSPP). So do not change a single number. A p of 0 means below 0.001
+const SPSS = [
+  [129, [0.606, 0.367, 0.352], [24.134, 0], [1.167, 0.566, 2.063, 0.041], [0.338, 0.085, 0.308, 3.957, 0, 1.194], [0.458, 0.088, 0.404, 5.181, 0, 1.199], [-0.049, 0.068, -0.052, -0.722, 0.471, 1.011]],
+  [108, [0.635, 0.403, 0.386], [23.428, 0], [0.812, 0.574, 1.415, 0.16], [0.403, 0.081, 0.422, 4.96, 0, 1.263], [0.568, 0.081, 0.534, 7.018, 0, 1.007], [-0.092, 0.086, -0.091, -1.073, 0.286, 1.257]],
+  [99, [0.474, 0.225, 0.201], [9.201, 0], [2.551, 0.633, 4.028, 0], [0.436, 0.089, 0.494, 4.919, 0, 1.239], [0.048, 0.092, 0.048, 0.524, 0.602, 1.018], [-0.038, 0.093, -0.041, -0.413, 0.681, 1.224]],
+  [104, [0.61, 0.372, 0.353], [19.727, 0], [1.575, 0.511, 3.081, 0.003], [0.389, 0.084, 0.413, 4.609, 0, 1.277], [0.424, 0.072, 0.47, 5.888, 0, 1.013], [-0.088, 0.077, -0.104, -1.153, 0.252, 1.29]],
+  [148, [0.655, 0.429, 0.417], [36.018, 0], [2.596, 0.447, 5.811, 0], [0.367, 0.072, 0.353, 5.102, 0, 1.204], [0.352, 0.072, 0.337, 4.883, 0, 1.203], [-0.3, 0.061, -0.312, -4.92, 0, 1.016]],
+  [136, [0.51, 0.26, 0.243], [15.448, 0], [2.782, 0.439, 6.333, 0], [-0.096, 0.123, -0.11, -0.779, 0.437, 3.553], [0.582, 0.137, 0.596, 4.233, 0, 3.536], [-0.045, 0.065, -0.052, -0.691, 0.49, 1.014]],
+  [103, [0.177, 0.031, 0.002], [1.069, 0.366], [4.231, 0.615, 6.884, 0], [0.094, 0.087, 0.114, 1.075, 0.285, 1.143], [0.106, 0.077, 0.136, 1.364, 0.176, 1.013], [-0.076, 0.093, -0.087, -0.825, 0.411, 1.143]],
+  [109, [0.484, 0.234, 0.212], [10.681, 0], [3.579, 0.519, 6.9, 0], [0.499, 0.166, 0.608, 3.005, 0.003, 5.609], [-0.147, 0.184, -0.162, -0.8, 0.426, 5.65], [-0.071, 0.07, -0.088, -1.013, 0.313, 1.024]],
+  [90, [0.338, 0.115, 0.084], [3.708, 0.015], [2.752, 0.721, 3.816, 0], [0.139, 0.139, 0.112, 1.002, 0.319, 1.213], [0.246, 0.096, 0.269, 2.569, 0.012, 1.063], [0.065, 0.107, 0.067, 0.612, 0.542, 1.174]]];
+
 // ---- other questions with the same idea: one for every version. r = the random numbers ----
 const COEF = [
   (r) => { const b = r.step(0.05, 0.3, 0.05), c = r.step(5.5, 6.5, 0.1); return { q: `Satisfaction = ${c} − <b>${b}</b> × waiting time (in minutes). What does −${b} mean?`, right: `One more minute of waiting goes with ${b} less satisfaction`, wrong: [[`One more minute of waiting goes with ${b} more satisfaction`, 'Look at the sign. With a minus, Y goes <b>down</b> when X goes up.'], [`Waiting explains ${Math.round(b * 100)}% of the differences in satisfaction`, `The share that a model explains is R². −${b} stands in front of waiting time, so it is a coefficient.`], [`Satisfaction is ${b} points lower than the waiting time for everybody`, 'You compared the two numbers of a customer. A coefficient tells how much Y changes when X goes up by 1.']], why: 'The size says how much Y changes when X goes up by 1. The minus says that Y goes down.', hint: 'What happens to satisfaction when a customer waits one minute longer?' }; },
@@ -94,7 +107,8 @@ export default {
       <p>Why does this work? Every extra predictor makes the bottom part (n − k − 1) smaller. So the fraction gets bigger, you take away more, and adjusted R² goes down. Only a useful predictor raises R² enough to make up for this.</p>
       <div class="imaex">R² = 0.50, n = 101, k = 5: 100 ÷ 95 = 1.053. Then 1 − 0.50 × 1.053 = 0.474. This is a bit lower than 0.50.</div>` },
     { t: 'Which predictor matters most?', c: '5-beta', h: `
-      <p>First check if each predictor is <b>significant</b> (p below 0.05). As in unit 4, p is the chance to get a result like this by luck if there is really no effect. So below 0.05, luck is not a good explanation. The <b>F-test</b> does the same for the whole model together.</p>
+      <p>First check if each predictor is <b>significant</b> (p below 0.05). As in unit 4, p is the chance to get a result like this by luck if there is really no effect. So below 0.05, luck is not a good explanation. The <b>F-test</b> does the same for the whole model together: is it better than no model?</p>
+      <div class="imaex">Programs show B and its Std. Error for every predictor. Their t-value is B ÷ Std. Error, so you can check it. B = 0.338 and Std. Error = 0.085: 0.338 ÷ 0.085 = 3.98. SPSS shows 3.957, because it does not round on the way.</div>
       <p>To compare predictors, use the <b>standardized</b> coefficients (<b>beta</b>). Normal coefficients depend on the unit. Euro and years cannot be compared. Betas have no unit, so the biggest one (without the sign) is the strongest predictor. (This beta is not the beta from unit 4, the risk of a Type II error. They only share the name.)</p>` },
     { t: 'When predictors are too much alike', c: '5-vifwhat', h: `
       <p><b>Multicollinearity</b> means that two or more predictors tell nearly the same story, like "years of driving" and "age". Then the model cannot tell which one does the work. Coefficients become shaky (they change a lot if you ask new people) and can even get the wrong sign.</p>
@@ -223,6 +237,18 @@ export default {
           { label: 'Which one overlaps too much with the others?', o: names, a: names.indexOf(V.n), no: noFor(V.n, (x) => `${x.n} has a VIF of ${x.vif.toFixed(1)}. ${x.vif < 3 ? 'That is below 3, so the overlap is no problem.' : 'That is between 3 and 5. You should be careful, but it is still below the limit of 5.'}`), why: `${V.n} has a VIF of ${V.vif.toFixed(1)}. Anything from 5 is a real problem. The VIF does not tell you which predictors it overlaps with. To find out, look at the correlations between the predictors.` },
           { label: 'How much of the differences in loyalty does the model explain?', o: share.map(([x]) => `${x}%`), a: share.findIndex(([, t]) => !t), no: Object.fromEntries(share.map(([, t], i) => [i, t]).filter(([, t]) => t)), why: `R² = ${f2(R)}. So the model explains ${pc(R)}% of the differences in loyalty.` }],
         hint: 'Strongest: the biggest beta, without the sign. Significant: p below 0.05. Overlap: a VIF of 5 or more. Explained: R² as a percent. The column b holds the normal coefficients.' }; }),
+    // extra: 1 = not in the mock exam, until the slides show that the course uses this output
+    Object.assign(read('5-output', 'Read a regression from SPSS', (r, v) => {
+      // a significant minus of the price does not fit the firm that asks its own employees: more pay does not make them leave
+      const [n, R, [F, pF], c, ...x] = r.pick(v === 6 ? SPSS.filter((s) => s[6][0] > -0.2) : SPSS), names = ['Trust', 'Quality', 'Price'], pt = (p) => (p < 0.001 ? '&lt;0.001' : f3(p)), say = (p) => (p < 0.001 ? 'p &lt; 0.001' : `p = ${f3(p)}`), m = (y) => f3(y).replace('-', '−');
+      const top = Math.max(...x.map((y) => y[5])), O = ['Significant', 'Not significant'], lap = top < 3 ? 0 : top < 5 ? 1 : 2, vif = `The highest VIF is ${f3(top)}. ${['This is below 3, so the overlap is no problem.', 'This is between 3 and 5, so be careful.', 'This is 5 or more, so the overlap is a real problem.'][lap]}`;
+      return { q: `What goes together with <b>loyalty</b>? This is the SPSS output of a regression with ${n} customers. The level is 5%. A VIF below 3 is fine, and from 5 on it is a real problem.`, one: 'This is the SPSS output of a regression on loyalty (5% level). What do you say about this line: <b>{x}</b>?',
+        table: `<div class="imasp"><b>Model Summary</b>${table(['R', 'R Square', 'Adjusted R Square'], [R.map(f3)])}<b>ANOVA</b>${table(['', 'F', 'Sig.'], [['Regression', f3(F), pt(pF)]])}<b>Coefficients</b>${table(['', 'B', 'Std. Error', 'Beta', 't', 'Sig.', 'VIF'], [['(Constant)', f3(c[0]), f3(c[1]), '', f3(c[2]), pt(c[3]), ''], ...x.map((y, i) => [names[i], f3(y[0]), f3(y[1]), f3(y[2]), f3(y[3]), pt(y[4]), f3(y[5])])])}</div>`,
+        parts: [{ label: 'The model as a whole', o: O, a: pF < 0.05 ? 0 : 1, no: pF < 0.05 ? { 1: 'Look at Sig. in the ANOVA table. You want it <b>below</b> 0.05, and here it is.' } : { 0: 'Look at Sig. in the ANOVA table, not at F. You want it below 0.05.' }, why: `The F-test in the ANOVA table has ${say(pF)}. So the model is ${pF < 0.05 ? '' : 'not shown to be '}better than no model.` },
+          ...x.map(([b, , , , p, f], i) => ({ label: names[i], o: O, a: p < 0.05 ? 0 : 1, no: p < 0.05 ? { 1: `Look at Sig. in this row. You want it <b>below</b> 0.05, and here it is.${b < 0 ? ' A minus sign only shows the direction.' : ''}` } : { 0: `Look at Sig., not at B. The number ${m(b)} is not 0, but this can be luck.` },
+            why: `Here you have ${say(p)}. This is ${p < 0.05 ? 'below 0.05.' : `not below 0.05, so its effect can be luck.${f >= 3 ? ` But its VIF is high (${f3(f)}), so the model cannot separate it well from ${names[1 - i].toLowerCase()}.` : ''}`}` })),
+          { label: 'Overlap (highest VIF)', o: ['Fine', 'Be careful', 'Real problem'], a: lap, no: Object.fromEntries([0, 1, 2].filter((i) => i !== lap).map((i) => [i, `Compare the highest VIF, ${f3(top)}, with the limits 3 and 5.`])), why: vif }],
+        hint: 'The F-test is about the whole model. The t-test in each row is about one predictor. For both, look at Sig.' }; }), { extra: 1 }),
   ],
   cards: [
     ['What does a coefficient b tell you?', 'How much Y changes when X goes up by 1 and the other predictors stay the same.'],
@@ -231,5 +257,6 @@ export default {
     ['How do you compare models with a different number of predictors?', 'Adjusted R².'],
     ['How many dummies for k groups?', '<b>k − 1</b>', 1],
     ['Which number shows the strongest predictor?', 'The biggest standardized coefficient (beta), without the sign.'],
+    ['What does the F-test in a regression tell you?', 'If the model as a whole is better than no model. p below 0.05: yes.'],
   ],
 };

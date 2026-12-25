@@ -1,5 +1,6 @@
 // Unit 8: check reflective measurement models
 import { mc, mcg, cal, read, order, table, f3, num, runSteps } from '../kit.js';
+import { loadsFig } from '../figs.js';
 
 const NAMES = ['Trust', 'Satisfaction', 'Loyalty', 'Quality', 'Service', 'Design'];
 // 8-table and 8-cross: "service" is the formative example in units 7 and 9, so it does not stand in a table of reflective constructs
@@ -52,7 +53,8 @@ export default {
       <li><b>Composite reliability ρc</b> is often a bit too high.</li>
       <li><b>ρA</b> (say "rho A") normally lies between the two. It is a good middle way.</li></ul>
       <p>The limits are the same for all three:</p>
-      <div class="imatw"><table class="data imat"><tr><th>Value</th><th>Meaning</th></tr><tr><td>below 0.60</td><td>Not reliable</td></tr><tr><td>from 0.60, but below 0.70</td><td>OK only for new, exploratory research</td></tr><tr><td><b>0.70 to 0.90</b></td><td><b>Good</b></td></tr><tr><td>above 0.90, but below 0.95</td><td>Not wanted: check if some questions say the same thing</td></tr><tr><td>0.95 or more</td><td>Too high: the questions are nearly copies, or people clicked the same number everywhere (straight-lining)</td></tr></table></div>
+      <div class="imatw"><table class="data imat"><tr><th>Value</th><th>Meaning</th></tr><tr><td>below 0.60</td><td>Not reliable</td></tr><tr><td>from 0.60, but below 0.70</td><td>OK only for new, exploratory research</td></tr><tr><td><b>0.70 to 0.90</b></td><td><b>Good</b></td></tr><tr><td>above 0.90, but below 0.95</td><td>Not wanted: check if some questions say the same thing</td></tr><tr><td>0.95 or more</td><td>Too high: the questions are nearly copies, or people clicked the same number everywhere (straight-lining)</td></tr></table></div>` },
+    { t: 'Calculate alpha and ρc', c: '8-cr', k: 6, was: 2, since: 1, h: `
       <p>The computer gives you these numbers. But you should be able to calculate two of them.</p>
       <p><b>Cronbach's alpha = M ÷ (M − 1) × (1 − sum of the variances ÷ variance of the sum)</b></p>
       <p>M is the number of questions. "Variance of the sum" means: add up the answers of each person, then take the variance of these sums. When the answers go up and down together, the sums differ a lot from person to person. Then the fraction gets small and alpha gets high. The part M ÷ (M − 1) is a correction. Without it, alpha could never reach 1.</p>
@@ -63,6 +65,7 @@ export default {
     { t: 'Check 3: AVE', c: '8-avewhat', h: `
       <p><b>AVE</b> means average variance extracted. Variance = how different the answers are. AVE is the average share of the questions that the construct explains. It must be <b>0.50 or higher</b>. Below 0.50 there is more error than construct in the questions.</p>
       <p>How to get it: square every loading, add them up, and divide by the number of questions.</p>
+      ${loadsFig([0.8, 0.7, 0.9], { cap: 'On the arrows: the loadings. In the boxes: the share of each question that trust explains.' })}
       <div class="imaex">Loadings 0.80, 0.70 and 0.90.<br>Squared: 0.64 + 0.49 + 0.81 = 1.94.<br>Divided by 3: AVE = 0.647. This is above 0.50, so it is fine.</div>` },
     { t: 'Check 4: is it different from the others?', c: '8-htmt', h: `
       <p>If people answer the trust questions and the satisfaction questions in the same way, you do not have two constructs. You have one with two names.</p>

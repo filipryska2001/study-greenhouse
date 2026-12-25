@@ -1,6 +1,7 @@
 // Unit 10: check the structural model
 import { mc, mcg, cal, read, order, table, f3, runSteps } from '../kit.js';
 import { tLimits } from '../lookup.js';
+import { pathModel } from '../figs.js';
 
 // p-value (two-sided) of a t-value in a big sample
 const pOf = (t) => { const z = Math.abs(t), k = 1 / (1 + 0.2316419 * z); return 2 * 0.3989422804 * Math.exp(-z * z / 2) * k * (0.31938153 + k * (-0.356563782 + k * (1.781477937 + k * (-1.821255978 + k * 1.330274429)))); };
@@ -36,6 +37,7 @@ export default {
       <p>0.45 means: when quality goes up by <b>one standard deviation</b>, satisfaction goes up by 0.45 standard deviations, and the other predictors stay the same.</p>
       <p>With bootstrapping you check if it is significant (t above 1.96, p below 0.05, or zero not in the interval).</p>
       <p>Quality can change loyalty in two ways. The <b>direct effect</b> is the arrow from quality straight to loyalty. The <b>indirect effect</b> is the way through satisfaction.</p>
+      ${pathModel({ q: [68, 185, 'Quality'], s: [210, 42, 'Satisfaction|R² = 0.20'], l: [352, 185, 'Loyalty|R² = 0.42'] }, [['q', 's', '0.45'], ['s', 'l', '0.60'], ['q', 'l', '0.10']], { w: 420, h: 228, rx: 64, ry: 36, cap: 'On the arrows: the paths. In the circles: R², see the next step.' })}
       <div class="imaex"><b>Total effect</b> = direct effect + indirect effects. Quality → satisfaction (0.45), satisfaction → loyalty (0.60) and quality → loyalty (0.10). Indirect: 0.45 × 0.60 = 0.27. Total: 0.10 + 0.27 = 0.37.<br>If the direct effect was −0.10, the total would be −0.10 + 0.27 = 0.17.<br>Why multiply? Quality goes up by 1, so satisfaction goes up by 0.45. Loyalty gets 0.60 of these 0.45, and 0.60 of 0.45 is 0.27.</div>` },
     { t: 'R²: how much is explained', c: '10-r2lv', h: `
       <p>R² tells how much of an endogenous construct (one that arrows point at) the model explains. Rough guide:</p>
@@ -129,6 +131,11 @@ export default {
         no: pass ? Object.fromEntries(['"None" is only right when PLS-SEM has the lower error for no question at all, or when the first step is not passed.', '"Low" means that PLS-SEM has the lower error for a few questions, at least one but less than half.', '"Medium" means that PLS-SEM has the lower error for half or most of the questions, but not for all.', '"High" is only right when PLS-SEM has the lower error for all questions.'].map((t, j) => [j, t]).filter(([j]) => j !== lv)) : Object.fromEntries([1, 2, 3].map((j) => [j, 'You counted the errors, but look at Q²predict first. All values are below 0, so the model is worse than guessing the mean. Then the count does not matter any more.'])),
         why: pass ? `Lower error in ${k} of ${n}: ${['none', 'only a few, so low', 'most or half, so medium', 'all, so high'][lv]}.` : 'All Q²predict values are below 0. The first step is not passed, so the model has no power to predict, no matter how the errors look.' }],
         hint: 'First look at Q²predict: if it is not above 0, there is no power to predict. If it is, count the lower errors: all = high, half or more = medium, fewer than half = low, none = none.' }; }),
+    mc('10-mae', 'You look at the errors of your predictions. Most are small, but a few are very big, all on one side. Which error do you compare with the linear model?', 'MAE', [
+      ['RMSE', 'RMSE squares the errors. So the few very big ones count too much here.'],
+      ['Q²predict', 'Q²predict is step 1: is the model better than guessing the mean? The size of the errors comes in step 2.'],
+      ['BIC', 'BIC compares different models for the same outcome. It is not an error of a prediction.']],
+      'MAE is the plain average size of the errors, so a few very big ones do not count extra.', 'One of the two errors squares the numbers. What does this do to a very big error?'),
     mc('10-folds', 'PLSpredict works with k = 10 folds. What happens?', 'Each tenth is predicted by a model from the other nine', [
       ['The model is run on ten new samples from other countries', 'No new data is collected. The ten folds are ten parts of the data that you already have.'],
       ['The ten best questions are picked and the rest is deleted', 'No question is deleted. The folds are ten groups of <b>people</b>, not ten questions.'],

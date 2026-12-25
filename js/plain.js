@@ -104,6 +104,8 @@ export const IMA = [
   ['ceiling line', 'the line in NCA between the empty corner and the dots', 13],
   ['scope', 'in NCA: the whole area where dots could be, from the lowest to the highest X and Y', 13],
   ['bottleneck', 'in NCA: something you must have enough of, or the outcome stays low', 13],
+  ['Levene', 'Levene’s test: do the answers spread equally in the two groups? A p below 0.05 means no', 4],
+  ['F-test', 'is the regression model as a whole better than no model? A p below 0.05 means yes', 5],
 ];
 const text = (t) => String(t ?? '').replace(/<(code|svg)[\s\S]*?<\/\1>/g, ' ').replace(/<sub>|<\/sub>/g, '_').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&');
 const rx = (k) => new RegExp(`(?:^|[^A-Za-z0-9&Δ/])${k.replace(/[/]/g, '\\/')}s?(?![A-Za-z0-9&])`);

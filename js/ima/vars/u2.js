@@ -848,4 +848,65 @@ Q Which survey has a problem with non-response bias?
 * "Good parents buy our green bag. Will you buy it?" | 1 | Nobody wants to say that they are a bad parent. This pushes people to say yes. | It asks about one thing only: if you will buy the bag. | The words are clear. The problem is that "no" makes you look bad.
 * "Do you have a big family?" | 2 | What is "big"? Ask how many people live in the home. | It asks about one thing only: the size of the family. | It does not say which answer is good. The problem is the word "big".
 * "Did you exercise regularly last year?" | 2 | "Regularly" can be every day or once a month. Ask how many times a week. | It asks about one thing only: how much you exercise. | It does not push you much. The problem is that "regularly" is unclear.
+
+@2-scale ! Count the good and the bad answers.
+Q You ask: "How happy are you with our shop?" Which scale treats both sides the same?
++ very unhappy, unhappy, neutral, happy, very happy | Both sides have two answers, with a neutral one in the middle.
+- unhappy, neutral, happy, very happy | There are two happy answers, but only one unhappy answer.
+- very unhappy, unhappy, quite unhappy, happy | There are three unhappy answers, but only one happy answer.
+- neutral, a bit happy, happy, very happy, delighted | There is no unhappy answer at all.
+Q Your survey is for adults from 18 on. Which age groups are written in the right way?
+! Take a person of 18, of 30, of 40 and of 70. Does each one find exactly one group?
++ 18 to 29, 30 to 39, 40 or older | Every adult age fits into exactly one group.
+- 18 to 30, 30 to 40, 40 or older | A person of 30 fits into two groups. So does a person of 40.
+- 18 to 29, 31 to 39, 40 or older | A person of 30 fits into no group.
+- 20 to 29, 30 to 39, 40 to 49 | People of 18 and 19 have no group, and people from 50 on have none.
+Q Your scale has the answers: never, sometimes, often, very often, always. What is the problem?
+! Count the answers for "little" and the answers for "much".
++ It has more answers for "much" than for "little" | "Often", "very often" and "always" stand on one side, only "never" on the other. Add "rarely".
+- It must have a number for every single answer | Numbers can help, but words alone are fine too.
+- It needs the answer "yes" and the answer "no" too | Yes and no fit another kind of question. Here you ask how often.
+- A scale may never have more than four answers | Five answers are normal. Many surveys use 5 or 7.
+Q What does a middle answer like "neutral" do?
+! Think of a person who has no opinion. What can this person tick without a middle answer?
++ People without a clear opinion can say so | Without it they must choose a side.
+- It makes the answers of all people more honest | It helps only people without a clear opinion.
+- It turns the answers into a normal distribution | The scale does not decide the shape of the data.
+- It makes sure that nobody skips the question | People can still skip a question.
+Q A scale has 4 answers and no middle: disagree strongly, disagree, agree, agree strongly. Is it balanced?
+! Balanced means the same number of answers on both sides.
++ Yes, both sides have two answers | Balanced means the same number of steps on both sides. A middle is not needed for this.
+- No, a balanced scale must have a middle answer | A middle is a choice you make. Without it, people must pick a side.
+- No, it needs at least seven answers for this | The number of answers does not make a scale balanced.
+- Yes, because all of the four answers are positive | Two of them are negative: disagree and disagree strongly.
+Q You want to treat the answers of a scale as numbers with equal steps. Which labels help most?
+! When do the steps look the same on the left and on the right?
++ Both sides use the same words, like "agree" and "disagree" | Then the steps look the same on both sides.
+- Every answer uses a completely different word, to keep people awake | Then nobody knows if the steps are equal.
+- The good side has more answers than the bad side | Then the scale is not balanced and the steps are not equal.
+- Only the first answer has a label, and no other one | Then people do not know what the other end means.
+Q One question runs from "very bad" to "very good", the next one from "very good" to "very bad". No text tells people about it. What can happen?
+! People answer fast. Do they read the labels of every question again?
++ People do not see it and tick the wrong end | Many people read only the labels of the first question with care.
+- The scale of the first question is no longer balanced | Each scale is still balanced. The problem is the change between them.
+- The answers can no longer be missing | People can still skip a question.
+- The sample gets bigger than you have planned | The scale does not change the number of people.
+Q "How much do you spend in our shop in a month, in whole euros?" Which answers are right?
+! Try a person who spends 0 €, one with 50 € and one with 200 €. Does each one find exactly one group?
++ 0 to 49 €, 50 to 99 €, 100 € or more | Every amount in whole euros has exactly one place.
+- 0 to 50 €, 50 to 100 €, 100 € or more | 50 € fits into two groups. So does 100 €.
+- 1 to 49 €, 50 to 99 €, 100 € or more | A person who spends nothing has no place.
+- 0 to 49 €, 50 to 99 €, 100 to 149 € | A person who spends 150 € or more has no place.
+Q Your question has the answers: good, very good, excellent. Nearly all people say "good". What does this tell you?
+! What could a person tick who does not like the shop?
++ Little, because there was no bad answer | "Good" was the lowest answer they could give.
+- The shop is good, because most people say so | They had no way to say that it is bad.
+- The sample was too small for this question | More people do not repair a one-sided scale.
+- The people did not read the question at all | You cannot see this here. The scale is the problem.
+Q How do you repair the scale "bad, okay, good, very good" with one more answer?
+! Which side has fewer answers now?
++ Add "very bad" at the start | Now both sides have two answers, with "okay" in the middle.
+- Add "excellent" at the end | Then the good side is even longer.
+- Add "quite good" before "good" | Then the good side has three answers.
+- Add "neutral" next to "okay" | Both mean about the same, and the bad side still has only one answer.
 `;

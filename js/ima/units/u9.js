@@ -1,5 +1,6 @@
 // Unit 9: bootstrapping and formative measurement models
 import { mc, mcg, cal, read, order, table, f2, f3, runSteps } from '../kit.js';
+import { bootFig } from '../figs.js';
 
 // draws new numbers until all typical mistakes and half-way results are different, so that the student always gets the fitting text
 const apart = (m) => {
@@ -36,6 +37,7 @@ export default {
       <p>t = value ÷ bootstrap standard error. A high t means: the value is big compared with how much it jumps around, so it is hardly luck. The limits are the same as before (two-sided): <b>1.65</b> for 10%, <b>1.96</b> for 5% and <b>2.58</b> for 1%.</p>
       <div class="imaex">A <b>weight</b> shows how much one question adds to its construct (more in check 3). Weight 0.30, standard error 0.10: t = 0.30 ÷ 0.10 = 3.0. This is above 1.96, so the weight is significant at the 5% level.</div>
       <p>Or use the 95% interval: if zero is <b>not</b> inside, it is significant. The <b>percentile method</b> is the normal choice. It simply takes the middle 95% of all the bootstrap results.</p>
+      <div class="imafigs">${bootFig([25, 246, 1293, 3121, 3379, 1607, 308, 19, 2], 0.15, 0.248, 0.456, 'Trust → loyalty. Zero is far away: significant.')}${bootFig([6, 62, 440, 1550, 3049, 2898, 1539, 394, 61, 1], -0.15, -0.017, 0.217, 'Price fairness → loyalty. Zero is inside the middle 95%: not significant.')}</div>
       <p>Two easy rules: each bootstrap sample has the <b>same size</b> as your real sample. And the number of bootstrap samples must be bigger than the number of people. Why? With only a few samples, the p-values change every time you run it. With many samples they stay almost the same. 10,000 is enough for nearly every study.</p>` },
     { t: 'Formative check 1: convergent validity', c: '9-redund', h: `
       <p>For formative constructs you cannot use AVE or reliability. You use three other checks.</p>

@@ -7,7 +7,7 @@ import { esc, parseAnswer } from '../core.js';
 import { place, homeData } from './cells.js';
 import { xlMissing, mistakeOf, lower, num, minus } from './kit.js';
 
-let S = null, asked = null;
+let S = null, asked = null, onScreen = null; // onScreen = { box, st }: the sheet that is on the page
 const load = () => (asked ||= import('../sheet.js').then((m) => { S = m; }).catch((e) => { asked = null; throw e; }));
 (globalThis.requestIdleCallback || setTimeout)(() => load().catch(() => {}));
 
@@ -104,6 +104,8 @@ export function explainWith(explain, SheetModel, q, model, typed) {
     let h = explain({ ...asExercise(q), steps: q.steps.map((s, i) => ({ t: noun(i), x: p.steps[i].f, v: String(+s.v.toFixed(6)) })) }, 0, model, typed, moved ? p.data : home, { cells, names, answers: [at[at.length - 1].cell], lib: [], alts: [] });
     // the engine knows squares from the variance. In a question about loadings that reason is wrong
     if (h && !/standard deviation/i.test(q.q)) h = h.replace(/<b>Take the square root\.<\/b> Your result is a variance \(squared numbers\)\. The standard deviation is its square root:/g, '<b>The square root is still missing:</b>').replace(/The difference (?=<code>)/g, '').replace(/(<b>Square it\.<\/b>) [^<.]* is a standard deviation\. This place needs [^<]*?\(\^2\)\./g, '$1 This step needs the number times itself (^2).');
+    // in =1-B1 the student took 1 minus something: there is no "- 1" to look for
+    if (h) h = h.replace(/In <code>([A-Z]?\d[\d.]*)-(?![^<]*-\1<)([^<]*)<\/code> the part <code>- \1<\/code>/g, 'In <code>$1-$2</code> the part <code>$1 −</code>');
     // never name an empty cell of the solution as if the student had a number there
     const t = h && text(h), empty = t && Object.keys(home).some((c) => c[0] !== 'A' && raw[c] === undefined && new RegExp(`\\b${c}\\b`).test(t));
     // The engine can take one number for another when they are equal by chance (n − 1 = 3 and the mean = 3). Its formula must also
@@ -128,11 +130,20 @@ export function explainWith(explain, SheetModel, q, model, typed) {
   return `<div class="xp">${got.slice(0, k).map((c, i) => `<p>✓ Step ${i + 1} is right (your cell ${c}).</p>`).join('')}<p><b>Look at step ${k + 1}:</b> ${q.steps[k].t.replace(/\.$/, '')}.</p><p>I do not find its result in your sheet. ${p.found ? '' : `The easy way: ${paste}. `}Type in ${p.steps[k].cell}: <code>${esc(p.steps[k].f)}</code>${xlMissing(p) && `.${xlMissing(p)}`}</p></div>`;
 }
 
+// On paper only the rows with something in them, and one empty row below. With nothing in the sheet it is left out (css/ima.css, @media print)
+globalThis.addEventListener?.('beforeprint', () => {
+  const box = document.getElementById('sheet'), rows = box ? [...box.querySelectorAll('.gridwrap table.grid tr')].slice(1) : []; if (!onScreen?.box.isConnected || !rows.length) return;
+  const last = Math.max(0, ...Object.entries(onScreen.st.raw || {}).filter(([, v]) => String(v).trim()).map(([c]) => +c.replace(/\D/g, '')));
+  (box.closest('.panel') || box).classList.toggle('imaoff', !last && box.offsetParent !== null); // with SPSS, SmartPLS or RStudio open the sheet is hidden, and their work must be on the paper
+  rows.forEach((tr, i) => tr.classList.toggle('imaoff', i > last));
+});
+
 // grid = the two columns (none in a lesson). read(parse) gives the answer: a number, a cell name (B4) or { error }
 // st = the saved work of this question, keep() saves it, changed() runs after every change in the sheet
 export function wireSheet({ q, inp, cellBtn, grid, st, keep, changed = () => {} }) {
   const links = st.links && typeof st.links === 'object' ? st.links : (st.links = {}), box = document.getElementById('sheet');
   const loadBtn = document.getElementById('loadBtn'), clearBtn = document.getElementById('clearBtn'), note = document.getElementById('commaNote');
+  onScreen = { box, st };
   const look = () => { const t = commaNote(q, st.raw || {}); if (note && note.innerHTML !== t) note.innerHTML = t; };
   // on a phone more than one number must be visible: a narrow column A, until the student sets a width
   const slim = window.innerWidth < 700 && !Object.keys(st.sizes?.cols || {}).length ? { ...st.sizes, cols: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i, i ? 62 : 88])) } : st.sizes;

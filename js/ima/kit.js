@@ -132,7 +132,9 @@ export function orderWhy(q, sel) {
   return i < 0 ? [] : [`Your first wrong place is number ${i + 1}. There you put "${q.list[sel[i]]}". It must be "${q.list[i]}".`];
 }
 
-export const table = (head, rows) => `<div class="imatw"><table class="data"><tr>${head.map((h) => (h ? `<th>${h}</th>` : '<td></td>')).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${minus(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+// "< 0.001" stays on one line
+const cellText = (c) => minus(c).replace(/(?:<|&lt;) (?=\d)/g, '&lt;&nbsp;');
+export const table = (head, rows) => `<div class="imatw"><table class="data"><tr>${head.map((h) => (h ? `<th>${h}</th>` : '<td></td>')).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${cellText(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
 
 // ---- checking a typed number ----
 const whole = (q) => q.up || q.dp === 0;

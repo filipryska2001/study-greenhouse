@@ -1,5 +1,6 @@
 // Unit 12: extra PLS-SEM tools (overview)
 import { mc, mcg, cal, read, order, table, f2, f3, runSteps } from '../kit.js';
+import { ipma } from '../figs.js';
 
 // p-value (two-sided) of a z-value
 const pOf = (t) => { const z = Math.abs(t), k = 1 / (1 + 0.2316419 * z); return 2 * 0.3989422804 * Math.exp(-z * z / 2) * k * (0.31938153 + k * (-0.356563782 + k * (1.781477937 + k * (-1.821255978 + k * 1.330274429)))); };
@@ -18,6 +19,7 @@ export default {
       <p>Paths tell what is <b>important</b>. But maybe the firm is already good at it. <b>IPMA</b> (importance-performance map analysis) puts two things in one picture:</p>
       <ul><li><b>Importance</b>: the <b>total effect</b> on the outcome (direct effect + indirect effects, unit 10).</li><li><b>Performance</b>: the average score, turned into a scale from <b>0 to 100</b>.</li></ul>
       <p>Start with things that have <b>high importance and low performance</b>. There a step forward helps the outcome a lot, and there is still much room to get better. If performance is already high, there is little left to win.</p>
+      ${ipma([['Service', 0.42, 48], ['Quality', 0.38, 86], ['Design', 0.09, 41], ['Price', 0.12, 80]], { start: true, cap: 'Bottom right: important, but not good yet. Start here. The dashed lines are the averages.' })}
       <div class="imaex">Performance = (average − lowest) ÷ (highest − lowest) × 100.<br>Average 5 on a 1 to 7 scale: (5 − 1) ÷ (7 − 1) × 100 = 66.7.<br>So this firm is two thirds of the way from the worst to the best score.</div>
       <p>Lowest and highest = the ends of the <b>scale</b>, not the lowest and highest answer in your data. SmartPLS starts with the values in your data. So first set the range of every question to the real scale, for example 1 and 7.</p>` },
     { t: 'Compare countries: MGA', c: '12-mga', h: `
@@ -43,6 +45,13 @@ export default {
       const n = r.shuffle(['Service', 'Quality', 'Design', 'Price']), i1 = r.step(0.36, 0.42, 0.01), i2 = i1 + r.step(0.03, 0.08, 0.01), top = r.chance(0.35), // in most draws the most important one is already very good
         v = [[top ? i2 : i1, r.int(40, 54)], [top ? i1 : i2, r.int(84, 90)], [r.step(0.05, 0.09, 0.01), r.int(36, 56)], [r.step(0.03, 0.08, 0.01), r.int(83, 91)]], rows = r.shuffle(n.map((x, i) => [x, ...v[i]]));
       return { q: 'This is an IPMA for loyalty. Where should Solsikke Bikes work first?', table: table(['', 'Importance (total effect)', 'Performance (0 to 100)'], rows.map((x) => [x[0], f2(x[1]), x[2]])), right: n[0], wrong: [[n[1], `You looked only at importance. ${n[1]} is very important (${f2(v[1][0])}), but its performance is already ${v[1][1]} of 100, so there is little left to improve.`], [n[2], `You looked only at performance. The performance of ${n[2]} is low (${v[2][1]}), but it hardly matters for loyalty (${f2(v[2][0])}). So a better score there would change very little.`], [n[3], `${n[3]} hardly matters for loyalty (${f2(v[3][0])}), and its performance is already very good (${v[3][1]}). So leave it as it is.`]], why: `${n[0]} has a strong effect on loyalty (${f2(v[0][0])}) and a performance of only ${v[0][1]} of 100. So a strong effect and a lot of room to improve come together here.`, hint: 'Look for high importance <b>and</b> low performance.' }; }),
+    mcg('12-map', 'Read an importance-performance map', (r, v) => {
+      // one dot in every corner, far away from the two averages. The question changes, so that the right corner is not always the same
+      const n = r.shuffle(['Service', 'Quality', 'Design', 'Price']), hi = () => r.step(0.34, 0.44, 0.01), lo = () => r.step(0.05, 0.12, 0.01), P = [[hi(), r.int(36, 50)], [hi(), r.int(80, 90)], [lo(), r.int(36, 50)], [lo(), r.int(80, 90)]], ask = v % 3, right = [0, 1, 3][ask], at = (i) => `(importance ${f2(P[i][0])}, performance ${P[i][1]})`;
+      const lies = ['lies at the bottom right: it matters a lot, and there is much room to improve', 'lies at the top right: it is important, but already good', 'lies at the bottom left: there is room to improve, but it hardly matters for loyalty', 'lies at the top left: it is already good, and it hardly matters for loyalty'];
+      return { q: `This map shows what drives loyalty. ${['Which one should the manager work on <b>first</b>?', 'Which one is <b>important and already good</b>, so that the firm should keep it as it is?', 'Where does the firm perhaps do <b>too much</b>, because it matters little and is already very good?'][ask]}`,
+        fig: ipma(r.shuffle(n.map((x, i) => [x, ...P[i]])), { cap: 'The dashed lines are the averages.' }), right: n[right], wrong: [0, 1, 2, 3].filter((i) => i !== right).map((i) => [n[i], `${n[i]} ${lies[i]} ${at(i)}.`]),
+        why: `${n[right]} ${lies[right]} ${at(right)}.${['', ' So do not let it fall.', ' Maybe some of this money helps more in another place.'][ask]}`, hint: 'Right means important. Top means already good.' }; }),
     mc('12-ipmaaxes', 'What do the two sides of an importance-performance map show?', 'Total effects and average scores', [
       ['p-values and the size of the sample', 'A p-value tells you if an effect is real. The map answers another question: where should a manager work first? For this you need how much something matters and how good you are today.'],
       ['Loadings and weights of the questions', 'Loadings and weights show how the questions fit to their construct. The map is about whole constructs: how much they matter and how good you are today.'],
