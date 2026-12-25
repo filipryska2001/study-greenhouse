@@ -201,3 +201,12 @@ html.workview .imalesson .exbtns { flex-wrap: wrap; } @media (max-width: 1340px)
 html:not(.workview) .imawideb { display: none; } .imawideb { margin-bottom: 10px; }
 dialog.imawide .imadeep { border: 0; box-shadow: none; padding: 0; background: none; }
 .todaynote { margin: 2px 0 0; }
+
+/* text that must not break: "t-value", "p < 0.001" */
+.imanb { white-space: nowrap; }
+/* mock exam: "Mark for later", and a dot over the bar of a marked question */
+.imaflag { flex: none; margin-left: auto; } .imaflag.on { border-color: var(--bad); color: var(--bad); }
+.imadots .flag::before { content: ""; position: absolute; top: -10px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--bad); }
+@media (forced-colors: active) { .imadots .flag::before { background: CanvasText; } }
+/* phones: the SPSS tables have many columns, so smaller letters and less space */
+@media (max-width: 560px) { .imasp .imatw table.data { font-size: .74rem; letter-spacing: -.01em; } .imasp .imatw table.data :is(td, th) { padding: 6px 3px; } .imasp .imatw table.data th { font-size: .68rem; white-space: normal; } .imasp .imatw table.data :is(td, th):first-child { padding-left: 0; } }

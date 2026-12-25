@@ -104,6 +104,7 @@ const toolsOK = (q, name, seed, id) => {
   const s = inSpss(q), X = new Spss(); X.load(s.vars); const out = X.run(`${s.code.join('\n')}\nEXECUTE.`), es = out.find((x) => x.err); if (es) return fail(`${name}: the solution in SPSS stops: ${es.err}`, `seed ${seed}`);
   if (s.raw) { if (!out.find((x) => x.t).rows[0].some((c) => c && near(c.v, q.value))) fail(`${name}: the SPSS table does not have the answer`, `seed ${seed}`); } else q.steps.forEach((_, i) => { if (!right(i, X.rows[0][X.at(s.N.steps[i])])) fail(`${name}: step ${i + 1} is different in SPSS`, `seed ${seed}: ${s.code[i]}`); });
   const p = PLS.project(q, id); if (p.general && !q.task && PLS.PLS_IDS.includes(id)) fail(`${name}: the SmartPLS project does not fit the numbers of the question (js/ima/tools/pls.js)`, `seed ${seed}`);
+  const rg = p.run?.[PLS.CALCS.REG]; if (rg && rg[0].rows.length === 2 && Math.abs(rg[0].rows[0][2] ** 2 - rg[1].rows[0][1]) > 1e-9) fail(`${name}: R² is not beta squared`, `seed ${seed}`);
   for (const l of Object.values(p.run)) for (const t of l) for (const row of t.rows) if (row.slice(1).some((v) => v !== null && !Number.isFinite(v))) fail(`${name}: a number is missing in the SmartPLS table ${t.t}`, `seed ${seed}`);
   for (const t of ['spss', 'pls', 'r']) { const w = toolText.solution(q, id, t); scan([toolText.howHTML(q, id, t), w.head || '', w.foot || ''], `${name} in ${t}`, seed); }
 };
