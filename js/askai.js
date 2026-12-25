@@ -34,14 +34,15 @@ export function askText(x) {
   const parts = [
     `I am a student practising ${x.course}. Please help me understand this exercise${x.title ? `: ${plainText(x.title)}` : ''}`.replace(/([^?!.])$/, '$1.'),
     `QUESTION\n${plainText(x.question)}`,
-    `MY ANSWER\n${said.join('\n')}`,
+    x.answers.length ? `MY ANSWER\n${said.join('\n')}` : '',
+    x.model ? `MODEL ANSWER\n${plainText(x.model)}` : '',
     right.length ? `RIGHT ANSWER\n${right.join('\n')}` : '',
     steps.length ? `SOLUTION\n${steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}` : '',
     x.why ? `WHY\n${plainText(x.why)}` : '',
     x.work ? `MY WORK\n${x.work.trim()}` : '',
   ].filter(Boolean);
   const wrong = x.answers.some((a) => a.ok === false && String(a.mine ?? '').trim()), own = x.answers.some((a) => a.ok === null && String(a.mine ?? '').trim());
-  const end = `${all ? 'Explain in simple words why this solution works, step by step.'
+  const end = x.end || `${all ? 'Explain in simple words why this solution works, step by step.'
     : wrong ? 'Explain in simple words where I went wrong and how to get to the right answer, step by step.'
       : own ? 'Tell me in simple words what is good and what is missing in my answer.'
         : 'Explain in simple words how to get to the right answer, step by step.'} Keep it short. Then ask me what is still unclear.`;
@@ -77,7 +78,19 @@ export function cellsText(raw) {
   return `Cells of my spreadsheet:\n${all.sort((a, b) => at(a[0]) - at(b[0])).slice(0, 60).map(([c, v]) => `${c}: ${v}`).join('\n')}`;
 }
 
+// ---- questions without an answer box: said out loud, or on a card. model = the answer of the site (HTML) ----
+const IMA = 'International Market Analytics (survey data and PLS-SEM)';
+export const askOral = (question, model) => ({ course: `${IMA} for my oral exam`, question, answers: [], model,
+  end: 'Explain the model answer in simple words. Keep it short. Then ask me the same question, wait for my answer, and tell me what was good and what was missing.' });
+export const askCard = (front, back) => ({ course: `${IMA} with cards to learn by heart`, question: front, answers: [], model: back,
+  end: 'Explain this in simple words, with one small example. Keep it short. Then ask me one short question to see if I understood it.' });
+export const askWrite = (question, model) => ({ course: `${IMA}. I am learning to write the report`, question, answers: [], model,
+  end: 'Explain in simple words why the text is written like this. Keep it short. Then ask me what is still unclear.' });
+
 // ---- the box on the page ----
+// before the first answer this line stands in the place of the box, so that the student knows where to look
+export const ASK_LATER = '<p class="muted small askwait">Ask AI: after you answer, you can ask your own Claude or ChatGPT about this question here.</p>';
+export const hasAsk = (el) => !!el?.querySelector('.askai');
 // get() gives the input of askText at the moment of the click, so the text always holds the newest answer
 // of = 'problem' or 'question': the short form, for a result page that has the box many times
 export function wireAsk(el, get, toast = () => {}, of = '') {
@@ -116,7 +129,7 @@ export function askProblem(pr, pi, cur, okOf, textOf = (a, id) => cur.inputs[id]
 // ---- Market Analytics: the four kinds of questions (js/ima/bank.js). ans = what the student picked, st = the work on a calculation ----
 export function askQuestion(q, { ans = null, title = '', shown = '', num = '', ok = null, steps = [], work = '' } = {}) {
   const list = (l) => `<ul>${l.map((t) => `<li>${t}</li>`).join('')}</ul>`;
-  const x = { course: 'International Market Analytics (survey data and PLS-SEM)', title, question: `${q.q}${q.fig || ''}${q.table || ''}`, answers: [], steps, why: q.why || '', work };
+  const x = { course: IMA, title, question: `${q.q}${q.fig || ''}${q.table || ''}`, answers: [], steps, why: q.why || '', work };
   if (q.kind === 'mc') { const a = q.o[ans]; x.question += list(q.o.map((o) => o.t)); x.answers = [{ label: '', mine: a ? plainText(a.t) : '', ok: !!a?.ok, right: q.o.find((o) => o.ok).t }]; }
   if (q.kind === 'read') x.answers = q.parts.map((p, i) => ({ label: p.label, mine: plainText(p.o[ans?.[i]] ?? ''), ok: ans?.[i] === p.a, right: `${p.o[p.a]}. ${p.why}` }));
   if (q.kind === 'order') { const say = (l) => l.map((v, i) => `${i + 1}. ${plainText(q.list[v])}`).join('; '); x.question += list(q.mix.map((v) => q.list[v])); x.answers = [{ label: '', mine: say(ans || []), ok: !!ans && ans.every((v, i) => v === i), right: esc(say(q.list.map((_, i) => i))) }]; }
