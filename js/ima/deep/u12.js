@@ -203,7 +203,7 @@ You also need enough people <b>in each group</b>, not only in total. With 200 pe
 And the people should be alike in other things. If you asked students in one country and families in the other one, you compare ages and not countries.`],
   },
   of: {
-    '12-ipma': 'ipma axes', '12-ipmaaxes': 'axes ipma', '12-perf': 'perf axes', '12-mga': 'mga micom', '12-micom': 'micom micomread', '12-micomread': 'micomread partial', '12-micom2': 'partial micomread',
+    '12-ipma': 'ipma axes', '12-map': 'ipma axes', '12-ipmaaxes': 'axes ipma', '12-perf': 'perf axes', '12-mga': 'mga micom', '12-micom': 'micom micomread', '12-micomread': 'micomread partial', '12-micom2': 'partial micomread',
     '12-hoc': 'hoc', '12-fimix': 'fimix hidden', '12-hidden': 'hidden fimix', '12-tool': 'tool ipma fimix', '12-mgaread': 'mgaread mga', '12-order': 'order micom',
   },
 };
