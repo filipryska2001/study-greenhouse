@@ -1,5 +1,6 @@
 // Unit 8: check reflective measurement models
 import { mc, mcg, cal, read, order, table, f3, num, runSteps } from '../kit.js';
+import { loadsFig } from '../figs.js';
 
 const NAMES = ['Trust', 'Satisfaction', 'Loyalty', 'Quality', 'Service', 'Design'];
 // 8-table and 8-cross: "service" is the formative example in units 7 and 9, so it does not stand in a table of reflective constructs
@@ -64,6 +65,7 @@ export default {
     { t: 'Check 3: AVE', c: '8-avewhat', h: `
       <p><b>AVE</b> means average variance extracted. Variance = how different the answers are. AVE is the average share of the questions that the construct explains. It must be <b>0.50 or higher</b>. Below 0.50 there is more error than construct in the questions.</p>
       <p>How to get it: square every loading, add them up, and divide by the number of questions.</p>
+      ${loadsFig([0.8, 0.7, 0.9], { cap: 'On the arrows: the loadings. In the boxes: the share of each question that trust explains.' })}
       <div class="imaex">Loadings 0.80, 0.70 and 0.90.<br>Squared: 0.64 + 0.49 + 0.81 = 1.94.<br>Divided by 3: AVE = 0.647. This is above 0.50, so it is fine.</div>` },
     { t: 'Check 4: is it different from the others?', c: '8-htmt', h: `
       <p>If people answer the trust questions and the satisfaction questions in the same way, you do not have two constructs. You have one with two names.</p>

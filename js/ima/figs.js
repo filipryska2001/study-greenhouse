@@ -1,4 +1,4 @@
-// Small drawings for the lessons: path models, scatter plots, a scree plot, moderation lines. Plain SVG in the site's colours.
+// Small drawings for the lessons: path models, loadings, scatter plots, a scree plot, moderation lines, an importance-performance map. Plain SVG in the site's colours.
 import { esc } from '../core.js';
 
 const fig = (w, h, body, label, cap = '') => `<figure class="imafig"><svg viewBox="0 0 ${w} ${h}" style="max-width:${w}px" role="img" aria-label="${esc(label)}">${body}</svg>${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
@@ -7,8 +7,8 @@ const R = (x) => +x.toFixed(1);
 const arrowDef = (id) => `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fi"/></marker></defs>`;
 
 // nodes: { key: [x, y, 'line one|line two'] }, arrows: [from, to, text?]. A target written "a>b" is the middle of that arrow (a moderator).
-export function pathModel(nodes, arrows, { w = 560, h = 220, cap = '', label = '' } = {}) {
-  const id = 'ima-a' + (++n), rx = 58, ry = 28;
+export function pathModel(nodes, arrows, { w = 560, h = 220, rx = 58, ry = 28, cap = '', label = '' } = {}) {
+  const id = 'ima-a' + (++n);
   const edge = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], k = 1 / Math.sqrt((dx / rx) ** 2 + (dy / ry) ** 2); return [a[0] + dx * k, a[1] + dy * k]; };
   const mid = (s) => { const [p, q] = s.split('>').map((k) => nodes[k]); return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
   const lines = arrows.map(([f, t, txt]) => {
@@ -17,24 +17,55 @@ export function pathModel(nodes, arrows, { w = 560, h = 220, cap = '', label = '
     const mx = (s[0] + e[0]) / 2 + (level ? 0 : up ? -8 : 8), my = (s[1] + e[1]) / 2 - 8;
     return `<line x1="${R(s[0])}" y1="${R(s[1])}" x2="${R(e[0])}" y2="${R(e[1])}" class="ln" marker-end="url(#${id})"/>${txt ? `<text x="${R(mx)}" y="${R(my)}" class="tx s" text-anchor="${level ? 'middle' : up ? 'end' : 'start'}">${esc(txt)}</text>` : ''}`;
   }).join('');
-  const circles = Object.values(nodes).map(([x, y, t]) => { const ls = t.split('|'); return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" class="nd"/>${ls.map((l, i) => `<text x="${x}" y="${y + 4.5 + (i - (ls.length - 1) / 2) * 15}" class="tx" text-anchor="middle">${esc(l)}</text>`).join('')}`; }).join('');
+  const circles = Object.values(nodes).map(([x, y, t]) => { const ls = t.split('|'); return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" class="nd"/>${ls.map((l, i) => `<text x="${x}" y="${y + 4.5 + (i - (ls.length - 1) / 2) * 17}" class="tx" text-anchor="middle">${esc(l)}</text>`).join('')}`; }).join('');
   // in words for a screen reader: a question may ask what the arrows show
   const nm = (k) => nodes[k][2].replace('|', ' '), says = arrows.map(([f, t, txt]) => `${nm(f)} to ${t.includes('>') ? `the arrow from ${t.split('>').map(nm).join(' to ')}` : nm(t)}${txt ? ` (${txt})` : ''}`).join('; ');
   return fig(w, h, arrowDef(id) + lines + circles, label || `Path model with these arrows: ${says}`, cap);
 }
 
-// reflective (arrows from the circle to the boxes) next to formative (arrows from the boxes to the circle)
+// reflective (arrows from the circle to the boxes) next to formative (arrows from the boxes to the circle). On a phone one under the other
 export function measureFig() {
-  const id = 'ima-a' + (++n);
-  const one = (ox, form, name, boxes, sub) => {
-    const rows = boxes.map((b, i) => {
-      const y = 40 + i * 60, cx = ox + 120, cy = 100 + (i - 1) * 10, ex = ox + 172;
+  const one = (form, name, boxes, cap, label) => {
+    const id = 'ima-a' + (++n), rows = boxes.map((b, i) => {
+      const y = 24 + i * 56, cx = 122, cy = 80 + (i - 1) * 10, ex = 176;
       const ends = form ? `x1="${ex}" y1="${y}" x2="${cx}" y2="${cy}"` : `x1="${cx}" y1="${cy}" x2="${ex}" y2="${y}"`;
-      return `<rect x="${ex}" y="${y - 17}" width="98" height="34" rx="7" class="bx"/><text x="${ex + 49}" y="${y + 4.5}" class="tx s" text-anchor="middle">${b}</text><line ${ends} class="ln" marker-end="url(#${id})"/>`;
+      return `<rect x="${ex}" y="${y - 18}" width="112" height="36" rx="7" class="bx"/><text x="${ex + 56}" y="${y + 5}" class="tx s" text-anchor="middle">${b}</text><line ${ends} class="ln" marker-end="url(#${id})"/>`;
     }).join('');
-    return `<ellipse cx="${ox + 62}" cy="100" rx="60" ry="30" class="nd"/><text x="${ox + 62}" y="104.5" class="tx" text-anchor="middle">${name}</text>${rows}<text x="${ox + 135}" y="208" class="tx b" text-anchor="middle">${sub}</text>`;
+    return fig(290, 162, `${arrowDef(id)}<ellipse cx="64" cy="80" rx="61" ry="30" class="nd"/><text x="64" y="85" class="tx" text-anchor="middle">${name}</text>${rows}`, label, cap);
   };
-  return fig(600, 220, arrowDef(id) + one(10, false, 'Satisfaction', ['I am happy', 'I enjoy it', 'Good choice'], 'Reflective: arrows go out') + one(320, true, 'Service', ['Fast delivery', 'Easy returns', 'Kind staff'], 'Formative: arrows go in'), 'Left: arrows go from the construct Satisfaction to three questions. Right: arrows go from three parts to the construct Service.');
+  return `<div class="imafigs">${one(false, 'Satisfaction', ['I am happy', 'I enjoy it', 'Good choice'], '<b>Reflective:</b> arrows go out', 'Reflective: arrows go from the construct Satisfaction to three questions')}${one(true, 'Service', ['Fast delivery', 'Easy returns', 'Kind staff'], '<b>Formative:</b> arrows go in', 'Formative: arrows go from three parts to the construct Service')}</div>`;
+}
+
+// one reflective construct: the loadings on the arrows, the squared loadings (what the construct explains) in the boxes
+export function loadsFig(loads, { name = 'Trust', cap = '' } = {}) {
+  const id = 'ima-a' + (++n), H = 62, h = loads.length * H, m = h / 2;
+  const rows = loads.map((l, i) => {
+    const y = H / 2 + i * H, d = i - (loads.length - 1) / 2, x1 = 124, y1 = m + d * 10, x2 = 252, mx = (x1 + x2) / 2, my = (y1 + y) / 2 - (d ? 13 : 7);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y}" class="ln" marker-end="url(#${id})"/><text x="${mx}" y="${R(my)}" class="tx b" text-anchor="${d < 0 ? 'end' : d ? 'start' : 'middle'}">${l.toFixed(2)}</text><rect x="${x2}" y="${y - 24}" width="160" height="48" rx="7" class="bx"/><text x="${x2 + 80}" y="${y - 4}" class="tx" text-anchor="middle">${name} ${i + 1}</text><text x="${x2 + 80}" y="${y + 15}" class="tx s" text-anchor="middle">${l.toFixed(2)}² = ${(l * l).toFixed(2)}</text>`;
+  }).join('');
+  return fig(420, h, `${arrowDef(id)}<ellipse cx="64" cy="${m}" rx="60" ry="30" class="nd"/><text x="64" y="${m + 5}" class="tx" text-anchor="middle">${name}</text>${rows}`, `The construct ${name} points at ${loads.length} questions. ${loads.map((l, i) => `Question ${i + 1}: loading ${l.toFixed(2)}, squared ${(l * l).toFixed(2)}`).join('. ')}`, cap);
+}
+
+// importance-performance map (IPMA). points: [name, importance (0 to 0.5), performance (0 to 100)]. The dashed lines are the two averages.
+// start = the corner at the bottom right is coloured and says "Start here"
+export function ipma(points, { cap = '', start = false } = {}) {
+  const w = 440, h = 320, L = 62, X = (x) => L + x * 2 * (w - L - 14), Y = (y) => h - 56 - y / 100 * (h - 70), avg = (k) => points.reduce((s, p) => s + p[k], 0) / points.length, mx = avg(1), my = avg(2);
+  const tick = (x, y, t, a) => `<text x="${R(x)}" y="${R(y)}" class="tx s" text-anchor="${a}">${t}</text>`;
+  const b = (start ? `<rect x="${R(X(mx))}" y="${R(Y(my))}" width="${R(X(0.5) - X(mx))}" height="${R(Y(0) - Y(my))}" class="zone"/><text x="${R((X(mx) + X(0.5)) / 2)}" y="${R(Y(0) - 14)}" class="tx b" text-anchor="middle">Start here</text>` : '')
+    + `<path d="M${L} ${Y(100)}V${Y(0)}H${w - 14}" class="ax"/><text x="${(w + L - 14) / 2}" y="${h - 10}" class="tx s" text-anchor="middle">Importance (total effect)</text><text transform="translate(17 ${R(Y(50))}) rotate(-90)" class="tx s" text-anchor="middle">Performance (0 to 100)</text>`
+    + [0, 0.1, 0.2, 0.3, 0.4, 0.5].map((v) => tick(X(v), Y(0) + 20, v || '0', 'middle')).join('') + [0, 50, 100].map((v) => tick(L - 6, Y(v) + 5, v, 'end')).join('')
+    + `<line x1="${R(X(mx))}" x2="${R(X(mx))}" y1="${Y(100)}" y2="${Y(0)}" class="dash"/><line x1="${L}" x2="${w - 14}" y1="${R(Y(my))}" y2="${R(Y(my))}" class="dash"/>`
+    // a name on the left side starts near its dot, so that also a long name stays inside of the frame
+    + points.map(([t, x, y]) => `<circle cx="${R(X(x))}" cy="${R(Y(y))}" r="6" class="pt"/><text x="${R(X(x) - (x < mx ? 14 : 0))}" y="${R(Y(y) - 13)}" class="tx hal" text-anchor="${x < mx ? 'start' : 'middle'}">${esc(t)}</text>`).join('');
+  return fig(w, h, b, `Importance-performance map. ${points.map(([t, x, y]) => `${t}: importance ${x.toFixed(2)}, performance ${y}`).join('. ')}. The average importance is ${mx.toFixed(2)}, the average performance is ${my.toFixed(0)}`, cap);
+}
+
+// bar chart of the paths from many bootstrap samples. counts = bars from the value `from` on, each 0.05 wide. lo and hi = the 95% interval (the coloured part)
+export function bootFig(counts, from, lo, hi, cap = '') {
+  const w = 300, h = 200, A = -0.15, X = (x) => 12 + (x - A) / 0.75 * (w - 24), base = h - 46, top = Math.max(...counts), H = (c) => c / top * (base - 14);
+  const b = `<rect x="${R(X(lo))}" y="8" width="${R(X(hi) - X(lo))}" height="${base - 8}" class="zone"/>` + counts.map((c, i) => `<rect x="${R(X(from + i * 0.05) + 1)}" y="${R(base - H(c))}" width="${R(X(0.05) - X(0) - 2)}" height="${R(H(c))}" class="nd"/>`).join('')
+    + `<path d="M12 ${base}H${w - 12}" class="ax"/><line x1="${R(X(0))}" x2="${R(X(0))}" y1="8" y2="${base}" class="ln" stroke-dasharray="5 4"/>` + [0, 0.2, 0.4, 0.6].map((v) => `<text x="${R(X(v) - (v === 0.6 ? 8 : 0))}" y="${base + 18}" class="tx s" text-anchor="middle">${v}</text>`).join('') + `<text x="${w / 2}" y="${h - 8}" class="tx s" text-anchor="middle">Path in each new sample</text>`;
+  return fig(w, h, b, `Bar chart of the paths from ${counts.reduce((s, c) => s + c, 0).toLocaleString('en-US')} bootstrap samples. The middle 95% goes from ${lo.toFixed(3)} to ${hi.toFixed(3)}. Zero is ${lo > 0 || hi < 0 ? 'outside' : 'inside'} of it`.replace(/-(?=\d)/g, '−'), cap);
 }
 
 const frame = (w, h, xl, yl, lx = 24) => `<path d="M44 14V${h - 40}H${w - 14}" class="ax"/><text x="${(w + 30) / 2}" y="${h - 10}" class="tx s" text-anchor="middle">${esc(xl)}</text><text transform="translate(${lx} ${(h - 26) / 2}) rotate(-90)" class="tx s" text-anchor="middle">${esc(yl)}</text>`;
