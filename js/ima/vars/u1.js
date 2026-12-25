@@ -14,7 +14,7 @@ export default String.raw`
 
 @1-rq ! A good question says who you study and which things you connect, and data can answer it.
 Q A hotel chain plans a guest survey. Which research question is the best one?
-+ Does friendly staff make guests in Norway more satisfied? | It names who you study (guests in Norway) and which two things you connect (friendly staff and satisfaction).
++ Are guests in Norway more satisfied when the staff is friendly? | It names who you study (guests in Norway) and which two things you connect (friendly staff and satisfaction).
 - What makes people happy when they travel to other countries? | This is far too wide. It does not say which people, and "happy" can come from a thousand things.
 - Should the hotel hire ten more people? | This is a decision for the manager. Data can help with it, but it cannot answer it directly.
 - Is it right to charge more in summer? | "Right" asks for an opinion. Data can show how guests react to a price, but not what is right.
@@ -37,36 +37,36 @@ Q What is the problem with this research question? "Is it good that people buy c
 - It should use a harder word | Easy words are good. The problem is what the question asks for.
 - It connects too many things | It connects nothing at all. The problem is the word "good".
 Q Which change makes this question better? "What do our customers want?"
-+ Does fast delivery make our Spanish customers buy again? | Now you see who you study (Spanish customers) and which two things you connect (fast delivery and buying again).
-- What do all our customers in every country really want? | This is even wider than before. It still does not say which things you connect.
++ Do our Spanish customers buy again more often when delivery is fast? | Now you see who you study (Spanish customers) and which two things you connect (fast delivery and buying again).
+- What do all our customers in every country really want from us, now and later? | This is even wider than before. It still does not say which things you connect.
 - Why should we listen to our customers more often? | This is about advice and opinion. Data cannot answer it.
 - What do our customers want, need, like and hate? | Four wide questions in one are not better than one wide question.
-Q A bank writes: "Does trust in the app make young users in Denmark save more money?" Which part tells you <b>who</b> is studied?
+Q A bank writes: "Do young users in Denmark save more money when they trust the app more?" Which part tells you <b>who</b> is studied?
 ! Look for the people in the sentence, not for the firm and not for the things you measure.
 + Young users in Denmark | This is the group of people. A good research question always names it.
 - Trust in the app | This is one of the two things that you connect. It is not a group of people.
 - Save more money | This is the outcome, the thing you want to explain. It is not a group of people.
-- The bank | The bank asks the question, but the study is about its young users.
-Q A coffee shop asks: "Does a calm room make students stay longer?" Which two things are connected?
-! Look for two things that can change: one that comes first and one that follows from it.
-+ A calm room and how long students stay | The question asks if the first thing (calm room) changes the second one (how long students stay).
+- The bank that asks the question | The bank asks the question, but the study is about its young users.
+Q A coffee shop asks: "Do students stay longer when the room is calm?" Which two things are connected?
+! Look for two things that can change. Then ask: which one could change together with the other?
++ A calm room and how long students stay | The question asks if the two go together: a calm room and a longer stay.
 - Students and coffee shops | Students are the people you study, and the shop is the place. They are not the two things you connect.
-- Coffee and the price of coffee | Neither the coffee nor its price stands in the question.
+- The coffee and the price of the coffee in the shop | Neither the coffee nor its price stands in the question.
 - The room and the number of tables | The number of tables is not in the question. Read again what should become longer.
 Q Why should you write the research question before anything else?
 ! You cannot collect everything. What tells you what to collect?
 + It decides which data you need | The question tells you who to ask and what to ask. Without it you collect data that may be useless.
-- It makes the sample bigger | The size of the sample depends on how many people you ask, not on the question.
+- It makes sure that the sample is big enough | The size of the sample depends on how many people you ask, not on the question.
 - It proves your theory right | A question proves nothing. Only later do you test your ideas with data.
 - It replaces the survey | The question does not give you answers. You still need data, for example from a survey.
 Q Which one can a survey answer?
 + Are members of a gym more loyal when they like their trainer? | It names a group (gym members) and two things you can ask about (liking the trainer and loyalty).
 - Is sport the most important thing in life? | This is an opinion. People have different values, and data cannot say who is right.
-- Should the gym close on Sundays from now on? | This is a decision. A survey can give facts for it, but not the decision itself.
+- Should the gym close on Sundays, or stay open with fewer trainers? | This is a decision. A survey can give facts for it, but not the decision itself.
 - What is good about sport for everybody everywhere? | This is much too wide. You would not know whom to ask or what to ask.
 Q A student has the topic "social media". What is the best next step?
 ! The topic is much too wide. What makes a topic small enough for one study?
-+ Choose one group and two things to connect | A topic is not a question yet. With a group and two things you get a clear question, like "Do reviews make young shoppers trust a shop more?"
++ Choose one group and two things to connect | A topic is not a question yet. With a group and two things you get a clear question, like "Do young shoppers trust a shop more when it shows reviews?"
 - Send a survey about social media to everybody | Without a clear question you do not know what to ask. You would get many answers that you cannot use.
 - Write the conclusion of the report already now | A conclusion comes from the results. You have no data yet.
 - Add three more topics to make it more interesting | More topics make it even wider. The student needs one clear question.
@@ -302,21 +302,21 @@ Q Children with bigger feet read better. Why does this <b>not</b> mean that big 
 - Reading comes before feet | It is not about what comes first here. A third thing makes both grow.
 - The two do not move together | They do move together. But this alone does not show a cause.
 Q Cities with more police also have more crime. What is the best explanation?
-+ Big cities have more of both | The size of the city is behind both. So you cannot say that police causes crime.
-- Police makes people steal | They move together, but this does not show that one causes the other. Look for a third thing.
++ Big cities have more of both | The size of the city is behind both. So you cannot say that more police causes more crime.
+- More police officers cause more crime | They move together, but this does not show that one causes the other. Look for a third thing.
 - There is no link at all | There is a link: they go up together. But a link is not yet a cause.
 - Crime can never be counted | Crime can be counted, for example in cases per year.
 Q Customers who use the app buy more. The boss says: "The app makes people buy." What could be a third thing?
 + Being a big fan of the brand | Fans use the app <b>and</b> buy more. Then the app may not be the reason.
-- The colour of the app | The colour is a part of the app. It does not explain why some people have the app and also buy more.
-- The number of answers | The size of the sample does not make people use the app or buy more.
-- The name of the boss | This changes nothing for the customers. A third thing must be linked to both the app and the buying.
+- How often they open the app | This is only another way to say that they use the app. A third thing must explain both, the app and the buying.
+- How much money they spend in the app | This is the buying itself, so it cannot explain the buying. A third thing must explain both.
+- The size of the sample | The size of the sample does not make people use the app or buy more.
 Q Guests who eat breakfast at the hotel give better ratings. Why is breakfast maybe <b>not</b> the cause?
 + Guests on holiday do both more often | People on holiday have time for breakfast, and they are also in a good mood. The kind of trip can be the third thing.
-- Ratings are always wrong | Ratings are not perfect, but this does not explain why breakfast guests give better ones.
+- Ratings are never exact, so nobody can find a cause in them | Ratings are not perfect, but this does not explain why breakfast guests give better ones.
 - Breakfast comes after the rating | Guests rate the hotel at the end, so breakfast comes first. The time order is fine here.
 - The two do not move together | They do move together: breakfast guests give better ratings. But this is not enough for a cause.
-Q What is a <b>third thing</b> in a study?
+Q What is a <b>third thing</b> (a confounder) in a study?
 ! Think of the hot day in the ice cream example. What does it do to the two other things?
 + Something that makes both X and Y change | It can look like X causes Y, but in truth the third thing is behind both.
 - Something that comes after X and Y | A thing that comes later cannot be the reason for X and Y.
@@ -330,25 +330,25 @@ Q Firms that advertise more also earn more. Which sentence is right?
 - Only interviews can show if there is a link | You can already see the link in the numbers. What is missing is the reason for it.
 Q People who carry a lighter get lung cancer more often. What is the third thing?
 + Smoking | Smokers carry lighters, and smoking makes them ill. The lighter itself does nothing.
-- The price of lighters | The price does not make people ill. The third thing must explain both.
-- The size of the pocket | This does not make people ill. The third thing must explain both.
+- Lung cancer makes people buy lighters | This is the link turned around, not a third thing. The third thing must explain both.
+- The number of lighters that a person owns | This is only another way to say "carries a lighter". The third thing must explain both.
 - Nothing, lighters cause cancer | A lighter in the pocket does not make you ill. Think about who carries one.
 Q Sales went up in the month when the firm got a new logo. Why is it <b>not</b> clear that the logo is the reason?
 ! What else was special about that month?
 + It was also the month before Christmas | Something else happened at the same time. Then you cannot tell which of the two helped.
 - A logo cannot be seen by customers | Customers do see a logo. But maybe something else also changed that month.
 - Sales did not change | They did go up. The question is why.
-- The logo came after the sales went up | The text says that both were in the same month. You must look for something else that changed.
+- The logo came only after the sales had gone up | The text says that both were in the same month. You must look for something else that changed.
 Q Students who sit in front get better grades. The teacher moves everybody to the front. Why may this <b>not</b> help?
 ! The teacher changes the seat. Does this also change the kind of student?
 + Motivated students choose the front themselves | The motivation gives the better grade, not the chair. If you move people, their motivation stays the same.
 - The front has too few chairs | This is a practical problem. The question is if the seat is really the cause.
-- Grades cannot change during a course | Grades can change. The question is if the seat is the reason.
+- Grades cannot change any more once a course has started | Grades can change. The question is if the seat is the reason.
 - There was no link between seat and grade | There was a link. But a third thing can be behind it.
 Q A study finds: people with a dog are happier. What is the most careful conclusion?
 ! The study only sees two things at the same time. Which sentence says no more than that?
 + Having a dog and being happy go together | This is all that the numbers show. Happy people may get a dog, or a third thing like a big garden may play a part.
-- Dogs make people happy | This is a cause. But maybe happy people get a dog more often, or a third thing is behind both.
+- Having a dog is the reason why people are happy | This is a cause. But maybe happy people get a dog more often, or a third thing is behind both.
 - Happy people must buy a dog | This is advice, and it does not follow from a link.
 - Dogs and being happy have no link | The study did find a link. It just did not find the reason.
 
@@ -411,8 +411,8 @@ Q Which sentence uses the word "cause" in the right way?
 
 @1-experiment ! Look for the option where chance makes the groups and only one thing is different.
 Q A web shop wants to know if a <b>green</b> button brings more orders than a red one. What is the best way?
-+ Show each visitor one of the two colours by chance | Chance makes the two groups alike. If one group orders more, the colour is the reason.
-- Show green this month and red next month | Other things also change from month to month, like holidays or sales. So you cannot be sure it was the colour.
++ Show each visitor one of the two colours by chance | Chance makes the two groups alike. If one group orders clearly more, the colour is the best explanation.
+- Show green to everybody this month and red next month | Other things also change from month to month, like holidays or sales. So you cannot be sure it was the colour.
 - Ask visitors which colour they like | What people like is not always what makes them order.
 - Look at which colour other shops use | Other shops differ in many ways. This does not show what the colour does in your shop.
 Q In an experiment, who gets the new thing (for example a coupon)?
@@ -422,19 +422,20 @@ Q In an experiment, who gets the new thing (for example a coupon)?
 - The best customers | Then the groups are different from the start. The best customers buy more anyway.
 - Everybody | Then you have no group to compare with.
 Q A firm gives training to all its shops. Sales go up. Why is this <b>not</b> a good experiment?
+! You want to see what the training did. With which shops would you compare?
 + There is no group without training | You cannot know what would have happened without it. Maybe sales went up everywhere.
-- Training cannot be measured | You know which shops had training. The problem is that all of them had it.
+- Nobody can measure if a training was good or bad | You know which shops had training. The problem is that all of them had it.
 - Sales should not go up | Sales may go up. The question is if the training was the reason.
 - The shops were too small | You are not told how big they are. The problem is that nobody was left without training.
 Q Why does chance decide who gets into which group?
 ! What would happen if the best customers all went into the same group?
-+ So that the groups are alike in everything else | Then a difference at the end can only come from the one thing you changed.
++ So that the groups are alike in everything else | Then a clear difference at the end most likely comes from the one thing you changed.
 - So that nobody has to do any work | It saves some work, but this is not the reason. Chance makes the groups alike.
 - So that the groups are different from the start | It is the opposite. You want the groups to be as alike as possible.
 - So that people know which group they are in | People often should not even know this. Chance is there to make the groups alike.
 Q A hotel wants to know if a welcome drink <b>causes</b> better ratings. Which plan is an experiment?
-+ Toss a coin for each guest: drink or no drink | Chance decides, and only the drink is different. So a difference in the ratings comes from the drink.
-- Give the drink to guests who look tired | Tired guests are different from the others. Then the two groups are not alike.
++ Toss a coin for each guest: drink or no drink | Chance decides, and only the drink is different. So a clear difference in the ratings most likely comes from the drink.
+- Give the drink only to guests who look tired or sad | Tired guests are different from the others. Then the two groups are not alike.
 - Give the drink to all and read the ratings | There is no group without the drink to compare with.
 - Ask guests if a drink would be nice | Most people say yes to a free drink. This does not show what it does to the ratings.
 Q You change the price <b>and</b> the photo for one group. This group buys more. What is the problem?
@@ -444,21 +445,21 @@ Q You change the price <b>and</b> the photo for one group. This group buys more.
 - You need three groups for this | More groups could help, but the problem is simpler: you changed two things at once.
 Q Which one is an experiment?
 + Half of the emails, chosen by chance, get a new title | One thing is changed (the title), and chance makes the two groups.
-- You compare emails from last year and this year | Many things have changed in a year. And chance did not make the groups.
+- You compare how many emails were opened last year and this year | Many things have changed in a year. And chance did not make the groups.
 - You ask people how often they open emails | You only ask. You do not change anything.
 - You count how many emails you sent | You only describe how things are. You do not change anything.
 Q After an experiment, the group with free returns bought more. Why can you now speak of a cause?
 ! Compare the two groups. How many things did you change between them?
-+ Only the free returns were different | Chance made the groups alike, so nothing else can explain the difference.
++ Only the free returns were different | Chance made the groups almost alike, so the free returns are the best explanation.
 - More people bought than last year | You did not compare with last year. You compared two groups.
 - People said that they like free returns | You did not ask them what they like. You looked at what they did.
 - The firm had expected it | What you expect does not make it true. The way you made the groups does.
 Q A shop in Oslo gets new music, a shop in Bergen does not. Oslo sells more. Why is this weak?
 + The two shops differ in many other ways | City, size and customers are different. Any of these can be the reason.
 - Music cannot be changed in a shop | It was changed in Oslo. The problem is the comparison with Bergen.
-- You need to ask the customers first | Asking them would not solve it. The two shops are still different.
+- You need to ask the customers first if they like music | Asking them would not solve it. The two shops are still different.
 - Two shops are always enough | Two shops are few, and they differ in many ways. Better: many shops, and chance decides which get the music.
-Q What is the group that does <b>not</b> get the new thing good for?
+Q What is the group that does <b>not</b> get the new thing (the control group) good for?
 ! You need something to compare with. What would you not know without this group?
 + It shows what happens without the change | You compare the two groups. The difference shows what the change did.
 - It makes the study cheaper | It may cost less, but this is not the reason. You need it to compare.
@@ -545,11 +546,11 @@ Q What does <b>reliable</b> mean for a measure?
 + You get a steady result when you measure again | If nothing has changed, the measure should show the same.
 - You measure the thing that you want | This is what valid means.
 - You ask as many people as you can | The number of people is about your sample, not about the measure.
-- You get the result that you hoped for | A measure should show what is there, not what you hope for.
+- You get the result that you hoped for when you planned the study | A measure should show what is there, not what you hope for.
 Q What does <b>valid</b> mean for a measure?
 ! Think of a survey on trust that only asks about prices. What is wrong with it?
 + It measures the thing that you want | For example, trust questions really measure trust and not the mood of the day.
-- It gives the same result each time | This is what reliable means.
+- It gives the same result each time that you use it | This is what reliable means.
 - It has a low price | What it costs has nothing to do with it.
 - It is used in many countries | A measure can be used everywhere and still measure the wrong thing.
 Q A survey wants to measure loyalty, but all its questions are about price. The answers are very steady. What is missing?
@@ -557,11 +558,12 @@ Q A survey wants to measure loyalty, but all its questions are about price. The 
 - Reliability | The answers are very steady, so it is reliable.
 - A second country | The number of countries does not matter here. The questions are about the wrong thing.
 - Nothing | The questions are about price and not about loyalty. So something important is missing.
-Q A clock is broken and always shows 10:15. What is it as a measure of time?
-+ It is reliable but not valid | It is perfectly steady. But it almost never shows the right time.
-- It is valid but not reliable |
-- It is both reliable and valid |
-- It is neither reliable nor valid |
+Q Can a measure be <b>valid</b> if its results jump every time?
+! A scale shows 60 kg, then 75 kg, then 52 kg for the same person. Does it show the real weight?
++ No, a valid measure must also be steady | A measure that jumps around cannot show the right thing well. So you need reliability first, but reliability alone is not enough.
+- Yes, the two things have nothing to do with each other | They are different, but linked: without steady results a measure cannot be valid.
+- Yes, as long as the questions sound right | Good words are not enough. If the answers jump, you do not know what you measure.
+- No, because valid and steady mean the same | "No" is right, but the reason is wrong. A steady measure can still measure the wrong thing.
 Q On Monday a person gives your trust question a 2, on Tuesday a 6, and nothing has happened. Which problem do you see?
 + The question is not reliable | The result jumps although nothing has changed. So it is not steady.
 - The question is too steady | It is the opposite: the answer jumped from 2 to 6.
@@ -575,7 +577,7 @@ Q Can a measure be reliable but not valid?
 Q You count how often people smile to measure how <b>satisfied</b> they are. Two helpers always get the same count. What should worry you?
 + Smiling may not show satisfaction | The count is steady (reliable). But people can smile to be polite. So you may measure the wrong thing (not valid).
 - The count is not steady | Two helpers get the same count, so it is steady.
-- Two helpers are too many | More helpers let you check if the count is steady. That is good.
+- Two helpers are too many, one is enough | More helpers let you check if the count is steady. That is good.
 - Smiles cannot be counted | They can, and the two helpers did it.
 
 @1-equiv ! Do the questions mean the same in both places?
@@ -597,7 +599,7 @@ Q Polish customers give 4.9 for trust and Danish customers 5.6. The Polish trans
 - The scale was too long | You do not know this. The known problem is the translation.
 Q In country A people like to pick 7. In country B they mostly stay between 3 and 5. What is this?
 ! The question may be fine. Look at how the people use the numbers of the scale.
-+ A different answer style | The feelings may be the same, but people use the scale in another way. So you must be careful when you compare.
++ A different answer style (response style) | The feelings may be the same, but people use the scale in another way. So you must be careful when you compare.
 - A different sampling frame | A sampling frame is the list you pick people from. Here the people use the scale in different ways.
 - A different hypothesis | A hypothesis is what you expect. Here the people use the scale in different ways.
 - Proof that A is happier | Maybe people in A are not happier. They may just like the ends of the scale.
@@ -611,18 +613,18 @@ Q The idea "customer club" does not exist in one of your four countries. What do
 ! Can you compare something that does not exist in one of the places?
 + You cannot compare this idea in all four | Equivalence starts with the idea itself. If it does not exist, people cannot give a useful answer.
 - You must leave the whole country out | You can still compare other things there, for example trust. Only this idea does not work.
-- You explain it with a very low number | A low number would say "bad club". But there is no club at all.
+- You give this country a very low number for the idea | A low number would say "bad club". But there is no club at all.
 - Nothing, people will guess it | Guessed answers tell you nothing about the country.
 Q What is a fair reason why average trust <b>differs</b> between two countries, if equivalence was checked?
 ! The measure was checked and is fine. So where can the difference still come from?
 + People there really trust in different ways | The questions mean the same, so the difference is about the people.
-- The questions mean different things | You have checked this. That is what equivalence is about.
+- The questions mean different things in the two countries | You have checked this. That is what equivalence is about.
 - The translation was wrong | You have checked this before you compared the countries.
 - Numbers can never be compared | They can, when you have checked that the questions mean the same.
 Q A firm uses the word "family car" in its survey. In one country people think of 5 seats, in another of 7. What should the firm do?
 + Say in the question exactly what it means | For example "a car with 5 seats". Then all people think of the same thing.
 - Ask the question two times | The word is still unclear the second time.
-- Ask more people in both countries | More people with different ideas of the word do not solve the problem.
+- Ask more people in both countries to get a better average | More people with different ideas of the word do not solve the problem.
 - Use only one of the two numbers | Then you cannot compare the countries any more.
 Q "You compare apples with oranges." When does this fit a study in several countries?
 ! The fruits are a picture for the measure. What went wrong with the measure?
@@ -653,7 +655,7 @@ Q Who should do the translation <b>back</b>?
 + A second person who has not seen the first text | If they know the first text, they may write it down from memory. Then you do not find the mistake.
 - The same person who translated it first | This person knows what the text should say. So mistakes stay hidden.
 - One of the customers in the survey | Customers give answers. They are not there to check the text.
-- The person who wrote the first survey | This person knows the first text by heart, and so mistakes stay hidden.
+- The person who wrote the first survey and knows it best | This person knows the first text by heart, and so mistakes stay hidden.
 Q Which two texts do you compare in back-translation?
 ! The boss who checks this may only speak English. Which two texts can this person read?
 + The first English text and the one that came back | Both are in the same language, so you can see at once what has changed.
@@ -662,8 +664,8 @@ Q Which two texts do you compare in back-translation?
 - The survey and the answers | The answers come later. Here you check the questions.
 Q When do you do the back-translation?
 ! You repair the wrong words after it. Up to which step can you still change the text?
-+ Before the pretest | You repair the text first. Then you test it with a few people in this language.
-- After all the answers are in | Then it is too late. People have already answered the wrong questions.
++ Before you send the survey to anybody | You repair the text first. Then a few people test it (a pretest, see unit 2).
+- After all the answers are in, but before the analysis | Then it is too late. People have already answered the wrong questions.
 - Before you write the questions | You need a finished text before you can translate it.
 - While you analyse the data | At this point you can no longer repair the questions.
 Q The text that comes back is the <b>same</b> as the first one. What does it tell you?
@@ -696,7 +698,7 @@ Q What does back-translation help you to reach?
 - A bigger effect in each language | It does not change effects. It checks words.
 - A cheaper survey in each language | It costs a bit more. But it saves you from wrong results.
 
-@1-emic ! Etic is about all cultures. Emic is about one.
+@1-emic ! Who can use this measure: people in all the countries, or people in one culture?
 Q A researcher builds a trust measure only for China, with ideas that Chinese people use themselves. What is this?
 + An emic approach | It is made for one culture, from the inside.
 - An etic approach | Etic means one shared measure for all cultures. This one is only for China.
@@ -753,7 +755,7 @@ Q A firm keeps four shared questions for all countries and adds two special ones
 Q Which sentence is a good hypothesis for a bank?
 + The easier the app, the more often people use it. | It is a statement, it links two things (easy app and use), and it says the direction.
 - Why do people use our app? | This is a question. A hypothesis is a statement.
-- Our app must be much easier to use next year. | This is a plan. You cannot test it with data.
+- Our app must be much easier to use before the end of next year. | This is a plan. You cannot test it with data.
 - The app is quite good for people. | This is too vague. It does not link two things.
 Q What is missing in this hypothesis? "Training is linked to sales."
 ! Say it as a full sentence: "The more training, the …". What do you not know?
@@ -764,7 +766,7 @@ Q What is missing in this hypothesis? "Training is linked to sales."
 Q What is wrong with this hypothesis? "Good leaders are important."
 ! Compare it with "The higher the trust, the higher the loyalty." What is different?
 + It does not link two things | Important for what? You need a second thing, for example "for the motivation of the team".
-- It is about people | Many good hypotheses are about people.
+- It is about people and not about the firm | Many good hypotheses are about people.
 - It has no number in it | A hypothesis does not need a number. It needs two things and a direction.
 - It is too long | It is short. The problem is that something is missing.
 Q Turn this into a hypothesis: "Does waiting time change satisfaction?"
@@ -781,7 +783,7 @@ Q Which one is a hypothesis with a <b>negative</b> direction?
 Q The data does not fit your hypothesis. What do you say?
 ! One study can never prove or destroy a theory for all time. Which words are careful?
 + The hypothesis is not supported | Data can support a hypothesis or not. Both results are useful.
-- The data is wrong | Data that does not fit is not wrong. Maybe your idea was wrong.
+- The data is wrong and must be collected again | Data that does not fit is not wrong. Maybe your idea was wrong.
 - The hypothesis is proven | It is the opposite, the data does not fit. And "proven" is never the right word.
 - There was no hypothesis | There was one, and you tested it. It was just not supported.
 Q Why must a hypothesis be a <b>statement</b> and not a question?
