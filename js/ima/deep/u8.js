@@ -16,7 +16,7 @@ You also need the loading to be <b>significant</b>. Bootstrapping tells you this
 
 <b>Watch out:</b> 0.708 is for <b>reflective</b> questions. In a formative construct you look at the weights first, and a loading of 0.50 can be enough.`],
     low: ['What to do with a weak loading', `
-A loading under 0.708 is not a reason to press "delete" at once. There are three zones, and only the first one is automatic.
+A loading under 0.708 is not a reason to press "delete" at once. There are three zones. Only in the middle one you must think.
 
 - <b>Below 0.40:</b> always delete. The construct explains less than 16% of the question. It measures something else.
 - <b>From 0.40, but below 0.708:</b> stop and think.
@@ -96,7 +96,7 @@ Why do you square the <b>sum</b> and not each loading? The questions all pull in
 
 Because of the square, every extra question lifts ρc. So 10 weak questions can reach a high reliability. This is why you also need the AVE.
 
-Good is 0.70 to 0.90. From 0.60 it is OK in exploratory research. From 0.95 it is too high.
+Good is 0.70 to 0.90. From 0.60 it is OK in exploratory research. Above 0.90 is not wanted, and from 0.95 it is too high.
 
 <b>Watch out:</b> AVE and ρc use the same loadings. AVE: square first, then add. ρc: add first, then square.`],
     alpha: ["Cronbach's alpha", `
@@ -122,7 +122,7 @@ For alpha, ρA and ρc you use the same scale. It is not "the higher the better"
 - <b>Below 0.60: too low.</b> The answers do not go together. The score is mostly noise.
 - <b>0.60 to 0.70: only for exploratory research.</b> If you study something new, with new questions, this is still OK. In a normal study it is not.
 - <b>0.70 to 0.90: good.</b>
-- <b>0.90 to 0.95: still OK</b>, but check if some questions are nearly the same.
+- <b>0.90 to 0.95: not wanted.</b> Check if some questions are nearly the same. If each one has its own meaning, you can keep them and say why.
 - <b>0.95 or more: too high.</b> The questions are copies of each other, or people clicked the same number everywhere.
 
 > <b>Example:</b> think of three friends who tell you about a film. If they all say something different, you know nothing (too low). If they use exactly the same words, they probably copied from each other, and you have only one opinion (too high). If they say the same thing in their own words, you can trust it (good).
@@ -136,7 +136,7 @@ It feels strange that a number can be too good. But think about why you ask seve
 If the reliability is 0.95 or more, the questions no longer do this. There are two usual reasons:
 
 - <b>The questions are nearly the same sentence.</b> "I am satisfied", "I am very satisfied" and "I am happy with it" give you one piece of information three times.
-- <b>People did not read.</b> Somebody who clicks 5, 5, 5, 5 everywhere (straight-lining) agrees perfectly with themselves. If many people do this, all the reliabilities go up.
+- <b>People did not read.</b> One person clicks 5, 5, 5, 5 and another one 2, 2, 2, 2 (straight-lining). Each of them agrees perfectly with themselves. If many people do this, all the reliabilities go up.
 
 > <b>Example:</b> a survey has one page with 12 questions about trust, and the reliability is 0.97. You look at the data and find 40 people who gave the same number 12 times. Without them it is 0.88.
 
@@ -221,6 +221,19 @@ How to read the table: the roots stand on the <b>diagonal</b>, the correlations 
 Why do we use HTMT today? Researchers made data where two constructs were nearly the same and tested both checks. Fornell-Larcker often said "everything is fine". HTMT found the problem. The reason: in PLS-SEM loadings are a bit too high, so the AVE is too high, and the check gets too easy to pass.
 
 You still need to understand it, because you will see it in many articles.`],
+    cross: ['Cross-loadings: one name, two rules', `
+A <b>cross-loading</b> is the loading of a question on a construct that is <b>not</b> its own. You meet this word twice in the course, and the rule is not the same.
+
+- <b>Factor analysis (unit 6):</b> the computer looks for the groups. A question with 0.40 or more on two factors belongs to both, and this is a problem.
+- <b>PLS-SEM (unit 8):</b> you already said which question belongs to which construct. The constructs are linked by arrows, so a question on trust also goes together with loyalty. High cross-loadings are normal. You only compare: the loading on the <b>own</b> construct must be the highest one in the line.
+
+> <b>Example:</b> trust_1 has 0.85 on trust and 0.60 on loyalty. It passes, because 0.85 is higher. trust_2 has 0.64 on trust and 0.71 on loyalty. It fails: people answer it more like a question on loyalty.
+
+What do you do with a question that fails? Read it again. Maybe it uses a word that belongs to the other construct. Often you take it out and run the model again.
+
+This check is old and weak. Two constructs can be nearly the same, and every question still passes by a tiny bit. So you use <b>HTMT</b> to decide, and cross-loadings to find the question that makes the trouble.
+
+<b>Watch out:</b> passing this check does not mean that the loading is high enough. For this you still need 0.708.`],
     flroot: ['Why the root of the AVE stands on the diagonal', `
 The Fornell-Larcker table wants to compare two numbers: how much a construct has in common with its own questions, and how much with other constructs. But you can only compare numbers that are made in the same way.
 
@@ -244,7 +257,7 @@ In every PLS-SEM article there is a table with one row for each construct and co
 A construct can fail in one part and pass in the other. The two parts ask different things. Reliability asks if the questions <b>agree</b>. The AVE asks if the construct <b>explains enough</b> of them.
 
 > <b>Example 1:</b> alpha 0.75, ρc 0.82, AVE 0.44. The reliability is fine but the AVE is too low. This is typical for a construct with many questions that are all so-so.
-> <b>Example 2:</b> alpha 0.45, ρc 0.68, AVE 0.55. The AVE passes but the reliability does not. This is typical for a construct with only two or three questions, where one is strong and another is weak.
+> <b>Example 2:</b> alpha 0.25, ρc 0.66, AVE 0.54. The AVE passes but the reliability does not. This is typical for a construct with only two or three questions, where one is strong and another is weak.
 
 What to do next? Go back to the loadings of the construct with the problem and look for the weakest question.
 
@@ -284,6 +297,6 @@ If something fails, go back to the loadings, because this is where the reason us
   },
   of: {
     '8-708': 'l708 indrel', '8-low': 'low l708', '8-indrel': 'indrel l708', '8-ave': 'ave indrel', '8-cr': 'cr ave', '8-alpha': 'alpha three', '8-rel': 'rel three', '8-rel95': 'rel95 rel', '8-three': 'three alpha', '8-avewhat': 'aveneg ave',
-    '8-htmtcalc': 'htmt limits', '8-htmt-read': 'limits htmt', '8-htmt': 'limits htmt', '8-ci': 'htmtci limits', '8-fl': 'fl flroot', '8-flroot': 'flroot fl', '8-table': 'table rel ave', '8-formno': 'formno order', '8-order': 'order formno',
+    '8-htmtcalc': 'htmt limits', '8-htmt-read': 'limits htmt', '8-htmt': 'limits htmt', '8-ci': 'htmtci limits', '8-fl': 'fl flroot', '8-flroot': 'flroot fl', '8-cross': 'cross limits', '8-table': 'table rel ave', '8-formno': 'formno order', '8-order': 'order formno',
   },
 };
