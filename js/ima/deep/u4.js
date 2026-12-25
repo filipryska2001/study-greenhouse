@@ -58,7 +58,7 @@ How to read it:
 - <b>Is it narrow or wide?</b> A narrow interval means that you know the value quite exactly. A wide one means that you need more people.
 - <b>What is the lowest value?</b> Ask if even this value would still matter for the firm.
 
-The interval and the p-value always go together. If the 95% interval does not include zero, p is below 0.05. But the interval tells you more, because you also see the possible size.
+For the tests in this unit, the interval and the p-value go together. If the 95% interval does not include zero, p is below 0.05. But the interval tells you more, because you also see the possible size. With <b>bootstrapping</b> (unit 9) the two can disagree a little when the result is close to the limit. Then say so in your report.
 
 <b>Watch out:</b> an interval that is fully below zero, like [−0.5; −0.1], is significant too. The effect is just negative.`],
     tvalue: ['The t-value: signal divided by noise', `
@@ -163,7 +163,7 @@ Then the test follows:
 - Names and names: <b>chi-square test</b>. It counts how many people are in each box of a table and compares this with what you would expect if the two had nothing to do with each other.
 - Numbers, two groups with different people: <b>independent t-test</b>.
 - Numbers, the same people twice: <b>paired t-test</b>. It looks at the change of each person. So it does not matter that some people always give high numbers.
-- Numbers, three or more groups: <b>ANOVA</b>.
+- Numbers, three or more groups: <b>ANOVA</b>. (With only two groups it gives the same p as the normal t-test. So people take the simpler t-test there.)
 - Numbers and numbers: <b>correlation or regression</b>.
 
 > <b>Example:</b> "Do men and women choose different bike colours?" Gender and colour are both names, so it is chi-square. "Do men and women spend different amounts?" Spending is a number and there are two groups, so it is an independent t-test. The groups are the same, but the kind of answer is different.
@@ -172,7 +172,7 @@ Then the test follows:
     anova: ['ANOVA and the post hoc test', `
 <b>ANOVA</b> compares the means of three or more groups in one test. H0 says that all the means are the same.
 
-Why not do many t-tests? With four countries there are 6 pairs. Each test has a 5% risk of a false alarm. With 6 tests the risk that at least one goes wrong is about 26%. ANOVA does everything in one test, so the risk stays at 5%.
+Why not do many t-tests? With four countries there are 6 pairs. Each test has a 5% risk of a false alarm. With 6 tests the risk of at least one false alarm grows to about 20%. ANOVA does everything in one test, so the risk stays at 5%.
 
 How does it work? ANOVA compares two kinds of differences:
 

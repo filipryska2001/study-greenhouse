@@ -190,6 +190,7 @@ function errNotes(cell, model, cells) {
     else if (/\d,\d{3}(?!\d)/.test(raw)) notes.push('Do not use a comma inside a big number: write 12000, not 12,000. The comma splits the parts of a function. For decimals, use a point: 0.05.');
     else if (/[×÷]|\d\s*x\s*\d/i.test(raw)) notes.push('Use <code>*</code> to multiply and <code>/</code> to divide.');
     else if (/[+\-*/^,(]\s*$/.test(raw)) notes.push('The formula stops too early. Something is missing at the end.');
+    else if (/[A-Z]\d+\s*\^\s*\d+\s*:\s*\$?[A-Z]/i.test(raw)) notes.push('A range is only two cell names with <b>:</b> between them, like <code>B1:D1</code>. Put the power after the range: <code>=SUM(B1:D1^2)</code>, or use <code>=SUMSQ(B1:D1)</code>.');
     else notes.push('The sheet cannot read this formula. Check the brackets and the commas.');
   }
   return notes;

@@ -55,7 +55,7 @@ What goes into the appendix? The survey questions, big tables and extra tests. T
 
 <b>Watch out:</b> 16 pages are not much. Do not use five of them for the introduction.`],
     must: ['How to write a result in one good sentence', `
-A good results sentence has four parts: <b>what</b> you tested, the <b>direction</b>, the <b>numbers</b> and the <b>decision</b>.
+A good results sentence has four parts: <b>what</b> you tested, the <b>direction</b>, the <b>numbers</b> and the <b>decision</b>. After it you can add the <b>size</b> of the effect with f².
 
 > <b>Example:</b> "Service has a positive effect on trust (β = 0.42, t = 5.10, p < 0.001), so H2 is supported." You see what (service on trust), direction (positive), numbers and decision (supported).
 
@@ -175,6 +175,6 @@ It also protects <b>you</b>. When the examiner asks why your p-values are a bit 
 A good habit: keep a small diary while you work. Write down every decision with the date and the reason. At the end you copy it into the method part.`],
   },
   of: {
-    '14-exam': 'exam', '14-where': 'where order', '14-must': 'must causal', '14-limit': 'limit must', '14-first': 'first order', '14-causal': 'causal must', '14-oral': 'oral repro', '14-repro': 'repro limit', '14-order': 'order where',
+    '14-exam': 'exam', '14-where': 'where order', '14-must': 'must causal', '14-write': 'must causal', '14-limit': 'limit must', '14-first': 'first order', '14-causal': 'causal must', '14-oral': 'oral repro', '14-repro': 'repro limit', '14-order': 'order where',
   },
 };

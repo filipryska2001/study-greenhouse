@@ -7,6 +7,8 @@
 // "New question" takes another version, "New numbers" keeps the version and takes another seed.
 import { rng } from '../core.js';
 import { parse, toPart } from './vartext.js';
+import ORDER from './orderwhy.js';
+import * as FIGS from './figs.js';
 
 // name, case line, what the people are called (one, many), the two countries and their people, and the constructs
 const W = ['Trust', 'Quality', 'Service', 'Satisfaction', 'Loyalty', 'Price', 'Design'];
@@ -46,7 +48,9 @@ function themed(q, i) {
 // which step comes right after or right before another one, first or last (or between two)
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 function steps(it, q, r, v) {
-  const L = q.list, n = L.length, all = L.map((_, i) => i), name = (i) => `<b>${L[i]}</b>`;
+  const L = q.list, n = L.length, W = ORDER[it.id], say1 = !W ? '' : v < n - 1 ? W.P[v] : v < 2 * n - 2 ? W.P[v - n + 1] : v === 2 * n - 2 ? W.F : v === 2 * n - 1 ? W.L : W.M?.[v - 2 * n];
+  q = { ...q, why: [say1].flat()[0] || q.why, hint: W?.H?.[v] || q.hint };
+  const all = L.map((_, i) => i), name = (i) => `<b>${L[i]}</b>`;
   if (v >= 2 * n) { // only for short lists: a step is missing between two others
     const k = v - 2 * n + 1, no = (j) => (j < k ? `This comes earlier, before ${name(k - 1)}.` : `This comes later, after ${name(k + 1)}.`);
     return { kind: 'mc', q: `${cap(it.title)}: you did "${L[k - 1]}" and then "${L[k + 1]}". Which step did you forget in between?`, why: q.why, hint: q.hint,
@@ -59,6 +63,34 @@ function steps(it, q, r, v) {
   const wrong = r.shuffle(all.filter((j) => j !== a && j !== other)).slice(0, 3);
   const say = /^The parts/.test(it.title) ? ask.replace('step', 'part') : ask;
   return { kind: 'mc', q: `${cap(it.title)}: ${say[0].toLowerCase()}${say.slice(1)}`, why: q.why, hint: q.hint, o: r.shuffle([{ t: L[a], ok: true, why: q.why }, ...wrong.map((j) => ({ t: L[j], ok: false, why: no(j) }))]) };
+}
+
+// ---- questions with lines to judge: the lines are dealt like cards, always the same hand for the same version ----
+// First the lines that were used least. Every option comes once when there is room for it, two lines with the same #mark never
+// come together, and no two versions have the same lines.
+const DEALT = {};
+function hands(it, t) {
+  if (DEALT[it.id]) return DEALT[it.id];
+  const own = new Map(); let k = 0; // the lines of the unit: gen shows only some of them each time
+  for (let s = 1; s <= 40; s++) { const l = it.gen(rng(s * 104729), 0).parts; k = l.length; l.forEach((p) => { const n = p.label.replace(/\d+/g, '#'); if (!own.has(n)) own.set(n, p); }); }
+  const mine = [...own.values()], pool = [...mine, ...t.lines.map((l) => toPart(l, mine[0].o, t.terms))], used = pool.map(() => 0), can = new Set(pool.map((p) => p.a)).size;
+  const r = rng([...it.id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 2166136261)), out = [];
+  const deal = () => {
+    const deck = r.shuffle(pool.map((_, i) => i)).sort((a, b) => used[a] - used[b]), h = [];
+    while (h.length < k) {
+      const rest = deck.filter((i) => !h.includes(i)), free = rest.filter((i) => !pool[i].mark || !h.some((j) => pool[j].mark === pool[i].mark)), fits = free.length ? free : rest;
+      const other = h.length && (can <= k || h.length === 1) ? fits.filter((i) => !h.some((j) => pool[j].a === pool[i].a)) : [];
+      h.push((other.length ? other : fits)[0]);
+    }
+    return h.sort((a, b) => a - b);
+  };
+  while (out.length < THEMES.length) { let h = deal(); for (let i = 0; i < 50 && out.some((o) => o.join() === h.join()); i++) h = deal(); h.forEach((i) => { used[i]++; }); out.push(h); }
+  return (DEALT[it.id] = out.map((h) => h.map((i) => pool[i])));
+}
+// "slopes .2,.5 .2,.9" -> slopes([0.2, 0.5], [0.2, 0.9]) of figs.js
+function picture(t) {
+  const [name, ...a] = t.split(/\s+/); if (typeof FIGS[name] !== 'function') throw new Error(`no picture "${name}" in figs.js`);
+  return FIGS[name](...a.map((x) => (!/^[-\d.,]+$/.test(x) ? x : x.includes(',') ? x.split(',').map(Number) : +x)));
 }
 
 // ---- the texts are big, so a page loads only the units that it needs ----
@@ -75,9 +107,9 @@ export const versionOf = (it, seed) => seed % versions(it);
 export function make(it, seed) {
   const r = rng(seed), v = versionOf(it, seed), t = textOf(it);
   if (!v || it.own) return it.gen(r, v);
-  if (t?.list.length) { const x = t.list[v - 1]; return { kind: 'mc', q: x.q, why: x.why, hint: t.hint, o: r.shuffle([{ t: x.right, ok: true, why: x.why }, ...x.wrong.map(([o, why]) => ({ t: o, ok: false, why }))]) }; }
-  const q = it.gen(r);
+  if (t?.list.length) { const x = t.list[v - 1]; return { kind: 'mc', q: x.q, fig: x.fig && picture(x.fig), why: x.why, hint: x.hint || t.hint, o: r.shuffle([{ t: x.right, ok: true, why: x.why }, ...x.wrong.map(([o, why]) => ({ t: o, ok: false, why }))]) }; }
+  const q = it.gen(r, v);
   if (it.kind === 'order') return steps(it, q, r, v - 1);
-  if (t?.lines.length) return { ...q, parts: r.shuffle([...q.parts, ...t.lines.map((l) => toPart(l, q.parts[0].o, t.terms))]).slice(0, q.parts.length) };
+  if (t?.lines.length) return { ...q, parts: r.shuffle(hands(it, t)[v - 1]) };
   return themed(q, v - 1);
 }

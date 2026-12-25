@@ -16,6 +16,18 @@ function cellsOf(ref) {
   for (let r = row(a); r <= row(b); r++) for (let c = col(a); c <= col(b); c++) out.push(at(c, r));
   return out;
 }
+// The whole calculation in one cell: every step stands in the next one instead of its cell. A sum gets brackets when it needs them.
+export function oneCell(q) {
+  const done = {}, loose = (f, ops) => { let d = 0; return [...f].some((c, i) => { if (c === '(') d++; if (c === ')') d--; return !d && i && ops.includes(c); }); };
+  q.xl.forEach(({ cell, f }) => {
+    done[cell] = f.slice(1).replace(REF, (ref, i, all) => {
+      const x = done[ref]; if (!x) return ref; const a = all[i - 1] || '(', b = all[i + ref.length] || ')';
+      const bare = loose(x, '+-') ? '(,+'.includes(a) && '),+-'.includes(b) : !loose(x, '*/^') || ('(,+-'.includes(a) && b !== '^') || (a === '*' && b !== '^');
+      return bare ? x : `(${x})`;
+    });
+  });
+  return `=${done[q.xl[q.xl.length - 1].cell]}`;
+}
 // the cells as one block without holes: 'B2:B5'. Otherwise null
 function block(list) {
   const c = list.map(col), r = list.map(row), c1 = Math.min(...c), c2 = Math.max(...c), r1 = Math.min(...r), r2 = Math.max(...r);
@@ -45,10 +57,11 @@ function findNumbers(groups, raw, val) {
 //   data = the cells with the numbers of the question; steps = the formula of every step and its cell
 //   mine = the student has this step already (f is then the student's own formula)
 //   missing = numbers that the student has not typed yet; they stand in the formulas as numbers
+//   one = the whole calculation in one cell
 //   home = the numbers stand where "Paste the data" puts them; found = false: the numbers are not in the sheet yet
 export function place(q, raw = {}, SheetModel = null) {
   const data = homeData(q), used = {}; Object.keys(data).forEach((c) => { if (isFinite(data[c])) used[c] = +data[c]; });
-  const plain = { data, home: true, found: false, short: q.sheet[2] || '', steps: q.xl.map((x) => ({ ...x, mine: false })) };
+  const plain = { data, home: true, found: false, short: q.sheet[2] || '', one: q.sheet[2] || oneCell(q), steps: q.xl.map((x) => ({ ...x, mine: false })) };
   if (!SheetModel || !Object.keys(raw).length) return plain;
   const S = new SheetModel(raw), val = (c) => { try { return S.value(c); } catch (_) { return NaN; } };
   const inUse = new Set(q.xl.flatMap((x) => (x.f.match(REF) || []).flatMap(cellsOf)).filter((c) => c in used)), all = Object.keys(used);
@@ -68,8 +81,9 @@ function build(q, raw, SheetModel, S, val, used, map, home) {
   const stepAt = {}, one = (c) => (c in used ? map[c] || String(used[c]) : stepAt[c] || c);
   const write = (f) => f.replace(REF, (ref) => { if (!ref.includes(':')) { const t = one(ref); return t[0] === '-' ? `(${t})` : t; } const l = cellsOf(ref).map(one); return (l.every((c) => /^[A-Z]/.test(c)) && block(l)) || l.join(','); });
   // which steps are done already: the cell must also follow the step when the numbers of the question change
+  // In the last test a minus number is a plus number: ABS or a changed sign is only right by chance
   const homes = homeData(q), sol = Object.fromEntries(q.xl.map((x) => [x.cell, x.f])), tests = [0, 1, 2].map((k) => {
-    const alt = Object.fromEntries(Object.keys(used).map((c, i) => [c, String(+(used[c] * (1 + k * (0.013 + 0.007 * ((i * 5) % 7)))).toPrecision(12))]));
+    const alt = Object.fromEntries(Object.keys(used).map((c, i) => [c, String(+(used[c] * (1 + k * [0.0131, 0.0477, 0.0293, 0.0719, 0.0557, 0.0389, 0.0613][i % 7]) * (k === 2 && used[c] < 0 ? -1 : 1)).toPrecision(12))]));
     return [new SheetModel({ ...homes, ...(k ? alt : {}), ...sol }), new SheetModel({ ...raw, ...(k ? Object.fromEntries(Object.keys(map).map((c) => [map[c], alt[c]])) : {}) })];
   });
   const get = (X, c) => { try { return X.value(c); } catch (_) { return NaN; } }, mine = Object.keys(raw).filter((c) => isF(raw[c])), taken = new Set();
@@ -92,5 +106,5 @@ function build(q, raw, SheetModel, S, val, used, map, home) {
   const data = home ? homes : Object.fromEntries(Object.keys(map).map((c) => [map[c], String(raw[map[c]])]));
   // does cell c give the right answer when these cells are changed, also with other numbers in the question?
   const holds = (set, c) => tests.every(([A, B]) => near(get(new SheetModel({ ...B.raw, ...set }), c), get(A, end0)));
-  return { data, steps, home, holds, found: true, short: q.sheet[2] ? write(q.sheet[2]) : '', n: done.filter(Boolean).length, ref: Object.fromEntries(q.xl.map((x) => [x.cell, { cell: stepAt[x.cell], f: write(x.f) }])), whole: Object.keys(used).every((c) => map[c]), missing: Object.keys(used).filter((c) => !map[c] && q.xl.some((x) => (x.f.match(REF) || []).flatMap(cellsOf).includes(c))).map((c) => used[c]) };
+  return { data, steps, home, holds, found: true, short: q.sheet[2] ? write(q.sheet[2]) : '', one: write(q.sheet[2] || oneCell(q)), n: done.filter(Boolean).length, ref: Object.fromEntries(q.xl.map((x) => [x.cell, { cell: stepAt[x.cell], f: write(x.f) }])), whole: Object.keys(used).every((c) => map[c]), missing: Object.keys(used).filter((c) => !map[c] && q.xl.some((x) => (x.f.match(REF) || []).flatMap(cellsOf).includes(c))).map((c) => used[c]) };
 }

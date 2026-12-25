@@ -48,7 +48,7 @@ If there are two mediators, there are two indirect ways. You calculate each one 
 
 For a manager the <b>total effect</b> is often the most useful number. It says what happens to loyalty in the end when the service gets better, no matter which way it goes. This is also the "importance" in an IPMA (unit 12).
 
-<b>Watch out:</b> with a minus on one way, the total can be smaller than the direct effect.`],
+<b>Watch out:</b> with a minus on one way, the total is smaller than the other way alone. Indirect 0.20 and direct −0.15 give only 0.05.`],
     r2: ['R² in PLS-SEM: what is strong, what is weak', `
 Every construct with an arrow pointing at it has an <b>R²</b>. It says how much of the differences between people in this construct the model explains.
 
@@ -60,7 +60,7 @@ But the topic matters more than the marks:
 - What a customer really <b>does</b> in the next year is hard to explain. 0.20 can already be interesting.
 - Share prices are nearly impossible to explain. 0.10 is a lot.
 
-> <b>Example:</b> satisfaction has R² = 0.58 and loyalty has R² = 0.31. You write: "The model explains 58% of satisfaction, which is moderate. For loyalty it is 31%, between weak and moderate. Loyalty also depends on things outside our model, like habits or friends."
+> <b>Example:</b> satisfaction has R² = 0.58 and loyalty has R² = 0.38. You write: "The model explains 58% of satisfaction, which is moderate. For loyalty it is 38%, between weak and moderate. Loyalty also depends on things outside our model, like habits or friends."
 
 R² goes up when you add more arrows, also useless ones (unit 5). So do not chase a high R² with many predictors. A simple model with nearly the same R² is better. <b>Adjusted R²</b> takes this into account.
 
@@ -91,7 +91,7 @@ R² belongs to all the predictors together, like the score of a whole team. <b>f
 
 > <b>Example:</b> with price R² is 0.50, without price it is 0.45. The top is 0.05. The bottom is 0.50. f² = 0.05 ÷ 0.50 = 0.10, a small effect.
 
-Why divide by the unexplained part? Going from 0.80 to 0.85 is harder than going from 0.10 to 0.15, because there is little left to explain. In the first case you win a quarter of what was still open (0.05 of 0.20). In the second case it is only a small piece (0.05 of 0.90). f² shows this difference.
+Why divide by the unexplained part? Going from 0.80 to 0.85 is harder than going from 0.10 to 0.15, because there is little left to explain. In the first case f² = 0.05 ÷ 0.15 = 0.33, nearly a large effect. In the second case f² = 0.05 ÷ 0.85 = 0.06, a small effect. R² rises by 0.05 both times, but f² shows the difference.
 
 Why can a predictor with a big path have a small f²? Because of overlap. If you take it out, the others take over a part of its job, and R² hardly falls.
 
@@ -134,7 +134,7 @@ Somebody asks you: how satisfied will the next customer be? You know nothing abo
 So a model is only worth something if it beats this simple guess. This is what <b>Q²predict</b> checks:
 
 - <b>Above 0:</b> the mistakes of the model are smaller than the mistakes of the average. Good, go on.
-- <b>0 or below:</b> the model is not better than the average. Then you stop here. The model has no power to predict this question.
+- <b>0 or below:</b> the model is not better than the average. Then you stop here, even when its error is lower than the error of the linear model. The model has no power to predict this question.
 
 > <b>Example:</b> a weather app says for every day "12 degrees", because this is the average of the year. If your own forecast is more wrong than this app, nobody needs your forecast.
 
@@ -148,7 +148,7 @@ So "Q²predict is above 0" is like passing the entrance test. It is not the fina
     predict: ['How to judge a PLSpredict table', `
 The table has one row for each question of the outcome. You read it in two steps.
 
-<b>Step 1: Q²predict.</b> Is it above 0? If not, the model does not even beat the average.
+<b>Step 1: Q²predict.</b> Is it above 0? If not, the model does not even beat the average. Then you stop: it has no power to predict, and step 2 cannot change this.
 
 <b>Step 2: compare the mistakes.</b> For every row look at two numbers: the error of PLS-SEM and the error of the <b>linear model (LM)</b>. LM is a simple regression that uses all the questions directly, without any theory. If your model with circles and arrows makes <b>smaller</b> mistakes, your theory helps.
 

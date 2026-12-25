@@ -34,7 +34,7 @@ export default {
       ['Communality of a question', 'loading 1² + loading 2² + …', '', 'Square its loading on every kept factor, then add.']]]),
   7: sheet([
     ['How many people?',
-      ['Inverse square root method', 'n > (2.486 ÷ smallest path)²', '', 'For the 5% level and 80% power. Round up to a whole person.'],
+      ['Inverse square root method', 'n > (2.486 ÷ smallest path)²', '', 'For the 5% level (one-sided) and 80% power. Round up to a whole person.'],
       ['10-times rule', '10 × the most arrows that point at one construct', '', 'Only a rough guide.']]]),
   8: sheet([
     ['One question',

@@ -537,7 +537,7 @@ function editsOf(cx, raw, opts = {}) {
         if (n.op === '-') add('order', 1.2, mk(path, B('-', n.r, n.l)), () => `<b>Subtraction the wrong way round.</b> You take ${L()} minus ${Rr()}. It must be ${Rr()} minus ${L()}.`);
         if (n.op === '/') add('order', 1.2, mk(path, B('/', n.r, n.l)), () => `<b>Division the wrong way round.</b> You divide ${L()} by ${Rr()}. It must be ${Rr()} divided by ${L()}.`);
         // ----- wrong operator -----
-        const alt = { '+': ['-', '*'], '-': ['+', '/'], '*': ['/', '+', '^'], '/': ['*', '-'], '^': ['*'] }[n.op] || [];
+        const alt = { '+': ['-', '*'], '-': ['+', '/'], '*': ['/', '+', '-', '^'], '/': ['*', '-'], '^': ['*'] }[n.op] || [];
         const word = { '+': 'add', '-': 'subtract', '*': 'multiply', '/': 'divide', '^': 'raise to a power' };
         alt.forEach((op, k) => add('op', op === '^' || n.op === '^' ? 1.6 : k ? 2.2 : 1.6, mk(path, B(op, n.l, n.r)), () => (op === '^'
           ? `<b>Multiplying is not the same as growing.</b> In <code>${esc(ser(n))}</code> you multiply by ${Rr()}. Money that grows every period needs a <b>power</b> (^): <code>${esc(ser(B(op, n.l, n.r)))}</code>. Times ${nf(E(n.r))} would add the same amount each period. To the power ${nf(E(n.r))} lets the interest earn interest too.`
