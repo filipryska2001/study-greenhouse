@@ -94,7 +94,7 @@ The same eigenvalue can be a lot or a little. An eigenvalue of 3 with 6 question
 
 How much should all the kept factors explain together? There is no hard limit. In business research, about 60% is often seen as good, and sometimes less is accepted. The rest is what you give up to make things simpler. If you kept all the factors, you would explain 100%, but nothing would be simpler.
 
-<b>Watch out:</b> after a rotation, the program shows a new share for each factor. The single shares change, because the factors turn and take over a bit from each other. The <b>total</b> of the kept factors stays the same.`],
+<b>Watch out:</b> after a rotation, the program shows a new share for each factor. The single shares change, because the factors turn and take over a bit from each other. After <b>varimax</b>, the total of the shares stays the same. After <b>promax</b> or <b>oblimin</b> the shares overlap, so do not add them. Use the total from before the rotation.`],
     comm: ['Communality', `
 Now look at the table from the other side. The explained variance asks how much one <b>factor</b> explains in total. The <b>communality</b> asks how much of one <b>question</b> all the kept factors explain together.
 
@@ -109,7 +109,7 @@ Two directions in one table of loadings:
 - Square and add along a <b>row</b>: the communality of a question.
 - Square and add down a <b>column</b> (before rotation): the eigenvalue of a factor.
 
-<b>Watch out:</b> square first, then add. If you add first and then square, you get a number that means nothing here.`],
+<b>Watch out:</b> square first, then add. If you add first and then square, you get a number that means nothing here. And this works only before the rotation or after varimax. After promax or oblimin the factors overlap, so you cannot get the communality this way. Read it in the table Communalities.`],
     loading: ['Loadings: which question belongs to which factor', `
 A <b>loading</b> is the correlation between one question and one factor. It goes from −1 to 1. Close to 0 means that they have nothing to do with each other. Close to 1 or −1 means that they are strongly linked.
 
@@ -148,7 +148,7 @@ Think of taking a photo of a house. From one corner you see two walls at the sam
 
 The first solution of a factor analysis wants the first factor to explain as much as possible. So almost all questions load on factor 1, and it is hard to give it a name. Rotation turns the factors until each question loads <b>high on one</b> and <b>low on the others</b>. This is called a simple structure.
 
-> <b>Example:</b> before rotation, "fast repair" has 0.60 and 0.55. After rotation it has 0.81 and 0.12. Now you see where it belongs.
+> <b>Example:</b> before rotation, "fast repair" has 0.60 and 0.55. After rotation it has 0.80 and 0.15. Now you see where it belongs.
 
 What changes and what stays?
 
@@ -165,7 +165,7 @@ There are two families of rotation. The question behind them is: may the factors
 
 <b>Orthogonal</b> (for example <b>varimax</b>): the factors stay at a right angle, so their correlation is zero. The result is easy to read. And there is no overlap when you use the factors in a regression.
 
-<b>Oblique</b> (for example <b>promax</b> or <b>oblimin</b>): the angle may change, so the factors may correlate. You also get a table that shows how strongly the factors are linked.
+<b>Oblique</b> (for example <b>promax</b> or <b>oblimin</b>): the angle may change, so the factors may correlate. You also get a table that shows how strongly the factors are linked. SPSS then shows two loading tables. Read the <b>Pattern Matrix</b> to see which question belongs where.
 
 > <b>Example:</b> service and trust. A shop with good service will often be trusted more. It would be strange to force these two to have a correlation of zero. So an oblique rotation fits better.
 
@@ -204,7 +204,7 @@ The numbers of the factors mean nothing. Factor 1 is not better than factor 3. I
 
 After you drop a question, run the analysis <b>again</b>. All the loadings change a little, and sometimes another question becomes unclear. Drop one question at a time.
 
-<b>Watch out:</b> do not name a factor after only one question. And check that at least two, better three, questions load high on it. A factor with one question is not a group.`],
+<b>Watch out:</b> do not name a factor after only one question. So check that at least two, better three, questions load high on it. A factor with one question is not a group.`],
     steps: ['The way through a factor analysis', `
 The steps build on each other, like building a house. If you skip one, the next one stands on nothing.
 

@@ -12,7 +12,7 @@ export default String.raw`
 Q A hotel asked 20 questions. The answers on bed, pillow and noise go together. What can factor analysis do with them?
 + Join them into one topic, like "sleep" | Questions that move together have one topic behind them.
 - Predict how many guests will come | For a prediction you need regression.
-- Put the guests into three groups | This is cluster analysis. Factor analysis groups questions.
+- Put the guests into three groups that are alike | This is cluster analysis. Factor analysis groups questions.
 - Compare the hotel with two others | For this you compare means, for example with ANOVA.
 Q You have 30 survey questions, and it is hard to see a picture. Which method makes a few topics out of them?
 + Factor analysis | It finds questions that move together.
@@ -29,12 +29,12 @@ Q Two questions do <b>not</b> move together at all. What does this mean for fact
 + They probably belong to different factors | A factor joins only questions that move together.
 - They surely belong to one factor | One factor needs questions that go together.
 - One of them must be negative | A minus would still be a link. Here there is none.
-- The people have lied | Two questions can simply be about different things.
+- Some people did not give honest answers | Two questions can simply be about different things.
 Q Why is it useful to have 3 factors and not 12 questions?
 ! Think of telling your boss about the result. What is easier to tell?
 + It is easier to understand and to use later | For example as three predictors in a regression.
 - You need fewer people in the report | The people stay the same. You have fewer things to look at.
-- The answers become true | Factor analysis does not change if answers are true.
+- The answers of the people become more exact | Factor analysis does not change the answers.
 - The survey gets shorter for the people | They have already answered all 12 questions.
 Q "Fast repair", "kind staff" and "good hotline" are high for the same people. What is the hidden thing?
 ! Read the three questions. What do all of them talk about?
@@ -84,7 +84,7 @@ Q What does <b>exploratory</b> mean in EFA?
 Q What does <b>confirmatory</b> mean in CFA?
 + You test groups that your theory gives you | The data can confirm them or not.
 - You find new groups by surprise | This is exploratory.
-- You confirm that all people answered | It has nothing to do with who answered.
+- You confirm that all people answered every question | It has nothing to do with who answered.
 - You make the p-value smaller | It is a test and not a way to change p.
 Q First an EFA with 300 people, then a CFA with 300 <b>new</b> people. Why is this a good plan?
 ! The two methods have different jobs. Which job does each one have?
@@ -106,7 +106,7 @@ Q What must you have <b>before</b> a CFA, but not before an EFA?
 + A theory about which question belongs to which factor | Without it you have nothing to confirm.
 - Answers from people | You need them for both.
 - Questions with numbers, for example from 1 to 7 | You need them for both.
-- A computer | You need it for both.
+- At least 1,000 people, so more than you need for an EFA | There is no such rule. What a CFA needs is a theory.
 Q Your theory says two factors. The CFA fits badly. What does this mean?
 ! The theory said how the questions go together. What does a bad fit say about this?
 + The data does not support your two groups | Think again about the theory, or explore the data.
@@ -171,6 +171,7 @@ Q "p = 0.01, so there is no correlation." What is wrong with this sentence about
 - Bartlett is about means | It is about correlations between the questions.
 - Nothing is wrong | Low p: H0 must go. And H0 is "no correlation".
 Q Ten questions were filled with random numbers. What do you expect from Bartlett's test?
+! Random numbers have nothing to do with each other. Is H0 then true or false?
 + A big p-value | Random numbers have nothing in common.
 - A very small p-value | This would mean that the questions are correlated.
 - A p-value of exactly 0 | p is never exactly 0, and here it should be big.
@@ -178,6 +179,7 @@ Q Ten questions were filled with random numbers. What do you expect from Bartlet
 
 @6-eigen ! An eigenvalue is counted in "questions".
 Q A factor has an eigenvalue of 3. What does this mean?
+! One question alone is worth 1. What is 3 worth then?
 + It explains as much as 3 questions together | That is a useful factor.
 - It has 3 questions in it | It can have more or fewer. The number says how much it explains.
 - It explains 3% of all the answers together | You must divide by the number of questions to get a percentage.
@@ -190,7 +192,7 @@ Q A factor has an eigenvalue of 0.6. Do you keep it with the Kaiser rule?
 Q Why is the limit of the Kaiser rule exactly <b>1</b>?
 + One question alone is worth 1 | A factor should be worth more than a single question.
 - p can never be above 1 | This is true, but eigenvalues are not p-values.
-- There is always one factor | There can be many. The 1 is what one question is worth.
+- There is always at least one factor | There can be many. The 1 is what one question is worth.
 - 1 is the highest eigenvalue | Eigenvalues can be much higher, for example 4.1.
 Q You have 10 questions. How big are all eigenvalues <b>together</b>?
 + 10 | Each question brings 1. So all together are worth 10.
@@ -328,7 +330,7 @@ Q Loadings 0.71 and 0.38. Is this a cross-loading with the limit 0.40?
 Q Why are cross-loadings a problem when you <b>name</b> the factors?
 ! You want one name for each group. What if a question stands in two groups?
 + The same question would describe two topics | Then the topics are not clearly different.
-- Names must be short | This has nothing to do with loadings.
+- A name may stand only one time in the table | A name is only a label. The problem is what the question measures.
 - The computer needs one name per question | You name factors and not questions.
 - Two factors may not have a name | Every factor gets a name.
 Q A question loads −0.55 on factor 1 and 0.48 on factor 2. What is this?
@@ -340,7 +342,7 @@ Q A question loads −0.55 on factor 1 and 0.48 on factor 2. What is this?
 Q You have only 4 questions, and one has a cross-loading. What do you think about before you drop it?
 ! You will have fewer questions after it. What else could be gone?
 + If something important is lost | With few questions, each one counts. Maybe you can write it more clearly next time.
-- If the hotel likes it | It is about what the question measures.
+- If its p-value is above 0.05 | A loading table has no p-values. It is about what the question measures.
 - If its mean is high | The mean does not matter for this.
 - Nothing, you must always drop it | You <b>may</b> drop it. Think first.
 Q What do you want to see in a <b>good</b> loading table?
@@ -352,6 +354,7 @@ Q What do you want to see in a <b>good</b> loading table?
 
 @6-rotation ! What changes: the total, or how you see it?
 Q You rotate three factors that explain 60% together. How much do they explain after the rotation?
+! You turn a photo. Is there more to see on it than before?
 + 60% | Rotation does not change the total. It only makes the loadings clearer.
 - 90% | Rotation does not explain more.
 - 20% | You divided by 3. All three together still explain 60%.
@@ -366,33 +369,33 @@ Q Rotation is like turning a photo that hangs crooked. What stays the same?
 + The picture itself | You only see it better. In the same way the total explained stays the same.
 - How easy it is to look at | This is what gets better.
 - Nothing | The picture is still the same. You only turned it.
-- The nail in the wall | This is only a way to explain it. The picture stands for your data.
+- The angle of the photo | This is what you change.
 Q When do you rotate?
 ! You turn the factors. So what must you know about the factors first?
 + After you have chosen the number of factors | You only rotate the factors that you keep.
 - Before you check KMO | First you must know if the data is good enough.
 - After you have named all of the factors | You need the clear loadings to find the names.
 - Before you ask people | You need the answers first.
-Q Before the rotation: 0.55 and 0.50. After it: 0.73 and 0.12. What happened to this question?
+Q Before the rotation: 0.55 and 0.50. After it: 0.74 and 0.07. What happened to this question?
 ! Compare the two pairs of numbers. In which one do you see the place of the question at once?
 + It is clear now where it belongs | It has one high loading and one low one.
 - It explains more people | A question does not explain people.
-- It moved to another survey | It is the same question with the same answers.
+- It now measures something else than before | It is the same question with the same answers.
 - It has a cross-loading now | It had one before. Now only one loading is high.
 Q What does rotation <b>not</b> do?
 + Change how much is explained in total | It only shares it in another way between the factors.
 - Make the loadings clearer | This is what it does. You had to find what it does <b>not</b> do.
 - Help you to name the factors | It does help, because the groups are clearer. You had to find what it does <b>not</b> do.
-- Turn the factors | This is what it does. You had to find what it does <b>not</b> do.
+- Turn the factors so that they fit better | This is what it does. You had to find what it does <b>not</b> do.
 Q Two students have the same data. One rotates, the other does not. What is different?
 + The loadings in their tables | One table is much easier to read.
 - The number of people | They have the same data.
-- The answers | They have the same data.
+- The answers of the people in the data | They have the same data.
 - The total that is explained | Rotation does not change the total.
 Q Which two families of rotation are there?
 ! Think of varimax and of promax. What is different between them?
 + Factors stay uncorrelated, or factors may correlate | Orthogonal (varimax) and oblique (promax, oblimin).
-- For men, or for women | Rotation has nothing to do with who answered.
+- For few questions, or for many questions | The number of questions does not decide this.
 - Before the survey, or after it | You always do it after you have the data.
 - Rotations with people, or rotations with questions | It always works with the loadings of the questions.
 Q Your unrotated table is messy: everything loads a bit on factor 1. What do you do?
@@ -439,7 +442,7 @@ Q Why is an oblique rotation often closer to real life?
 ! Think of price and quality in your own head. Do they have nothing to do with each other?
 + Topics in people's heads are often linked | People who like the service often trust the firm too.
 - It always explains 100% of the answers | No rotation changes how much is explained.
-- It is newer | New does not mean closer to real life.
+- It finds more factors | You choose the number of factors before you rotate.
 - It needs fewer people | It needs the same people.
 Q Orthogonal means "at a right angle". What does this mean for the factors?
 + They are not correlated | Like two streets that go in totally different directions.
@@ -461,7 +464,7 @@ Q You do <b>not know</b> if your factors are correlated. What is a safe way?
 ! One kind lets you see if there is a correlation. The other kind sets it to zero. Which one can answer your question?
 + Start with an oblique rotation and look at the correlation | If it is close to 0, you can still use varimax.
 - Start with varimax and look at the correlation of the factors there | Varimax always gives 0. So you would never find out.
-- Toss a coin | You can find it out with the data.
+- Ask new people first | You can find it out with the data that you have.
 - Do not rotate | Then the loadings stay messy.
 
 @6-pca ! One wants to shrink the data, the other looks for what questions share.
