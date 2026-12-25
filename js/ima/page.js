@@ -96,13 +96,13 @@ export const calm = (rest) => ['run', 'q', 'cards', 'oral', 'report'].includes(r
 const WORDS = {
   '1-5': 'latent variable indicator item', '1-6': 'measurement invariance equivalence translation', '2-2': 'random sample probability sampling stratified cluster', '2-3': 'convenience snowball quota', '2-6': 'likert common method bias',
   '3-1': 'nominal ordinal interval ratio likert', '3-2': 'mean median standard deviation', '3-5': 'straight-lining', '3-6': 'skewness kurtosis normal distribution',
-  '4-1': 'null hypothesis significance', '4-2': 'significance significant', '4-3': 'standard error', '4-4': 'confidence interval significant', '4-5': 'type 1 type 2 error power', '4-6': 'effect size', '4-7': 't-test anova chi-square',
+  '4-1': 'null hypothesis significance', '4-2': 'significance significant', '4-3': 'standard error', '4-4': 'confidence interval significant', '4-5': 'type 1 type 2 error power', '4-6': 'effect size', '4-7': 't-test anova chi-square Levene',
   '5-1': 'regression coefficient', '5-2': 'residual least squares', '5-3': 'adjusted R²', '5-4': 'beta standardized', '5-5': 'collinearity multicollinearity VIF tolerance', '5-6': 'assumptions heteroscedasticity control variable',
   '6-2': 'Bartlett sampling adequacy', '6-3': 'eigenvalue Kaiser scree plot parallel analysis', '6-4': 'cross-loading communality', '6-5': 'varimax oblimin rotation', '6-6': 'principal component',
   '7-1': 'structural equation model', '7-2': 'exogenous endogenous inner outer model measurement structural', '7-3': 'indicator', '7-4': 'covariance LISREL AMOS', '7-5': 'sample size power inverse square root ten times rule', '7-6': 'algorithm weights',
   '8-1': 'measurement model reflective', '8-2': 'outer loading indicator reliability item', '8-3': 'internal consistency composite reliability Cronbach alpha rho', '8-4': 'Cronbach alpha composite reliability formula calculate', '8-5': 'convergent validity average variance extracted', '8-6': 'discriminant validity HTMT', '8-7': 'discriminant validity',
   '9-1': 'resampling significance', '9-2': 't-value p-value confidence interval', '9-3': 'redundancy analysis', '9-4': 'collinearity VIF', '9-5': 'outer weights significance', '9-6': 'reflective formative',
-  '10-1': 'structural model collinearity', '10-2': 'significance beta', '10-3': 'coefficient of determination', '10-4': 'effect size', '10-5': 'Q² Q²predict blindfolding RMSE holdout prediction', '10-6': 'SRMR model fit BIC goodness of fit',
+  '10-1': 'structural model collinearity', '10-2': 'significance beta', '10-3': 'coefficient of determination', '10-4': 'effect size', '10-5': 'Q² Q²predict blindfolding RMSE MAE holdout prediction', '10-6': 'SRMR model fit BIC goodness of fit',
   '11-2': 'indirect effect direct total', '11-3': 'full partial complementary competitive', '11-4': 'parallel serial multiple mediation', '11-5': 'interaction term', '11-6': 'two-stage approach simple slope',
   '12-1': 'importance performance map', '12-2': 'multigroup analysis', '12-3': 'measurement invariance', '12-4': 'higher-order construct', '12-5': 'FIMIX POS unobserved heterogeneity segments',
   '13-1': 'necessary condition analysis NCA', '13-3': 'CE-FDH CR-FDH', '13-4': 'effect size', '14-1': 'part 1 part 2', '14-3': 'checklist reporting',
@@ -558,6 +558,8 @@ function single(it, next = null, link = false) {
   Object.assign(ctx.pageKeys, { '[': () => { if (pv) go(`#/ima/q/${pv.id}`); }, ']': () => { if (nx) go(`#/ima/q/${nx.id}`); } });
   ask(x, { slot: it.id, given, onDone: (ok, a) => { keepLast(it.id, { seed, a }); // the level above the question shows the new state at once
     const v = level(it.id), chip = $('.exhead .lvchip'), dot = $('.lecpath .cur'); chip.className = `lvchip lv${v}`; chip.textContent = LV[v]; dot.className = `lv${v} cur`; } });
+  // the answer box has the focus from the start: Shift + N works there too, as long as it is empty
+  if (calc) $('#num')?.addEventListener('keydown', (ev) => { if (ev.key === 'N' && ev.shiftKey && !ev.repeat && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !ev.target.value) { ev.preventDefault(); $('#newBtn:not(.hidden)')?.click(); } });
 }
 
 // ---------- a practice round ----------

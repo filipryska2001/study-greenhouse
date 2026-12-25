@@ -10,10 +10,11 @@ const ROUND = 'rfl-ima-oral'; // the open round, only in this browser tab: { ids
 
 // ---------- the questions on the own report ----------
 // [group, [key, label, example, type]]. bank.js keeps only these keys. Type n = a whole number, x = a number
+// The number pad of a phone has no minus and no "<", so the path and the p-value get the normal keyboard
 const FIELDS = [
   ['Model', [['out', 'Outcome', 'loyalty'], ['driver', 'Most important driver', 'service'], ['med', 'Mediator', 'trust'], ['form', 'Formative construct', 'service']]],
   ['Data', [['n', 'Number of people', '212', 'n'], ['how', 'How did you find them?', 'social media']]],
-  ['Results', [['item', 'Question with the lowest loading', 'loyal_4'], ['load', 'Its loading', '0.64', 'x'], ['htmt', 'Highest HTMT', '0.58', 'x'], ['r2', 'R² of the outcome', '0.31', 'x'], ['h', 'A hypothesis that is not supported', 'H4'], ['b', 'Its path (β)', '0.09', 'x'], ['p', 'Its p-value', '0.13', 'x'], ['nec', 'A necessary condition (NCA)', 'price fairness'], ['d', 'Its effect size d', '0.20', 'x']]],
+  ['Results', [['item', 'Question with the lowest loading', 'loyal_4'], ['load', 'Its loading', '0.64', 'x'], ['htmt', 'Highest HTMT', '0.58', 'x'], ['r2', 'R² of the outcome', '0.31', 'x'], ['h', 'A hypothesis that is not supported', 'H4'], ['b', 'Its path (β)', '0.09', 'x'], ['p', 'Its p-value', '0.12', 'x'], ['nec', 'A necessary condition (NCA)', 'price fairness'], ['d', 'Its effect size d', '0.20', 'x']]],
 ];
 const ALLF = FIELDS.flatMap((g) => g[1]), LIMIT = { load: [-1, 1], htmt: [0, 3], r2: [0, 1], b: [-3, 3], p: [0, 1], d: [0, 1] };
 // "0,64", ".64", "-0.09", "p = 0.13" and "<0.001" are all fine. Gives the text to show and its value, or null
@@ -36,7 +37,7 @@ const OWN = [
   [8, 'htmt', null, (m) => `Your highest HTMT is ${m.htmt}. What does it tell you?`, ['the limit you chose, 0.85 or 0.90, and why', 'the interval from bootstrapping', 'if it is too high: which two constructs are too much alike']],
   [9, 'out r2', null, (m) => `The R² of ${m.out} is ${m.r2}. Is this good?`, ['say it as percent explained', 'compare it with similar studies', 'a high R² does not prove that the model is right']],
   [10, 'h b p', (v) => v.p >= 0.05, (m) => `${m.h} is not supported (β = ${m.b}, p = ${m.p}). Why?`, ['what you expected', 'two possible reasons: no effect, or a small effect and too few people', '“not supported” does not prove that there is no effect']],
-  [11, 'nec d', (v) => v.d >= 0.1, (m) => `${m.nec} is a necessary condition (d = ${m.d}). What does this mean for a manager?`, ['without enough of it a high outcome is not possible', 'the minimum level from the bottleneck table', 'in NCA, more than this level does not help']],
+  [11, 'nec d', (v) => v.d >= 0.1, (m) => `${m.nec} is a necessary condition (d = ${m.d}). What does this mean for a manager?`, ['without enough of it a high outcome is not possible', 'the minimum level from the bottleneck table', 'more than this level is not needed to make the high outcome possible']],
   [12, 'nec d', (v) => v.d < 0.1, (m) => `The d of ${m.nec} is only ${m.d}. Can you still call it necessary?`, ['the limit is 0.1, and your d is below it', 'a small p-value alone is not enough', 'say it openly: the effect is too small to call it necessary']],
   [13, 'out driver', null, (m) => `A manager reads only one page of your report. What do you say about ${m.driver} and ${m.out}?`, ['one clear piece of advice', 'the number behind it', 'how sure you are']],
 ];
@@ -89,7 +90,7 @@ function start(api, list) {
     <p class="muted small">${N} questions, ${MIN} minutes on the clock.</p>
     <details class="panel imaall imaown" id="own"><summary>Questions on my own report</summary>
       <p class="muted">Fill in what you know. Every field may stay empty. It is saved only in this browser and in your backup file. Please write no names of people or firms.</p>
-      ${FIELDS.map(([g, l]) => `<fieldset><legend>${g}</legend>${l.map(([k, label, ex, type]) => `<div class="imaf1"><label for="me-${k}">${label}</label><input id="me-${k}" data-k="${k}" maxlength="40" autocomplete="off" ${type ? 'inputmode="decimal"' : ''} placeholder="e.g. ${ex}" aria-describedby="no-${k}" value="${ctx.esc(mine()[k] || '')}"><span class="small" id="no-${k}" role="status"></span></div>`).join('')}</fieldset>`).join('')}
+      ${FIELDS.map(([g, l]) => `<fieldset><legend>${g}</legend>${l.map(([k, label, ex, type]) => `<div class="imaf1"><label for="me-${k}">${label}</label><input id="me-${k}" data-k="${k}" maxlength="40" autocomplete="off" ${type && k !== 'b' && k !== 'p' ? 'inputmode="decimal"' : ''} placeholder="e.g. ${ex}" aria-describedby="no-${k}" value="${ctx.esc(mine()[k] || '')}"><span class="small" id="no-${k}" role="status"></span></div>`).join('')}</fieldset>`).join('')}
       <p><button type="button" class="btn small ghost" id="del">Delete my answers</button></p>
       <p id="count" role="status"></p><div id="mine"></div></details>
     <h2>All questions</h2><p class="muted">Try this order: what you did, why you did it, and what the weak point is. These questions are our own guesses, not from the teacher.</p>
@@ -120,7 +121,7 @@ function start(api, list) {
 // ---------- the round ----------
 function round(api, list, R) {
   const { app, ctx, crumbs } = api, $ = (s) => app.querySelector(s), all = [...list, ...ownList(ctx.esc)], of = (k) => all.find((x) => x.k === k);
-  R.ids = R.ids.filter(of); if (!R.ids.length) return location.replace('#/ima/oral'); // an own question whose fields are empty by now
+  R.i -= R.ids.slice(0, R.i).filter((k) => !of(k)).length; R.ids = R.ids.filter(of); if (!R.ids.length) return location.replace('#/ima/oral'); // an own question whose fields are empty by now
   if (R.end || R.i >= R.ids.length) return done(api, list, R, of);
   const x = of(R.ids[R.i]), n = R.ids.length;
   ctx.setTitle('Oral practice'); document.body.classList.add('hasbar');
