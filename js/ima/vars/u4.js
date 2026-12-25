@@ -61,7 +61,7 @@ Q Four countries are compared on trust. What is H0?
 - One country is higher than the rest | This is a difference. It belongs to H1.
 - Two are the same and two are not | This is a difference. It belongs to H1.
 
-@4-pmean ! p starts with "if nothing is going on …".
+@4-pmean ! p looks at a world where H0 is true. What does it count there?
 Q What does p = 0.01 tell you?
 + If nothing is going on, a result like this is rare: 1% of samples | So you do not believe that nothing is going on.
 - The chance that H0 is true is 1% | p starts from the idea that H0 <b>is</b> true. It cannot also be the chance for it.
@@ -74,6 +74,7 @@ Q What does p = 0.40 tell you?
 - 40% of the difference is real | p does not cut the difference into parts.
 - H0 is proven | A big p never proves H0. Maybe the sample was too small.
 Q Which sentence about the p-value is <b>right</b>?
+! What do you pretend at the start: that there is an effect, or that there is none?
 + It starts from the idea that H0 is true | Then it asks how often you would get a result like yours or stronger.
 - It starts from the idea that H1 is true | It is the other way round. You act as if nothing is going on.
 - It is the chance that you made a typing mistake | p has nothing to do with typing.
@@ -98,8 +99,8 @@ Q What does a p-value <b>not</b> tell you?
 ! You can have a tiny p for a tiny gap when the sample is huge. So what can you not read from p?
 + How big the difference is | For the size you look at the two means.
 - How rare your data is, if H0 is true | This is exactly what p tells you. You had to find what it does <b>not</b> tell.
-- If you reject H0 at the 5% level | You compare p with 0.05. So p does help with this.
-- If luck is a good explanation | A small p says that luck is not a good explanation. So p does help with this.
+- If the result is significant at the 5% level | You compare p with 0.05. So p does tell you this.
+- Which of two results speaks more strongly against H0 | The smaller p speaks more strongly against H0. So p does tell you this.
 Q p = 0.02 means: in 100 studies where <b>nothing</b> is going on, how many would show a result this strong or stronger?
 + About 2 | 0.02 = 2 of 100. That is rare, so you doubt that nothing is going on.
 - About 98 | These would show a weaker result.
@@ -123,7 +124,7 @@ Q The 95% confidence interval of a difference is [0.2; 0.9]. What do you say?
 + Significant, zero is not inside | "No difference" is not one of the likely values.
 - Not significant, zero is inside | The range starts at 0.2. Zero is outside.
 - Not significant, the range is above zero | Above zero is fine. It means that zero is not inside, so it is significant.
-- You cannot say this without p | You can. If zero is outside of the 95% interval, p is below 0.05.
+- You cannot say this without p | For a normal t-test you can. If zero is outside of the 95% interval, p is below 0.05.
 Q The interval is [−0.6; −0.1]. Is the effect significant at 5%?
 + Yes, zero is not inside | Both ends are below zero. The effect is negative and real.
 - No, both numbers are negative | A minus only shows the direction. Zero is not inside, so it is significant.
@@ -152,10 +153,11 @@ Q The interval for the effect of price is [−0.02; 0.30]. The boss says: "It is
 - Wrong, it is surely negative | Most of the range is above zero. You just cannot be sure.
 - Right, the middle of the interval is well above zero | The middle is 0.14. But the range still holds zero.
 Q p = 0.03 for a difference. What do you expect for the 95% interval?
+! Is this result significant at 5%? What does that say about zero?
 + Zero is not inside | p below 0.05 and "no zero in the 95% interval" say the same thing.
 - Zero is inside | Then p would be above 0.05.
 - It goes from 0 to 0.03 | p is not an end of the interval.
-- It is empty | An interval always has a lower and an upper end.
+- Its middle is exactly 0 | Then zero would be inside, and p would be above 0.05.
 Q What makes a confidence interval <b>smaller</b>?
 ! The interval is small when you know the true value well. What helps you to know it well?
 + More people in the sample | Less noise means that you know the true value better.
@@ -208,11 +210,11 @@ Q In a study, H0 is <b>true</b>, but you reject it. What did you do?
 - A Type II error |
 - A right decision |
 - Nothing, this cannot happen | It can. With a 5% level it happens in 5 of 100 studies where H0 is true.
-Q A firm tests 20 ads that all do nothing, each at the 5% level. How many will look good by luck?
+Q A firm tests 20 ads that all do nothing, each at the 5% level. How many will give a significant result, only by luck?
 ! At the 5% level, luck gives an alarm in 5 of 100 tests. How many is that for 20 tests?
 + About 1 | 5% of 20 is 1. That is a false alarm.
 - About 10 | This would be 50%. The level is 5%.
-- All 20 | They do nothing. Only luck can make one look good.
+- All 20 | They do nothing. Only luck can make a result significant.
 - Surely none | Luck can fool you. With 20 tests you expect about one false alarm.
 Q Why is a Type I error a problem for a manager?
 ! The study says "it works", but it does not. What will the manager do now?
@@ -233,7 +235,7 @@ Q What is the name for the risk of a <b>false alarm</b>?
 - n | This is the number of people.
 
 @4-type2 ! What is true, and what does the study say?
-Q A new lamp really saves power. A study with 12 homes finds "no effect". What is this?
+Q A new lamp really uses less electricity. A study with 12 homes finds "no effect". What is this?
 + A Type II error | The effect is there, but the small study missed it.
 - A Type I error |
 - A right decision |
@@ -259,7 +261,7 @@ Q How can you make a Type II error <b>less</b> likely?
 + Ask more people | Less noise makes a real effect easier to see.
 - Ask fewer people | More noise hides the effect even better.
 - Use a stricter level, like 1% | Then you need stronger data, and you miss real effects more often.
-- Use the word "surely" in the report | Words do not change what the data can show.
+- Report p with more decimals | This does not change what the data can show.
 Q A doctor's test says "healthy", but the person is ill. "Ill" is the effect. Which error is this?
 + A Type II error | The illness is there, and the test missed it.
 - A Type I error | This would be "ill" for a healthy person.
@@ -269,7 +271,7 @@ Q Why is a Type II error a problem for a firm?
 ! The idea works, but the study says "no effect". What will the firm do now?
 + It drops a good idea | The idea works, but the study did not see it.
 - It pays for a bad idea | This is what happens after a Type I error.
-- It gets too many customers | The error is about a conclusion and not about customers.
+- It believes in an effect that is not there | This is a false alarm, a Type I error.
 - It has too much power | Too little power is the problem. That is why the effect was missed.
 Q Beta is 20%. How often do you <b>find</b> an effect that is really there?
 ! You miss it in 20 of 100 studies. What happens in the others?
@@ -335,7 +337,7 @@ Q When should you think about power?
 ! When can you still change the number of people?
 + Before you collect the data | Then you can still decide to ask more people.
 - After you have written the report | Then you cannot ask more people any more.
-- Only when p is below 0.05 | If you found the effect, you had enough power. You need to plan it before.
+- Only when p is below 0.05 | A weak study also finds something now and then, by luck. So a small p does not show that you had enough power. Plan it before.
 - Never, the program does it | The program cannot ask more people for you.
 Q Power is a <b>chance</b>. A chance for what?
 ! Which of the two errors gets smaller when you have more power?
@@ -355,7 +357,7 @@ Q You plan 60 people and have only 45% power. What helps most?
 + Plan 200 people | More people mean less noise. So a real effect is easier to see.
 - Plan 30 people | Then you have even less power.
 - Use a 1% level | A stricter level makes it harder to find an effect.
-- Use more colours in the survey | This does not change the noise in your result.
+- Look for a smaller effect | A small effect is harder to see, so you have even less power.
 Q What happens to power when you go from a 5% to a 1% level?
 ! A stricter limit is harder to pass. Is it now easier or harder to find a real effect?
 + It goes down | You need stronger data now. So you miss real effects more often.
@@ -367,16 +369,16 @@ Q For which effect do you have the <b>most</b> power, with the same 100 people?
 - A very small effect | Small effects hide in the noise. You need many people for them.
 - An effect of zero | There is nothing to find.
 - It is the same for all | The size of the effect matters a lot.
-Q What are the three ways to more power?
+Q Which list has <b>only</b> things that give more power?
 + More people, a bigger effect, a less strict level | All three make it easier to see a real effect.
 - Fewer people, a bigger effect, a stricter level | Only the bigger effect is right. The other two take power away.
-- More questions, more countries, more pages | None of these makes the result less noisy.
-- A longer H0, a shorter H1, a new title | Words do not change power.
+- Fewer people, a smaller effect, a less strict level | Only the last one gives more power.
+- More people, a smaller effect, a stricter level | Only the first one gives more power.
 Q Why do more people give more power?
 + The standard error gets smaller | The result jumps around less by luck. So a real effect stands out.
 - The effect gets bigger | The effect in the population stays the same. You only see it better.
 - The level gets softer | The level stays where you set it.
-- The people try harder | It is not about how hard people try.
+- The people get more alike | They stay as different as before. Only the result of the sample gets more exact.
 Q A friend wants more power and says: "I will just use a 10% level." What is the price for this?
 ! A softer level makes the alarm ring more easily. Also when there is no fire?
 + More false alarms | You find more real effects, but you also believe in more effects that are not there.
@@ -390,6 +392,7 @@ Q You look for a very <b>small</b> effect. What does this mean for your plan?
 - You need a stricter level | This makes it even harder to see.
 - You need no test | Without a test you cannot tell it from luck.
 Q Which change does <b>not</b> give you more power?
+! Three of these change the data or the rule. Which one changes neither?
 + Sending the same results to more managers | This only changes who reads the report. The data stays the same.
 - Asking 500 and not 200 people | This gives more power. You had to find the one that does <b>not</b>.
 - Using a 10% and not a 5% level | This gives more power, with more false alarms as the price. You had to find the one that does <b>not</b>.
@@ -403,14 +406,14 @@ Q It is hard to hear a friend in a loud room. What is "asking more people" like?
 ! The voice of your friend is the effect. What disturbs you?
 + Turning down the noise in the room | The voice (the effect) stays the same, but now you can hear it.
 - Making the room louder | This would hide the voice even more.
-- Going home | Then you never hear the voice.
+- Listening to another friend | This would be another effect, and not a clearer view of the same one.
 - Asking the friend to be quiet | This would be a smaller effect.
 
 @4-big ! Ask two questions: is it real, and is it big?
 Q 80,000 app users: version A gives 4.21 stars, version B 4.23. p = 0.001. What is the best conclusion?
 + It is real, but too small to matter | 0.02 stars will not change what users do.
 - Version B is much better than A | The gap is only 0.02 stars. A small p does not mean a big gap.
-- It is only luck | p = 0.001 says that luck is not a good explanation.
+- It is only luck, so nobody should use this | p = 0.001 says that luck is not a good explanation.
 - The test is broken | The test is fine. With so many people it sees tiny gaps.
 Q 30 people tested a new chair. The gap in comfort is 1.4 of 7 points, p = 0.09. What is the best conclusion?
 + It could be big, but it is not shown yet | The gap looks big, but with so few people it can still be luck. Ask more people.
@@ -426,14 +429,14 @@ Q Which number tells you if an effect is <b>big enough</b> to matter?
 Q With a <b>very big</b> sample, what happens to tiny differences?
 ! With 50,000 people there is almost no noise. What can you see then?
 + They can become significant | There is so little noise that the test sees even tiny gaps.
-- They become big | The gap stays tiny. Only the p-value gets small.
+- They become bigger than before | The gap stays tiny. Only the p-value gets small.
 - They go away | They stay as they are.
 - They are never significant | It is the other way round. In a small sample they are hard to see.
 Q A shop finds that blue bags sell 0.1% better than red ones, p < 0.001. Changing all bags costs a lot. What is the best advice?
 + Do not change, the gain is tiny | It is real, but it is not worth the money.
 - Change at once, p is very small | A small p says that it is real. It does not say that it is worth it.
 - Test again, it must be luck | p < 0.001 makes luck a bad explanation.
-- Sell no bags any more | Nothing in the result says this.
+- Ask fewer people, so that p gets bigger | You would only hide a real result. The size of the gap counts here.
 Q What does "significant" mean in statistics?
 ! In daily life the word means "important". In a test it answers another question. Which one?
 + Probably not just luck | It does not mean "important" or "big".
@@ -442,7 +445,7 @@ Q What does "significant" mean in statistics?
 - Proven for all time | A test never proves anything for all time.
 Q Two results: A has a gap of 0.9 points and p = 0.01. B has a gap of 0.04 points and p = 0.0001. Which one matters more to a manager?
 + A, it is real and big | Both are real, but only A is big enough to feel.
-- B, its p is smaller | A smaller p does not mean a bigger effect. 0.04 points is almost nothing.
+- B, its p is much smaller | A smaller p does not mean a bigger effect. 0.04 points is almost nothing.
 - Both the same | Both are significant, but the gaps are very different.
 - None, both are luck | Both p-values are far below 0.05.
 Q Why should you always write the <b>size</b> next to the p-value?
@@ -451,11 +454,11 @@ Q Why should you always write the <b>size</b> next to the p-value?
 - The p-value is always wrong | It is not wrong. It just answers only one of two questions.
 - The size makes p smaller | Writing it down does not change p.
 - A report must have as many numbers as it can | It is not about how many. These two numbers answer two different questions.
-Q 100,000 guests: women give 8.31, men 8.30, p = 0.02. A newspaper writes: "Women love hotels more!" What is wrong?
+Q 400,000 guests: women give 8.31, men 8.30, p = 0.02. A newspaper writes: "Women love hotels more!" What is wrong?
 + The gap of 0.01 is almost nothing | It may be real, but nobody would feel it.
-- The p-value is too high | 0.02 is below 0.05. It is significant.
+- The p-value is too high for this claim | 0.02 is below 0.05. It is significant.
 - Men gave a higher number | 8.30 is lower than 8.31. But the gap is almost nothing.
-- There were too few guests | 100,000 is very many. That is why such a tiny gap is significant.
+- There were too few guests | 400,000 is very many. That is why such a tiny gap is significant.
 Q You find a tiny but significant effect. What do you write?
 + "The effect is real but very small" | This is honest and tells the reader both things.
 - "The effect is very strong" | Significant does not mean strong.
