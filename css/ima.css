@@ -1,7 +1,7 @@
 /* International Market Analytics: lessons, quiz cards, table reading, cards to learn by heart, practice test.
    Uses the site's colours (variables in style.css), so light and dark both work. */
 .imasteps + .panel { margin-top: 18px; }
-.imatools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 18px 0 0; }
+.imatools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0 0; }
 .imatool, .imastep { font: inherit; color: var(--ink); text-align: left; text-decoration: none; cursor: pointer; display: flex; transition: transform .3s, border-color .2s, box-shadow .3s; }
 .imatool { flex-direction: column; gap: 3px; padding: 16px 20px; }
 .imatool b, .imastep b { font-size: 1.04rem; font-weight: 600; }
@@ -174,3 +174,13 @@ html.workview .imalesson .exbtns { flex-wrap: wrap; } @media (max-width: 1340px)
   :root[data-course="ima"] :is(body, main#app, .imalesson, .imalesson > #q, .exgrid, .left, .rightcol), :root[data-course="ima"] { display: block !important; width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important; position: static !important; margin: 0 !important; padding: 0 !important; }
   :root[data-course="ima"] .panel { box-shadow: none !important; break-inside: avoid; margin-top: 12px !important; } :root[data-course="ima"] :is(.imadeep, .imatext, .imaq1) { break-inside: auto; }
 }
+.imause { display: none; }
+@media (max-width: 700px) { .imause { display: block; margin: 12px 0 0; } .imause .btn { width: 100%; } }
+/* limits and words, my mistakes (js/ima/pages.js): the same columns in every table of the page */
+.imalim table.data { display: table; table-layout: fixed; width: 100%; } .imalim td { overflow-wrap: break-word; line-height: 1.5; }
+.imalim th:nth-child(1) { width: 34%; } .imalim th:nth-child(3) { width: 21%; } .imalim.words th:nth-child(1) { width: 36%; }
+.imatext + .imatext { margin-top: 16px; } .imatext > h2:first-child { font-size: 1.3rem; }
+.imadeep > details:first-child { border-top: 0; padding-top: 0; }
+html:not(.workview) .imawideb { display: none; } .imawideb { margin-bottom: 10px; }
+dialog.imawide .imadeep { border: 0; box-shadow: none; padding: 0; background: none; }
+.todaynote { margin: 2px 0 0; }

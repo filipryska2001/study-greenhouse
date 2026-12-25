@@ -423,7 +423,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
       const base = hintsFor(q); hints = t === 'xl' ? base : [...base.slice(0, -1), `${base[base.length - 1].replace(/<div data-xl="list">[\s\S]*$/, '')}${howHTML(q, x.id, t)}`];
       $('#solution', box).innerHTML = stepsHTML(q, solution(q, x.id, t)); drawHints(); cellNames();
     };
-    sheet = wireTools({ q, id: x.id, inp, cellBtn: $('#cell', box), grid: $('.exgrid', box), st, keep, changed: cellNames, onTool }); cellNames();
+    sheet = wireTools({ q, id: x.id, inp, cellBtn: $('#cell', box), grid: $('.exgrid', box), st, keep, changed: cellNames, onTool, undo: ctx.toastUndo }); cellNames();
     const sol = $('#solution', box), solBtn = document.createElement('button');
     solBtn.type = 'button'; solBtn.id = 'solBtn'; solBtn.className = 'btn ghost big'; solBtn.textContent = 'Show solution'; solBtn.title = 'Show solution (S)'; btn.before(solBtn);
     const mine = () => { inp.classList.remove('okin', 'badin'); inp.removeAttribute('aria-invalid'); };
@@ -447,7 +447,8 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
       const p = sheet.read((t) => parseAnswer((q.up ? t.replace(/(\d)\s+[a-z]+\.?$/i, '$1') : t).replace('−', '-'))); let c = null; // "511 people" is a number too
       if (p?.error) return unread(p.error);
       if (p) { c = q.pct ? (p.alt !== undefined ? [p.v, p.alt] : [p.v]) : candidates(p, 'num'); if (q.pct && !p.pct && Math.abs(p.v) < 1) c.push(p.v * 100); }
-      const r = checkCalc(q, c);
+      let r = checkCalc(q, c);
+      if (!r.ok && !r.empty) { const other = sheet.misread(); if (other) r = { ok: false, msg: other }; } // in SmartPLS: another cell of the report was clicked
       if (r.empty) return unread(inp.value.trim() ? 'I cannot read this as a number. Type a number, for example 0.512, or a cell of the spreadsheet, for example B4.'.replace(/, or a cell.*/, (t) => (toolOf(st) === 'xl' ? t : '.')) : r.msg);
       if (r.ok) { st.done = 1; st.good = inp.value; keep(); solved(r.msg); next.focus({ preventScroll: true }); return reveal(fb); }
       inp.classList.remove('okin'); inp.classList.add('badin'); inp.setAttribute('aria-invalid', 'true');
@@ -511,7 +512,7 @@ const calcHTML = (q) => `<div class="imanum"><label for="num">${q.label}</label>
 const readHTML = (q) => `<p class="imapick">Pick <b>one</b> answer in every line. Only one is right.</p><div class="imarows">${q.parts.map((p, i) => `<div class="imarow"><div class="imalab" id="lab${i}">${minus(p.label)}</div><div class="imasel" role="radiogroup" aria-labelledby="lab${i}" aria-describedby="why${i}">${p.o.map((t) => `<button type="button" role="radio" aria-checked="false">${t}</button>`).join('')}</div><div class="imawhy" id="why${i}"></div></div>`).join('')}</div>`;
 const orderHTML = (q) => `<p class="imapick">Tap the steps in the right order. Tap a step again to take it back.</p><div class="imaos">${q.mix.map((v) => `<button type="button" class="imao imaord"><span class="exnum"></span><span>${q.list[v]}</span></button>`).join('')}</div>`;
 // way = solution() of tools.js: the same steps in SPSS, SmartPLS or R. Without it: the cells of the spreadsheet
-const stepsHTML = (q, way = null, p = !way && q.xl && place(q)) => `<h3>Step-by-step solution</h3>${way?.head || ''}<ol>${q.steps.map((s, i) => `<li><div>${s.t}</div><code class="xl">${s.shown} = ${minus(num(s.v))}</code>${p ? `<div class="imaxl" data-xl="${i}">${xlLine(p.steps[i])}</div>` : way?.step?.(i) || ''}</li>`).join('')}</ol>${way?.foot || ''}${p ? `<p class="muted small" data-xl="note">${xlNote(p)}</p>` : ''}<div class="final">${q.label.replace(/ in %$/, '')}: <b>${fmt(q)}</b></div>${q.verdict ? `<p class="imaverdict">${q.verdict}</p>` : ''}`;
+const stepsHTML = (q, way = null, p = !way && q.xl && place(q)) => `<h3>Step-by-step solution</h3>${way?.head || ''}<ol>${q.steps.map((s, i) => `<li><div>${s.t}</div><code class="xl">${s.shown} = ${minus(num(s.v))}${q.up && i === q.steps.length - 1 ? `, rounded up: ${fmt(q)}` : ''}</code>${p ? `<div class="imaxl" data-xl="${i}">${xlLine(p.steps[i])}</div>` : way?.step?.(i) || ''}</li>`).join('')}</ol>${way?.foot || ''}${p ? `<p class="muted small" data-xl="note">${xlNote(p)}</p>` : ''}<div class="final">${q.label.replace(/ in %$/, '')}: <b>${fmt(q)}</b></div>${q.verdict ? `<p class="imaverdict">${q.verdict}</p>` : ''}`;
 
 const stepsList = (q) => `<ol>${q.steps.map((s) => `<li>${s.t}<br><code>${s.shown} = ${minus(num(s.v))}</code></li>`).join('')}</ol>`;
 

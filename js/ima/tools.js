@@ -3,7 +3,7 @@
 import { esc } from '../core.js';
 import { answerFrom, fmtAns, fly, loadHelp, helpError } from '../ansfield.js';
 import { sheetHTML, wireSheet, workOf, keepWork } from './calcsheet.js';
-import { num } from './kit.js';
+import { num, mistakeOf } from './kit.js';
 import { inR, inSpss } from './tools/translate.js';
 import { project, wayTo, cellOf } from './tools/pls.js';
 
@@ -95,9 +95,10 @@ export function wireTools({ q, id, inp, cellBtn, grid, st, keep, changed, onTool
   return {
     Model: xl.Model,
     read: (parse) => (tool === 'xl' ? xl.read(parse) : answerFrom(inp.value, links[0], (t) => { const v = views[tool]?.valueOf?.(String(t).trim()); return typeof v === 'number' ? { v, pct: false } : parse(t); })),
+    misread: () => (tool === 'pls' && links[0] && inp.value.trim() === links[0].txt && views.pls?.misread?.(links[0].v)) || '',
     explain: async (el) => {
       if (tool === 'xl') return xl.explain(el);
-      try { await open(tool); const l = links[0], v = l && inp.value.trim() === l.txt ? l.v : parseFloat(inp.value.replace(/,/g, '').replace('−', '-')); el.innerHTML = `<div class="xp">${views[tool].explain(v)}</div>`; } catch (e) { el.innerHTML = helpError(e); }
+      try { await open(tool); const l = links[0], v = l && inp.value.trim() === l.txt ? l.v : parseFloat(inp.value.replace(/,/g, '').replace('−', '-')); const typed = !l || inp.value.trim() !== l.txt, known = tool === 'pls' ? '' : mistakeOf(q, v, typed ? (inp.value.split(/[.,]/)[1] || '').length : null); el.innerHTML = `<div class="xp">${known ? `<p>${known}</p>` : ''}${views[tool].explain(v)}</div>`; } catch (e) { el.innerHTML = helpError(e); }
     },
   };
 }

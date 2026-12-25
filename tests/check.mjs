@@ -144,9 +144,9 @@ for (let s = 1; s <= Math.max(SEEDS, n); s++) {
   } catch (err) { fail(`${id}: ${err.message}`, `seed ${seed}`); }
 }
 const long = longest.filter((x) => x > 0).length; // questions with numbers: in most of the draws of this version
-if (long > 4) warn(`Market Analytics ${it.u}/${it.id}: the right option is the longest one in ${long} of ${n} versions (at most 4). Make one wrong option longer`); }
+if (long > 4) fail(`Market Analytics ${it.u}/${it.id}: the right option is the longest one in ${long} of ${n} versions (at most 4). Make one wrong option longer`); }
 // the mock exam takes some tips out of the questions (TIPS in bank.js): it only finds them when the words are exactly the same
-for (const [t] of bank.TIPS) if (!asked.some((q) => q.includes(t))) warn(`Market Analytics: no question has this tip of TIPS in js/ima/bank.js any more`, t);
+for (const [t] of bank.TIPS) if (!asked.some((q) => q.includes(t))) fail(`Market Analytics: no question has this tip of TIPS in js/ima/bank.js any more`, t);
 
 // ---- Market Analytics: things that were wrong once ----
 {
@@ -161,7 +161,7 @@ for (const [t] of bank.TIPS) if (!asked.some((q) => q.includes(t))) warn(`Market
   const COMMAND = /^(take|find|divide|multiply|add|square it|square the|square every|subtract|work|count|the|an?) /i, NOISE = /\bthe (take|find|divide|multiply|add|square it|square the|square every) /i;
   for (const it of bank.ITEMS) if (it.kind === 'calc') for (let v = 0; v < vary.versions(it); v++) {
     const q = bank.makeQ(it.id, vary.versions(it) * 7 + v), w = `${it.id} version ${v}`, home = {}; q.sheet[0].forEach((row, i) => row.forEach((x, k) => { home['ABCDEFGH'[k] + (i + 1)] = String(x); }));
-    q.steps.forEach((s, i) => { if (!s.n) warn(`Market Analytics ${w}: step ${i + 1} has no short name (n)`, s.t); else if (COMMAND.test(s.n) || /[.:]$/.test(s.n)) fail(`Market Analytics ${it.id}: the name of step ${i + 1} is not a noun`, s.n); });
+    q.steps.forEach((s, i) => { if (!s.n) fail(`Market Analytics ${w}: step ${i + 1} has no short name (n)`, s.t); else if (COMMAND.test(s.n) || /[.:]$/.test(s.n)) fail(`Market Analytics ${it.id}: the name of step ${i + 1} is not a noun`, s.n); });
     const end = q.xl[q.xl.length - 1].cell, right = Object.fromEntries(q.xl.map((x) => [x.cell, x.f]));
     for (const x of q.xl) for (const [a, b] of [[/\//, '*'], [/\*/, '/'], [/\+/, '-'], [/\^2/, ''], [/SQRT|SUMSQ/, 'SUM']]) {
       const f = x.f.replace(a, b), m = new SheetModel({ ...home, ...right, [x.cell]: f }), got = m.value(end); if (f === x.f || typeof got !== 'number' || Math.abs(got - q.value) < 1e-6) continue;
