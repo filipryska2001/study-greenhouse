@@ -1401,7 +1401,7 @@ const SHORTCUTS = [
 function showShortcuts() {
   const d = document.getElementById('kbdDlg') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'kbdDlg', className: 'smalldlg' }));
   d.innerHTML = `<div class="dlghead"><b>Keyboard shortcuts</b><button class="btn small ghost" data-x="close">Close</button></div>
-    <div class="kbdlist">${(course.page && placeOf(location.hash) ? [...SHORTCUTS.filter(([k]) => !/^R/.test(k)), ['1  to  5', 'Pick an answer']] : SHORTCUTS).map(([k, t]) => `<div><span>${k.split('  ').map((x) => /^(or|and|to)$/.test(x.trim()) ? `<i>${x.trim()}</i>` : `<span class="kbd">${x.trim()}</span>`).join(' ')}</span><span>${t}</span></div>`).join('')}</div>
+    <div class="kbdlist">${(course.page && placeOf(location.hash) ? [...SHORTCUTS.filter(([k]) => !/^R/.test(k)), ['Shift  N', 'New question, when N gives new numbers'], ['1  to  5', 'Pick an answer']] : SHORTCUTS).map(([k, t]) => `<div><span>${k.split('  ').map((x) => /^(or|and|to)$/.test(x.trim()) ? `<i>${x.trim()}</i>` : `<span class="kbd">${x.trim()}</span>`).join(' ')}</span><span>${t}</span></div>`).join('')}</div>
     <p class="muted small">Letter shortcuts work when you are not typing in a box.</p>`;
   d.querySelector('[data-x="close"]').onclick = () => d.close();
   if (!d.open) d.showModal();
