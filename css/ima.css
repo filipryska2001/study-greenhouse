@@ -117,7 +117,7 @@ html.workview .imalesson > :is(.imabar, .imatop, .exhead, .lecpath) { grid-colum
 .imafig .ln2 { stroke: var(--clay); stroke-width: 2.4; fill: none; stroke-linecap: round; } .imafig .ln2.alt { stroke: var(--sage); stroke-dasharray: 7 5; }
 .imafig .ax { stroke: var(--btnline); stroke-width: 1.3; fill: none; } .imafig .dash { stroke: var(--btnline); stroke-dasharray: 5 5; }
 .imafig .pt { fill: var(--sage); stroke: var(--paper); stroke-width: 1.5; } .imafig .zone { fill: var(--clay2); }
-.imafig .tx { fill: var(--ink); font-size: 14px; } .imafig .tx.s { font-size: 12.5px; fill: var(--ink2); } .imafig .tx.b { font-weight: 600; }
+.imafig .tx { fill: var(--ink); font-size: 14px; } .imafig .tx.s { font-size: 12.5px; fill: var(--ink2); } .imafig .tx.b { font-weight: 600; } .imafig .hal { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
 
 .imafigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 14px; margin: 16px 0; } .imafigs .imafig { margin: 0; }
 
