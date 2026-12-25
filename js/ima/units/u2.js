@@ -44,7 +44,7 @@ export default {
       <li>Pretest, in the languages you will use.</li>
       <li>Send out the survey.</li></ol>` },
     { t: 'Answer scales, and one hidden trap', c: '2-cmb', h: `
-      <p>A <b>Likert scale</b> lets people say how much they agree, often from 1 (not at all) to 7 (fully). Label the scale clearly and give it the same distance on both sides of the middle.</p>
+      <p>A <b>Likert scale</b> lets people say how much they agree, often from 1 (not at all) to 7 (fully). Label the scale clearly and make it <b>balanced</b>: the same number of answers on the good side and on the bad side, with the same distance to the middle. Every person must also find exactly one answer that fits. So write the age groups 18 to 29 and 30 to 39, not 18 to 30 and 30 to 40.</p>
       <p>The trap is called <b>common method bias</b>. When the same person answers everything, in the same survey, at the same time, the answers can hang together just because of the method. For example, a person in a good mood gives high numbers everywhere. Then a link often looks stronger than it is. (Sometimes it can also look weaker.)</p>
       <p>The best help: get the <b>outcome</b> from another source. The outcome is the result you want to explain, here loyalty. If trust comes from the survey and loyalty from real sales numbers, the two no longer share the same method.</p>
       <p>These things also help a bit, but all answers still come from the same person:</p>
@@ -169,6 +169,11 @@ export default {
       [2, 3, 'You translated before the questions were written. You need a finished text before you can translate it.'],
       [3, 4, 'You did the pretest before the translation. Then nobody tests the translated text, and mistakes in it stay hidden.'],
       [4, 5, 'You sent out the survey before the pretest. Then it is too late to repair unclear questions.']]),
+    mc('2-scale', 'Which answer scale is balanced?', 'very bad, bad, neutral, good, very good', [
+      ['bad, quite good, good, very good, excellent', 'Four of the five answers are good and only one is bad. This pushes people to a good answer.'],
+      ['poor, okay, good, great, perfect', 'Only one answer is really bad. So people with a bad opinion have less choice than people with a good one.'],
+      ['very bad, neutral, good, very good', '"Bad" is missing. There are two good answers but only one bad answer.']],
+      'Two bad and two good answers, with a neutral one in the middle. Both sides have the same steps.', 'Count the good and the bad answers.'),
   ],
   cards: [
     ['Stratified or cluster: which one uses all the groups?', 'Stratified: draw people from <b>every</b> group. Cluster: draw <b>some</b> groups and ask people there.'],
