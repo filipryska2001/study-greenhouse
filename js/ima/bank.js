@@ -35,23 +35,28 @@ function read() {
   const items = {}; for (const [k, v] of Object.entries(obj(s.items))) if (byId[k] && v && typeof v === 'object') items[k] = { n: +v.n || 0, ok: +v.ok || 0, run: +v.run || 0, last: +v.last || 0, miss: v.miss ? 1 : 0 };
   const seen = {}; for (const u of UNITS) seen[u.n] = (Array.isArray(s.seen?.[u.n]) ? s.seen[u.n] : []).map(Number).filter((i, k, l) => Number.isInteger(i) && i >= 0 && i < u.lesson.length && l.indexOf(i) === k);
   const cards = {}; for (const [k, v] of Object.entries(obj(s.cards))) if (/^\d+-\d+$/.test(k) && v && typeof v === 'object') cards[k] = { box: Math.min(4, Math.max(0, Math.trunc(+v.box) || 0)), last: +v.last || 0 };
-  const okList = (l) => (Array.isArray(l) ? l.filter((x) => x && byId[x.id] && +x.seed > 0) : []);
-  const run = s.run && okList(s.run.list).length ? { title: String(s.run.title || 'Practice'), back: /^#\/ima[\w/-]*$/.test(s.run.back) ? s.run.back : '#/ima', list: okList(s.run.list).map((x) => ({ id: x.id, seed: +x.seed, again: x.again ? 1 : 0, r: x.r === 1 || x.r === 0 ? x.r : null })), i: Math.max(0, Math.trunc(+s.run.i) || 0) } : null;
+  const okList = (l) => (Array.isArray(l) ? l.filter((x) => x && byId[x.id] && Number.isSafeInteger(+x.seed) && +x.seed > 0) : []);
+  // a = the answer that was given (its place in the list, or one place for each line). After an update it may not fit any more.
+  // over: the round is finished, only its result is still shown. paper: calculations with answers to pick, without a program
+  const given = (a) => (s.ver === VER && (Number.isInteger(a) || (Array.isArray(a) && a.every(Number.isInteger))) ? a : null);
+  const run = s.run && okList(s.run.list).length ? { title: String(s.run.title || 'Practice'), back: /^#\/ima[\w/-]*$/.test(s.run.back) ? s.run.back : '#/ima', list: okList(s.run.list).map((x) => ({ id: x.id, seed: +x.seed, again: x.again ? 1 : 0, r: x.r === 1 || x.r === 0 ? x.r : null, a: given(x.a) })), over: s.run.over ? 1 : 0, paper: s.run.paper ? 1 : 0, i: Math.max(0, Math.trunc(+s.run.i) || 0) } : null;
   const ex = obj(s.exam), cur = ex.cur && s.ver === VER && okList(ex.cur.list).length ? { list: okList(ex.cur.list).map((x) => ({ id: x.id, seed: +x.seed, part: +x.part || 0, a: Number.isInteger(x.a) ? x.a : null })), start: +ex.cur.start || Date.now(), min: +ex.cur.min || 60, i: Math.max(0, Math.trunc(+ex.cur.i) || 0), done: +ex.cur.done || 0, late: ex.cur.late ? 1 : 0 } : null;
   const hist = (Array.isArray(ex.hist) ? ex.hist : []).map(obj).map((x) => ({ pct: +x.pct || 0, n: +x.n || 0, at: +x.at || 0 }));
   dropped = !cur && !!okList(ex.cur?.list).length && !ex.cur.done;
   // which versions of a question the student has seen: one bit for each
   const vs = {}; for (const [k, v] of Object.entries(obj(s.vs))) if (byId[k] && Number.isInteger(v) && v > 0) vs[k] = v % 2 ** 30;
-  return { items, vs, seen, cards, run, exam: { cur, hist }, credit: +s.credit || 0 };
+  return { items, vs, seen, cards, run, exam: { cur, hist }, credit: +s.credit || 0, rep: +s.rep || 0 }; // rep = when the last repeat round was finished
 }
 export let S = read();
 export const reload = () => { S = read(); };
+let held = null; // the open round that is on the screen of this tab
+export const holdRun = (R) => { held = R; };
 // Another tab saved something: take it over, or this tab would write its old copy back over it.
-// Only a practice round that is on the screen here stays as it is. (The checks run this file without a browser.)
+// Only an open practice round that is on the screen here stays as it is. (The checks run this file without a browser.)
 globalThis.addEventListener?.('storage', (ev) => {
   if (ev.key !== KEY && ev.key !== null) return;
   const f = read(), cur = S.exam.cur;
-  if (location.hash === '#/ima/run' && S.run) f.run = S.run;
+  if (location.hash === '#/ima/run' && held && S.run === held) f.run = S.run;
   if (cur && JSON.stringify(cur) === JSON.stringify(f.exam.cur)) f.exam.cur = cur; // nothing new in the test: the page keeps working on the same object
   S = f;
 });
@@ -82,7 +87,12 @@ export function newNumbers(x) {
 // ---- how well does the student know a question type? 0 new, 1 tried, 2 right once, 3 right three times in a row ----
 export const level = (id) => { const p = S.items[id]; return !p || !p.n ? 0 : p.miss || !p.ok ? 1 : p.run >= 3 ? 3 : 2; };
 const DAY = 86400000, WAIT = [0, 1, 3, 7, 14];
-export const due = (id) => { const p = S.items[id]; return !!p && p.n > 0 && (!!p.miss || Date.now() - p.last > WAIT[Math.min(4, p.run)] * DAY); };
+// whole days on the calendar, not hours: what was right yesterday evening can come back this afternoon
+const dayNo = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY);
+export const daysSince = (t) => dayNo(Date.now()) - dayNo(t);
+// miss without n: left empty in the mock exam. It counts as nothing, but it comes back
+export const due = (id) => { const p = S.items[id]; return !!p && (!!p.miss || (p.n > 0 && daysSince(p.last) >= WAIT[Math.min(4, p.run)])); };
+export const skip = (id) => { (S.items[id] ||= { n: 0, ok: 0, run: 0, last: 0, miss: 0 }).miss = 1; }; // the caller saves
 // returns how many "solved tasks" this gives for the streak and the daily goal: a calculation, table or order task = 1, five quiz questions = 1
 export function mark(id, ok) {
   const p = S.items[id] ||= { n: 0, ok: 0, run: 0, last: 0, miss: 0 };
@@ -110,10 +120,20 @@ export function pickItems(pool, n, mix = false) {
 const PLAN30 = { 1: 2, 2: 2, 3: 2, 4: 2, 5: 3, 6: 2, 7: 3, 8: 4, 9: 2, 10: 3, 11: 2, 12: 1, 13: 2 };
 // left out of the test: calculations that need a calculator
 const NEEDS_CALCULATOR = new Set(['5-adjr2', '7-inverse', '8-cr', '8-alpha', '8-htmtcalc']);
+export const PAPER = ITEMS.filter((it) => it.kind === 'calc' && !NEEDS_CALCULATOR.has(it.id)); // can be solved with pen and paper
+// Every test has about the same mix, so that two scores can be compared: 3 or 4 calculations and 5 or 6 tables in 30 questions,
+// at most 2 about the order of steps. Tests are drawn until one fits. load() of variations.js must have run for all units.
 export function buildTest(n) {
-  const r = rng(newSeed()), out = [];
-  for (const u of UNITS) if (PLAN30[u.n]) out.push(...r.shuffle(u.items.filter((it) => it.kind !== 'order' && !NEEDS_CALCULATOR.has(it.id))).slice(0, PLAN30[u.n]).map((it) => it.id));
-  return r.shuffle(out).slice(0, n).map((id) => ({ id, seed: newSeed(), part: r.int(0, 30), a: null }));
+  const r = rng(newSeed()), full = n >= 30; let list;
+  for (let i = 0; i < 300; i++) {
+    const out = [];
+    for (const u of UNITS) if (PLAN30[u.n]) out.push(...r.shuffle(u.items.filter((it) => !NEEDS_CALCULATOR.has(it.id))).slice(0, PLAN30[u.n]));
+    list = r.shuffle(out).slice(0, n);
+    const c = (k) => list.filter((it) => it.kind === k).length, fits = (k, a, b) => c(k) >= a && c(k) <= b;
+    if (full ? fits('calc', 3, 4) && fits('read', 5, 6) && c('order') <= 2 : fits('calc', 1, 1) && fits('read', 1, 2) && c('order') <= 1) break;
+  }
+  // version 0 of an order question is a list to tap. The others are normal questions with one right answer
+  return list.map((it) => ({ id: it.id, seed: it.kind === 'order' ? seedFor(it, r.int(1, versions(it) - 1)) : newSeed(), part: r.int(0, 30), a: null }));
 }
 // The lessons put a tip or a limit into some questions. The real test does not, so the mock exam leaves these words out.
 export const TIPS = [[', so the arrows between a construct and its questions do not count.', '.'], [', so all reliability numbers must be 0.70 or higher.', '.'], [' Here "important" means f² of 0.15 or more, and "tiny" means f² below 0.02.', ''], [' (drawn as a model)', ''], [' (a latent variable)', ''], [' (chance decides)', ''],
