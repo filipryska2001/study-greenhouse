@@ -67,7 +67,7 @@ Q Somebody says: "A Likert scale is nominal, so no mean!" What is wrong with thi
 ! Is there an order from 1 to 7? What does nominal say about order?
 + It has an order, so it is at least ordinal | 7 means more agreement than 1. Nominal would be only names.
 - Nothing, it is right | Nominal means names without an order. Here the numbers have an order.
-- It has a true zero, so it is ratio | It starts at 1. There is no zero that means "nothing".
+- It has a true zero, so it must be a ratio scale | It starts at 1. There is no zero that means "nothing".
 - Nominal scales always have a mean | It is the opposite. You cannot add up names.
 
 @3-ratio ! When can you say "twice as much"?
@@ -131,8 +131,8 @@ Q A firm has 0 complaints this week. What kind of zero is this?
 @3-mode ! Can you add the answers? Can you sort them?
 Q You ask 80 people for the <b>country</b> they come from. Which number tells you the typical answer?
 + The mode | Countries are only names. So you can only say which one comes most often.
-- The mean |
-- The median |
+- The mean | For a mean you add the answers. You cannot add up countries.
+- The median | For a median you must sort the answers first. Countries have no order from low to high.
 - The standard deviation | This shows how far numbers are from the mean. Countries have no mean.
 Q The answers are: blue, blue, red, green, blue. What is the mode?
 ! Count how often each answer comes.
@@ -159,9 +159,9 @@ Q The answers are 2, 5, 5, 5, 6, 7. Which number is the <b>mode</b>?
 Q A shop wants to know which payment people use most: card, cash or phone. Which number does it need?
 ! "Use most" is the important part of the question.
 + The mode | "Most used" is exactly what the mode tells you.
-- The mean |
-- The range |
-- The median |
+- The mean | For a mean you add the answers. You cannot add up card, cash and phone.
+- The range | The range is the highest minus the lowest number. Card, cash and phone are not numbers.
+- The median | For a median you must sort the answers first. Card, cash and phone have no order from low to high.
 Q You coded the answers: 1 = bus, 2 = train, 3 = car. The program says: mean 2.1. What do you do with it?
 + Ignore it, these numbers are only names | 2.1 would be "a bit more than a train". That makes no sense.
 - Write that most people take the train | 2.1 does not tell you this. Half could take the bus and half the car.
@@ -245,9 +245,9 @@ Q Ratings of a café: 1, 5, 5, 5, 5. The mean is 4.2. What does the median say?
 - 3 | You may have taken the middle of 1 and 5. The median is the middle of the sorted list: 1, 5, <b>5</b>, 5, 5.
 
 @3-missing ! Which limit do you know for one question, and which for one person?
-Q In a question on price, 2% of the answers are missing. What can you do?
+Q In a question on price, 2% of the answers are missing. How can you fill the gaps and keep all people?
 + Put in the mean of this question | Below 5% missing, this is simple and accepted.
-- Delete all people with a gap | You would lose all their other good answers for a very small gap.
+- Delete all the people with a gap | This fills nothing, and it does not keep all people. You would also lose their other good answers.
 - Put in the number 1 | You would say that these people gave the lowest answer. They gave none.
 - Delete the question | You would lose a good question for a gap of only 2%.
 Q 18% of the answers to one question are missing. Why is mean replacement <b>not</b> good here?
@@ -268,7 +268,7 @@ Q One person skipped 2 of 40 questions. For both questions, only 1% of all peopl
 Q Which two things do you check when answers are missing?
 ! In the data table, people are the rows and questions are the columns. Where can there be many gaps?
 + How much is missing for each person and for each question | The limits are about 15% for a person and 5% for a question.
-- How old and how rich the people are | This can be useful, but it does not tell you how much is missing.
+- How old and how rich the people are who left some questions open | This can be useful, but it does not tell you how much is missing.
 - The mean and the median of the full data | They show the middle and not the gaps.
 - The name and the address of each person who has a gap | People should be anonymous. And this does not tell you how much is missing.
 Q What does <b>casewise deletion</b> mean?
@@ -347,12 +347,12 @@ Q When you put in the mean, what do you pretend?
 - That the person did not take part | Then you would leave the person out.
 - That the person gave the lowest answer | You put in the mean and not the lowest number.
 - That the question does not count | The question counts, and you even fill its gaps.
-Q 1% is missing, and you use the mean. Your friend says the spread gets smaller. Who is right to worry?
+Q 1% is missing, and you use the mean. Your friend says: "The spread gets smaller!" What do you answer?
 ! Compare the size of the problem at 1% and at 30%.
-+ It gets a bit smaller, but with 1% this is no problem | That is why there is a limit of 5%.
-- Your friend, you must never fill in a mean for a gap | Below 5% it is accepted.
-- Nobody, the spread does not change at all | It does change a little. With 1% you can hardly see it.
-- Your friend, the mean is now wrong | The mean stays the same.
++ Yes, a bit, but with 1% this is no problem | The spread does get smaller, but you can hardly see it. That is why there is a limit of 5%.
+- No, the spread does not change at all | It does change a little. With 1% you can hardly see it.
+- Yes, so you must never fill in a mean for a gap | Below 5% missing it is accepted.
+- Yes, and the mean is now wrong too | The mean stays the same, because you add the mean itself.
 
 @3-straight ! Did this person really read the questions?
 Q A person clicks 7 on "The staff is kind" and 7 on "The staff is rude", and on all 30 others. What do you do?
@@ -417,7 +417,7 @@ Q You find that a straight-liner is also your best customer. What do you do with
 @3-outlier ! Can this number be true?
 Q One guest writes that they stayed 4,000 nights in the hotel this year. What is the first step?
 + Find out why, a year has only 365 nights | It is a clear typing mistake, maybe 4 or 40.
-- Delete the full survey of all guests | One wrong number does not make all the others wrong.
+- Delete the question about nights for all guests | One wrong number does not make all the others wrong.
 - Keep it, more nights are better | It cannot be true, and it would pull the mean up very far.
 - Take the mean, it will even out | One number like 4,000 pulls the mean up. It does not even out.
 Q What is an <b>outlier</b>?
@@ -448,28 +448,28 @@ Q A survey says: number of children = 22. How can you check if it is a mistake?
 + Look at the other answers of this person | If the person is 19 years old, it is surely a mistake.
 - Look at the mean of the other people | The mean does not tell you if this one is true.
 - Ask more people | New people do not tell you if this answer is true.
-- Take the square root | This has nothing to do with it.
+- Look at the highest number that the others gave | It may be 4 or 5. This does not tell you if the 22 is true for this person.
 Q In a plot of price and weight, one phone weighs 180 kg. What happened most likely?
 + Somebody mixed up gram and kilo | 180 g is a normal phone. Repair it if you are sure.
-- The phone is very strong | No phone weighs 180 kg.
-- The plot is upside down | Only one dot is strange, all the others are fine.
+- It is a real phone, so it must stay | No phone weighs 180 kg. A clear mistake must not stay.
+- The two sides of the plot are mixed up | Then all dots would look strange. Here only one does, all the others are fine.
 - The price is wrong | You see a strange weight and not a strange price.
 Q Why can one typing mistake be dangerous for the <b>mean</b>?
 ! How do you calculate a mean? Which part does a very big number change?
 + The mean uses the size of every number | One 9,000 in place of 90 pulls the full result up.
 - The mean only uses the middle number | This is the median. It would hardly change.
-- The mean only counts names | The mean needs numbers.
+- The mean only counts how often a number comes | This is the idea of the mode. It would hardly change.
 - It is not dangerous | One very high number can change the mean a lot.
 Q You found and repaired two typing mistakes. What do you do now?
 ! The reader should be able to follow what you did with the data.
 + Write in the report what you changed and why | Then others can follow what you did.
 - Hide it, mistakes look bad | You must be open about it. Mistakes happen in every survey.
-- Add two more people to make up for it | You do not need this. The mistakes are repaired.
+- Add two new people to make up for the two mistakes | You do not need this. The mistakes are repaired.
 - Delete these two questions for everybody | The questions are fine. Only two answers were wrong.
 Q Ages in your data: 25, 31, 28, 199, 40. Which rule do you use for the 199?
 ! Can a person be 199 years old? Then ask what this means for the number.
 + A clear mistake must be repaired or removed | Nobody is 199. Find the right number or treat it as missing.
-- Real unusual people stay in the data | This is a good rule, but nobody is 199. So it is not a real person's age.
+- Real people stay in the data, also if they are unusual | This is a good rule, but nobody is 199. So it is not a real person's age.
 - All data must stay as it is | A clear mistake must not stay.
 - Everything above the mean must go | Then you would also lose good answers.
 
@@ -536,22 +536,22 @@ Q You show your results with and without 3 unusual firms, and both are nearly th
 * Waiting time in minutes | 3 | It has a true zero. 0 minutes means no waiting, and 10 minutes is twice 5. | Nominal means only names. Minutes are real numbers. | Ordinal has an order, but no equal steps. Here every step is the same: one minute. | Equal steps are right, but here 0 really means "nothing". So it is more than interval.
 * Size of a shirt: S, M, L | 1 | There is an order, but the steps are not known to be equal. | Nominal means only names without an order. Here L is bigger than M, and M is bigger than S. | Interval needs equal steps. You do not know if S to M is as much as M to L. | Ratio needs numbers with a true zero. S is not zero.
 * Name of the hotel you stayed in | 0 | Only names, no order. | Ordinal needs an order from low to high. Hotel names have none. | Interval needs an order and equal steps. Names have none of them. | Ratio needs numbers with a true zero. A name is not a number.
-* The year a firm was started | 2 | Equal steps, but the year 0 is not a true zero. | Nominal means only names. Years are numbers that you can sort. | Ordinal has no equal steps. Here every step is the same: one year. | Ratio needs a zero that means "nothing". The year 0 is only a point that people chose.
+* #year The year a firm was started | 2 | Equal steps, but the year 0 is not a true zero. | Nominal means only names. Years are numbers that you can sort. | Ordinal has no equal steps. Here every step is the same: one year. | Ratio needs a zero that means "nothing". The year 0 is only a point that people chose.
 * Weight of a bag in kg | 3 | It has a true zero. 0 kg means no weight. | Nominal means only names. Weight is a real number. | Ordinal has no equal steps. Here every step is the same: one kg. | Equal steps are right, but here you can also say "twice as heavy". So it is more than interval.
 * Your three favourite apps, sorted from best to third best | 1 | There is an order, but you do not know how far the apps are from each other. | Nominal means no order. Here you sorted them from best to third best. | Interval needs equal steps. The best can be far better than the second. | Ratio needs a true zero. A place in a list has none.
-* Outside temperature in °C at the airport | 2 | Equal steps, but 0 °C does not mean "no temperature". | Nominal means only names. Temperatures are numbers that you can sort. | Ordinal has no equal steps. In °C all steps are equal. | Ratio needs a zero that means "nothing". 20 °C is not twice as warm as 10 °C.
+* #temp Outside temperature in °C at the airport | 2 | Equal steps, but 0 °C does not mean "no temperature". | Nominal means only names. Temperatures are numbers that you can sort. | Ordinal has no equal steps. In °C all steps are equal. | Ratio needs a zero that means "nothing". 20 °C is not twice as warm as 10 °C.
 * Way to pay: card, cash or phone | 0 | Only names, no order. | Ordinal needs an order. Card is not "more" than cash. | Interval needs an order and equal steps. These are only names. | Ratio needs numbers with a true zero. A way to pay is not a number.
 * Number of flights last year | 3 | It has a true zero. 0 means no flight. | Nominal means only names. This is a number that you count. | Ordinal has no equal steps. Here every step is the same: one flight. | Equal steps are right, but here 0 means "none". So it is more than interval.
 
 @3-clean
 * Person F: clicked 1, 2, 3, 1, 2, 3 and so on to the end, 40 times | 1 | This is a pattern and not a real answer. Take out. | You kept a person who only clicked a pattern. Nobody can really think 1, 2, 3, 1, 2, 3 for 40 questions.
-* Person G: skipped 10 of 25 questions | 1 | 10 of 25 is 40%. More than 15% missing: take out. | You kept a person who skipped 40% of the survey. The limit is 15%.
-* Person H: skipped 2 of 50 questions | 0 | 2 of 50 is 4%. A person may miss up to 15%. Keep. | You took out a person who answered 48 of 50 questions. Only 4% is missing.
+* #much Person G: skipped 10 of 25 questions | 1 | 10 of 25 is 40%. More than 15% missing: take out. | You kept a person who skipped 40% of the survey. The limit is 15%.
+* #few Person H: skipped 2 of 50 questions | 0 | 2 of 50 is 4%. A person may miss up to 15%. Keep. | You took out a person who answered 48 of 50 questions. Only 4% is missing.
 * Person I: answers 6, 7, 5, 6, 7, 6, needed 9 minutes | 0 | The answers are high, but they are different, and the time is normal. Keep. | You took out a happy person. High answers are no mistake if they go up and down a bit.
 * Person J: says "I never shop online" and later "I shop online every week" | 1 | Both cannot be true. This person did not read. Take out. | You kept a person whose answers do not fit together. Then you cannot trust the others either.
 * Person K: answers 2, 1, 3, 2, 1, 2, nothing missing | 0 | An unhappy person, but a real one. Keep. | You took out a person because the answers are low. Unhappy people are important for your result.
-* Person L: 50 questions done in 30 seconds | 1 | Less than one second for each question. Take out. | You kept a person who could not have read the questions in this time.
-* Person M: answered 1 on every question, also on opposite ones | 1 | This is straight-lining. Take out. | You kept a person who clicked the same number everywhere, also on questions that ask the opposite.
-* Person N: skipped 1 of 30 questions, all other answers are normal | 0 | 1 of 30 is about 3%. Keep. | You took out a person because of one gap. Then you lose 29 good answers.
+* #fast Person L: 50 questions done in 30 seconds | 1 | Less than one second for each question. Take out. | You kept a person who could not have read the questions in this time.
+* #line Person M: answered 1 on every question, also on opposite ones | 1 | This is straight-lining. Take out. | You kept a person who clicked the same number everywhere, also on questions that ask the opposite.
+* #few Person N: skipped 1 of 30 questions, all other answers are normal | 0 | 1 of 30 is about 3%. Keep. | You took out a person because of one gap. Then you lose 29 good answers.
 * Person O: needed 25 minutes, all questions answered | 0 | Slow is no problem. Keep. | You took out a careful person. Only much too fast is a sign of not reading.
 `;
