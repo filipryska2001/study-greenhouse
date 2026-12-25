@@ -154,9 +154,10 @@ export default {
       ['Stop the study, the data cannot be used', 'A few unusual people do not break a study. All the other answers are still good, and the unusual ones can teach you something.']],
       'They are real. They may be firms that rent out bikes. You can study them on their own, or show the results with and without them.', 'They are real customers. Who could they be?'),
     mcg('3-skew', 'Skewness and kurtosis', (r) => {
-      // four cases: only the skewness is bad, only the kurtosis, both, none. Never a value between 1 and 2: there the books do not agree
-      const [badS, badK] = r.pick([[1, 0], [0, 1], [1, 1], [0, 0]]), far = r.step(2.21, 2.58, 0.01), low = () => r.step(0.21, 0.69, 0.01) * r.pick([-1, 1]), neg = (x) => f2(x).replace('-', '−');
-      const s = badS ? far * r.pick([-1, 1]) : low(), k = badK ? r.step(2.24, 3.15, 0.01) : low(), S = `The skewness ${neg(s)} is ${badS ? 'beyond −2 or +2, so it is not fine' : 'between −1 and +1, so it is fine'}.`, K = `The kurtosis ${neg(k)} is ${badK ? 'above +2, so it is not fine' : 'between −1 and +1, so it is fine'}.`;
+      // three cases: only the kurtosis is bad, both, none. Never a value between 1 and 2: there the books do not agree.
+      // Only the skewness cannot be bad alone: kurtosis is never below skewness² − 2, so a skewness beyond 2 brings a high kurtosis with it
+      const [badS, badK] = r.pick([[0, 1], [1, 1], [0, 0]]), far = r.step(2.21, 2.58, 0.01), low = () => r.step(0.21, 0.69, 0.01) * r.pick([-1, 1]), neg = (x) => f2(x).replace('-', '−');
+      const s = badS ? far * r.pick([-1, 1]) : low(), k = badK ? (badS ? r.step(5.81, 8.94, 0.01) : r.step(2.24, 3.15, 0.01)) : low(), S = `The skewness ${neg(s)} is ${badS ? 'beyond −2 or +2, so it is not fine' : 'between −1 and +1, so it is fine'}.`, K = `The kurtosis ${neg(k)} is ${badK ? 'above +2, so it is not fine' : 'between −1 and +1, so it is fine'}.`;
       const O = [['The data is not normal, because of the skewness', 1, 0], ['The data is not normal, because of the kurtosis', 0, 1], ['The data is not normal, because of both values', 1, 1], ['The data is close to normal, both values are fine', 0, 0]], hit = (o) => o[1] === badS && o[2] === badK;
       return { q: `A question has skewness <b>${neg(s)}</b> and kurtosis <b>${neg(k)}</b>. What do you conclude?`, right: O.find(hit)[0], wrong: O.filter((o) => !hit(o)).map((o) => [o[0], [o[1] !== badS && S, o[2] !== badK && K].filter(Boolean).join(' ')]),
         why: `${S} ${K}${badS ? ` The data is pulled to one side: a few very ${s > 0 ? 'high' : 'low'} answers.` : ''}${badK ? ' The top is much too pointed.' : ''}`, hint: 'Check each number on its own. Between −1 and +1 is very good, and beyond −2 or +2 is clearly not normal.' }; }),

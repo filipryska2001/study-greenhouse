@@ -171,7 +171,7 @@ The formula is <b>n > (2.486 ÷ smallest path)²</b>. Where does it come from? T
 
 And 2.486? It has two parts: about 1.645 for the 5% level (one-sided) and about 0.841 for the 80% power. Other levels have other numbers: 2.123 for 10% and 3.168 for 1%.
 
-For a two-sided test you would take 1.96 + 0.84 = 2.80. For a path of 0.20 this gives 197 people and not 155. The book uses 2.486, so use 2.486 in the exam.
+For a two-sided test you would take 1.96 + 0.84 = 2.80. For a path of 0.20 this gives about 196 people and not 155. The book uses 2.486, so use 2.486 in the exam.
 
 You can also go back from the people to the path: <b>smallest path = 2.486 ÷ √n</b>. With 250 people this is 2.486 ÷ 15.81 = 0.157.
 

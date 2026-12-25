@@ -440,10 +440,10 @@ Q What does the number <b>2.486</b> in the formula stand for?
 - The number of arrows | You need the arrows for the 10-times rule.
 - The mean of the answers | The formula does not use any answers.
 Q You have 100 people. Is this enough to find a path of 0.10?
-+ No, you need more than 600 | (2.486 ÷ 0.10)² = 618.
++ No, you need more than 600 | (2.486 ÷ 0.10)² = 618.02, so 619 people.
 - Yes, 100 is always enough | It depends on the path that you want to find.
 - Yes, 10 × 10 = 100 | You multiplied the wrong things. Use (2.486 ÷ 0.10)².
-- No, you need exactly 200 | Use the formula: (2.486 ÷ 0.10)² = 618.
+- No, you need exactly 200 | Use the formula: (2.486 ÷ 0.10)² = 618.02, so 619 people.
 Q What does <b>80% power</b> mean in this formula?
 ! Think of 10 studies of a path that is really there.
 + You find a real path in 8 of 10 studies | In 2 of 10 studies you would miss it.
