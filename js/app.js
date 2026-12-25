@@ -1,4 +1,5 @@
 import { openReport, reportButton } from './report.js';
+import { wireAsk, askExercise } from './askai.js';
 import { rng, newSeed, parseAnswer, close as closeTo, candidates, fmtAnswer, esc } from './core.js';
 // The start page ("Choose your course") does not need the lectures or the spreadsheet, so they are not part of the first download.
 // loadCourse() fetches them: at once when the page opens inside the course, otherwise in the background right after the start page shows.
@@ -329,6 +330,7 @@ function questionHTML(ex, inputs, extra = '') {
               <div class="fb" id="fb${i}"></div>
             </div>`).join('')}
         </div>
+        <div id="askai"></div>
         <div class="panel hints" id="hints"></div>
         <div class="panel solution hidden" id="solution">
           <h3>Step-by-step solution</h3>
@@ -497,7 +499,9 @@ function wireQuestion(ex, st, persist, where = null) {
   const hintsUsed = () => Object.values(st.hintsOpen).reduce((a, b) => a + b, 0);
   const grade0 = grade;
   const gradeAndHints = (calm) => { const r = grade0(calm); inputs.forEach((x, i) => { st.checked[i] = x.value; }); persist(); renderHints(); return r; };
-  return { grade: gradeAndHints, inputs, view, hintsUsed };
+  // the text for "Ask AI", with the answers and the cells as they are now
+  const asked = (about) => askExercise(ex, { ...about, mine: (a, i) => givenText(a, inputs[i].value, () => model), ok: ex.answers.map((a, i) => (blank(i) ? false : gradeOne(a, given(i)).ok)), sheet: model.raw });
+  return { grade: gradeAndHints, inputs, view, hintsUsed, asked };
 }
 
 // ---------- home ----------
@@ -938,6 +942,7 @@ function renderTest(l) {
     app.querySelectorAll('.cellbtn').forEach((b) => (b.disabled = true));
     checkBtn.classList.add('hidden'); nextBtn.classList.remove('hidden');
     document.getElementById('solution').classList.remove('hidden');
+    wireAsk(document.getElementById('askai'), () => q.asked({ course: courseName(), title: esc(e.title) }), toast);
     const s = item.result;
     if (s.score === 1) setFeedback('ok', pick(PRAISE), 'Full marks on this one. The worked solution is under your answers.');
     else setFeedback('bad', `${s.right} of ${s.total} correct`, 'Read the worked solution under your answers, then go on.');
@@ -1042,7 +1047,7 @@ function renderTestResult(l, t) {
   `));
   app.querySelectorAll('.again').forEach((b) => b.onclick = () => startTest(l, +b.dataset.n));
   // a question is drawn when it is opened (a simulation takes a moment)
-  app.querySelectorAll('.tres').forEach((d) => d.addEventListener('toggle', () => { const box = d.querySelector('.tresin'); if (d.open && !box.childElementCount) try { box.append(h(answeredHTML(l, t.items[+d.dataset.j]))); } catch (_) { box.append(h('<p>This question can not be shown any more.</p>')); } }));
+  app.querySelectorAll('.tres').forEach((d) => d.addEventListener('toggle', () => { const box = d.querySelector('.tresin'); if (d.open && !box.childElementCount) try { const it = t.items[+d.dataset.j]; box.append(h(answeredHTML(l, it))); askAnswered(l, it, box); } catch (_) { box.append(h('<p>This question can not be shown any more.</p>')); } }));
   const fix = document.getElementById('fixBtn'), nm = document.getElementById('newMix');
   if (fix) fix.onclick = () => { startRound('What you missed', missed, { href: location.hash, t: 'Back to your result' }); openKeyed(missed[0]); };
   if (nm) nm.onclick = () => startMix(true);
@@ -1051,24 +1056,33 @@ function renderTestResult(l, t) {
   if (t.pct >= 70 && !t.celebrated) { t.celebrated = Date.now(); save(TKEY, tests); celebrate(); }
 }
 
+// an answer in words: the option that was picked, and for a cell also the number in it
+function givenText(a, value, sheet) {
+  const v = String(value ?? '').trim(); if (!v) return '';
+  if (a.kind === 'choice') return a.options[+v - 1] ?? '';
+  if (a.kind === 'talk' || !/^=?\$?[A-Za-z]\$?\d{1,3}$/.test(v)) return v;
+  const c = v.replace(/[=$]/g, '').toUpperCase(), n = sheet().value(c);
+  return `${c}${typeof n === 'number' ? ` = ${fmtAnswer(n, a.kind)}` : ''}`;
+}
 // one finished test question: the text, your answer next to the right one, and the solution
 function answeredHTML(l, it) {
   const e = l.exercises.find((x) => x.id === it.id), k = itemKey(l, it), x = ALL().find((y) => y.k === k);
   const link = x ? `<p><a href="${lecHref(x.l, x.e.id)}">Practise this type →</a></p>` : '';
   if (oldNumbers(k, it)) return `<p>We improved this exercise since your test, so your question can not be shown any more.</p>${link}`;
   const ex = e.gen(rng(it.seed)); let sheet = null;
-  const mine = (a, i) => {
-    const v = String(it.inputs?.[i] ?? '').trim(); if (!v) return 'no answer';
-    if (a.kind === 'choice') return esc(a.options[+v - 1] ?? 'no answer');
-    if (a.kind === 'talk' || !/^=?\$?[A-Za-z]\$?\d{1,3}$/.test(v)) return esc(v);
-    const c = v.replace(/[=$]/g, '').toUpperCase(), n = (sheet ||= new SheetModel(it.sheet || {})).value(c); // a cell: show the number in it as well
-    return `${esc(c)}${typeof n === 'number' ? ` = ${fmtAnswer(n, a.kind)}` : ''}`;
-  };
+  const mine = (a, i) => esc(givenText(a, it.inputs?.[i], () => (sheet ||= new SheetModel(it.sheet || {}))) || 'no answer');
   const right = (a) => (a.kind === 'choice' ? esc(a.options[a.value - 1]) : a.kind === 'talk' ? esc(a.model) : fmtAnswer(a.value, a.kind));
   const ok = Array.isArray(it.result?.ok) ? it.result.ok : [];
   return `<div class="problem">${partLines(ex.text)}</div>
     <ul class="treslist">${ex.answers.map((a, i) => `<li><span>${esc(a.label)}</span> <span>Your answer: <b class="${ok[i] === true ? 'isok' : ok[i] === false || !it.result ? 'isbad' : ''}">${mine(a, i)}${ok[i] === true ? ' ✓' : ok[i] === false ? ' ✕' : ''}</b></span>${ok[i] === true && a.kind !== 'talk' ? '' : ` <span>Right answer: <b>${right(a)}</b></span>`}</li>`).join('')}</ul>
     ${ex.quiz ? '' : `<h3>Step-by-step solution</h3><ol class="solution">${withNotes(ex.steps).map((s) => `<li><div>${s.t}</div>${s.x ? `<code class="xl">${esc(s.x)}</code>${noteHTML(s.w)}` : ''}${s.v ? `<div class="sv">= <b>${s.v}</b></div>` : ''}</li>`).join('')}</ol>`}${link}`;
+}
+
+// "Ask AI" under a finished test question
+function askAnswered(l, it, box) {
+  if (oldNumbers(itemKey(l, it), it)) return;
+  const e = l.exercises.find((x) => x.id === it.id), ex = e.gen(rng(it.seed)), el = box.appendChild(document.createElement('div')); let sheet = null;
+  wireAsk(el, () => askExercise(ex, { course: courseName(), title: esc(e.title), mine: (a, i) => givenText(a, it.inputs?.[i], () => (sheet ||= new SheetModel(it.sheet || {}))), ok: Array.isArray(it.result?.ok) ? it.result.ok : ex.answers.map(() => false), sheet: it.sheet }), toast, 'question');
 }
 
 // ---------- my notes: a private notepad under each exercise type ----------
@@ -1177,6 +1191,7 @@ function renderExercise(l, e) {
 
   const q = wireQuestion(ex, st, persist, { lec: l.n, id: e.id, dir: l.course.dir });
   document.getElementById('roundSkip')?.addEventListener('click', (ev) => { ev.preventDefault(); openKeyed(nextUp); });
+  const showAsk = () => { const el = document.getElementById('askai'); if (!el.childElementCount) wireAsk(el, () => q.asked({ course: courseName(), title: esc(e.title) }), toast); };
   const goNext = document.getElementById('goNext'), checkBtn = document.getElementById('checkBtn'), solBtn = document.getElementById('solBtn');
   const check = () => {
     const res = q.grade(true);
@@ -1186,6 +1201,7 @@ function renderExercise(l, e) {
       app.querySelector('.arow input:not([type=hidden]), .arow textarea')?.focus();
       return;
     }
+    showAsk();
     const allOk = res.every((r) => r.ok);
     const p = progress[k] = progress[k] || { tries: 0, correct: 0, solved: false };
     const counted = !!st.counted; // these numbers were solved before: checking them again is no new try and no new practice
@@ -1239,7 +1255,7 @@ function renderExercise(l, e) {
   q.inputs.forEach((inp) => inp.addEventListener('input', () => { if (!checkBtn.classList.contains('hidden')) return; checkBtn.classList.remove('hidden'); goNext.classList.add('hidden'); askBar(); }));
   solBtn.onclick = () => {
     const sol = document.getElementById('solution');
-    sol.classList.remove('hidden'); sol.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showAsk(); sol.classList.remove('hidden'); sol.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const newNumbers = () => {
     const old = state[k];
@@ -1615,7 +1631,7 @@ function drawPage() {
     const study = at.rest[0] === 'study';
     if (!lazyDone.exam) app.innerHTML = `<p>Loading the ${study ? 'study' : 'mock'} exam…</p>`;
     const recaps = Object.fromEntries(LECTURES.map((l) => [l.n, l.recap]));
-    lazy('exam').then(({ renderExam }) => { if (location.hash === want) try { renderExam(app, { gradeOne, setTitle, study, recaps, notesHTML, wireNotes, practiseNext }); toSpot(); } catch (e) { crashed(e); } },
+    lazy('exam').then(({ renderExam }) => { if (location.hash === want) try { renderExam(app, { gradeOne, setTitle, toast, study, recaps, notesHTML, wireNotes, practiseNext }); toSpot(); } catch (e) { crashed(e); } },
       () => { if (location.hash === want) app.innerHTML = '<p>Sorry, the mock exam could not load. Check your internet and reload the page.</p>'; });
     return LATER;
   }

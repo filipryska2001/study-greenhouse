@@ -1765,3 +1765,12 @@ html { -webkit-tap-highlight-color: color-mix(in srgb, var(--sage) 16%, transpar
 .mixrecap { border-top: 1px solid var(--line); padding: 10px 0; } .mixrecap summary { cursor: pointer; font-weight: 600; }
 #roundSkip { display: inline-block; padding: 4px 6px; }
 @media (max-width: 600px) { .nextbox, .tresin { padding: 16px 16px; } .mixcard .btn { width: 100%; } }
+/* Ask AI: opens the student's own Claude or ChatGPT */
+.askai.panel { padding: 18px 22px; }
+.askai { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.askai > div:first-child { flex: 1 1 260px; } .askai h3 { margin: 0 0 4px; } .askai p { margin: 0; }
+.askbtns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.askai.short { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); } .askai.short > div:first-child { flex: 0 1 auto; }
+#askai:not(:empty) { margin-top: 16px; }
+.askai .asksaid { flex: 1 1 100%; } .askai .asksaid:empty { display: none; }
+@media print { .askai { display: none; } }
