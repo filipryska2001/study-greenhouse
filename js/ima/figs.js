@@ -37,7 +37,7 @@ export function measureFig() {
   return fig(600, 220, arrowDef(id) + one(10, false, 'Satisfaction', ['I am happy', 'I enjoy it', 'Good choice'], 'Reflective: arrows go out') + one(320, true, 'Service', ['Fast delivery', 'Easy returns', 'Kind staff'], 'Formative: arrows go in'), 'Left: arrows go from the construct Satisfaction to three questions. Right: arrows go from three parts to the construct Service.');
 }
 
-const frame = (w, h, xl, yl) => `<path d="M44 14V${h - 40}H${w - 14}" class="ax"/><text x="${(w + 30) / 2}" y="${h - 10}" class="tx s" text-anchor="middle">${esc(xl)}</text><text transform="translate(24 ${(h - 26) / 2}) rotate(-90)" class="tx s" text-anchor="middle">${esc(yl)}</text>`;
+const frame = (w, h, xl, yl, lx = 24) => `<path d="M44 14V${h - 40}H${w - 14}" class="ax"/><text x="${(w + 30) / 2}" y="${h - 10}" class="tx s" text-anchor="middle">${esc(xl)}</text><text transform="translate(${lx} ${(h - 26) / 2}) rotate(-90)" class="tx s" text-anchor="middle">${esc(yl)}</text>`;
 
 // scatter plot with the empty corner (NCA) or a trend line (regression). Made-up points, 0 to 1 on both axes, all under y = 0.12 + 0.95x.
 const PTS = [[.06, .1], [.1, .2], [.14, .08], [.18, .27], [.22, .16], [.26, .34], [.3, .22], [.33, .42], [.36, .12], [.4, .49], [.43, .3], [.47, .55], [.5, .44], [.53, .2], [.56, .63], [.6, .52], [.62, .35], [.66, .73], [.7, .6], [.73, .42], [.77, .82], [.8, .7], [.84, .55], [.87, .92], [.91, .78], [.95, .98], [.97, .66]];
@@ -48,6 +48,17 @@ export function scatter(mode, cap = 'Every dot is one customer. Made-up data.') 
   if (mode === 'line') b += `<line x1="${X(.02)}" y1="${Y(.059)}" x2="${X(.99)}" y2="${Y(.833)}" class="ln2"/>`;
   b += PTS.map(([x, y]) => `<circle cx="${X(x)}" cy="${Y(y)}" r="4.5" class="pt"/>`).join('');
   return fig(w, h, b, mode === 'nca' ? 'Scatter plot with an empty top left corner above the ceiling line' : 'Scatter plot with a regression line through the middle of the dots', cap);
+}
+
+// what is left over (residuals) at every predicted value: 'even' = a flat cloud, 'fan' = wider and wider, 'curve' = a U shape.
+// Three of them in <div class="imafigs">...</div> stand side by side, on a phone under each other. Made-up points.
+const DEV = [.35, -.7, .85, -.3, .6, -.9, .1, .95, -.55, .45, -.15, .75, -.8, .25, -.45, .9, -.95, .55, -.25, .7, -.65, .15, .8, -.85, .4, -.5, 1, -.1, -.75, .5];
+export function residuals(shape = 'even', cap = '') {
+  const w = 300, h = 210, X = (x) => 44 + x * (w - 62), m = (h - 26) / 2, Y = (e) => m - e * (m - 22);
+  const dots = DEV.map((d, i) => { const x = .04 + (i / (DEV.length - 1)) * .92; return [x, shape === 'fan' ? d * (.08 + .92 * x) : shape === 'curve' ? 5.4 * (x - .5) ** 2 - .55 + d * .16 : d * .72]; });
+  const b = frame(w, h, 'Predicted value', 'Residual', 17) + `<line x1="44" x2="${w - 14}" y1="${R(Y(0))}" y2="${R(Y(0))}" class="dash"/><text x="38" y="${R(Y(0) + 4.5)}" class="tx s" text-anchor="end">0</text>` + dots.map(([x, e]) => `<circle cx="${R(X(x))}" cy="${R(Y(e))}" r="4" class="pt"/>`).join('');
+  const say = { even: 'The dots lie above and below 0 with the same distance from left to right', fan: 'On the left the dots are close to 0. To the right they spread out more and more', curve: 'The dots are above 0 on the left, below 0 in the middle and above 0 again on the right' }[shape];
+  return fig(w, h, b, `Plot of the residuals against the predicted values. ${say}`, cap);
 }
 
 export function scree(vals, cap = '') {

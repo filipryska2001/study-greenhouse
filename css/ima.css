@@ -119,6 +119,8 @@ html.workview .imalesson > :is(.imabar, .imatop, .exhead, .lecpath) { grid-colum
 .imafig .pt { fill: var(--sage); stroke: var(--paper); stroke-width: 1.5; } .imafig .zone { fill: var(--clay2); }
 .imafig .tx { fill: var(--ink); font-size: 14px; } .imafig .tx.s { font-size: 12.5px; fill: var(--ink2); } .imafig .tx.b { font-weight: 600; }
 
+.imafigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 14px; margin: 16px 0; } .imafigs .imafig { margin: 0; }
+
 @media (max-width: 900px) { .imatools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .imatw table.data { font-size: .85rem; } .imatw table.data td, .imatw table.data th { padding: 6px 7px; } .imatw table.data td:first-child, .imatw table.data th:first-child { padding-left: 0; } .imatools { grid-template-columns: 1fr; } .imatext, .imaq1 { padding: 18px; } .imaoral p { margin-left: 0; } }
 /* phones: the drawings use the full width of the card and bigger letters */
