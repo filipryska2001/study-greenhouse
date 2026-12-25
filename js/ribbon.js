@@ -38,6 +38,7 @@ const ico = {
   sort: '<svg viewBox="0 0 20 20"><path d="M3 5h8M3 10h6M3 15h4M15 4v12M12.5 13.5 15 16l2.5-2.5"/></svg>',
   find: '<svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.3 12.3 4.7 4.7"/></svg>',
   fx: '<svg viewBox="0 0 20 20"><path d="M9 4c-2 0-2.5 1.5-2.8 3.5L5 17M4 9h5M11 9l5 7M16 9l-5 7"/></svg>',
+  goal: '<svg viewBox="0 0 20 20"><circle cx="9" cy="11" r="6.5"/><circle cx="9" cy="11" r="2.6"/><path d="M9 11 17 3M13.5 3H17v3.5"/></svg>',
   solver: '<svg viewBox="0 0 20 20"><path d="M2.5 16.5h15M4 14l4-6 3 3.5 5-8M12.5 3.5H16V7"/><circle cx="8" cy="8" r="1.2"/></svg>',
   picture: '<svg viewBox="0 0 20 20"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><circle cx="7" cy="8" r="1.6"/><path d="M3 15l4.5-4.5 3 3 2.5-2.5 4.5 4.5"/></svg>',
   importF: '<svg viewBox="0 0 20 20"><path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M12 2.5V6h3.5M10 8.5v6M7.5 12l2.5 2.5 2.5-2.5"/></svg>',
@@ -128,6 +129,7 @@ export function buildRibbon(view, FUNC_HELP) {
         <button type="button" class="big" data-menu="sort" title="Sort a list by the column of the selected cell">${ico.sort}<span>Sort ▾</span></button>
       </div><div class="rbl">Sort</div></div>
       <div class="rbg"><div class="rbrow">
+        <button type="button" class="big" data-act="goal" title="Goal Seek: finds the input that gives the result you want">${ico.goal}<span>Goal Seek</span></button>
         <button type="button" class="big" data-act="solver" title="Solver: finds the best numbers for your decision cells, within the limits you set">${ico.solver}<span>Solver</span></button>
       </div><div class="rbl">Analyze</div></div>
     </div>
@@ -137,7 +139,7 @@ export function buildRibbon(view, FUNC_HELP) {
   // a button with only a picture, "▾" or a letter gets its name from its title ("Borders"), for screen readers
   rb.querySelectorAll('button[title]:not([aria-label])').forEach((b) => { if (!/[a-z]{3}/i.test(b.textContent)) b.setAttribute('aria-label', b.title.split(':')[0]); });
   rb.querySelector('[data-act="keys"]').setAttribute('aria-label', 'Keyboard shortcuts');
-  try { if (localStorage.getItem('rfl-ribbon-v1') === 'folded') rb.classList.add('folded'); } catch (_) {}
+  try { const saved = localStorage.getItem('rfl-ribbon-v1'); if (saved === 'folded' || (!saved && innerHeight < 800)) rb.classList.add('folded'); /* a low window: more room for the cells */ } catch (_) {}
   const menu = rb.querySelector('.rbmenu');
   const keep = (e) => { if (!e.target.closest('select')) e.preventDefault(); }; // keep the focus in the cell, like Excel
   rb.addEventListener('mousedown', keep);
@@ -203,6 +205,7 @@ export function buildRibbon(view, FUNC_HELP) {
     if (a === 'decUp' || a === 'decDown') { view.stepDecimals(a === 'decUp' ? 1 : -1); return sync(); }
     if (a === 'autosum') return view.autoSum('SUM');
     if (a === 'fx') return fxDialog();
+    if (a === 'goal') return view.showGoalSeek()?.catch(() => window.alert('Goal Seek could not load. Check your internet and try again.'));
     if (a === 'solver') return view.showSolver()?.catch(() => window.alert('The Solver could not load. Check your internet and try again.'));
     if (a === 'inkclear') return view.clearInk();
   });

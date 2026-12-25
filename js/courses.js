@@ -64,7 +64,7 @@ export const COURSES = [
     // no mock exam in this course (the real one is a take-home task and an oral): the green card on the course home opens the exam training
     training: { href: '#/bada/12', eye: 'Ready to test yourself?', t: 'Exam training', btn: 'Open the exam training',
       p: 'Whole cases like in the take-home exam: choose the model, build it and explain the result. Then train your answers for the oral exam.',
-      facts: ['3 cases', 'Oral exam trainer', 'Which model fits?'] },
+      facts: ['3 cases, 2 practice assignments', 'Oral exam trainer', 'Which model fits?'] },
     home: '#/bada',
     base: '#/bada',
     status: 'live',
@@ -77,7 +77,7 @@ export const COURSES = [
     line: 'Solver',
     find: 'newsvendor, EVPI, Solver',
     lectures: 12,
-    types: 70,
+    types: 91,
   },
 ];
 export const courseById = (id) => COURSES.find((c) => c.id === id) || null;

@@ -1,7 +1,7 @@
 // Topic 9: demand curves and the best price.
 import { n, s, p, ps } from '../../core.js';
 import { table } from '../../lectures/h.js';
-import { K, S, B, choose, pick, quiz, topic, chart, firm } from '../kit.js';
+import { K, S, B, choose, pick, quiz, oral, topic, chart, firm } from '../kit.js';
 
 const recap = `
 <h3>Price and demand</h3>
@@ -13,13 +13,14 @@ const recap = `
   <div class="fx">q = a − b × p</div>
   <div>a = units you would give away at price 0. b = units you lose when the price goes up by 1.</div>
   <div>In Excel, from old data: <code>b = -SLOPE(units, prices)</code> and <code>a = INTERCEPT(units, prices)</code>. Units come first, prices second. SLOPE is negative, because the line goes down. The minus in front turns it into the number of units you lose.</div>
+  <div><b>Only two prices?</b> Then b = (units before − units after) ÷ (new price − old price), and a = units before + b × old price. Example: 100 units at price 50, and 80 units at price 60. Then b = 20 ÷ 10 = 2 and a = 100 + 2 × 50 = 200. SLOPE and INTERCEPT give the same.</div>
   <div><b>R²</b> = <code>RSQ(units, prices)</code> tells how much of the ups and downs in the sales the price explains: 1 = all, 0 = nothing. If R² is low, other things matter more: season, ads, competitors.</div>
   <div class="fx">Profit = (p − c) × q &nbsp;·&nbsp; Best price: p* = (a ÷ b + c) ÷ 2</div>
   <div>a ÷ b is the price where nobody buys any more. So the best price lies exactly in the middle between your unit cost and this highest price. The fixed cost (rent) is not in the formula: it is the same at every price, so it does not change the best price.</div>
   <div>Look at the prices you have really tried. A best price <b>between</b> them is quite safe. If it lies <b>outside</b> them, be careful: nobody knows if the line goes on like this. Test a price in that direction first. This is true for every kind of demand curve.</div>
   <div>Example (the picture below): a = 200, b = 2, c = 20. Nobody buys at 200 ÷ 2 = 100. Best price = (100 + 20) ÷ 2 = <b>60</b>. Units = 200 − 2 × 60 = 80. Profit = (60 − 20) × 80 = <b>3,200</b>.</div>
 </div>
-${chart({ series: [{ pts: Array.from({ length: 31 }, (_, i) => { const x = 10 + i * 3; return [x, (x - 20) * (200 - 2 * x)]; }), c: 'sage' }], marks: [[60, 3200, 'best price', 0, -10, 'middle'], [20, 0, 'price = cost: profit 0', 14, 5], [100, 0, 'nobody buys', -14, 5, 'end']], x: 'price', y: 'profit' })}
+${chart({ series: [{ pts: Array.from({ length: 31 }, (_, i) => { const x = 20 + i * 80 / 30; return [x, (x - 20) * (200 - 2 * x)]; }), c: 'sage' }], marks: [[60, 3200, 'best price 60: profit 3,200', 0, -6, 'middle'], [20, 0, 'price 20 = cost: profit 0', 14, -8], [100, 0, '100: nobody buys', -14, -8, 'end']], x: 'price', y: 'profit' })}
 <h3>Elasticity</h3>
 <div class="formulas">
   <div class="fx">Elasticity = change of units in % ÷ change of price in %</div>
@@ -29,17 +30,30 @@ ${chart({ series: [{ pts: Array.from({ length: 31 }, (_, i) => { const x = 10 + 
   <div>Why ln? From 100 to 120 is +20%, but from 120 back to 100 is −17%. So the result with plain percentages depends on where you start. With ln both ways give the same e.</div>
   <div class="fx">Best price: p* = c × e ÷ (1 + e) &nbsp; (only when e is below −1)</div>
   <div>Example with cost c = 80: e = −2 gives 80 × (−2) ÷ (−1) = <b>160</b>. e = −3 gives 80 × (−3) ÷ (−2) = <b>120</b>. Customers who react more get a lower price.</div>
+  <div class="fx">Units at a new price: q = q₁ × (new price ÷ p₁)<sup>e</sup></div>
+  <div>Example: 100 units at price 200, and e = −2. At price 160 you sell 100 × (160 ÷ 200)<sup>−2</sup> = <b>156</b> units. In Excel: <code>=100*(160/200)^-2</code>.</div>
   <div>Is e between −1 and 0, for example −0.5? Then a price rise loses only few units. You take in more money and have fewer units to pay for. So <b>raise the price</b>. There is no best price in the formula, because more is always better here.</div>
+</div>
+<h3>Line or curve?</h3>
+<div class="formulas">
+  <div>With more than two prices you can fit both. For the curve, take the logarithm of all prices and all units. Then <code>e = SLOPE(ln units, ln prices)</code> and <code>k = EXP(INTERCEPT(ln units, ln prices))</code>.</div>
+  <div>Which one fits better? For every price, take the real units minus the units from the formula, and square this error. Add the squared errors. The smaller sum wins. Use its best-price formula.</div>
 </div>
 <h3>Two products that compete</h3>
 <div class="formulas">
   <div>If one phone gets more expensive, some people buy the other one. Then you must find both prices <b>together</b>. Price × units is a curve, not a straight line. So use Solver with the method <b>GRG Nonlinear</b>, which is made for smooth curves. Simplex LP only works for straight lines.</div>
+  <div class="fx">Units 1 = a₁ − b₁ × p₁ + g × p₂ &nbsp;·&nbsp; Units 2 = a₂ − b₂ × p₂ + g × p₁</div>
+  <div>g = the units a product wins when the other price goes up by 1. Total profit = (p₁ − c₁) × units 1 + (p₂ − c₂) × units 2. In Solver: <b>Objective</b> = total profit, Max. <b>Changing cells</b> = the two prices. <b>Method</b> = GRG Nonlinear.</div>
 </div>
 <h3>Two-part tariff</h3>
 <div class="formulas">
   <div>A gym takes an entry fee <b>and</b> a price per visit. The idea: set the price per unit equal to your cost, so people use it a lot. Then take their gain with the fee.</div>
   <div>The <b>gain</b> is what a customer would pay for all units, minus what they really pay. For the first visit they would pay almost the highest price. For the last visit they would pay just the price you ask. In a picture this gap is a triangle, so there is a ½ in the formula:</div>
   <div class="fx">Gain of the customer = ½ × (highest price − price) × units</div>
+  <div>Example with the line from above for all customers together: a = 200, b = 2, c = 20. The price is 20, so they buy 200 − 2 × 20 = 160 units. All fees together can be ½ × (100 − 20) × 160 = <b>6,400</b>. With one normal price the best profit was only 3,200. The profit of this plan is the fee × the number of members, because the price only pays the cost.</div>
+</div>
+${chart({ series: [{ pts: [[0, 200], [100, 0]], c: 'sage', name: 'demand', at: 0, dx: 14, dy: 0, an: 'start' }], area: [[20, 0], [20, 160], [100, 0]], marks: [[20, 160, 'price 20: 160 units', 10, -4], [100, 0, '100', 0, -10, 'middle']], x: 'price', y: 'units' })}
+<div class="formulas"><div>The coloured triangle is the gain of the customers at a price of 20. The fee can take all of it.</div>
   <div>In real life some people use a lot and some only a little. The fee brings money from everybody, also from <b>light users</b>. A price per unit that is above the cost brings extra money from <b>heavy users</b>. So phone companies often take both.</div>
 </div>
 <p class="tip">Always check the units: the price in the formula must be in the same unit as in the data (DKK or 1,000 DKK).</p>`;
@@ -176,7 +190,7 @@ const fit = {
     const f = firm(r), b = r.step(1.5, 6, 0.5), c = r.step(60, 140, 10), p0 = c + r.step(20, 50, 10), st = r.pick([10, 15, 20]), far = r.chance(0.35) ? r.pick([-1, 1, 1]) * r.step(5 * st + 20, 5 * st + 50, 10) : r.step(-20, 40, 10), a = Math.round(b * (2 * (p0 + 2.5 * st) - c + far)), N = 6, P = r.shuffle(Array.from({ length: N }, (_, i) => p0 + i * st)), Q = P.map((x) => Math.round(a - b * x + (r.next() - 0.5) * 2 * b * st * 1.1)), np = p0 + r.int(1, 4) * st + 5;
     const Ps = [...P].sort((x, y) => x - y), pm = Ps.reduce((x, y) => x + y, 0) / N, lo = P.indexOf(Ps.filter((x) => x < np).pop()), hi = P.indexOf(Ps.find((x) => x > np)); // for the slips
     return {
-      text: `<p>${f} has changed the price of a coffee machine a few times. The sheet shows the price and the units sold in ${N} months. One machine costs the firm ${c} to buy.</p><p>Fit a straight line. What are b and a? What is the best price? How many units do you expect at a price of ${np}? (Leave the decimals in your answers.)</p>`,
+      text: `<p>${f} has changed the price of a coffee machine a few times. The sheet shows the price and the units sold in ${N} months. One machine costs the firm ${c} to buy.</p><p>Fit a straight line. What are b and a? What is the best price? How many units do you expect at a price of ${np}? (Do not round your answers. Type at least 2 decimals.)</p>`,
       how: 'Let Excel find the line that fits best. SLOPE gives the units per 1 DKK (it is negative), and INTERCEPT gives the units at price 0. Units first, prices second.',
       vars: `Prices in column A · units in column B · unit cost = ${c}`,
       data: [['Price', 'Units'], ...P.map((x, i) => [K(`p.${i + 1}`, x), K(`q.${i + 1}`, Q[i])]), ['Unit cost', K('c', c)], ['New price', K('np', np)]],
@@ -298,7 +312,13 @@ const elastic = {
           ] },
       ],
       answers: [{ label: 'Elasticity e', of: 'e' }, { label: 'Best price', of: 'ps', kind: 'money', how: 'Best price = cost × e ÷ (1 + e). Both e and 1 + e are negative, so the result is positive.' }, { label: 'Units at the best price', of: 'q', how: 'You do not need k. Units = old units × (best price ÷ old price)^e.' },
-        { ...pick(r, 'Customers become more sensitive to the price (e goes from −2 to −3). What happens to the best price?', [['It goes down', 'With e = −2 the price is 2 × cost. With e = −3 it is only 1.5 × cost.'], ['It goes up', 'Sensitive customers run away from high prices.'], ['It stays the same', 'How many times the cost you should ask depends on e.'], ['It falls below the cost', 'The best price is always above the cost.']], { how: 'Work out e ÷ (1 + e) for e = −2 and then for e = −3. The best price is this number times the cost.' }) }],
+        r.pick([
+          { ...pick(r, 'Customers become more sensitive to the price (e goes from −2 to −3). What happens to the best price?', [['It goes down', 'With e = −2 the price is 2 × cost. With e = −3 it is only 1.5 × cost.'], ['It goes up', 'Sensitive customers run away from high prices.'], ['It stays the same', 'How many times the cost you should ask depends on e.'], ['It falls below the cost', 'The best price is always above the cost.']], { how: 'Work out e ÷ (1 + e) for e = −2 and then for e = −3. The best price is this number times the cost.' }) },
+          { ...pick(r, 'The brand becomes famous, and customers care less about the price (e goes from −3 to −2). What happens to the best price?', [['It goes up', 'With e = −3 the price is 1.5 × cost. With e = −2 it is 2 × cost.'], ['It goes down, because more people know the brand', 'Customers who care less about the price accept a higher one.'], ['It stays the same', 'How many times the cost you should ask depends on e.'], ['There is no best price any more', 'This happens only when e is above −1.']], { how: 'Work out e ÷ (1 + e) for e = −3 and then for e = −2. The best price is this number times the cost.' }) },
+          { ...pick(r, 'The unit cost goes up by 10%. The elasticity stays the same. What happens to the best price?', [['It goes up by 10%', 'Best price = cost × a number that depends only on e.'], ['It goes up, but by less than 10%', 'That is true for a straight line, but not here.'], ['It stays the same', 'The unit cost is in the formula.'], ['It goes down, to keep the customers', 'A higher cost never makes a lower price better.']], { how: 'Look at the formula: best price = cost × e ÷ (1 + e). Only the cost changes.' }) },
+          { ...pick(r, 'The market becomes twice as large: at every price the firm sells double. What happens to the best price?', [['It stays the same', 'k is not in the formula of the best price. Only the profit doubles.'], ['It doubles', 'The size of the market is not in the formula.'], ['It goes down, because the firm sells more', 'The best price depends only on the cost and on e.'], ['It goes up a little', 'The best price depends only on the cost and on e.']], { how: 'Which numbers are in the formula of the best price? Is the size of the market one of them?' }) },
+          { ...pick(r, 'For another product the firm finds e = −0.6. What should it do?', [['Raise the price', 'It loses few units, takes in more money and has fewer units to pay for.'], ['Use the formula: the best price is −1.5 × cost', 'The formula works only when e is below −1. A price below 0 makes no sense.'], ['Lower the price to sell more', 'It would win few units and earn less on each of them.'], ['Keep the price, because the customers do not react', 'They react only a little. That is a reason to raise it.']], { how: 'The best-price formula works only when e is below −1. Is it here?' }) },
+        ])],
       slips: [
         { id: 'ps-r1', at: 'ps', wrong: '{c}*ROUND({e},1)/(1+ROUND({e},1))', why: 'Your rule is right, but you used a rounded e. A small change of e moves the best price, so the result is not exact.', fix: 'Click the cell with e. Then Excel uses all its decimals.' },
         { id: 'ps-r2', at: 'ps', wrong: '{c}*ROUND({e},2)/(1+ROUND({e},2))', why: 'Your rule is right, but you used a rounded e. A small change of e moves the best price, so the result is not exact.', fix: 'Click the cell with e. Then Excel uses all its decimals.' },
@@ -366,7 +386,7 @@ const elastic = {
         { at: 'q', wrong: '{q1}*({ps}/{p1})^(1+{e})', why: 'You raised the ratio to the power 1 + e. This shows how the revenue changes, not the units.', fix: 'Use the power e.' },
         { at: 'e', wrong: '({q2}/{q1}-1)/LN({p2}/{p1})', why: 'You used a plain percentage for the units, but the logarithm for the price.', fix: 'Take the logarithm of both ratios.' },
       ],
-      check: (v) => v('e') < -1.4 && v('ps') < 5 * c && Math.abs(p2 - p1) >= 2,
+      check: (v) => v('e') < -1.4 && v('ps') < 5 * c && Math.abs(p2 - p1) >= 2 && Math.min(p1, p2) > 1.05 * c,
       meaning: (v) => `A price rise of 1% costs about ${s(-v('e'), 1)}% of the units. The best price is ${s(v('ps') / c, 2)} times the cost. ${Math.abs(v('ps') - p2) < 1 ? `The price of today (${p2}) is already very close to it.` : `So the firm should ${v('ps') < p2 ? 'lower' : 'raise'} the price from ${p2} to about ${n(v('ps'), 0)}.`} Then it sells about ${n(v('q'), 0)} pairs a month and earns ${n(v('g'), 0)}. ${v('ps') < 0.98 * Math.min(p1, p2) || v('ps') > 1.02 * Math.max(p1, p2) ? `But be careful: the firm has only tried ${p1} and ${p2}, and the best price lies outside these two. So it should first test a price in that direction. ` : ''}If the customers become more sensitive, the best price goes down: with e = −2 it is −2 ÷ −1 = 2 times the cost, with e = −3 only −3 ÷ −2 = 1.5 times.`,
     };
   },
@@ -413,7 +433,7 @@ const two = {
         { plan: (v) => { const x = one1(v, 1, v('c.2')); return [x, one1(v, 2, x)]; }, why: 'You found the prices one after the other: first the best Basic price, then the best Pro price, each for its own profit. But when the Pro price changes, the Basic price is no longer the best one.', fix: 'Set the total profit as the goal and let Solver change both price cells at the same time.' },
         { plan: (v) => { let x = [v('c.1'), v('c.2')]; for (let i = 0; i < 200; i++) x = [one1(v, 1, x[1]), one1(v, 2, x[0])]; return x; }, why: 'Each of your prices is the best one for the profit of its own watch. But the firm owns both: a customer who leaves one watch and buys the other is not lost.', fix: 'Set the total profit of both watches as the goal.' },
       ], goal: 'z', vars: 'x', names: ['Price of Basic', 'Price of Pro'], rules: [], method: 'grg' },
-      check: (v) => v('q1') > 30 && v('q2') > 30,
+      check: (v) => v('q1') > 30 && v('q2') > 30 && c[1] > c[0] && v('x.2') > v('x.1') + 2, // the Pro costs more and has the higher price
       answers: [{ label: 'Best price of Basic', of: 'x.1' }, { label: 'Best price of Pro', of: 'x.2' }, { label: 'Highest total profit', of: 'z', how: 'Read the profit cell after Solver has found the prices.' }],
       slips: [
         { id: 'z-unit2', at: 'z', wrong: '({x.1}-{c.1})*{q1}+{q2}', why: 'You added the units of the Pro in place of its profit. Units are a number of watches, not money.', fix: 'Multiply the units of the Pro by its margin (price minus unit cost) first.' },
@@ -564,13 +584,102 @@ const tariff = {
   },
 };
 
-const bank = [
-  ['The elasticity is −0.5. What should the firm do?', [['Raise the price', 'It loses few units, and the revenue goes up while the costs fall.'], ['Lower the price', 'It would win few units and lose a lot per unit.'], ['Keep the price', 'With e above −1, a higher price always brings more profit.'], ['Stop selling', 'Customers hardly react to the price. That is good news.']]],
-  ['Which price gives the highest profit with a straight demand line?', [['The middle between the unit cost and the price where nobody buys', 'p* = (a ÷ b + c) ÷ 2.'], ['The price that sells the most units', 'That would be price 0.'], ['The price with the highest revenue', 'This one forgets the unit cost.'], ['The highest price somebody pays', 'Then you sell almost nothing.']]],
-  ['The fixed cost goes up. What happens to the best price?', [['Nothing', 'Fixed cost is the same at every price, so the best price does not move.'], ['It goes up', 'Only the unit cost moves the best price.'], ['It goes down', 'The rent does not change what customers do.'], ['It goes up by the same percentage', 'Fixed cost lowers the profit, but not the best price.']]],
-  ['Which Solver method fits the best price of two competing products?', [['GRG Nonlinear', 'Price times units makes a smooth curve.'], ['Simplex LP', 'It needs straight-line formulas. Price times units is not one.'], ['Goal Seek', 'It can only change one cell, and it does not look for a maximum.'], ['No method, you must guess', 'Solver handles this well.']]],
-  ['R² of the demand line is 0.35. What does it tell you?', [['The price explains only a small part of the sales', 'Look for other reasons: season, ads, competitors.'], ['The price has no effect', 'It can still have an effect. There is just a lot of other movement.'], ['35% of the customers buy', 'R² is not a share of customers.'], ['The elasticity is 0.35', 'These two numbers have nothing to do with each other.']]],
-  ['Why do phone companies take a monthly fee and a price per GB?', [['To earn money on heavy and on light users', 'A two-part tariff captures more of what each user is willing to pay.'], ['Because a law says so', 'It is a pricing choice.'], ['To sell less data', 'A low price per GB makes people use more.'], ['Because the costs are unknown', 'It works best when you know the cost per unit.']]],
+// two demand curves through the same data: which one fits better?
+const curve = {
+  id: 'price-curve', title: 'Line or power curve?', ch: 'Demand curve',
+  gen(r) {
+    const f = firm(r), power = r.chance(0.3), c = r.step(20, 60, 5), p0 = c + r.step(5, 20, 5), st = r.pick([10, 15, 20]), N = 8, P = r.shuffle(Array.from({ length: N }, (_, i) => p0 + i * st)), e = -r.step(1.6, 2.8, 0.2), k = r.step(400, 1200, 50) * p0 ** -e, b = r.step(2, 6, 0.5), a = b * (p0 + 7 * st) * r.step(1.15, 1.5, 0.05), Q = P.map((x) => Math.round((power ? k * x ** e : a - b * x) * (1 + (r.next() - 0.5) * 0.08)));
+    return {
+      text: `<p>${f} has sold a lamp at ${N} different prices. The sheet shows the units sold per month. One lamp costs ${c} to buy.</p><p>Fit a straight line (q = a − b × p) and a power curve (q = k × p<sup>e</sup>). Which one fits the data better? Compare the sum of the squared errors in units. What is the best price with the better curve?</p>`,
+      how: 'Line: b and a with SLOPE and INTERCEPT. Power curve: first make two columns with the logarithms of prices and units. Then e = SLOPE of the logarithms, and k = EXP of the INTERCEPT. For each row, work out the units from both formulas, take the difference to the real units and square it.',
+      vars: `${N} prices from ${p0} to ${p0 + 7 * st} · unit cost ${c}`,
+      data: [['Price', 'Units'], ...P.map((x, i) => [K(`p.${i + 1}`, x), K(`q.${i + 1}`, Q[i])]), ['Unit cost', K('c', c)]],
+      along: 'p',
+      steps: [
+        S('b', 'Line: b', '-SLOPE({q},{p})', 'units lost per 1 DKK', 'p4'), S('a', 'Line: a', 'INTERCEPT({q},{p})', 'units at price 0', 'n2'),
+        B('lp', N, 'ln of the price', (i) => `LN({p.${i}})`, 'for the power curve', 'p4'), B('lq', N, 'ln of the units', (i) => `LN({q.${i}})`, 'for the power curve', 'p4'),
+        S('e', 'Power curve: e', 'SLOPE({lq},{lp})', 'the slope of the logarithms is the elasticity', 'p4'), S('k', 'Power curve: k', 'EXP(INTERCEPT({lq},{lp}))', 'EXP turns the logarithm back into a normal number', 'n2'),
+        B('sl', N, 'Squared error of the line', (i) => `({q.${i}}-({$a}-{$b}*{p.${i}}))^2`, 'real units minus the units from the line, squared', 'n2'),
+        B('sp', N, 'Squared error of the power curve', (i) => `({q.${i}}-{$k}*{p.${i}}^{$e})^2`, 'real units minus the units from the curve, squared', 'n2'),
+        S('L', 'Line: sum of the squared errors', 'SUM({sl})', 'smaller is better', 'n2'), S('W', 'Power curve: sum of the squared errors', 'SUM({sp})', 'smaller is better', 'n2'),
+        S('ps', 'Best price', 'IF({L}<{W},({a}/{b}+{c})/2,{c}*{e}/(1+{e}))', 'line: middle between a ÷ b and the cost. Power curve: cost × e ÷ (1 + e). Take the formula of the better curve', 'n2'),
+      ],
+      check: (v) => { const m = Math.min(v('L'), v('W')), w = Math.max(v('L'), v('W')); return Q.every((x) => x > 15) && w > 2 * m && v('e') < -1.25 && v('ps') < 1.3 * (p0 + 7 * st) && Math.abs((v('a') / v('b') + c) / 2 - c * v('e') / (1 + v('e'))) > 4; },
+      answers: [{ label: 'Elasticity e of the power curve', of: 'e' }, { label: 'Line: sum of the squared errors', of: 'L', how: 'For every row: (real units − (a − b × price))². Then add the rows.' }, { label: 'Power curve: sum of the squared errors', of: 'W', how: 'For every row: (real units − k × price^e)². Then add the rows.' },
+        { kind: 'choice', make: (v) => { const li = v('L') < v('W'); return choose('Which curve do you use?', [['The straight line', li ? 'Its squared errors are smaller, so it is closer to the real sales.' : 'Its squared errors are larger, so it is further away from the real sales.'], ['The power curve', li ? 'Its squared errors are larger, so it is further away from the real sales.' : 'Its squared errors are smaller, so it is closer to the real sales.']], li ? 0 : 1, { how: 'Compare the two sums. The curve with the smaller sum is closer to the data.' }); } },
+        { label: 'Best price with the better curve', of: 'ps', kind: 'money', how: 'Line: (a ÷ b + cost) ÷ 2. Power curve: cost × e ÷ (1 + e).' }],
+      slips: [
+        { id: 'e-nolog', at: 'e', wrong: 'SLOPE({q},{p})', why: 'You used the prices and units themselves. This is the slope of the line, not the elasticity.', fix: 'Take the logarithms first: SLOPE(ln units, ln prices).' },
+        { id: 'e-turn', at: 'e', wrong: 'SLOPE({lp},{lq})', why: 'You swapped the two columns. In SLOPE the units come first.', fix: 'Use SLOPE(ln units, ln prices).' },
+        { id: 'k-noexp', at: 'k', wrong: 'INTERCEPT({lq},{lp})', why: 'This is still a logarithm.', fix: 'Turn it back with EXP.' },
+        { id: 'L-nosq', at: 'L', wrong: 'SUMPRODUCT(ABS({q}-({a}-{b}*{p})))', why: 'You added the errors without squaring them.', fix: 'Square every error first, then add.' },
+        { id: 'W-nosq', at: 'W', wrong: 'SUMPRODUCT(ABS({q}-{k}*{p}^{e}))', why: 'You added the errors without squaring them.', fix: 'Square every error first, then add.' },
+        { id: 'L-avg', at: 'L', wrong: 'AVERAGE({sl})', why: 'This is the average of the squared errors. The question asks for the sum.', fix: 'Use SUM.' },
+        { id: 'W-avg', at: 'W', wrong: 'AVERAGE({sp})', why: 'This is the average of the squared errors. The question asks for the sum.', fix: 'Use SUM.' },
+        { id: 'ps-other', at: 'ps', wrong: 'IF({L}<{W},{c}*{e}/(1+{e}),({a}/{b}+{c})/2)', why: 'You used the best-price formula of the other curve.', fix: 'Take the formula of the curve with the smaller squared errors.' },
+        { id: 'ps-nocost', at: 'ps', wrong: 'IF({L}<{W},{a}/{b}/2,{c}*{e}/(1+{e}))', why: 'You forgot the unit cost.', fix: 'Best price of a line = (a ÷ b + cost) ÷ 2.' },
+      ],
+      meaning: (v) => { const li = v('L') < v('W'), l = (v('a') / v('b') + c) / 2, w = c * v('e') / (1 + v('e')); return `${li ? 'The straight line' : 'The power curve'} fits better: its squared errors are ${n(Math.max(v('L'), v('W')) / Math.min(v('L'), v('W')), 1)} times smaller. The choice matters: the line says a price of ${n(l, 0)}, the power curve says ${n(w, 0)}. In a report, draw both curves with the data, say why you chose one, and show the price from the other one too.`; },
+    };
+  },
+};
+
+// how much does it cost to be a little wrong with the price?
+const priceTable = {
+  id: 'price-table', title: 'A price table: how much does the price matter?', ch: 'Demand curve',
+  gen(r) {
+    const f = firm(r), b = r.step(4, 20, 2), c = r.step(30, 90, 10), half = r.step(30, 60, 10), a = b * (c + 2 * half), up = r.pick([10, 20]), P = [-1, -0.5, 0, 0.5, 1].map((t) => c + half + Math.round(t * half * 0.6) + 5), lost = b * (up / 2) ** 2, cost = Math.round(lost * r.pick([0.5, 0.7, 1.4, 1.8]) / 10) * 10, ask = r.pick([1, 2, 4, 5]);
+    return {
+      text: `<p>${f} sells a rain jacket. The demand per month is <b>${n(a, 0)} − ${b} × price</b>. A jacket costs the firm ${c}. Make a table with the profit at these prices: ${P.join(', ')}.</p><p>Then the supplier raises the unit cost by <b>${up}</b>. What is the best price now? How much profit does the firm lose per month if it keeps the best price from before?</p>`,
+      how: 'Table: units = a − b × price, profit = (price − cost) × units, one row for each price. Best price = (a ÷ b + cost) ÷ 2. Work it out with the old cost and with the new cost. Then compare two profits, both with the <b>new</b> cost: at the new best price and at the old best price.',
+      vars: `a = ${n(a, 0)} · b = ${b} · cost ${c}, later ${c + up}`,
+      data: [['Units at price 0 (a)', K('a', a)], ['Units lost per 1 DKK (b)', K('b', b)], ['Unit cost', K('c', c)], ['Cost goes up by', K('u', up)], ['Price'], ...P.map((x, i) => [K(`p.${i + 1}`, x)])],
+      along: 'p',
+      steps: [
+        B('g', 5, 'Profit at this price', (i) => `({p.${i}}-{$c})*({$a}-{$b}*{p.${i}})`, 'margin times units', 'n2'),
+        S('o', 'Old best price', '({a}/{b}+{c})/2', 'the middle between the highest price and the old cost', 'n2'),
+        S('w', 'New best price', '({a}/{b}+{c}+{u})/2', 'the same with the new cost', 'n2'),
+        S('gw', 'Profit with the new price', '({w}-{c}-{u})*({a}-{b}*{w})', 'with the new cost', 'n2'),
+        S('go', 'Profit with the old price', '({o}-{c}-{u})*({a}-{b}*{o})', 'with the new cost, but the old price', 'n2'),
+        S('l', 'Profit lost with the old price', '{gw}-{go}', 'the price of doing nothing', 'n2'),
+      ],
+      check: () => cost !== lost && cost > 0 && a - b * P[4] > 0,
+      answers: [{ label: `Profit at a price of ${P[ask - 1]}`, of: `g.${ask}`, kind: 'money' }, { label: 'Best price with the new cost', of: 'w', kind: 'money', how: 'Best price = (a ÷ b + cost) ÷ 2, with the new cost.' }, { label: 'Profit lost per month with the old price', of: 'l', kind: 'money', how: 'Work out two profits with the new cost: one at the new best price, one at the old best price. Then subtract.' },
+        choose(`A new price means new labels, new ads and annoyed customers. The firm thinks this costs ${n(cost, 0)} per month for the first year. Should it change the price now?`, [['Yes, change the price', lost > cost ? `The old price loses ${n(lost, 0)} a month. That is more than ${n(cost, 0)}.` : `The old price loses only ${n(lost, 0)} a month, but the change costs ${n(cost, 0)}.`], ['No, keep the old price for now', lost > cost ? `The old price loses ${n(lost, 0)} a month. That is more than ${n(cost, 0)}.` : `The old price loses only ${n(lost, 0)} a month. The change costs more.`]], lost > cost ? 0 : 1, { how: 'Compare the profit lost with the old price and the cost of the change.' })],
+      slips: [
+        { id: 'g-rev', at: 'g', wrong: (i) => `{p.${i}}*({$a}-{$b}*{p.${i}})`, why: 'This is the revenue. The cost of the jackets is missing.', fix: 'Use (price − unit cost) × units.' },
+        { id: 'w-full', at: 'w', wrong: '{o}+{u}', why: 'You added the whole cost rise to the price. With a straight line, only half of it goes into the price.', fix: 'Put the new cost into the formula: (a ÷ b + new cost) ÷ 2.' },
+        { id: 'w-old', at: 'w', wrong: '({a}/{b}+{c})/2', why: 'This is the best price with the old cost.', fix: 'Use the new cost in the formula.' },
+        { id: 'go-oldcost', at: 'go', wrong: '({o}-{c})*({a}-{b}*{o})', why: 'You worked out the profit at the old price with the old cost. But the supplier has raised the cost already. The firm pays the new cost in both cases.', fix: 'Use the new cost in both profits.' },
+        { id: 'l-unit', at: 'l', wrong: '{u}*({a}-{b}*{o})', why: 'This is what the higher cost takes away at the old price. But a part of it is lost with every price.', fix: 'Compare the profit at the new best price with the profit at the old price, both with the new cost.' },
+      ],
+      meaning: (v) => `The profit curve is flat near the top. So a price that is a little wrong costs little: here ${n(v('l'), 0)} a month. That is ${p(v('l') / v('gw'), 1)} of the best profit. The new best price is ${n(v('w'), 0)}, so only half of the cost rise goes into the price. In a report, show the whole table, not only the best price. Then the reader sees how much room there is.`,
+    };
+  },
+};
+
+const talks = [
+  ['Explain your demand curve q = 200 − 2p to a manager who does not like maths.', ['At price 0 people would take 200 units', 'Each extra 1 DKK loses 2 customers', 'At a price of 100 nobody buys', 'It is a guess from old sales, not a law'], 'If we gave the product away, about 200 people would take one. Every time we add one krone, we lose two of them. At 100 kroner nobody is left. I found these numbers from our old prices and sales, so they are a good guess for prices close to these.'],
+  ['How sure are you about your best price?', ['Is it between the prices that were tested?', 'R² tells how much of the sales the price explains', 'The profit curve is flat near the top, so a small mistake costs little', 'A price test makes me surer'], 'The best price lies between the prices we have already tried, so I do not have to guess far. The price explains about 80% of the ups and downs. And the profit changes only a little near the top, so a price that is a few kroner wrong costs us almost nothing. I would still test it in one shop first.'],
+  ['A competitor cuts the price by 20%. What happens to your model?', ['My demand curve moves: at the same price I sell less', 'The old numbers for a and b are no longer right', 'Collect new sales numbers or test', 'I do not have to follow the full price cut'], 'My model was made when the competitor was more expensive. Now we sell less at every price, so the line moves down and I must find a and b again. The new best price is probably lower, but not 20% lower. I would look at the sales of the next weeks before I decide.'],
+  ['Why don’t you just take the cost plus 50%?', ['It does not look at the customers', 'If customers react little, 50% is too low', 'If customers react a lot, 50% is too high', 'The best price depends on cost and on demand'], 'Cost plus 50% is easy, but it never asks what the customers would pay. If they care little about the price, we give money away. If they care a lot, we scare them off. The elasticity tells which add-on fits. Exactly 50% is right only when the elasticity is −3.'],
+  ['Why did you use GRG Nonlinear and not Simplex LP for the prices?', ['Units depend on the price, so profit has price × price in it', 'This is a curve and not a straight line', 'Simplex LP only works when everything is a straight line', 'GRG can stop at a local top, so try other start values'], 'The profit is price times units, and the units depend on the price too. So the price is multiplied by itself, and the profit is a curve. Simplex works only for straight lines. GRG walks up the hill until it reaches the top. To be sure it is the highest top, I started it from several prices.'],
+  ['When is a monthly fee plus a price per use a bad idea?', ['When customers are very different from each other', 'A high fee scares away people who use little', 'When people are not sure how much they will use it', 'Offer two or three plans instead'], 'A high fee works when all customers are alike. But if many people come only once a month, a high fee sends them away. Then I would offer two plans: one with a low fee and a high price per visit, and one with a high fee and cheap visits. Each customer picks the plan that fits.'],
 ];
 
-export default topic(9, 'Demand curves and the best price', 'Lines · elasticity · two products · fees', recap, [line, fit, elastic, two, tariff, quiz('quiz-pricing', 'Quick quiz: pricing', bank)]);
+const bank = [
+  ['The elasticity is −0.5. What should the firm do?', [['Raise the price', 'It loses few units, and the revenue goes up while the costs fall.'], ['Lower the price', 'It would win few units and lose a lot per unit.'], ['Keep the price as it is', 'With e above −1, a higher price always brings more profit.'], ['Stop selling the product', 'Customers hardly react to the price. That is good news.']]],
+  ['Demand is a straight line. Nobody buys at 100, and a unit costs 20. Which price gives the highest profit?', [['60', 'The middle between 20 and 100.'], ['50', 'This is half of 100. It forgets the unit cost.'], ['80', 'This is 100 − 20. Take the middle, not the difference.'], ['100, because it is the highest price', 'At this price nobody buys.']]],
+  ['The fixed cost goes up. What happens to the best price?', [['Nothing', 'Fixed cost is the same at every price, so the best price does not move.'], ['It goes up', 'Only the unit cost moves the best price.'], ['It goes down', 'The rent does not change what customers do.'], ['It goes up by the same percentage', 'Fixed cost lowers the profit, but not the best price.']]],
+  ['Which Solver method fits the best price of two competing products?', [['GRG Nonlinear', 'Price times units makes a smooth curve.'], ['Simplex LP', 'It needs straight-line formulas. Price times units is not one.'], ['Goal Seek', 'It can only change one cell, and it does not look for a maximum.'], ['No method, you must guess', 'Solver handles this well.']]],
+  ['R² of the demand line is 0.35. What does it tell you?', [['The price explains only a small part of the sales', 'Look for other reasons: season, ads, competitors.'], ['The price has no effect on the sales at all', 'It can still have an effect. There is just a lot of other movement.'], ['About 35% of all the customers buy the product', 'R² is not a share of customers.'], ['The elasticity is 0.35', 'These two numbers have nothing to do with each other.']]],
+  ['Why do phone companies take a monthly fee and a price per GB?', [['To earn money on heavy and on light users', 'A two-part tariff captures more of what each user is willing to pay.'], ['Because a law says so', 'It is a pricing choice.'], ['To make people use much less data every month', 'A low price per GB makes people use more.'], ['Because they do not know what one GB costs', 'It works best when you know the cost per unit.']]],
+  ['Demand is a straight line. The unit cost rises by 10. How much does the best price rise?', [['By 5', 'The best price is the middle between the cost and the highest price. So half of the rise goes into it.'], ['By 10', 'Then you lose too many customers.'], ['Not at all', 'The unit cost is in the formula.'], ['By 10%', 'It is an amount in DKK, not a percent.']]],
+  ['You tested prices from 50 to 80. The formula says that 120 is best. What do you do?', [['Test a price above 80 first', 'Nobody knows if the line goes on like this.'], ['Take 120 at once, because the formula is right', 'The formula is only as good as the data, and there is none above 80.'], ['Take 65, the middle of the tested prices', 'The middle of your tests has no meaning.'], ['Fit the line again without the price of 80', 'Then you know even less about high prices.']]],
+  ['The elasticity is −1.5. The price goes up by 2%. What happens to the units?', [['They fall by about 3%', '1.5 × 2% = 3%.'], ['They fall by about 1.5%', 'This would be the change for a price rise of 1%.'], ['They fall by 2 units', 'Elasticity works with percent, not with units.'], ['They rise by about 3%', 'A higher price means fewer units.']]],
+  ['Two products of your own firm compete. You set both prices together. What do you find?', [['Both prices are higher than when you set them alone', 'A customer who leaves one product often takes the other one, so you lose less.'], ['Both prices are lower than when you set them alone', 'You do not have to fight against yourself.'], ['One price must be below its cost', 'There is no reason for that here.'], ['The prices are the same as before', 'Each price also changes the sales of the other product.']]],
+  ['Why does the fee plan set the price per visit equal to the cost?', [['Then members come often, and the fee can be high', 'The fee takes the gain that members get from their visits.'], ['Then the firm needs no fee', 'Without the fee there would be no profit at all.'], ['Because a higher price is not allowed', 'It is a choice.'], ['To keep people away on busy days', 'A low price brings more visits.']]],
+  ['You type =SLOPE(prices, units) and not =SLOPE(units, prices). What do you get?', [['The change of the price for one more unit', 'You want the change of the units for 1 DKK, so units come first.'], ['The same number', 'The order matters.'], ['The same number with another sign', 'Both are negative, but the size is different.'], ['An error message', 'Excel does not notice the mistake.']]],
+];
+
+export default topic(9, 'Demand curves and the best price', 'Lines · elasticity · two products · fees', recap, [line, fit, curve, priceTable, elastic, two, tariff, quiz('quiz-pricing', 'Quick quiz: pricing', bank), oral('oral-pricing', 'Say it out loud: your price', talks)]);

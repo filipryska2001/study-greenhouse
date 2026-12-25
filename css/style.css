@@ -471,6 +471,7 @@ table.grid td input { box-sizing: border-box; }
 @keyframes ants { to { background-position: 8px 0, -8px 100%, 0 -8px, 100% 8px; } }
 html.nomotion .ants, html.still .ants { animation: none; }
 .fillbox { position: absolute; z-index: 2; pointer-events: none; border: 2px dashed var(--muted); margin: -1px 0 0 -1px; }
+.celltip { position: absolute; z-index: 5; width: max-content; max-width: 280px; padding: 7px 10px; border-radius: 9px; background: var(--ink); color: var(--paper); font-size: .84rem; line-height: 1.35; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.22); }
 .fillh { position: absolute; z-index: 2; width: 8px; height: 8px; background: var(--sage); border: 1px solid var(--field); cursor: crosshair; touch-action: none; }
 html.filldrag, html.filldrag * { cursor: crosshair !important; user-select: none !important; }
 .hidden.ants, .hidden.fillbox { display: none; }
@@ -563,7 +564,7 @@ html.picdrag, html.picdrag * { user-select: none !important; }
   .rbpane { flex-wrap: nowrap; }
   .rbl { display: none; }
   .ribbon button.big { min-height: 44px; min-width: 44px; }
-  .ribbon button.big span { display: none; }
+  .ribbon button.big span { display: none; } .ribbon button.big:is([data-act=goal], [data-act=solver]) span { display: inline; white-space: nowrap; }
   .ribbon select.wide { width: 110px; }
 }
 
@@ -683,7 +684,7 @@ table.grid td.refhl input { cursor: cell; }
 .xpbtn { margin-top: 8px; }
 .xpbox { position: relative; }
 .xpbox > .hintx { top: 8px; right: 8px; }
-.xpbox > .xp > h4 { padding-right: 32px; }
+.xpbox > .xp > h4, .xpbox > h4 { padding-right: 32px; }
 .xpbox { margin-top: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper, #f4f1ea); color: var(--ink); font-size: .92rem; line-height: 1.5; }
 .xpbox h4 { margin: 0 0 8px; font-size: .95rem; }
 .xpbox ul { margin: 6px 0 0; padding-left: 20px; }
@@ -1569,7 +1570,17 @@ dialog.finddlg { position: fixed; inset: 90px 24px auto auto; margin: 0; width: 
 @media (max-width: 520px) { .rbtabs button[data-tab] { padding: 4px 8px 5px; } .rbtabs .rbkeys { display: none; } }
 
 /* Solver window (js/solverui.js) */
-dialog.solverdlg { width: min(440px, 96vw); right: 12px; max-height: calc(100vh - 110px); overflow: auto; } /* as narrow as the lesson drawer, so columns E to H stay free */
+dialog.solverdlg { width: min(440px, 96vw); right: 12px; max-height: calc(100vh - 176px); overflow: auto; } /* as narrow as the lesson drawer, so columns E to H stay free */
+.svf input.picking { outline: 2px solid var(--sage); outline-offset: 0; background: var(--sage2); }
+.svhow { margin: 0; }
+.svmsg.ok.old { opacity: .5; }
+.svwarn + .svmsg.old { margin-top: 8px; }
+.goaldlg .svtarget { width: 100%; }
+.ainput { position: relative; }
+.ainput input.linked { padding-right: 78px; }
+.fromtag { position: absolute; top: 50%; transform: translateY(-50%); font-size: .74rem; color: var(--sage-ink); background: var(--sage2); border-radius: 7px; padding: 2px 7px; pointer-events: none; white-space: nowrap; }
+.nexttopic { margin: 14px 0; }
+.lostrule { margin: 12px 0 0; }
 dialog.solverdlg.wide { width: min(560px, 96vw); }
 .svbody > *, .svrep { min-width: 0; }
 .svwarn { background: var(--sage2); color: var(--sage-ink); border-radius: 10px; padding: 8px 12px; }
@@ -1610,7 +1621,7 @@ dialog.solverdlg.wide { width: min(560px, 96vw); }
 .ldraw text { fill: var(--ink); } .ldraw text.mu { fill: var(--muted); } .ldraw .sage { fill: var(--sage-ink); font-weight: 600; } .ldraw text.clay { fill: var(--clay-ink); font-weight: 600; }
 .ldraw path { fill: none; } .ldraw .ax { stroke: var(--sage3); stroke-width: 1.2; }
 .ldraw .ln { stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; } .ldraw path.sage { stroke: var(--sage); fill: none; } .ldraw path.clay { stroke: var(--clay); fill: none; } .ldraw path.thin { stroke: var(--sage3); stroke-width: 1.5; } .ldraw text.thin { fill: var(--muted); }
-.ldraw path.ar { fill: var(--sage2); } .ldraw circle { fill: var(--clay); } .ldraw .nd { fill: var(--sage2); stroke: var(--sage); stroke-width: 1.6; }
+.ldraw path.ar { fill: var(--sage2); } .ldraw rect.bar { fill: var(--sage2); stroke: var(--sage); stroke-width: 1.4; } .ldraw rect.bar.clay { fill: color-mix(in srgb, var(--clay) 28%, transparent); stroke: var(--clay); } .ldraw circle { fill: var(--clay); } .ldraw .nd { fill: var(--sage2); stroke: var(--sage); stroke-width: 1.6; }
 .quizgrid { grid-template-columns: minmax(0, 760px); }
 .arow.talk textarea { width: 100%; box-sizing: border-box; padding: 11px 14px; border: 2px solid var(--line); border-radius: 12px; font: inherit; line-height: 1.5; background: var(--field); color: var(--ink); resize: vertical; }
 .arow.talk textarea:focus { outline: none; border-color: var(--sage); box-shadow: 0 0 0 4px var(--sage2); }
@@ -1660,7 +1671,7 @@ html.workview .rightcol { scroll-padding: 72px 0 44px; }
   html.workview .sheethead { margin-bottom: 6px; }
   html.workview .fbbar .fbin { padding-top: 8px; padding-bottom: 8px; } html.workview .fbbar .btn.big { padding: 9px 22px; }
   html.workview .rbpane { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; } html.workview .rbl { display: none; }
-  html.workview .ribbon button.big { min-height: 44px; min-width: 44px; } html.workview .ribbon button.big span { display: none; }
+  html.workview .ribbon button.big { min-height: 44px; min-width: 44px; } html.workview .ribbon button.big:not([data-act=goal], [data-act=solver]) span { display: none; }
 }
 
 /* a message of the sheet (import, sort, pictures) and Sum/Average/Count stay in view instead of far below the last row */
@@ -1685,7 +1696,7 @@ html.workview .sheetfoot:has(.sheetmsg:not(:empty), .selstat:not(:empty)) { bott
 @media (max-width: 600px) {
   .problem table.data td, .problem table.data th { padding-inline: 7px; } .problem table.data td:first-child, .problem table.data th:first-child { padding-left: 0; }
   /* drawings keep letters you can read: swipe sideways instead */
-  .ldrawbox { overflow-x: auto; } .ldrawbox .ldraw { min-width: 400px; } .ldrawbox .ldraw.tree { min-width: 480px; }
+  .ldrawbox { overflow-x: auto; } .ldrawbox .ldraw { min-width: 400px; } .ldrawbox .ldraw.tree { min-width: 480px; } .ldrawbox .ldraw.tree.few { min-width: 0; }
   /* test result: the score of each question stands under its title */
   .resrow { flex-wrap: wrap; } .resrow .exstat { display: block; flex-basis: 100%; padding-left: 42px; }
 }

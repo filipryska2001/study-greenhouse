@@ -1,6 +1,7 @@
 // Topic 11: the Bass model for new products.
 import { n, s, p, ps } from '../../core.js';
-import { K, S, B, choose, pick, quiz, topic, chart, firm } from '../kit.js';
+import { table } from '../../lectures/h.js';
+import { K, S, B, choose, pick, talk, quiz, topic, chart, firm } from '../kit.js';
 
 const sales = (P, Q, m, T) => { const out = []; let N = 0; for (let t = 1; t <= T; t++) { const x = (P + (Q * N) / m) * (m - N); N += x; out.push([t, x]); } return out; };
 // The Bass column of a real year table (new buyers in one column, totals in another), with the mistakes seen in all rows.
@@ -70,7 +71,7 @@ ${chart({ series: [{ pts: curve, c: 'sage' }], marks: [[...curve.reduce((a, b) =
 </div>
 <h3>Where do p, q and m come from?</h3>
 <div class="formulas">
-  <div><b>With sales data:</b> guess three numbers and work out the model sales of each year. The <b>error</b> of a year = real sales − model sales. Square the errors, so that plus and minus errors cannot cancel out, and add them up. A small sum means that the model is close to the real sales. So let Solver (method GRG Nonlinear, for smooth curves) change p, q and m until this sum is as small as possible.<br><b>Without data:</b> borrow p and q from a similar older product, and estimate m with a survey.</div>
+  <div><b>With sales data:</b> guess three numbers and work out the model sales of each year. The <b>error</b> of a year = real sales − model sales. Square the errors, so that plus and minus errors cannot cancel out, and add them up. A small sum means that the model is close to the real sales. So let Solver (method GRG Nonlinear, for smooth curves) change p, q and m until this sum is as small as possible. For N in each year, use the <b>real</b> sales of the years before, not the model sales. You know them, so use them.<br><b>Without data:</b> borrow p and q from a similar older product, and estimate m with a survey.</div>
 </div>
 <h3>Is a launch worth it?</h3>
 <div class="formulas">
@@ -100,14 +101,14 @@ const first = {
   gen(r) {
     const f = firm(r), g = r.pick(PROD), { P, Q, m } = par(r), T = 4;
     return {
-      text: `<p>${f} launches ${g}. It expects a market of ${n(m, 0)} buyers in total. From a similar product it takes p = ${P} and q = ${Q}.</p><p>Use the Bass model. How many new buyers come in year 1, in year 2 and in year 4? How many buyers are there in total after four years?</p><p>(The small table with the years on the sheet is only a place for your own notes. You can leave it empty.)</p>`,
+      text: `<p>${f} launches ${g}. It expects a market of ${n(m, 0)} buyers in total. From a similar product it takes p = ${P} and q = ${Q}.</p><p>Use the Bass model. How many new buyers come in year 1, in year 2 and in year 4? How many buyers are there in total after four years?</p>`,
       how: 'Work year by year, because each year needs the total of the years before. New buyers = (p + q × N ÷ m) × (m − N), where N is everybody who bought in the years <b>before</b>. In year 1, N is 0.',
       vars: `m = ${n(m, 0)} · p = ${P} · q = ${Q} · N starts at 0`,
       near: () => [{ v: P, f: 'B2', name: 'The innovation number p from the question', tol: 0.5, why: 'p is a small number, so cutting off a digit changes the new buyers of every year.', fix: 'Point to the cell with p (B2) and do not type it. Put $ signs in it, so that it stays the same when you fill down.' }, { v: Q, f: 'B3', name: 'The imitation number q from the question', tol: 0.5, why: 'q is multiplied by all earlier buyers, so a rounded q changes every year after the first.', fix: 'Point to the cell with q (B3) and do not type it. Put $ signs in it, so that it stays the same when you fill down.' }],
       data: [['Market size m', K('m', m)], ['Innovation p', K('P', P)], ['Imitation q', K('Q', Q)], ['Year', 'New buyers', 'Total so far'], [0, 0, K('N.0', 0)], ...Array.from({ length: T }, (_, i) => [K(`y.${i + 1}`, i + 1)])],
       steps: Array.from({ length: T }, (_, i) => i + 1).flatMap((t) => [
-        S(`n${t}`, `New buyers in year ${t}`, t === 1 ? '{P}*{m}' : `({P}+{Q}*{N${t - 1}}/{m})*({m}-{N${t - 1}})`, t === 1 ? 'nobody has it yet, so N is 0. The Bass formula is then only p × m' : `the Bass formula. N is the total after year ${t - 1}`, 'n2'),
-        S(`N${t}`, `Total after year ${t}`, t === 1 ? '{n1}' : `{N${t - 1}}+{n${t}}`, 'old total plus the new buyers', 'n2')]),
+        { ...S(`n${t}`, `New buyers in year ${t}`, `({$P}+{$Q}*${t === 1 ? '{N.0}' : `{N${t - 1}}`}/{$m})*({$m}-${t === 1 ? '{N.0}' : `{N${t - 1}}`})`, t === 1 ? 'the Bass formula. Nobody has it yet, so N is 0, and the result is just p × m. With the $ signs you can fill this formula down to year 4' : `the same formula, filled down. N is now the total after year ${t - 1}`, 'n2'), place: `B${t + 5}` },
+        { ...S(`N${t}`, `Total after year ${t}`, t === 1 ? '{N.0}+{n1}' : `{N${t - 1}}+{n${t}}`, t === 1 ? 'old total plus the new buyers. Fill it down too' : 'old total plus the new buyers', 'n2'), place: `C${t + 5}` }]),
       more: (at, fill) => { // another layout: innovators and imitators in their own columns
         const ts = [1, 2, 3, 4], N = (t) => (t === 1 ? '{N.0}' : `{N${t - 1}}`), col = (C, f, a = 1) => Object.fromEntries(ts.filter((t) => t >= a).map((t) => [`${C}${t}`, fill(f(N(t), t))]));
         const tab = { b: (t) => `C${t + 4}`, x: (t) => `B${t + 5}`, y: (t) => `A${t + 5}` }, w = ['$B$1', '$B$2', '$B$3'];
@@ -281,7 +282,7 @@ const fitB = {
   gen(r) {
     const f = firm(r), g = r.pick(PROD), { P, Q } = par(r), m = r.step(200, 900, 50), T = 9, x = sales(P, Q, m, T).map((q) => +(q[1] * (1 + (r.next() - 0.5) * 0.08)).toFixed(1)), start = Math.round((x.reduce((a, b) => a + b, 0) * 1.5) / 10) * 10;
     return {
-      text: `<p>${f} has sold ${g} for ${T} years. The sales are on the sheet (in 1,000 units). Fit the Bass model: find the p, q and m that make the sum of the squared errors as small as possible. Then forecast the sales in year ${T + 1}.</p>`,
+      text: `<p>${f} has sold ${g} for ${T} years. The sales are on the sheet (in 1,000 units). Fit the Bass model: find the p, q and m that make the sum of the squared errors as small as possible. For N, use the <b>real</b> sales of the years before, not the model sales. Then forecast the sales in year ${T + 1}.</p>`,
       how: 'Put three guesses for p, q and m in cells. For each year, work out three columns: the real total before this year (N), the model sales with the Bass formula, and the squared error (real sales − model sales)². Let Solver make the sum of the squared errors as small as possible by changing the three guesses.',
       vars: `Sales in column B · start with p = 0.02, q = 0.35 and m = ${start}`,
       data: [['p', K('x.1', 0.02)], ['q', K('x.2', 0.35)], ['m', K('x.3', start)], ['Year', 'Sales'], ...x.map((v, i) => [i + 1, K(`s.${i + 1}`, v)])],
@@ -302,6 +303,8 @@ const fitB = {
         { when: (x, v, broken, b) => [0.02, 0.35].every((t, i) => Math.abs(x[i] - t) < 1e-9) && Math.abs(x[2] - start) > 0.5, why: 'p and q still have their start numbers. Only m was changed. But the three numbers work together: with other values of p and q the errors get much smaller.', fix: 'All three cells must stand in “By changing”' },
         { when: (x, v, broken, b) => Math.abs(x[2] - start) < 1e-6 && Math.abs(x[0] - 0.02) > 1e-6, why: 'm still has its start number. Only p and q were changed. But the three numbers work together.', fix: 'All three cells must stand in “By changing”' },
         { fixed: { 2: +x.reduce((a, b) => a + b, 0).toFixed(6) }, why: 'You used everything sold so far as the market size m, and Solver changed only p and q. Then nobody is left to buy in the next year.', fix: 'Let Solver change all three cells: p, q and m.' },
+        { over: { N: (i) => (i === 1 ? '0' : `SUM({$F.1}:{F.${i - 1}})`), Nt: 'SUM({F})' }, why: 'You added up the <b>model</b> sales to get N. But the real sales of the earlier years are known. Use them, as the question says.', fix: 'N = the sum of the real sales of all years before this one.' },
+        { over: { N: (i) => (i === 1 ? '0' : `SUM({$F.1}:{F.${i - 1}})`) }, why: 'You added up the <b>model</b> sales to get N. But the real sales of the earlier years are known. Use them, as the question says.', fix: 'N = the sum of the real sales of all years before this one.' },
         { over: { N: (i) => `SUM({$s.1}:{s.${i}})` }, why: 'The total before a year already includes the sales of the year itself.', fix: 'Take off the sales of the year itself. Before year 1 the total is 0.' },
       ], goal: 'z', max: false, vars: 'x', names: ['p', 'q', 'm'], rules: [], method: 'grg', at: fitBass(x) },
       check: (v, q) => q.x.every(isFinite) && q.x[0] > 0.003 && q.x[1] > 0.15 && q.x[2] < 2.5 * m && q.x[2] > v('Nt') && Math.abs(q.x[0] - 0.02) > 0.001 && Math.abs(q.x[1] - 0.35) > 0.01, // the start numbers are never the answer
@@ -358,7 +361,7 @@ const fitB = {
         { at: 'fc', wrong: '({x.1}+{x.2}*{N.9}/{x.3})*({x.3}-{N.9})', why: 'You used the total before year 9. That gives year 9 again.', fix: 'Add the sales of year 9 too.' },
         { at: 'fc', wrong: '{x.3}-{Nt}', why: 'These are all people who are left. They do not all buy in the next year.', fix: 'Multiply by p + q × N ÷ m.' },
       ],
-      meaning: (v) => `The model says that ${n(v('x.3'), 0)} thousand people will buy one day (m). So far ${n(v('Nt'), 0)} thousand have bought. This is ${p(v('Nt') / v('x.3'), 0)} of them. For year ${T + 1} the firm can expect about ${s(v('fc'), 1)} thousand. Compare this with the model sales of year ${T} (${s(v(`F.${T}`), 1)}): ${v('fc') < v(`F.${T}`) ? 'the model sales go down now, so the peak is over. This is not the time for a bigger factory.' : 'the model sales still go up, so the peak is not over yet.'}`,
+      meaning: (v) => `The model says that ${n(v('x.3'), 0)} thousand people will buy one day (m). So far ${n(v('Nt'), 0)} thousand have bought. This is ${p(v('Nt') / v('x.3'), 0)} of them. For year ${T + 1} the firm can expect about ${s(v('fc'), 1)} thousand. ${Math.abs(v('fc') / v(`F.${T}`) - 1) < 0.03 || (v('fc') < v(`F.${T}`) && x[T - 1] > x[T - 2]) ? `The model sales of year ${T} are ${s(v(`F.${T}`), 1)}, so the model is at its peak about now. Wait for one more year of sales before you decide on a bigger factory.` : `The model sales of year ${T} are ${s(v(`F.${T}`), 1)}: ${v('fc') < v(`F.${T}`) ? 'they go down now, so the peak is over. This is not the time for a bigger factory.' : 'they still go up, so the peak is not over yet.'}`}${v('x.3') > 3 * v('Nt') ? ' But the peak is not in the data yet, so m is very uncertain. Show a low, a middle and a high case.' : ''}`,
     };
   },
 };
@@ -474,14 +477,15 @@ const value = {
   gen(r) {
     const f = firm(r), g = r.pick(PROD), { P, Q } = par(r), m = r.step(50, 200, 10), k = r.step(200, 600, 50), i = r.step(0.06, 0.14, 0.01), T = 5, tot = sales(P, Q, m, T).reduce((a, [t, x]) => a + (x * k) / (1 + i) ** t, 0), inv = Math.round((tot * r.pick([0.7, 0.85, 1.15, 1.3])) / 100) * 100;
     return {
-      text: `<p>${f} thinks about launching ${g}. The market is ${m} thousand buyers, p = ${P} and q = ${Q}. Each buyer takes one unit. Each unit brings a margin of ${k} DKK (what is left of the price after the cost of the unit). The launch costs ${n(inv, 0)} thousand DKK today. The firm looks at the first ${T} years and uses an interest rate of ${ps(i)}.</p><p>How many new buyers come in year 5? What is the present value (the value today) of the margins of all five years? What is the NPV? Should the firm launch, if only these five years count?</p><p>(The small table with the years on the sheet is only a place for your own notes. You can leave it empty.)</p>`,
+      text: `<p>${f} thinks about launching ${g}. The market is ${m} thousand buyers, p = ${P} and q = ${Q}. Each buyer takes one unit. Each unit brings a margin of ${k} DKK (what is left of the price after the cost of the unit). The launch costs ${n(inv, 0)} thousand DKK today. The firm looks at the first ${T} years and uses an interest rate of ${ps(i)}.</p><p>How many new buyers come in year 5? What is the present value (the value today) of the margins of all five years? What is the NPV? Should the firm launch, if only these five years count?</p>`,
       how: 'First forecast the new buyers of each year with the Bass model. Then multiply by the margin. Money that comes later is worth less today, because money of today can earn interest. So move each year back to today: divide by (1 + rate)^year. Last, subtract the launch cost.',
       vars: `m = ${m} thousand · p = ${P} · q = ${Q} · margin = ${k} · launch = ${n(inv, 0)} thousand · rate = ${ps(i)}`,
-      data: [['m (1,000 buyers)', K('m', m)], ['p', K('P', P)], ['q', K('Q', Q)], ['Margin per unit', K('k', k)], ['Interest rate', K('i', i)], ['Launch cost (1,000 DKK)', K('I', inv)], ['Year', 'Total before'], ...Array.from({ length: T }, (_, j) => [K(`y.${j + 1}`, j + 1), ...(j ? [''] : [K('z0', 0)])])],
+      data: [['m (1,000 buyers)', K('m', m)], ['p', K('P', P)], ['q', K('Q', Q)], ['Margin per unit', K('k', k)], ['Interest rate', K('i', i)], ['Launch cost (1,000 DKK)', K('I', inv)], ['Year', 'Total before', 'New buyers'], ...Array.from({ length: T }, (_, j) => [K(`y.${j + 1}`, j + 1), ...(j ? [''] : [K('z0', 0)])])],
       along: 'y',
       steps: [
-        ...Array.from({ length: T }, (_, j) => j + 1).flatMap((t) => [S(`n${t}`, `New buyers in year ${t}`, t === 1 ? '{P}*{m}' : `({P}+{Q}*{N${t - 1}}/{m})*({m}-{N${t - 1}})`, t === 1 ? 'nobody has it yet, so only the innovators buy: p times m' : `the Bass formula. N is the total after year ${t - 1}`, 'num'), ...(t < T ? [S(`N${t}`, `Total after year ${t}`, t === 1 ? '{n1}' : `{N${t - 1}}+{n${t}}`, 'old total plus the new buyers', 'num')] : [])]),
-        S('pv', 'Present value of the margins', `{k}*(${[1, 2, 3, 4, 5].map((t) => `{n${t}}/(1+{i})^${t}`).join('+')})`, 'for each year: buyers times margin, divided by (1 + rate) to the power of the year. Then add the five years. The buyers are in thousands, so the result is in 1,000 DKK', 'n2'), S('npv', 'NPV', '{pv}-{I}', 'present value of the margins minus the launch cost', 'n2'),
+        ...Array.from({ length: T }, (_, j) => j + 1).flatMap((t) => [{ ...S(`n${t}`, `New buyers in year ${t}`, `({$P}+{$Q}*${t === 1 ? '{z0}' : `{N${t - 1}}`}/{$m})*({$m}-${t === 1 ? '{z0}' : `{N${t - 1}}`})`, t === 1 ? 'the Bass formula. Nobody has it yet, so the result is just p times m. With the $ signs you can fill this formula down to year 5' : `the same formula, filled down. N is the total after year ${t - 1}`, 'num'), place: `C${t + 7}` }, ...(t < T ? [{ ...S(`N${t}`, `Total after year ${t}`, t === 1 ? '{z0}+{n1}' : `{N${t - 1}}+{n${t}}`, `old total plus the new buyers. It stands in the row of year ${t + 1}, because that year needs it`, 'num'), place: `B${t + 8}` }] : [])]),
+        B('w', 5, 'Value today', (t) => `{n${t}}*{$k}/(1+{$i})^{y.${t}}`, 'buyers times margin, divided by (1 + rate) to the power of the year. The buyers are in thousands, so the result is in 1,000 DKK', 'n2'),
+        S('pv', 'Present value of the margins', 'SUM({w})', 'the values of the five years added', 'n2'), S('npv', 'NPV', '{pv}-{I}', 'present value of the margins minus the launch cost', 'n2'),
       ],
       more: (at, fill) => { // another layout: margin and present value of each year in their own columns
         const ts = [1, 2, 3, 4, 5], col = (C, f) => Object.fromEntries(ts.map((t) => [`${C}${t}`, fill(f(t))]));
@@ -611,13 +615,89 @@ const value = {
   },
 };
 
+// the long table: read the peak and the size of the factory from it
+const plan = {
+  id: 'bass-year-plan', title: 'Plan the factory year by year', ch: 'The model',
+  gen(r) {
+    const f = firm(r), g = r.pick(PROD), { P, Q, m } = par(r), T = 15, x = sales(P, Q, m, T).map((q) => q[1]), top = Math.max(...x), cap = Math.round((top * r.pick([0.6, 0.7, 0.8])) / 500) * 500, N = (i) => (i === 1 ? '{T0}' : `{T.${i - 1}}`), form = Math.log(Q / P) / (P + Q);
+    return {
+      text: `<p>${f} launches ${g}. It expects m = ${n(m, 0)} buyers in total, p = ${P} and q = ${Q}. The factory can make <b>${n(cap, 0)}</b> a year.</p><p>Fill in the table for ${T} years with the Bass model. In which year are the most new buyers, and how many are they? In which year is the factory too small for the first time? And in how many of the ${T} years is it too small?</p>`,
+      how: 'New buyers = (p + q × N ÷ m) × (m − N), with N = the total at the end of the year before. Write the formula once with $ signs on m, p and q, and fill it down. Then let Excel search in the table: MAX finds the largest number, and MATCH finds its row.',
+      vars: `m = ${n(m, 0)} · p = ${P} · q = ${Q} · factory = ${n(cap, 0)} a year`,
+      data: [['Market size m', K('m', m)], ['Innovation p', K('P', P)], ['Imitation q', K('Q', Q)], ['Factory per year', K('cap', cap)], ['Year', 'New buyers', 'Total so far'], [0, 0, K('T0', 0)], ...Array.from({ length: T }, (_, i) => [K(`y.${i + 1}`, i + 1)])],
+      along: 'y',
+      steps: [
+        { ...B('x', T, 'New buyers', (i) => `({$P}+{$Q}*${N(i)}/{$m})*({$m}-${N(i)})`, 'the Bass formula. N is the total in the row above', 'n2'), place: 'B' },
+        { ...B('T', T, 'Total so far', (i) => `${N(i)}+{x.${i}}`, 'total of the row above plus the new buyers', 'n2'), place: 'C' },
+        B('over', T, 'Factory too small? (1 = yes)', (i) => `IF({x.${i}}>{$cap},1,0)`, '1 when more people want to buy than the factory can make', 'num'),
+        S('h', 'Most new buyers in one year', 'MAX({x})', 'the largest number in the column', 'n2'), S('t', 'Year with the most new buyers', 'INDEX({y},MATCH({h},{x},0))', 'MATCH finds the row of the largest number, and INDEX reads the year in this row', 'int'),
+        S('first', 'First year when the factory is too small', 'INDEX({y},MATCH(1,{over},0))', 'the row with the first 1', 'int'), S('cnt', 'Years when the factory is too small', 'SUM({over})', 'all the 1s added', 'int'),
+      ],
+      check: (v) => { const L = x.slice().sort((a, b) => b - a); return L[0] / L[1] > 1.004 && v('t') < T && v('first') > 2 && x.every((q) => Math.abs(q / cap - 1) > 0.01) && Math.round(form) !== v('t'); },
+      answers: [{ label: 'Year with the most new buyers', of: 't', dp: 0 }, { label: 'New buyers in this year', of: 'h' }, { label: 'First year when the factory is too small', of: 'first', dp: 0, how: 'Go down the column of new buyers. Where is it above the factory size for the first time?' }, { label: 'Number of years when it is too small', of: 'cnt', dp: 0, how: 'Count the years with more new buyers than the factory can make. COUNTIF can do this in one cell.' }],
+      slips: [
+        ...[['m', (N1) => `({$P}+{$Q}*${N1}/{$m})*{$m}`, 'You multiplied by the whole market. People who already bought one do not buy again.', 'Multiply by m − N.'], ['share', (N1) => `({$P}+{$Q}*${N1})*({$m}-${N1})`, 'You forgot to divide N by m.', 'q works on the share of people who have it: N ÷ m.'], ['q', (N1) => `{$P}*({$m}-${N1})`, 'You left out the imitators.', 'Add q × N ÷ m to p.'], ['br', (N1) => `{$P}+{$Q}*${N1}/{$m}*({$m}-${N1})`, 'The brackets are missing, so p is not multiplied by the people who are left.', 'Put p + q × N ÷ m in brackets.']].map(([id, w, why, fix]) => ({ id: `x-${id}`, at: 'x', wrong: (i) => w(N(i)), why, fix })),
+        { id: 't-formula', at: 't', wrong: 'ROUND(LN({Q}/{P})/({P}+{Q}),0)', why: 'You used the formula for the peak time. It sees time as flowing. In a table by years the peak comes later, and the factory works by years.', fix: 'Read the peak from the table.' },
+        { id: 'h-formula', at: 'h', wrong: '{m}*({P}+{Q})^2/(4*{Q})', why: 'You used the formula for the height of the peak. It is close, but the question asks for the number in the table.', fix: 'Use MAX on the column of new buyers.' },
+        { id: 'first-total', at: 'first', wrong: `INDEX({y},MATCH({cap},{T},1)+1)`, why: 'You compared the factory with the total of all years. But the factory makes this number every year.', fix: 'Compare it with the new buyers of each year.' },
+        { id: 'cnt-ok', at: 'cnt', wrong: `${T}-SUM({over})`, why: 'You counted the years when the factory is large enough.', fix: 'Count the years with more new buyers than the factory can make.' },
+        { id: 't-last', at: 't', wrong: 'MAX({y})', why: 'You took the last year of the table. It has the highest total, but not the most new buyers.', fix: 'Look at the column of new buyers.' },
+      ],
+      meaning: (v) => `The most new buyers come in year ${v('t')}: ${n(v('h'), 0)}. The factory makes only ${n(cap, 0)}, so it is too small in ${v('cnt')} years, for the first time in year ${v('first')}. Before you build a bigger one, think of the years after the peak: then the big factory stands half empty. The firm could also build stock early, buy from a partner, or keep the price high in the busy years. (The formula for the peak says ${s(form, 1)} years. For planning, use the table.)`,
+    };
+  },
+};
+
+// three cases side by side
+const cases = {
+  id: 'bass-cases', title: 'Low, middle and high case', ch: 'Fit and forecast',
+  gen(r) {
+    const f = firm(r), g = r.pick(PROD), { P } = par(r), T = 5, mid = r.step(80, 200, 10), M = [Math.round(mid * 0.6), mid, Math.round(mid * 1.5)], q0 = r.step(0.36, 0.46, 0.01), Q = [+(q0 - 0.08).toFixed(2), q0, +(q0 + 0.08).toFixed(2)], k = r.step(200, 600, 50), i = r.step(0.06, 0.12, 0.01), val = [0, 1, 2].map((c) => sales(P, Q[c], M[c], T).reduce((a, [t, x]) => a + (x * k) / (1 + i) ** t, 0)), I = Math.round(r.pick([val[0] * 0.85, val[0] * 1.2, val[1] * 0.85, val[1] * 1.15, val[2] * 0.9, val[2] * 1.15]) / 100) * 100;
+    const nm = ['Low', 'Middle', 'High'], col = ['BC', 'DE', 'FG'], cs = [0, 1, 2], good = val.filter((x) => x > I).length;
+    return {
+      text: `<p>${f} thinks about launching ${g}. Nobody knows the market size m and the word of mouth q for sure, so it works with three cases (buyers in thousands):</p>${table(['', ...nm], [['Market size m', ...M], ['Imitation q', ...Q]])}<p>In all cases p = ${P}, the margin per unit is ${k} DKK, the interest rate is ${ps(i)}, and the launch costs ${n(I, 0)} thousand DKK today. The firm looks at ${T} years.</p><p>What is the NPV in each case? What do you tell the boss?</p>`,
+      how: 'Make the Bass table three times, side by side: new buyers and total for each case. Then NPV = margin × NPV(rate, new buyers) − launch cost. The Excel function NPV moves every year back to today.',
+      vars: `m = ${M.join(', ')} · q = ${Q.join(', ')} · p = ${P} · margin = ${k} · rate = ${ps(i)} · launch = ${n(I, 0)}`,
+      data: [['', ...nm], ['Market size m', ...M.map((x, c) => K(`m${c}`, x))], ['Imitation q', ...Q.map((x, c) => K(`q${c}`, x))], ['Innovation p', K('P', P)], ['Margin per unit', K('k', k)], ['Interest rate', K('i', i)], ['Launch cost (1,000 DKK)', K('I', I)], ['Year', ...nm.flatMap((q) => [`${q}: new`, `${q}: total`])], [0, ...cs.flatMap((c) => [0, K(`T0${c}`, 0)])], ...Array.from({ length: T }, (_, j) => [K(`y.${j + 1}`, j + 1)])],
+      along: 'y',
+      steps: [
+        ...cs.flatMap((c) => { const N = (j) => (j === 1 ? `{T0${c}}` : `{T${c}.${j - 1}}`); return [
+          { ...B(`x${c}`, T, `${nm[c]} case: new buyers`, (j) => `({$P}+{$q${c}}*${N(j)}/{$m${c}})*({$m${c}}-${N(j)})`, 'the Bass formula with m and q of this case', 'num'), place: col[c][0] },
+          { ...B(`T${c}`, T, `${nm[c]} case: total`, (j) => `${N(j)}+{x${c}.${j}}`, 'total of the row above plus the new buyers', 'num'), place: col[c][1] }]; }),
+        ...cs.map((c) => S(`v${c}`, `NPV in the ${nm[c].toLowerCase()} case`, `{k}*NPV({i},{x${c}})-{I}`, 'margin times the discounted buyers, minus the launch cost. The buyers are in thousands, so the result is in 1,000 DKK', 'n2')),
+      ],
+      check: () => val.every((x) => Math.abs(x - I) > 0.03 * I),
+      answers: [...cs.map((c) => ({ label: `NPV in the ${nm[c].toLowerCase()} case (1,000 DKK)`, of: `v${c}`, kind: 'money', ...(c ? { how: 'The same table with m and q of this case.' } : {}) })),
+        choose('What do the three cases say?', [['Launch: it pays off even in the low case', good === 3 ? 'All three NPVs are above 0.' : `The NPV is above 0 in only ${good} of the 3 cases.`], ['It depends on the case: find out more first', good === 1 || good === 2 ? `The NPV is above 0 in ${good} of the 3 cases. A survey or a small test market can show which case is right.` : `The answer is the same in all three cases.`], ['Do not launch: it does not pay off even in the high case', good === 0 ? 'All three NPVs are below 0, at least in these five years.' : `The NPV is above 0 in ${good} of the 3 cases.`]], good === 3 ? 0 : good === 0 ? 2 : 1, { how: 'In how many cases is the NPV above 0?' }),
+        talk('Tell the boss in two or three sentences if you would launch, and which number you trust least.', ['The advice comes first: launch, do not launch, or test first', 'The NPV of the cases, not only the middle one', 'The number you trust least: m or q', 'What you would do next to learn more about it'], `${good === 3 ? 'I would launch, because even the low case earns money' : good === 0 ? 'I would not launch now, because even the high case does not earn back the cost in five years' : 'I would not decide yet, because the launch pays off only in some of the cases'}: the NPV goes from ${n(val[0] - I, 0)} to ${n(val[2] - I, 0)} thousand DKK. The number I trust least is the market size m, because we have no sales yet. A survey or a small test market would show which case is closest.`)],
+      slips: [
+        ...cs.flatMap((c) => [
+          { id: `v${c}-noI`, at: `v${c}`, wrong: `{k}*NPV({i},{x${c}})`, why: 'The launch cost is missing.', fix: 'Subtract it at the end.' },
+          { id: `v${c}-nodisc`, at: `v${c}`, wrong: `{k}*SUM({x${c}})-{I}`, why: 'You added the money of all years as if it came today.', fix: 'Move each year back to today: divide by (1 + rate)^year, or use NPV.' },
+          { id: `v${c}-tot`, at: `v${c}`, wrong: `{k}*NPV({i},{T${c}})-{I}`, why: 'You used the totals. Then the early buyers pay again in every year.', fix: 'Use the new buyers of each year.' },
+          { id: `v${c}-in`, at: `v${c}`, wrong: `({k}*NPV({i},{x${c}})*(1+{i}))-{I}`, why: 'You moved every year back one year too little. The first money comes at the end of year 1.', fix: 'Use NPV as it is.' },
+        ]),
+        { id: 'x0-q', at: 'x0', wrong: (j) => { const N = j === 1 ? '{T00}' : `{T0.${j - 1}}`; return `({$P}+{$q1}*${N}/{$m0})*({$m0}-${N})`; }, why: 'You used the q of the middle case.', fix: 'Take m and q from the column of this case.' },
+        { id: 'x2-m', at: 'x2', wrong: (j) => { const N = j === 1 ? '{T02}' : `{T2.${j - 1}}`; return `({$P}+{$q2}*${N}/{$m1})*({$m1}-${N})`; }, why: 'You used the market size of the middle case.', fix: 'Take m and q from the column of this case.' },
+      ],
+      meaning: () => `The NPV goes from ${n(val[0] - I, 0)} in the low case to ${n(val[2] - I, 0)} in the high case. One number alone would hide this. ${good === 3 ? 'Here the advice is the same in every case. That makes it strong.' : good === 0 ? 'Here the advice is the same in every case. But only five years count here, and most people buy later. Look at ten years before you give up.' : 'Here the advice changes with the case. So it pays to learn more about m before the firm spends the money.'}`,
+    };
+  },
+};
+
 const bank = [
-  ['What does m stand for in the Bass model?', [['Everybody who will buy one day', 'The total market size.'], ['The sales in the first year', 'That is p × m.'], ['The margin per unit', 'The Bass model only counts buyers.'], ['The month of the peak', 'The peak time comes from p and q.']]],
-  ['Why do sales fall after the peak?', [['Fewer and fewer people are left who do not have it', 'm − N gets small.'], ['People stop talking about it', 'In the model word of mouth even gets stronger. There is just nobody left to buy.'], ['The price goes up', 'The price is not in this model.'], ['The ads stop', 'p stays the same in all years.']]],
-  ['You have no sales data yet. Where do p and q come from?', [['From a similar product in the past', 'Then test a low, a middle and a high case.'], ['From Solver', 'Solver needs data to fit.'], ['They are always 0.03 and 0.38', 'These are averages. Your product can be very different.'], ['You cannot use the model then', 'You can, with care.']]],
-  ['In year 1, who buys?', [['Only the innovators', 'Nobody has it yet, so there is no word of mouth.'], ['Only the imitators', 'They need somebody to copy.'], ['Half of the market', 'The first year is p × m, often 1 to 3% of the market.'], ['Nobody', 'p is above 0, so some people buy.']]],
-  ['p is almost 0 and q is high. How do the sales look?', [['A very slow start, then a sudden boom', 'It needs time until enough people talk about it.'], ['High from the first day', 'That needs a high p.'], ['The same every year', 'Then nobody would copy others.'], ['They fall from the start', 'This happens when p is larger than q.']]],
-  ['You fit the model with only three early years. What is the problem?', [['The market size m is very uncertain', 'Before the peak, small and large markets look alike.'], ['Solver does not work with three rows', 'It works, but the answer is shaky.'], ['p cannot be found', 'p is the number early data show best.'], ['There is no problem', 'Three numbers from three data points is a lot to ask.']]],
+  ['What does m stand for in the Bass model?', [['Everybody who will buy one day', 'The total market size.'], ['The people who bought in the first year', 'That is p × m.'], ['The margin per unit', 'The Bass model only counts buyers.'], ['The month of the peak', 'The peak time comes from p and q.']]],
+  ['Why do sales fall after the peak?', [['Few people are left who do not have it', 'm − N gets small.'], ['People stop talking about the product', 'In the model word of mouth even gets stronger. There is just nobody left to buy.'], ['The price goes up after some years', 'The price is not in this model.'], ['The ads stop', 'p stays the same in all years.']]],
+  ['You have no sales data yet. Where do p and q come from?', [['From a similar product in the past', 'Then test a low, a middle and a high case.'], ['From Solver, with the numbers of the forecast', 'Solver needs real sales to fit.'], ['They are always 0.03 and 0.38', 'These are averages. Your product can be very different.'], ['You cannot use the model then', 'You can, with care.']]],
+  ['In year 1, who buys?', [['Only the innovators', 'Nobody has it yet, so there is no word of mouth.'], ['Only the imitators, who copy others', 'They need somebody to copy.'], ['Half of the market', 'The first year is p × m, often 1 to 3% of the market.'], ['Nobody, because no one knows the product', 'p is above 0, so some people buy.']]],
+  ['p is almost 0 and q is high. How do the sales look?', [['A very slow start, then a boom', 'It needs time until enough people talk about it.'], ['A high start, then slowly fewer buyers', 'That needs a high p.'], ['The same number every year', 'Then nobody would copy others.'], ['They fall from the start', 'This happens when p is larger than q.']]],
+  ['You fit the model with only three early years. What is the problem?', [['The market size m is very uncertain', 'Before the peak, small and large markets look alike.'], ['Solver does not work with three rows of data', 'It works, but the answer is shaky.'], ['p cannot be found from early data at all', 'p is the number early data show best.'], ['There is no problem', 'Three numbers from three data points is a lot to ask.']]],
+  ['What does q × N ÷ m tell you?', [['The chance to buy because others have it', 'It grows with the share of people who already have the product.'], ['The number of people who bought last year', 'It is a chance, not a number of people.'], ['The share of the market that is left', 'That is (m − N) ÷ m.'], ['The chance to buy because of ads', 'That is p.']]],
+  ['A firm doubles its ads, so p is twice as high. What happens to m, the total number of buyers?', [['It stays the same', 'People buy earlier, but not more people buy in the end.'], ['It doubles too', 'p changes the speed, not the size of the market.'], ['It falls, because the market is used up sooner', 'The market is used up sooner, but its size does not change.'], ['It grows by p × m', 'm is a fixed number in this model.']]],
+  ['You fit the Bass model to six years of real sales. Which N do you use for year 4?', [['The real sales of years 1 to 3', 'You know them, so use them.'], ['The model sales of years 1 to 3', 'Then an error of year 1 also changes all later years.'], ['The real sales of years 1 to 4', 'Year 4 itself is not over when its buyers decide.'], ['The real sales of year 3', 'N is everybody who bought before, not only last year.']]],
+  ['Why do you square the errors before you add them?', [['Plus and minus errors would cancel out', 'A bad model could then have a sum of 0.'], ['Excel can only add positive numbers', 'It can add all numbers.'], ['To make the numbers smaller', 'Squares are often larger.'], ['To turn units into percent', 'A square is not a percent.']]],
+  ['The formula says the peak is after 6 years. Your table by years has it in year 8. Which one do you use to plan the factory?', [['The table: year 8', 'The factory works by years, and the table does too.'], ['The formula: year 6, because it is exact', 'It is exact for time that flows, not for steps of one year.'], ['The average: year 7', 'There is no reason for an average.'], ['Neither, because they do not agree', 'It is normal that the table is one or two years later.']]],
+  ['p is larger than q. What do the sales look like?', [['They fall from the first year', 'The first year has the most buyers, as with a film in the cinema.'], ['They rise for many years', 'That needs strong word of mouth: q much larger than p.'], ['They stay the same every year', 'Fewer people are left every year.'], ['There are no sales', 'p × m people buy in year 1.']]],
 ];
 
-export default topic(11, 'New products: the Bass model', 'Innovators · imitators · peak · fit with Solver', recap, [first, peak, fitB, next, value, quiz('quiz-bass', 'Quick quiz: new products', bank)]);
+export default topic(11, 'New products: the Bass model', 'Innovators · imitators · peak · fit with Solver', recap, [first, peak, plan, fitB, next, value, cases, quiz('quiz-bass', 'Quick quiz: new products', bank)]);

@@ -9,14 +9,18 @@ export const fmtAns = (v) => {
   if (typeof v !== 'number' || !isFinite(v)) return '';
   const a = Math.abs(v);
   if (a !== 0 && a < 0.001) return String(+v.toPrecision(3));
-  return v.toLocaleString('en-US', { maximumFractionDigits: 3 });
+  return (v + 0 === 0 ? 0 : v).toLocaleString('en-US', { maximumFractionDigits: 3 }); // never -0
 };
 // 1234567.891 -> 1,234,567.891 (keeps every typed decimal)
 const group = (t) => { const m = t.match(/^(-?)(\d+)(\.\d+)?$/); return m ? m[1] + m[2].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (m[3] || '') : t; };
 const COLS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 // links: an object kept by the page ({ key: { ref, txt, v } }), saved with the rest of its state
-export function wireAnswer(inp, key, { view, links, save, canRefresh = () => true }) {
+export function wireAnswer(inp, key, { view, links, save, canRefresh = () => true, onFollow = () => {} }) {
+  // a small “from B6” in the box: this answer follows that cell
+  const tag = document.createElement('span'); tag.className = 'fromtag hidden'; tag.title = 'This answer follows the cell. Type over it to break the link.'; if (inp.closest('.ainput')) inp.after(tag);
+  const showTag = () => { const l = links[key], on = !!(l && l.ref && inp.value.trim() === l.txt); tag.classList.toggle('hidden', !on); inp.classList.toggle('linked', on); if (on) { tag.textContent = `from ${l.ref}`; const box = inp.parentElement; tag.style.right = `${Math.max(8, box.clientWidth - inp.offsetLeft - inp.offsetWidth + 8)}px`; } };
+  inp.addEventListener('input', showTag);
   const put = (txt) => { inp.value = txt; inp.dispatchEvent(new Event('input', { bubbles: true })); };
   const linkTo = (ref, from) => {
     const v = view.valueOf(ref);
@@ -40,10 +44,14 @@ export function wireAnswer(inp, key, { view, links, save, canRefresh = () => tru
     const l = links[key];
     if (!l || !l.ref || inp.value.trim() !== l.txt || !canRefresh()) return;
     const v = view.valueOf(l.ref);
+    if (v && v.error) { const ref = l.ref; delete links[key]; save(); put(ref); onFollow(); return; } // the cell shows an error now: an old number must not stay in the box
     if (typeof v !== 'number' || !isFinite(v) || v === l.v) return;
-    l.v = v; l.txt = fmtAns(v); save(); put(l.txt);
+    l.v = v; l.txt = fmtAns(v); save(); put(l.txt); onFollow();
   };
-  return { linkTo, refresh };
+  // keeps the number and lets the cell go, before Goal Seek or Solver tries other inputs. true = there was a link
+  const freeze = () => { const l = links[key]; if (!l || !l.ref || inp.value.trim() !== l.txt) return false; delete l.ref; save(); showTag(); return true; };
+  showTag();
+  return { linkTo, refresh, freeze };
 }
 
 // the answer for a box: the linked full number when the box still shows our text, else read the text

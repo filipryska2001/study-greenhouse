@@ -4,13 +4,13 @@ import { rng, newSeed, parseAnswer, close as closeTo, candidates, fmtAnswer, esc
 // loadCourse() fetches them: at once when the page opens inside the course, otherwise in the background right after the start page shows.
 // The site holds several courses (js/courses.js). `course` is the one the student is in, LECTURES are its lectures.
 import { COURSES, courseById, placeOf } from './courses.js';
-let course = COURSES[0], LECTURES = [], SheetModel, SheetView;
+let course = COURSES[0], LECTURES = [], SheetModel, SheetView, likeFormula;
 const loaded = {}, loading = {}; // course id -> its lectures (or its own page module)
 // a file that got lost on a bad connection is asked for again, up to three times
 const again = (get, left = 3) => get().catch((e) => { if (!left) throw e; return new Promise((r) => setTimeout(r, 700)).then(() => again(get, left - 1)); });
 const loadCourse = (c = course) => (loading[c.id] ||= (c.page ? again(() => c.page())
   : Promise.all([again(() => import('./sheet.js')), c.formulas ? again(() => c.formulas()) : null, ...Array.from({ length: c.lectures }, (_, i) => again(() => c.file(i + 1)))])
-    .then(([sheet, fx, ...ls]) => { ({ SheetModel, SheetView } = sheet); return ls.map((m) => Object.assign(m.default, { course: c, formulas: fx?.default[m.default.n] })); }))
+    .then(([sheet, fx, ...ls]) => { ({ SheetModel, SheetView, likeFormula } = sheet); return ls.map((m) => Object.assign(m.default, { course: c, formulas: fx?.default[m.default.n] })); }))
   .then((x) => { loaded[c.id] = x; if (c === course) useCourse(c); return x; })
   .catch((e) => { delete loading[c.id]; throw e; }));
 let chosen = false; // has the student been in a course yet? Until then the tabs do not guess one
@@ -247,8 +247,9 @@ function gradeOne(a, parsed) {
   }
   // "say it in your own words": writing something is enough; then the student compares it with the points of a good answer
   if (a.kind === 'talk') return String(parsed?.text || '').trim().length >= 20 ? { ok: true, talk: true, msg: 'Now compare. Tick the points you had:' } : { ok: false, empty: true, msg: 'Write one or two sentences, or a few key words. Then press Check and compare with a good answer.' };
-  if (!parsed || parsed.error) return { ok: false, empty: true, cellErr: !!parsed?.cellErr, msg: parsed?.error || 'Enter a number (or a cell reference like C5).' };
+  if (!parsed || parsed.error) return { ok: false, empty: true, cellErr: !!parsed?.cellErr, unread: !!parsed, msg: parsed?.error || 'Enter a number (or a cell reference like C5).' };
   const cands = candidates(parsed, a.kind);
+  if (a.range && cands.some((u) => u >= a.range[0] && u <= a.range[1])) return { ok: true, msg: `Correct. This search method stops close to the top, so your number is good enough. The very best is ${fmtAnswer(a.value, a.kind)}.` }; // a search result: close to the best is good enough
   const close = (u, c, k) => closeTo(u, c, k, a.dp);
   // The tolerance is there for rounding. The result of a known wrong method can land inside it (a semi-annual bond priced
   // with yearly coupons is often only 0.03% off). So an answer that hits a known mistake to the shown decimals, and does
@@ -259,7 +260,7 @@ function gradeOne(a, parsed) {
   const short = (u) => [0, 1, 2, 3].some((d) => twin(u * per, +(a.value * per).toFixed(d))) && !(a.mistakes || []).some((m) => twin(u, m.value) && !twin(m.value, a.value));
   const right = (u) => exact(u, a.value) || short(u) || (a.kind !== 'pct' && Math.abs(u - +(+a.value).toFixed(2)) < 1e-9);
   const known = !cands.some(right) && (a.mistakes || []).find((m) => isFinite(m.value) && cands.some((c) => exact(c, m.value) && Math.abs(c - m.value) < Math.abs(c - a.value)));
-  if (known) return { ok: false, msg: known.msg };
+  if (known) return { ok: false, msg: known.msg, known };
   if (cands.some((c) => close(c, a.value, a.kind))) return { ok: true, msg: `Correct: ${fmtAnswer(a.value, a.kind)}` };
   // The right answer, only rounded too much (10% for 9.62%, 0.1 for 0.0859): say that, and not that the formula is wrong.
   const unit = a.kind === 'pct' ? 100 : 1, same = (u, v) => Math.abs(u - v) < 1e-9 * Math.max(1, Math.abs(v));
@@ -269,7 +270,7 @@ function gradeOne(a, parsed) {
     return { ok: false, near: true, msg: `Right, but rounded too much. Type at least ${need} decimal${need > 1 ? 's' : ''}, or take the full number from your sheet with “← cell”.` };
   }
   const mistake = (a.mistakes || []).find((m) => isFinite(m.value) && !close(m.value, a.value, a.kind) && cands.some((c) => close(c, m.value, a.kind)));
-  if (mistake) return { ok: false, msg: mistake.msg };
+  if (mistake) return { ok: false, msg: mistake.msg, known: mistake };
   if (cands.some((c) => close(-c, a.value, a.kind))) return { ok: false, msg: a.sign || (a.kind === 'money'
     ? 'Right size, wrong sign. Excel returns PV, FV and PMT as negative numbers when the other amount is positive (money in vs money out). Flip the sign.'
     : 'Right size, wrong sign. Check which amounts are money in and which are money out, and the order of any subtraction.') };
@@ -279,7 +280,7 @@ function gradeOne(a, parsed) {
   if (off) return { ok: false, near: true, msg: `The digits are right, but the number is ${off.toLocaleString('en-US')} times too ${cands.some((c) => near(c / off)) ? 'large' : 'small'}. Look at the unit in the question (thousands?) and at percentages: 25% is 0.25.` };
   if (a.dp === 0 && cands.some((c) => Math.abs(c - a.value) < 1.01)) return { ok: false, near: true, msg: 'Very close, but the answer is an exact whole number here. Read again how the question tells you to round.' };
   if (cands.some((c) => Math.abs(c - a.value) <= 0.02 * Math.abs(a.value))) return { ok: false, near: true, msg: 'Very close, but not within rounding. Did you round an intermediate result (for example a rate)? Use the full value through cell references.' };
-  return { ok: false, msg: 'Not correct. Check which formula applies, then compare your steps with the solution.' };
+  return { ok: false, open: true, msg: 'Not correct. Check which formula applies, then compare your steps with the solution.' };
 }
 
 // ---------- hints ----------
@@ -371,6 +372,8 @@ function wireQuestion(ex, st, persist, where = null) {
   const view = new SheetView(document.getElementById('sheet'), model, (raw) => { st.sheet = { ...raw }; persist(); refreshFields(); }, { sizes: st.sizes, onSizes: (sz) => { st.sizes = JSON.parse(JSON.stringify(sz)); persist(); }, fmt: st.fmt, onFmt: (f) => { st.fmt = JSON.parse(JSON.stringify(f)); persist(); } });
   if (!ex.quiz) wireLayout(app.querySelector('.exgrid'));
   const solverBtn = document.getElementById('solverBtn'); if (solverBtn) solverBtn.onclick = () => view.showSolver()?.catch(() => toast('The Solver could not load. Check your internet and try again.'));
+  // the solution may use columns after H: the sheet must be that wide, or the student cannot find them
+  const lastCol = Math.max(-1, ...Object.keys(ex.model || {}).map((c) => c.charCodeAt(0) - 65)); if (lastCol >= view.nc) view.ensure(lastCol, 0);
   document.getElementById('loadBtn').onclick = () => { const m = { ...model.raw, ...dataRaw() }; view.setAll(m); st.sheet = m; persist(); };
   document.getElementById('clearBtn').onclick = () => { view.setAll({}); view.resetFmt(); st.sheet = {}; persist(); };
 
@@ -380,7 +383,10 @@ function wireQuestion(ex, st, persist, where = null) {
   app.querySelectorAll('.pickopt input').forEach((r) => r.addEventListener('change', () => { const row = r.closest('.arow'), i = +row.dataset.i, box = inputs[i]; box.value = r.value; row.classList.remove('ok', 'bad'); document.getElementById('fb' + i).innerHTML = ''; box.dispatchEvent(new Event('input', { bubbles: true })); })); // a new pick is not judged before Check
   app.querySelectorAll('.pickopt input').forEach((r) => r.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.repeat) { ev.preventDefault(); inputs[+r.closest('.arow').dataset.i].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); } }));
   st.links = st.links || {};
-  const fields = inputs.map((inp, i) => (ex.answers[i].kind === 'talk' ? { refresh() {} } : wireAnswer(inp, i, { view, links: st.links, save: persist })));
+  const fields = inputs.map((inp, i) => (ex.answers[i].kind === 'talk' ? { refresh() {}, freeze() {} } : wireAnswer(inp, i, { view, links: st.links, save: persist, onFollow: () => { const row = inp.closest('.arow'); row.classList.remove('ok', 'bad', 'near'); document.getElementById('fb' + i).innerHTML = ''; row.querySelectorAll('.xpbtn, .xpbox').forEach((x) => x.remove()); } })));
+  // Goal Seek and Solver as a "what if" tool: answers that were taken from a cell keep their number. In a Solver exercise they follow the plan
+  ex.saved = () => view.solver;
+  view.beforeSolver = () => { if (!ex.solver && fields.filter((f) => f.freeze()).length) toast('Your answers keep the numbers they had. Use “← cell” again if you want the new ones.', 5000); };
   refreshFields = () => fields.forEach((f) => f.refresh());
   app.querySelectorAll('.cellbtn').forEach((b) => {
     b.addEventListener('mousedown', (ev) => ev.preventDefault());
@@ -394,7 +400,8 @@ function wireQuestion(ex, st, persist, where = null) {
       const v = view.valueOf(m[1] + m[2]);
       if (typeof v === 'number') return { v, pct: false };
       if (v && v.error) return { error: `Cell ${m[1].toUpperCase()}${m[2]} shows ${v.error}, so there is no number yet. Press “Explain my mistake” to see why.`, cellErr: true };
-      return { error: `Cell ${m[1].toUpperCase()}${m[2]} does not contain a number.` };
+      const c = `${m[1].toUpperCase()}${m[2]}`, raw = String(model.get(c)).trim();
+      return { error: !raw ? `Cell ${c} is empty. Click the cell with your result first, then press “← cell”.` : likeFormula(raw) ? `Cell ${c} holds the text ${esc(raw)}. A formula starts with =, so type =${esc(raw)}` : `Cell ${c} does not contain a number.`, unread: true };
     }
     return parseAnswer(t);
   };
@@ -402,9 +409,11 @@ function wireQuestion(ex, st, persist, where = null) {
   const given = (i) => (ex.answers[i].kind === 'talk' ? { text: inputs[i].value } : answerFrom(inputs[i].value, st.links[i], resolve));
   const blank = (i) => !String(inputs[i].value || '').trim();
   // calm: an empty box stays neutral (a test that is handed in shows it in red)
-  const grade = (calm = false) => ex.answers.map((a, i) => {
-    refreshFields();
-    const r = gradeOne(a, given(i));
+  const grade = (calm = false) => { refreshFields(); const all = ex.answers.map((a, i) => gradeOne(a, given(i)));
+    // many mistakes can give the same number: ex.short checks the named one against the other answers and the sheet (js/bada/kit.js)
+    if (ex.short) { const vals = ex.answers.map((a, j) => { const g = given(j); return a.kind === 'choice' || a.kind === 'talk' || !g || g.error ? NaN : candidates(g, a.kind)[0]; }); all.forEach((r, i) => { if (!r.ok && (r.known || r.open)) try { r.msg = ex.short({ i, r, vals, oks: all.map((x) => x.ok), cell: (c) => view.valueOf(c), raw: (c) => model.get(c) }) || r.msg; } catch (_) { /* a sheet with holes: keep the message */ } }); }
+    return ex.answers.map((a, i) => {
+    const r = all[i];
     const fb = document.getElementById('fb' + i), row = fb.parentElement;
     row.classList.remove('ok', 'bad', 'near');
     r.blank = blank(i);
@@ -435,7 +444,10 @@ function wireQuestion(ex, st, persist, where = null) {
         try { const { explain, loadRef, linkCells } = await loadHelp(() => lazy('explain')); const refSheet = where ? await loadRef(where.lec, where.id, ex, where.dir) : null;
           // Solver exercises first test the whole plan: which rule does it break, or how much better is the best one?
           const plan = ex.why ? ex.why(ex.answers.map((q, j) => (q.kind === 'choice' || q.kind === 'talk' ? NaN : candidates(given(j)?.error ? null : given(j), q.kind)[0])), i, (c) => view.valueOf(c), (c) => model.get(c)) : null;
-          box.innerHTML = plan || explain(ex, i, model, (st.links[i] && st.links[i].ref && inputs[i].value.trim() === st.links[i].txt) ? st.links[i].ref : inputs[i].value, dataRaw(), refSheet); try { linkCells(box, view); } catch (_) {} } catch (e) { box.innerHTML = helpError(e); if (e && e.notLoaded) box.dataset.retry = '1'; }
+          const linked = (j) => (st.links[j] && st.links[j].ref && inputs[j].value.trim() === st.links[j].txt ? st.links[j].ref : ''), typed = linked(i) || inputs[i].value;
+          // Business Analytics: things that are plain to see on the whole sheet come first (js/bada/firstlook.js)
+          const look = ex.short && !plan ? await import('./bada/firstlook.js').then((m) => m.firstLook({ ex, ai: i, model, data: dataRaw(), cells: ex.answers.map((q, j) => linked(j) || (/^=?\$?[A-Z]\$?\d{1,3}$/i.test(inputs[j]?.value?.trim() || '') ? inputs[j].value.replace(/[=$\s]/g, '').toUpperCase() : '')), oks: ex.answers.map((q, j) => gradeOne(q, given(j)).ok), solverRan: !!view.solver })).catch(() => null) : null;
+          box.innerHTML = plan || look?.html || (look?.lead || '') + explain(ex, i, look?.fixed ? new SheetModel(look.fixed) : model, typed, dataRaw(), refSheet); try { linkCells(box, view); } catch (_) {} } catch (e) { box.innerHTML = helpError(e); if (e && e.notLoaded) box.dataset.retry = '1'; }
         const x = document.createElement('button'); x.type = 'button'; x.className = 'hintx'; x.textContent = '×'; x.title = 'Close the explanation'; x.setAttribute('aria-label', 'Close the explanation'); x.onclick = () => { delete box.dataset.retry; btn.click(); }; box.prepend(x);
         if (!btn.isConnected) return; // checked again in the meantime
         row.appendChild(box); btn.removeAttribute('aria-busy'); btn.textContent = box.dataset.retry ? 'Explain my mistake' : 'Hide explanation';
@@ -443,7 +455,7 @@ function wireQuestion(ex, st, persist, where = null) {
       row.appendChild(btn);
     }
     return r;
-  });
+  }); };
   // ---- hints: three per answer, opened one at a time, aimed at the first answer that is not yet correct ----
   const hintsEl = document.getElementById('hints');
   st.hintsOpen = st.hintsOpen || {};
@@ -624,8 +636,11 @@ function renderHome() {
   const examStore = load('rfl-exam-v1');
   const examStats = { n: (examStore.history || []).length, best: Math.round(Math.max(0, ...(examStore.history || []).map((x) => +x.score || 0))), cur: !!examStore.cur && !examStore.cur.done, study: !!examStore.study && !examStore.study.done };
   const firstNew = (l) => l.exercises.find((e) => !progress[key(l, e)]?.solved) || l.exercises[0];
-  const cont = last && safeHash(last.hash) ? { href: safeHash(last.hash), title: last.title, sub: last.sub } : { href: `${lecHref(next, firstNew(next).id)}`, title: firstNew(next).title, sub: `${unit(next)} ${next.n} · start here` };
-  const gallery = (hasExam ? GALLERY : GALLERY.filter((g) => g.k !== 'Mock exam')).map((g) => (course.sheetNote && g.k === 'Spreadsheet' ? { ...g, p: esc(course.sheetNote) } : g));
+  const start = (x) => { const e = firstNew(x), fresh = !!x.lesson && !lectureStats(x).done; return fresh ? { href: lecHref(x), title: x.title, sub: `${unit(x)} ${x.n} · start with the lesson`, fresh } : { href: lecHref(x, e.id), title: e.title, sub: `${unit(x)} ${x.n} · ${lectureStats(x).done ? 'next exercise' : 'start here'}` }; };
+  // the last page was an exercise that is solved by now: go on after it, first in the same topic and then in the next one
+  const was = last && ALL().find((x) => safeHash(last.hash) === lecHref(x.l, x.e.id)), solvedIt = was && progress[was.k]?.solved && state[was.k]?.counted;
+  const cont = last && safeHash(last.hash) && !(solvedIt && lectureStats(next).done < lectureStats(next).total) ? { href: safeHash(last.hash), title: last.title, sub: last.sub } : start(solvedIt && lectureStats(was.l).done < lectureStats(was.l).total ? was.l : solvedIt ? LECTURES.slice(LECTURES.indexOf(was.l) + 1).find((x) => lectureStats(x).done < lectureStats(x).total) || next : next);
+  const gallery = (hasExam ? GALLERY : GALLERY.filter((g) => g.k !== 'Mock exam')).map((g) => (course.sheetNote && g.k === 'Spreadsheet' ? { ...g, p: esc(course.sheetNote), v: g.v.replace('Payment', 'Price').replace('2 500', '95').replace('Rate', 'Unit cost').replace('4%', '40').replace('Years', 'Units').replace('>10<', '>360<').replace('Value', 'Profit').replace('=PV(B2,B3,-B1)', '=(B1-B2)*B3') } : g.k === 'Explain my mistake' && !fin ? { ...g, v: '<div class="vfb"><span class="vbad">✕ 19,800</span><span class="vtip">You left out the fixed cost. Subtract it once, after the margin.</span><span class="vok">✓ 14,800</span></div>' } : g));
   app.innerHTML = '';
   app.appendChild(h(`
     <section class="homehero">
@@ -762,6 +777,20 @@ function renderLecture(l) {
   const cur = t.current && !t.current.finished ? t.current : null;
   const lvs = lectureMastery(l);
   const count = (v) => lvs.filter((x) => x === v).length;
+  const nextL = LECTURES[LECTURES.indexOf(l) + 1], first = l.exercises[0];
+  // a new topic: lesson, then the first exercise. The test comes after the list, until something is solved
+  const tryIt = `<p class="nexttopic"><a class="btn primary" href="${lecHref(l, first.id)}">Now try it: ${esc(first.title)} →</a></p>`;
+  const testBox = `<section class="panel testbox">
+      <div class="testintro">
+        <h2>Test yourself</h2>
+        <p class="muted">Random questions from the whole ${unit(l).toLowerCase()}, with new numbers every time. One try per question, and a score at the end.</p>
+        ${t.best && Object.keys(t.best).length ? `<p class="small">Best: ${TEST_SIZES.filter((n) => t.best[n] != null).map((n) => `${n} questions <b>${+t.best[n] || 0}%</b>`).join(' · ')}</p>` : ''}
+      </div>
+      <div class="testbtns">
+        ${TEST_SIZES.map((n) => `<button class="testbtn" data-n="${n}"><span class="big">${n}</span><span class="lbl">${n === 3 ? 'Quick' : n === 5 ? 'Standard' : 'Long'}</span></button>`).join('')}
+      </div>
+      ${cur ? `<a class="btn ghost resume" href="${lecHref(l, 'test')}">Resume your test (question ${(+cur.i || 0) + 1} of ${+cur.items?.length || 0})</a>` : ''}
+    </section>`;
   app.innerHTML = '';
   app.appendChild(h(`
     <nav class="crumbs"><a href="${course.home}">${esc(courseName())}</a> <span>/</span> ${unit(l)} ${l.n}</nav>
@@ -777,17 +806,7 @@ function renderLecture(l) {
 
     ${l.lesson ? `<details class="panel recap lesson" ${st.done ? '' : 'open'}><summary>Lesson: read this first</summary><div class="recapbody">${l.recap}${lessonNames(l.course.id, l.recap)}</div></details>` : ''}
 
-    <section class="panel testbox">
-      <div class="testintro">
-        <h2>Test yourself</h2>
-        <p class="muted">Random questions from the whole ${unit(l).toLowerCase()}, with new numbers every time. One try per question, and a score at the end.</p>
-        ${t.best && Object.keys(t.best).length ? `<p class="small">Best: ${TEST_SIZES.filter((n) => t.best[n] != null).map((n) => `${n} questions <b>${+t.best[n] || 0}%</b>`).join(' · ')}</p>` : ''}
-      </div>
-      <div class="testbtns">
-        ${TEST_SIZES.map((n) => `<button class="testbtn" data-n="${n}"><span class="big">${n}</span><span class="lbl">${n === 3 ? 'Quick' : n === 5 ? 'Standard' : 'Long'}</span></button>`).join('')}
-      </div>
-      ${cur ? `<a class="btn ghost resume" href="${lecHref(l, 'test')}">Resume your test (question ${(+cur.i || 0) + 1} of ${+cur.items?.length || 0})</a>` : ''}
-    </section>
+    ${st.done || !l.lesson ? '' : tryIt}${st.done || !l.lesson ? testBox : ''}
 
     ${l.lesson ? '' : `<details class="panel recap"><summary>Formula recap</summary><div class="recapbody">${l.recap}${lessonNames(l.course.id, l.recap)}</div></details>`}
 
@@ -805,6 +824,8 @@ function renderLecture(l) {
         </a>`;
       }).join('')}
     </div>
+    ${st.done || !l.lesson ? '' : testBox}
+    ${nextL ? `<p class="nexttopic"><a class="btn ${st.done === st.total ? 'primary' : 'ghost'}" href="${lecHref(nextL)}">Next ${unit(l).toLowerCase()}: ${esc(nextL.title)} →</a></p>` : ''}
 
     <section class="panel dlbox">
       <div>
@@ -1082,7 +1103,20 @@ function wireNotes(k) {
 
 // Exercise types whose numbers changed in an update (raise the number when it happens again). The saved seed then makes another
 // question than the one the student worked on, so old open work would be marked wrong: it gets new numbers, and a word about it.
-const CHANGED = { 'bada2/tree-two-stage': 1, 'bada3/evsi': 1, 'bada5/read-results': 1, 'bada6/newsvendor-simulation': 1, 'bada9/price-fit-line': 1, 'bada9/price-two-products': 1, 'bada9/price-two-part': 1, 'bada10/bundle-pure': 1, 'bada11/bass-fit': 1, 'bada12/case-launch': 1 };
+const CHANGED = {
+  'bada1/break-even': 1, 'bada1/price-table': 1, 'bada1/quiz-models': 1,
+  'bada2/criteria': 1, 'bada2/quiz-trees': 1, 'bada2/tree-two-stage': 1,
+  'bada3/evpi': 1, 'bada3/evsi': 1, 'bada3/quiz-information': 1,
+  'bada4/certainty-equivalent': 1, 'bada4/quiz-risk': 1, 'bada4/risk-choice': 1, 'bada4/risk-numbers': 1,
+  'bada5/quiz-simulation': 1, 'bada5/read-results': 1,
+  'bada6/newsvendor-list': 1, 'bada6/newsvendor-simulation': 1, 'bada6/quiz-orders': 1,
+  'bada7/lp-sensitivity': 1, 'bada7/quiz-lp': 1,
+  'bada8/ip-fixed-cost': 1, 'bada8/ip-projects': 1, 'bada8/ip-staffing': 1, 'bada8/quiz-ip': 1,
+  'bada9/price-elasticity': 1, 'bada9/price-fit-line': 1, 'bada9/price-two-part': 1, 'bada9/price-two-products': 2, 'bada9/quiz-pricing': 1,
+  'bada10/bundle-pure': 1, 'bada10/quiz-revenue': 1,
+  'bada11/bass-fit': 1, 'bada11/bass-value': 1, 'bada11/quiz-bass': 1,
+  'bada12/case-launch': 2, 'bada12/quiz-which-model': 1,
+};
 const oldNumbers = (k, st) => !!(st && CHANGED[k] && st.v !== CHANGED[k]); // saved work of a question that is not the same any more
 const freshWork = (k) => ({ seed: newSeed(), ...(CHANGED[k] ? { v: CHANGED[k] } : {}) });
 
@@ -1112,7 +1146,7 @@ function renderExercise(l, e) {
   const ex = e.gen(rng(st.seed));
   if (solvedBefore) toastUndo(ex.quiz ? 'New questions for your review.' : 'New numbers for your review.', k, solvedBefore, lecHref(l, e.id));
   const idx = l.exercises.indexOf(e);
-  const nextEx = l.exercises[idx + 1];
+  const nextEx = l.exercises[idx + 1], nextL = LECTURES[LECTURES.indexOf(l) + 1];
   const persist = () => save(SKEY, state);
   setLast(e.title, `${unit(l)} ${l.n} · exercise ${idx + 1} of ${l.exercises.length}`);
   const lvs = lectureMastery(l);
@@ -1133,7 +1167,7 @@ function renderExercise(l, e) {
     <nav class="lecpath" aria-label="Exercises in this ${unit(l).toLowerCase()}">${l.exercises.map((x, i) => `<a href="${lecHref(l, x.id)}" class="lv${lvs[i]} ${x === e ? 'cur' : ''}" title="${esc(x.title)}" aria-label="${esc(x.title)}, ${['new', 'tried', 'practised', 'mastered'][lvs[i]] || 'new'}" ${x === e ? 'aria-current="page"' : ''}></a>`).join('')}</nav>
     ${questionHTML(ex, st.inputs, notesHTML(k))}
     <p class="reportrow">${reportButton()}</p>
-    ${feedbackBar(`<button class="btn ghost big" id="solBtn" title="Show solution (S)">Show solution</button><button class="btn primary big" id="checkBtn">Check</button>${nextEx ? `<a class="btn primary big hidden" id="goNext" href="${lecHref(l, nextEx.id)}">Next exercise →</a>` : `<a class="btn primary big hidden" id="goNext" href="${lecHref(l)}">Back to ${unit(l).toLowerCase()} →</a>`}`)}
+    ${feedbackBar(`<button class="btn ghost big" id="solBtn" title="Show solution (S)">Show solution</button><button class="btn primary big" id="checkBtn">Check</button>${nextEx ? `<a class="btn primary big hidden" id="goNext" href="${lecHref(l, nextEx.id)}">Next exercise →</a>` : nextL ? `<a class="btn primary big hidden" id="goNext" href="${lecHref(nextL)}">Next ${unit(l).toLowerCase()}: ${esc(nextL.title)} →</a>` : `<a class="btn primary big hidden" id="goNext" href="${lecHref(l)}">Back to ${unit(l).toLowerCase()} →</a>`}`)}
     <dialog id="recapDlg"><div class="dlghead"><b>${esc(recapHead(l))}</b><button class="btn small ghost" id="closeDlg">Close</button></div><div class="recapbody">${panelHTML(l)}</div></dialog>
   `));
   document.body.classList.add('hasbar');
@@ -1147,7 +1181,8 @@ function renderExercise(l, e) {
   const check = () => {
     const res = q.grade(true);
     if (res.every((r) => r.empty && !r.cellErr)) { // nothing to check: this is not a try
-      setFeedback('bad', 'Nothing to check yet', 'Fill in an answer first, then press Check.');
+      if (res.some((r) => r.unread)) setFeedback('bad', 'I cannot read this answer yet', 'Look at the message under the answer box.');
+      else setFeedback('bad', 'Nothing to check yet', 'Fill in an answer first, then press Check.');
       app.querySelector('.arow input:not([type=hidden]), .arow textarea')?.focus();
       return;
     }
@@ -1174,6 +1209,8 @@ function renderExercise(l, e) {
         goNext.href = to ? hrefOf(to) : round.back.href;
         goNext.onclick = (ev) => { if (!to || ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); openKeyed(to); };
       }
+      const lost = ex.lostRule?.(q.view.solver, (c) => q.view.valueOf(c));
+      if (lost) { const x = document.createElement('p'); x.className = 'svwarn small lostrule'; x.innerHTML = lost; app.querySelector('.lostrule')?.remove(); document.querySelector('.panel.answers').appendChild(x); }
       celebrate();
     } else {
       // a wrong answer (not an empty box, not a rounding slip): remember it, so that this exercise comes back in Review

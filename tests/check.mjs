@@ -69,6 +69,22 @@ const course = async (name, dir, list, base) => {
 await course('Finance', 'lectures/', 'finance/index.html', 'l');
 await course('Business Analytics', 'bada/lectures/', 'bada/index.html', 'bada');
 
+// ---- the spreadsheet and Solver work like Excel ----
+{
+  const { SheetModel, shiftFormula } = await js('sheet.js'), { solveSheet } = await js('solver.js');
+  const cells = { A1: '10', A2: '-5', A3: '20', B1: 'North', B2: 'South', B3: 'North', D1: '=IF(A2>0,A2,"")' };
+  const same = (a, b) => (typeof b === 'number' ? typeof a === 'number' && Math.abs(a - b) < 1e-6 : a === b);
+  for (const [f, want] of [
+    ['=AVERAGE(IF(A1:A3>0,A1:A3))', 15], ['=IF(C9="","empty","full")', 'empty'], ['=COUNT(D1:D1)', 0], ['=EXP(-0,5)', Math.exp(-0.5)], ['=SQRT(2,25)', 1.5],
+    ['=SUMPRODUCT((B1:B3="North")*A1:A3)', 30], ['=IF(0.1+0.2=0.3,1,0)', 1], ['=COUNTIF(B1:B3,"N*")', 2], ['=XLOOKUP("South",B1:B3,A1:A3)', -5], ['=SUMIFS(A1:A3,B1:B3,"North",A1:A3,">10")', 20],
+  ]) { const v = new SheetModel({ ...cells, Z1: f }).value('Z1'); if (!same(v, want)) fail(`Spreadsheet: ${f} is not ${want}`, `it gives ${JSON.stringify(v)}`); }
+  if (shiftFormula('=IF(A1="Q1",1,0)', 1, 0) !== '=IF(A2="Q1",1,0)' && shiftFormula('=IF(A1="Q1",1,0)', 0, 1) !== '=IF(A2="Q1",1,0)') fail('Spreadsheet: filling down changes a text in quotes');
+  // two products, 40 hours and 50 kg: the best corner is x = 12, y = 14 (worked out by hand)
+  const sheet = { A1: '0', B1: '0', A2: '5', B2: '4', C2: '=SUMPRODUCT(A1:B1,A2:B2)', A3: '1', B3: '2', C3: '=SUMPRODUCT(A1:B1,A3:B3)', D3: '40', A4: '3', B4: '1', C4: '=SUMPRODUCT(A1:B1,A4:B4)', D4: '50' };
+  const plan = solveSheet(sheet, { objective: 'C2', sense: 'max', changing: 'A1:B1', constraints: [{ l: 'C3:C4', op: '<=', r: 'D3:D4' }], method: 'lp' });
+  if (!plan.ok || !same(plan.x[0], 12) || !same(plan.x[1], 14)) fail('Solver: the best plan is not found', JSON.stringify(plan.x || plan.title));
+}
+
 // ---- the mock exam ----
 const { buildExam } = await js('exam-problems.js');
 const known = new Set(); for (let n = 1; n <= 9; n++) for (const e of (await js(`lectures/l${n}.js`)).default.exercises) known.add(`l${n}/${e.id}`);

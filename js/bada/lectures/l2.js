@@ -1,7 +1,7 @@
 // Topic 2: decisions under uncertainty: payoff tables, EMV and decision trees.
 import { n, s, p, ps } from '../../core.js';
 import { person, table } from '../../lectures/h.js';
-import { K, S, B, choose, pick, quiz, topic, tree, firm } from '../kit.js';
+import { K, S, B, choose, pick, talk, quiz, topic, tree, firm } from '../kit.js';
 
 const recap = `
 <h3>When you do not know what will happen</h3>
@@ -20,11 +20,21 @@ const recap = `
 <div class="formulas">
   <div>A <b>square</b> is a decision: you choose the branch. A <b>circle</b> is chance: luck chooses the branch. The money stands at the ends.</div>
 </div>
-${tree({ d: '56', kids: [['launch', { c: 'EMV 56', best: 1, kids: [['success 60%', { e: '120' }], ['failure 40%', { e: '−40' }]] }], ['do not launch', { e: '0' }]] })}
+${tree({ d: '56', kids: [['launch', { c: 'EMV 56', best: 1, kids: [['success 60%', { e: '120' }], ['failure 40%', { e: '−40' }]] }], ['do not launch', { e: '0' }]] }, 400)}
 <div class="formulas">
   <div>You read a tree from left to right, but you <b>solve it from right to left</b>. This is called <b>folding back</b>:</div>
   <div>1. At a <b>circle</b>, work out the EMV of its branches. 2. At a <b>square</b>, keep only the best branch. 3. Move one step to the left and repeat.</div>
   <div>In the picture: 0.6 × 120 + 0.4 × (−40) = <b>56</b>. That is better than 0, so launch.</div>
+</div>
+<h3>Two decisions in one tree</h3>
+<div class="formulas"><div>Sometimes a new choice comes after the luck. Here a shop starts small. If the first year goes well, it can grow.</div></div>
+${tree({ d: '38', kids: [['start small', { c: '38', best: 1, kids: [['good year 60%', { d: '70', kids: [['grow', { e: '70', best: 1 }], ['stay small', { e: '50' }]] }], ['bad year 40%', { e: '−10' }]] }], ['do nothing', { e: '0' }]] }, 560)}
+<div class="formulas">
+  <div>Start with the <b>last</b> square. Growing is worth 70, staying small 50. Keep 70. Now use 70 as if it were an end: 0.6 × 70 + 0.4 × (−10) = <b>38</b>. That is better than 0, so start small, and grow after a good year.</div>
+</div>
+<h3>A tree in Excel</h3>
+<div class="formulas">
+  <div>Make one row for each end, with the columns <b>Chance</b>, <b>Income</b>, <b>Cost</b> and <b>End money</b> (income minus cost). A circle is <code>=SUMPRODUCT(chances, end money)</code>. A square is <code>=MAX(…)</code> of its branches. A later square is worked out first, and its cell is then used like an end.</div>
 </div>
 <h3>Other ways to choose</h3>
 <div class="formulas">
@@ -36,6 +46,7 @@ ${tree({ d: '56', kids: [['launch', { c: 'EMV 56', best: 1, kids: [['success 60%
   <div>Probabilities are often guesses. So change them and see when the best decision flips. That is <b>sensitivity analysis</b>. The point where two decisions are equally good is the <b>break-even probability</b>.</div>
   <div>Example: a project gives 100 with chance p, and loses 50 otherwise. Doing nothing gives 0. The two are equally good when p × 100 − (1 − p) × 50 = 0.</div>
   <div>(1 − p) × 50 is the same as 50 − p × 50. So the left side is p × 100 − 50 + p × 50, which is p × 150 − 50. It is 0 when p = 50 ÷ 150 = <b>33%</b>. Is the chance higher? Then do the project.</div>
+  <div>Often the other choice also pays something. If it gives 20 for sure, p × 150 − 50 must be 20, so p = 70 ÷ 150 = <b>47%</b>. In general: <b>p = (safe money + loss) ÷ (gain + loss)</b>.</div>
   <div>Money you have <b>already spent</b> is gone whatever you choose now. It is called a <b>sunk cost</b>. Leave it out of the decision.</div>
 </div>
 <p class="tip">Costs you pay in every case (such as a launch cost) must be in <b>every</b> branch after that decision. Forgetting them in the bad branch is the most common mistake. You can also leave the cost out of the branches and subtract it <b>once</b> from the EMV. The result is the same, because all chances together are 1.</p>`;
@@ -116,31 +127,32 @@ const emv = {
 const criteria = {
   id: 'criteria', title: 'Careful, hopeful or average?', ch: 'EMV',
   gen(r) {
-    const who = person(r), pg = r.step(0.35, 0.65, 0.05), a = [-r.step(30, 60, 5), r.step(120, 180, 10)], b = [-r.step(5, 20, 5), r.step(60, 95, 5)], c = [r.step(8, 14, 1), r.step(18, 30, 2)], nm = ['Festival', 'Garden café', 'Food truck at work places'];
+    const who = person(r), pg = r.step(0.3, 0.65, 0.05), a = [-r.step(40, 80, 5), r.step(100, 150, 10)], b = [-r.step(5, 15, 5), r.step(60, 90, 5)], c = [r.step(12, 24, 2), r.step(30, 44, 2)], nm = ['Festival', 'Garden café', 'Food truck at work places'], pay = [a, b, c], mix = r.shuffle([0, 1, 2]), last = r.pick([0, 1, 2]), T = mix[0] + 1, Z = mix[2] + 1, low = ['festival', 'garden café', 'food truck'];
     return {
-      text: `<p>${who} plans the summer. The money earned depends on the weather (1,000 DKK). The chance of good weather is ${ps(pg)}.</p>${table(['', 'Bad weather', 'Good weather'], [a, b, c].map((x, i) => [nm[i], ...x]))}<p>Three friends give advice. The careful friend uses <b>maximin</b>. The hopeful friend uses <b>maximax</b>. The third friend uses <b>EMV</b>. What does each one find?</p>`,
+      text: `<p>${who} plans the summer. The money earned depends on the weather (1,000 DKK). The chance of good weather is ${ps(pg)}.</p>${table(['', 'Bad weather', 'Good weather'], mix.map((i) => [nm[i], ...pay[i]]))}<p>Three friends give advice. The careful friend uses <b>maximin</b>. The hopeful friend uses <b>maximax</b>. The third friend uses <b>EMV</b>. What does each one find?</p>`,
       how: '<b>Maximin</b>: write down the worst payoff of every row, then take the best of these. <b>Maximax</b>: write down the best payoff of every row, then take the largest. <b>EMV</b>: use the probabilities.',
       vars: `Good weather ${ps(pg)}, so bad weather is 1 − ${pg} = ${ps(+(1 - pg).toFixed(2))}. Maximin and maximax do not use these numbers at all.`,
-      data: [['', 'Bad', 'Good'], ['Probability', K('pr.1', +(1 - pg).toFixed(2)), K('pr.2', pg)], ...[a, b, c].map((x, i) => [nm[i], K(`x${i + 1}.1`, x[0]), K(`x${i + 1}.2`, x[1])])],
-      along: 'row',
+      data: [['', 'Bad', 'Good'], ['Probability', K('pr.1', +(1 - pg).toFixed(2)), K('pr.2', pg)], ...mix.map((i) => [nm[i], K(`x${i + 1}.1`, pay[i][0]), K(`x${i + 1}.2`, pay[i][1])])],
+      along: 'row', // the three choices stand in a mixed order: top and end are the first and the last row
+      alias: { 'top.1': `x${T}.1`, 'top.2': `x${T}.2`, 'end.1': `x${Z}.1`, 'end.2': `x${Z}.2` },
       steps: [
-        S('m1', 'Worst case, festival', 'MIN({x1})', 'the smallest payoff in the row'), S('m2', 'Worst case, garden café', 'MIN({x2})', 'the smallest payoff in the row'), S('m3', 'Worst case, food truck', 'MIN({x3})', 'the smallest payoff in the row'),
-        S('maximin', 'Maximin value', 'MAX({m1}:{m3})', 'the best of the worst cases'),
-        S('maximax', 'Maximax value', 'MAX({x1.1}:{x3.2})', 'the best of the best cases is the largest number in the table'),
-        S('e1', 'EMV festival', 'SUMPRODUCT({pr},{x1})', 'probability times payoff, added up'), S('e2', 'EMV garden café', 'SUMPRODUCT({pr},{x2})', 'probability times payoff, added up'), S('e3', 'EMV food truck', 'SUMPRODUCT({pr},{x3})', 'probability times payoff, added up'),
-        S('best', 'Highest EMV', 'MAX({e1}:{e3})', 'the best average'),
+        ...mix.map((i, j) => ({ ...S(`m${i + 1}`, `Worst case, ${low[i]}`, `MIN({x${i + 1}})`, 'the smallest payoff in the row'), also: j === 0 ? ['mt'] : j === 2 ? ['mz'] : [] })),
+        S('maximin', 'Maximin value', 'MAX({mt}:{mz})', 'the best of the worst cases'),
+        S('maximax', 'Maximax value', 'MAX({top.1}:{end.2})', 'the best of the best cases is the largest number in the table'),
+        ...mix.map((i, j) => ({ ...S(`e${i + 1}`, `EMV ${low[i]}`, `SUMPRODUCT({pr},{x${i + 1}})`, 'probability times payoff, added up'), also: j === 0 ? ['et'] : j === 2 ? ['ez'] : [] })),
+        S('best', 'Highest EMV', 'MAX({et}:{ez})', 'the best average'),
       ],
       check: (v) => Math.abs(v('e1') - v('e2')) > 1,
       answers: [{ label: 'Maximin value (1,000 DKK)', of: 'maximin' }, { label: 'Maximax value (1,000 DKK)', of: 'maximax', how: 'Now be hopeful: look at the best payoff of each row and take the largest.' }, { label: 'Highest EMV (1,000 DKK)', of: 'best', how: 'Now use the probabilities. Work out the EMV of all three rows and take the largest.' },
-        { ...pick(r, 'What is the weak point of maximin and maximax?', [['They ignore how likely each case is', 'A loss with 1% chance counts just as much as one with 60% chance.'], ['They can only be used with two states', 'They work with any number of states.'], ['They always give the same answer', 'They often point to different decisions, as here.'], ['They need the exact probabilities', 'It is the other way round. They do not use them.']]) }],
+        last === 2 ? { ...pick(r, 'What is the weak point of maximin and maximax?', [['They ignore how likely each case is', 'A loss with 1% chance counts just as much as one with 60% chance.'], ['They can only be used with two states', 'They work with any number of states.'], ['They always give the same answer', 'They often point to different decisions, as here.'], ['They need the exact probabilities', 'It is the other way round. They do not use them.']]) } : { kind: 'choice', make: (v) => { const E = [v('e1'), v('e2'), v('e3')], hit = last ? 0 : E.indexOf(Math.max(...E)); return choose(last ? 'Which choice does the hopeful friend take?' : 'Which choice does the EMV friend take?', mix.map((i) => [nm[i], last ? (i === hit ? 'It has the largest payoff in the table.' : `Its best payoff is ${s(pay[i][1])}. Another choice has a higher one.`) : i === hit ? 'It has the highest average.' : `Its EMV is ${s(E[i], 2)}. Another choice has a higher one.`]), mix.indexOf(hit), { how: last ? 'The hopeful friend looks only at the best case.' : 'Compare the three EMVs.' }); } }],
       more: (at, fill) => { // other layouts (round 7)
         return [
-          { alt: { ...Object.fromEntries([1, 2, 3].map((i) => ['R' + i, fill(`MAX(MAX({x1.1}:{x3.1})-{x${i}.1},MAX({x1.2}:{x3.2})-{x${i}.2})`)])), S1: fill('MIN({x1.2}:{x3.2})'), [at.maximin]: fill('MAX(MIN({x1}),MIN({x2}),MIN({x3}))'), [at.best]: fill('MAX(SUMPRODUCT({pr},{x1}),SUMPRODUCT({pr},{x2}),SUMPRODUCT({pr},{x3}))') },
+          { alt: { ...Object.fromEntries([1, 2, 3].map((i) => ['R' + i, fill(`MAX(MAX({top.1}:{end.1})-{x${i}.1},MAX({top.2}:{end.2})-{x${i}.2})`)])), S1: fill('MIN({top.2}:{end.2})'), [at.maximin]: fill('MAX(MIN({x1}),MIN({x2}),MIN({x3}))'), [at.best]: fill('MAX(SUMPRODUCT({pr},{x1}),SUMPRODUCT({pr},{x2}),SUMPRODUCT({pr},{x3}))') },
             names: { S1: 'Smallest payoff with good weather', R1: 'Largest regret of the festival', R2: 'Largest regret of the garden café', R3: 'Largest regret of the food truck', [at.maximin]: 'Maximin value: the smallest payoff of each choice, then the largest of these', [at.best]: 'Highest EMV: probability times payoff added up for each choice, then the largest of these' },
             lib: [
               { id: 'maximin-goodmin', step: at.maximin, wrong: fill('MIN(MAX({x1}),MAX({x2}),MAX({x3}))'), why: 'Your number is the smallest payoff with good weather. It is the smallest of the best cases. But the careful friend looks at the worst case of each choice, that is, of each row.', fix: 'Take the smallest payoff of each choice (each row). Then take the largest of these three numbers.' },
-              { id: 'maximin-tablemax', step: at.maximin, wrong: fill('MAX({x1.1}:{x3.2})'), why: 'You took the largest number in the whole table. That is maximax, the rule of the hopeful friend.', fix: 'Take the smallest payoff of each choice (each row). Then take the largest of these three numbers.' },
-              { id: 'maximin-badmin', step: at.maximin, wrong: fill('MIN({x1.1}:{x3.2})'), why: 'You took the worst number of the whole table. But the careful friend wants to avoid it. The “min” is only for each row. After that comes the “max”.', fix: 'Take the smallest payoff of each choice (each row). Then take the largest of these three numbers.' },
+              { id: 'maximin-tablemax', step: at.maximin, wrong: fill('MAX({top.1}:{end.2})'), why: 'You took the largest number in the whole table. That is maximax, the rule of the hopeful friend.', fix: 'Take the smallest payoff of each choice (each row). Then take the largest of these three numbers.' },
+              { id: 'maximin-badmin', step: at.maximin, wrong: fill('MIN({top.1}:{end.2})'), why: 'You took the worst number of the whole table. But the careful friend wants to avoid it. The “min” is only for each row. After that comes the “max”.', fix: 'Take the smallest payoff of each choice (each row). Then take the largest of these three numbers.' },
               { id: 'maximin-regret', step: at.maximin, wrong: '=MIN(R1:R3)', why: 'You used another rule: minimax regret. It looks at how much each choice misses compared with the best one. Maximin does not use regrets. It looks at the money itself.', fix: 'Take the smallest payoff of each choice. Then take the largest of these three numbers.' },
               { id: 'best-n1', step: at.best, wrong: fill('{pr.1}*{maximin}+{pr.2}*{maximax}'), why: 'You put the best payoff with bad weather (the maximin value) and the best payoff with good weather (the maximax value) together. But they come from different choices, and you can take only one choice before you know the weather.', fix: 'Work out the EMV of each choice from its own row. Then take the largest one.' },
               { id: 'best-n2', step: at.best, wrong: fill('({maximin}+{maximax})/2'), why: 'You took the middle of the maximin and the maximax value. But these two payoffs come from different choices.', fix: 'Work out the EMV of each choice from its own row. Then take the largest one.' },
@@ -180,26 +192,26 @@ const criteria = {
         { id: 'e3-half', at: 'e3', wrong: 'SUMPRODUCT({pr},{x3})/2', why: 'You divided by 2. The chances already make the average.', fix: 'Leave the division out.' },
         { id: 'e3-copy', at: 'e3', wrong: 'SUMPRODUCT({x1},{x3})', why: 'You multiplied the payoffs of two plans with each other. The probabilities are not in your formula.', fix: 'Every row uses the same two probabilities. Lock them with $ signs before you fill down.' },
         // round 5
-        { id: 'maximin-tablemin', at: 'maximin', wrong: 'MIN({x1.1}:{x3.2})', why: 'You took the worst number of the whole table, the festival in bad weather. But the careful friend wants to avoid exactly this. The “min” is only for each row. After that comes the “max”.', fix: 'Take the worst number of each row first. Then take the largest of those three.' },
-        { id: 'maximin-tablemax', at: 'maximin', wrong: 'MAX({x1.1}:{x3.2})', why: 'You took the largest number in the whole table. That is maximax, the rule of the hopeful friend.', fix: 'Take the worst case of each row first. Then take the largest of these three.' },
+        { id: 'maximin-tablemin', at: 'maximin', wrong: 'MIN({top.1}:{end.2})', why: 'You took the worst number of the whole table, the festival in bad weather. But the careful friend wants to avoid exactly this. The “min” is only for each row. After that comes the “max”.', fix: 'Take the worst number of each row first. Then take the largest of those three.' },
+        { id: 'maximin-tablemax', at: 'maximin', wrong: 'MAX({top.1}:{end.2})', why: 'You took the largest number in the whole table. That is maximax, the rule of the hopeful friend.', fix: 'Take the worst case of each row first. Then take the largest of these three.' },
         // round 5
-        { id: 'maximin-spread', at: 'maximin', wrong: 'MAX({x1.1}:{x3.2})-MIN({x1.1}:{x3.2})', why: 'You read maximin as “maximum minus minimum”. That is only the distance between the best and the worst number of the table. Maximin means: the best (max) of the worst cases (min).', fix: 'Take the smallest payoff of each row first. Then take the largest of these three numbers.' },
-        { id: 'maximin-both', at: 'maximin', wrong: 'MAX({x1.1}:{x3.2})+MIN({x1.1}:{x3.2})', why: 'You added the best and the worst number of the table. Maximin means: the best (max) of the worst cases (min).', fix: 'Take the smallest payoff of each row first. Then take the largest of these three numbers.' },
-        { id: 'maximin-midtable', at: 'maximin', wrong: '(MAX({x1.1}:{x3.2})+MIN({x1.1}:{x3.2}))/2', why: 'You took the middle between the best and the worst number of the table. Maximin means: the best of the worst cases.', fix: 'Take the smallest payoff of each row first. Then take the largest of these three numbers.' },
+        { id: 'maximin-spread', at: 'maximin', wrong: 'MAX({top.1}:{end.2})-MIN({top.1}:{end.2})', why: 'You read maximin as “maximum minus minimum”. That is only the distance between the best and the worst number of the table. Maximin means: the best (max) of the worst cases (min).', fix: 'Take the smallest payoff of each row first. Then take the largest of these three numbers.' },
+        { id: 'maximin-both', at: 'maximin', wrong: 'MAX({top.1}:{end.2})+MIN({top.1}:{end.2})', why: 'You added the best and the worst number of the table. Maximin means: the best (max) of the worst cases (min).', fix: 'Take the smallest payoff of each row first. Then take the largest of these three numbers.' },
+        { id: 'maximin-midtable', at: 'maximin', wrong: '(MAX({top.1}:{end.2})+MIN({top.1}:{end.2}))/2', why: 'You took the middle between the best and the worst number of the table. Maximin means: the best of the worst cases.', fix: 'Take the smallest payoff of each row first. Then take the largest of these three numbers.' },
         { id: 'maximin-spreads', at: 'maximin', wrong: 'MIN(MAX({x1})-MIN({x1}),MAX({x2})-MIN({x2}),MAX({x3})-MIN({x3}))', why: 'You compared how far good and bad weather are apart in each row. Maximin looks only at the worst payoff of each row.', fix: 'Take the smallest payoff of each row first. Then take the largest of these three numbers.' },
-        { id: 'maximin-2rows', at: 'maximin', wrong: 'MAX({m1}:{m2})', why: 'This is the worst case of the garden café, the best one of the first two rows. The food truck in the last row has a better worst case: even in bad weather it still earns money.', fix: 'Compare the worst cases of all three rows, with their own signs, and take the largest. If you have a cell for the worst case of each row, check that each one takes MIN of its own row.' },
-        { id: 'maximax-spread', at: 'maximax', wrong: 'MAX({x1.1}:{x3.2})-MIN({x1.1}:{x3.2})', why: 'You read maximax as a distance: best number minus worst number. Maximax is just the best of the best cases.', fix: 'Take the largest payoff in the table, and subtract nothing.' },
-        { id: 'maximax-2rows', at: 'maximax', wrong: 'MAX({x2.1}:{x3.2})', why: 'You left out the festival in the first row. Its best case is the highest of all.', fix: 'Look at all three rows.' },
-        { id: 'best-nofirst', at: 'best', wrong: 'MAX({e2}:{e3})', why: 'This is the best EMV of the last two rows only. The festival in the first row has a higher EMV.', fix: 'The range must have all three EMVs in it.' },
-        { id: 'best-spread', at: 'best', wrong: 'MAX({e1}:{e3})-MIN({e1}:{e3})', why: 'This is the distance between the best and the worst EMV. The question asks for the highest EMV itself.', fix: 'Take the largest of the three EMVs, and subtract nothing.' },
+        { id: 'maximin-2rows', at: 'maximin', wrong: 'MAX({m1},{m2})', why: 'This is the worst case of the garden café, so you left out the food truck. It has a better worst case: even in bad weather it still earns money.', fix: 'Compare the worst cases of all three rows, with their own signs, and take the largest. If you have a cell for the worst case of each row, check that each one takes MIN of its own row.' },
+        { id: 'maximax-spread', at: 'maximax', wrong: 'MAX({top.1}:{end.2})-MIN({top.1}:{end.2})', why: 'You read maximax as a distance: best number minus worst number. Maximax is just the best of the best cases.', fix: 'Take the largest payoff in the table, and subtract nothing.' },
+        { id: 'maximax-2rows', at: 'maximax', wrong: 'MAX({x2},{x3})', why: 'You left out the festival. Its best case is the highest of all.', fix: 'Look at all three rows.' },
+        { id: 'best-nofirst', at: 'best', wrong: 'MAX({e2},{e3})', why: 'This is the best EMV of the garden café and the food truck only. The festival has a higher EMV.', fix: 'The range must have all three EMVs in it.' },
+        { id: 'best-spread', at: 'best', wrong: 'MAX({et}:{ez})-MIN({et}:{ez})', why: 'This is the distance between the best and the worst EMV. The question asks for the highest EMV itself.', fix: 'Take the largest of the three EMVs, and subtract nothing.' },
         // more (round 8)
         { id: 'e-plain', at: 'e1', over: { e1: 'AVERAGE({x1})', e2: 'AVERAGE({x2})', e3: 'AVERAGE({x3})' }, why: 'You took the plain average in every row, as if good and bad weather were equally likely. But the question gives a chance for each kind of weather.', fix: 'In all three rows, multiply each payoff by its own chance and add the two parts. Then take the largest of the three EMVs.' },
         { id: 'e-noprob', at: 'e1', over: { e1: 'SUM({x1})', e2: 'SUM({x2})', e3: 'SUM({x3})' }, why: 'In every row you added good and bad weather without their chances. But only one kind of weather will come.', fix: 'In all three rows, multiply each payoff by its own chance and add the two parts. Then take the largest of the three EMVs.' },
         { id: 'e-good', at: 'e1', over: { e1: '{pr.2}*{x1.2}', e2: '{pr.2}*{x2.2}', e3: '{pr.2}*{x3.2}' }, why: 'In every row you counted only the good weather. Bad weather can come too, and it changes the average.', fix: 'In all three rows, add the chance of bad weather times its payoff. Then take the largest of the three EMVs.' },
-        { id: 'maximin-n2', at: 'maximin', wrong: 'MAX({x1.1}:{x3.1})*{pr.1}', why: 'You multiplied the best of the worst cases by a chance. The careful friend does not use chances at all.', fix: 'Leave the chance out.' },
-        { id: 'maximin-n3', at: 'maximin', wrong: 'MAX({m1}:{m3},0)+MIN({m1}:{m3})', why: 'You added the best and the smallest of the worst cases. Maximin is only one of them.', fix: 'Take only the largest of the three worst cases.' },
+        { id: 'maximin-n2', at: 'maximin', wrong: 'MAX({top.1}:{end.1})*{pr.1}', why: 'You multiplied the best of the worst cases by a chance. The careful friend does not use chances at all.', fix: 'Leave the chance out.' },
+        { id: 'maximin-n3', at: 'maximin', wrong: 'MAX({mt}:{mz},0)+MIN({mt}:{mz})', why: 'You added the best and the smallest of the worst cases. Maximin is only one of them.', fix: 'Take only the largest of the three worst cases.' },
         { id: 'maximin-n4', at: 'maximin', wrong: '-MIN(ABS({m1}),ABS({m2}),ABS({m3}))', why: 'You looked only at the size of the worst cases and lost the sign. A gain is always better than a loss.', fix: 'Take the largest of the three worst cases, with their own signs.' },
-        { id: 'maximax-n1', at: 'maximax', wrong: 'MAX({x1.2}:{x3.2})-MIN({x1.1}:{x3.1})', why: 'This is the distance between the best and the worst payoff. Maximax looks only at the best.', fix: 'Take the largest number of the table.' },
+        { id: 'maximax-n1', at: 'maximax', wrong: 'MAX({top.2}:{end.2})-MIN({top.1}:{end.1})', why: 'This is the distance between the best and the worst payoff. Maximax looks only at the best.', fix: 'Take the largest number of the table.' },
         { id: 'maximax-n2', at: 'maximax', wrong: 'MAX(SUM({x1}),SUM({x2}),SUM({x3}))', why: 'You added good and bad weather for each choice. But only one of them will happen.', fix: 'Take the largest single payoff of the table.' },
         { id: 'maximax-n3', at: 'maximax', wrong: '{best}', why: 'This is the highest EMV. The hopeful friend does not use chances.', fix: 'Take the largest payoff of the table.' },
         { id: 'best-n4', at: 'best', wrong: '{maximax}', why: 'This is the largest payoff, as if good weather were sure. The EMV also counts the bad weather.', fix: 'Work out the EMV of each choice, then take the largest one.' },
@@ -210,13 +222,13 @@ const criteria = {
         { at: 'best', wrong: 'MAX(AVERAGE({x1}),AVERAGE({x2}),AVERAGE({x3}))', why: 'You took the plain average, as if good and bad weather were equally likely. But the question gives a chance for each kind of weather.', fix: 'In each of the three rows, multiply each payoff by its own chance and add the two parts. Then take the largest EMV.' },
         { at: 'best', wrong: 'MAX({pr.2}*{x1.2},{pr.2}*{x2.2},{pr.2}*{x3.2})', why: 'You only counted the good weather.', fix: 'Add bad weather too: its probability times its payoff.' },
         // more (round 7)
-        { id: 'maximin-m2', at: 'maximin', wrong: 'AVERAGE({m1}:{m3})', why: 'You took the average of the worst cases.', fix: 'Take the best (largest) of the worst cases.' },
-        { id: 'maximin-m3', at: 'maximin', wrong: 'SUM({m1}:{m3})', why: 'You added the worst cases.', fix: 'You choose only one plan. Take the best (largest) of the worst cases.' },
+        { id: 'maximin-m2', at: 'maximin', wrong: 'AVERAGE({mt}:{mz})', why: 'You took the average of the worst cases.', fix: 'Take the best (largest) of the worst cases.' },
+        { id: 'maximin-m3', at: 'maximin', wrong: 'SUM({mt}:{mz})', why: 'You added the worst cases.', fix: 'You choose only one plan. Take the best (largest) of the worst cases.' },
         { id: 'maximin-m4', at: 'maximin', wrong: '{m1}', why: 'This is the worst case of the festival, and it is the largest loss of all three choices.', fix: 'Compare the worst cases of all three rows and take the largest one.' },
         { id: 'maximin-m5', at: 'maximin', wrong: '{m2}', why: 'You took the worst case of the garden café.', fix: 'Compare the worst cases of all three rows and take the largest one.' },
-        { id: 'maximax-m1', at: 'maximax', wrong: 'MAX({m1}:{m3})', why: 'You took the best of the worst cases. That is maximin.', fix: 'Maximax uses the best case of each row, and takes the largest.' },
-        { id: 'maximax-m2', at: 'maximax', wrong: 'MAX({pr.1}:{pr.2})*MAX({x1.1}:{x3.2})', why: 'You multiplied the best payoff by a probability.', fix: 'Maximax does not use probabilities. Take the largest payoff as it is.' },
-        { id: 'maximax-m3', at: 'maximax', wrong: '{pr.2}*MAX({x1.1}:{x3.2})', why: 'You multiplied the best payoff by its probability.', fix: 'Maximax does not use probabilities. Take the largest payoff as it is.' },
+        { id: 'maximax-m1', at: 'maximax', wrong: 'MAX({mt}:{mz})', why: 'You took the best of the worst cases. That is maximin.', fix: 'Maximax uses the best case of each row, and takes the largest.' },
+        { id: 'maximax-m2', at: 'maximax', wrong: 'MAX({pr.1}:{pr.2})*MAX({top.1}:{end.2})', why: 'You multiplied the best payoff by a probability.', fix: 'Maximax does not use probabilities. Take the largest payoff as it is.' },
+        { id: 'maximax-m3', at: 'maximax', wrong: '{pr.2}*MAX({top.1}:{end.2})', why: 'You multiplied the best payoff by its probability.', fix: 'Maximax does not use probabilities. Take the largest payoff as it is.' },
         { id: 'maximax-m4', at: 'maximax', wrong: 'AVERAGE(MAX({x1}),MAX({x2}),MAX({x3}))', why: 'You took the average of the best cases.', fix: 'Take the largest of them.' },
         { id: 'maximax-m5', at: 'maximax', wrong: 'MAX({x1})+MAX({x2})+MAX({x3})', why: 'You added the best cases.', fix: 'You choose only one plan. Take the largest of the best cases.' },
         { id: 'maximax-m6', at: 'maximax', wrong: 'MAX({x2})', why: 'You took the best case of the garden café.', fix: 'Compare the best cases of all three rows and take the largest one.' },
@@ -224,13 +236,13 @@ const criteria = {
         { id: 'e1-m1', at: 'e1', wrong: '{pr.1}*ABS({x1.1})+{pr.2}*{x1.2}', why: 'You counted the loss of the festival as a gain.', fix: 'The payoff in bad weather is negative. Keep the minus sign.' },
         { id: 'e1-m2', at: 'e1', wrong: '{pr.2}*{x1.1}+{pr.1}*{x1.2}', why: 'You swapped the two chances: bad weather got the chance of good weather, and the other way round.', fix: 'Multiply each payoff by the chance of its own weather, in all three rows.' },
         { id: 'e2-m1', at: 'e2', wrong: '{pr.1}*ABS({x2.1})+{pr.2}*{x2.2}', why: 'You counted the loss of the garden café as a gain.', fix: 'The payoff in bad weather is negative. Keep the minus sign.' },
-        { id: 'best-m1', at: 'best', wrong: 'AVERAGE({e1}:{e3})', why: 'You took the average of the three EMVs. But you choose only one plan.', fix: 'Take the largest of the three EMVs.' },
-        { id: 'best-m2', at: 'best', wrong: 'SUM({e1}:{e3})', why: 'You added the three EMVs. But you choose only one plan.', fix: 'Take the largest of the three EMVs.' },
-        { id: 'best-m3', at: 'best', wrong: 'MIN({e1}:{e3})', why: 'You took the smallest EMV.', fix: 'A higher average is better, so take the largest one.' },
+        { id: 'best-m1', at: 'best', wrong: 'AVERAGE({et}:{ez})', why: 'You took the average of the three EMVs. But you choose only one plan.', fix: 'Take the largest of the three EMVs.' },
+        { id: 'best-m2', at: 'best', wrong: 'SUM({et}:{ez})', why: 'You added the three EMVs. But you choose only one plan.', fix: 'Take the largest of the three EMVs.' },
+        { id: 'best-m3', at: 'best', wrong: 'MIN({et}:{ez})', why: 'You took the smallest EMV.', fix: 'A higher average is better, so take the largest one.' },
         { id: 'best-m0', at: 'best', wrong: '{e1}', why: 'This is the EMV of the festival. Another plan has a higher EMV.', fix: 'Compare all three EMVs and take the largest one.' },
         { id: 'best-m4', at: 'best', wrong: '{e2}', why: 'This is the EMV of the garden café.', fix: 'Work out all three EMVs and take the largest one.' },
         { id: 'best-m5', at: 'best', wrong: '{e3}', why: 'This is the EMV of the food truck.', fix: 'Work out all three EMVs and take the largest one.' },
-        { id: 'best-m6', at: 'best', wrong: 'MAX({e1}:{e3})/2', why: 'You divided by 2. The probabilities already make the average.', fix: 'Leave the division out.' },
+        { id: 'best-m6', at: 'best', wrong: 'MAX({et}:{ez})/2', why: 'You divided by 2. The probabilities already make the average.', fix: 'Leave the division out.' },
         { id: 'best-m7', at: 'best', wrong: 'MAX({pr.2}*{x1.1}+{pr.1}*{x1.2},{pr.2}*{x2.1}+{pr.1}*{x2.2},{pr.2}*{x3.1}+{pr.1}*{x3.2})', why: 'You swapped the two chances: bad weather got the chance of good weather, and the other way round.', fix: 'Multiply each payoff by the chance of its own weather, in all three rows.' },
         { id: 'best-m8', at: 'best', wrong: '{pr.2}*{maximax}', why: 'You multiplied only the best payoff by its chance.', fix: 'The EMV of a row needs both cases: good and bad weather.' },
       ],
@@ -255,6 +267,7 @@ const tree1 = {
         S('best', 'Value of the best decision', 'MAX({emv},{pat})', 'at the square you keep the better branch', 'num'),
       ],
       check: (v) => Math.abs(v('emv') - v('pat')) > 0.1 && v('emv') > 0,
+      picture: (v) => { const go = v('emv') > v('pat') ? 1 : 0; return tree({ d: s(v('best'), 2), kids: [['launch', { c: `EMV ${s(v('emv'), 2)}`, best: go, kids: [[`high ${ps(ph)}`, { e: s(v('end.1'), 2) }], [`medium ${ps(pm)}`, { e: s(v('end.2'), 2) }], [`low ${ps(pl)}`, { e: s(v('end.3'), 2) }]] }], ['sell the patent', { e: s(sell, 2), best: !go }]] }, 420); },
       answers: [{ label: 'End of the best branch (million DKK)', of: 'end.1' }, { label: 'End of the worst launch branch (million DKK)', of: 'end.3', how: 'Low sales, and the launch cost is still paid. The result can be negative.' }, { label: 'EMV of launching (million DKK)', of: 'emv', how: 'This is the circle. Each end value times its chance, added up.' }, { label: 'Value of the best decision (million DKK)', of: 'best', how: 'This is the square. Compare the EMV of launching with the patent money and keep the larger one.' },
         { kind: 'choice', make: (v) => choose('What should a risk-neutral firm do?', [['Launch the hair dryer', v('emv') > v('pat') ? 'The EMV of launching is higher than the patent money.' : 'The patent money is higher than the EMV of launching.'], ['Sell the patent', v('emv') > v('pat') ? 'Launching has a higher value on average.' : 'The sure money is higher than the average of launching.']], v('emv') > v('pat') ? 0 : 1) }],
       more: (at, fill) => { // other layouts (round 7)
@@ -308,7 +321,7 @@ const tree1 = {
         { id: 'end-nodollar', at: 'end.2', wrong: '{x.2}-{pat}', why: 'In the medium branch you took off the patent money instead of the launch cost. This happens when you copy the formula of the first branch down without $ signs: the cell of the launch cost moves one row down.', fix: 'Subtract the launch cost in every branch. $ signs keep its cell in place when you copy.' },
         { id: 'end-abs', at: 'end.3', wrong: '{c}-{x.3}', why: 'You turned the subtraction round in the bad branch, so a loss looks like a gain.', fix: 'Take income minus launch cost in every branch, also when the result is negative.' },
         { id: 'end-ispat', at: 'end.3', wrong: '{pat}+0', why: 'You gave the patent money as the end of the worst launch branch. But the firm gets the patent money only when it does not launch, so it is no launch branch at all. The worst launch branch is the one with low sales.', fix: 'Take the income with low sales minus the launch cost. The result may be negative.' },
-        { id: 'end-low', at: 'end.3', wrong: '{x.3}', why: 'In the branch with low sales the launch cost is not taken off. But it is paid there too. This also happens when you copy the formula of the first branch down without $ signs: then the cell of the launch cost moves down, to a cell without a number.', fix: 'Subtract the launch cost in all three branches. Write its cell with $ signs before you copy, and check the branch with medium sales too.' },
+        { id: 'end-low', at: 'end.3', wrong: '{x.3}', why: 'In the branch with low sales the launch cost is not taken off. But it is paid there too.', fix: 'Subtract the launch cost in all three branches. Check the branch with medium sales too.' },
         { id: 'end-lowpat', at: 'end.3', wrong: '{x.3}-{c}+{pat}', why: 'You added the patent money to the bad branch. But after a launch you cannot sell the patent any more here.', fix: 'The patent is the other choice. Leave it out of the launch branches.' },
         { id: 'end-withpat', at: 'end', wrong: (i) => `{x.${i}}-{$c}+{$pat}`, why: 'You added the patent money to the launch branches. But the firm gets it only when it does not launch.', fix: 'Take only income minus launch cost. Compare with the patent at the end.' },
         ...[[ph, pm, 1, 2, 3, 'high and medium'], [ph, pl, 1, 3, 2, 'high and low'], [pm, pl, 2, 3, 1, 'medium and low']].flatMap(([u, w, i, j, k, t]) => (u === w ? [] : [
@@ -371,6 +384,7 @@ const tree2 = {
         S('best', 'Value of the best plan', 'MAX({small},{big})', 'the first square. Take the better one: small or big.', 'num'),
       ],
       check: (v) => Math.abs(v('grow') - v('stay')) > 1 && Math.abs(v('small') - v('big')) > 1,
+      picture: (v) => { const g = v('grow') > v('stay'), sm = v('small') > v('big'), q = (x) => ps(+x.toFixed(2)); return tree({ d: s(v('best'), 2), kids: [['start small', { c: s(v('small'), 2), best: sm, kids: [[`strong ${q(ps1)}`, { d: s(v('late'), 2), kids: [['grow', { c: s(v('grow'), 2), best: g, kids: [[`works ${q(pg)}`, { e: s(eHi) }], [`fails ${q(1 - pg)}`, { e: s(eHi2) }]] }], ['stay small', { e: s(sHi), best: !g }]] }], [`weak ${q(1 - ps1)}`, { e: s(sLo) }]] }], ['start big', { c: s(v('big'), 2), best: !sm, kids: [[`strong ${q(ps1)}`, { e: s(bHi) }], [`weak ${q(1 - ps1)}`, { e: s(bLo) }]] }]] }, 600); },
       answers: [{ label: 'EMV of growing (after its cost)', of: 'grow' }, { label: 'EMV of starting small', of: 'small', how: 'In the strong market you will take the better of “grow” and “stay small”. Use that value with the chance of a strong market. Then add the weak market.' }, { label: 'EMV of starting big', of: 'big', how: 'This branch has no later choice. It is a normal EMV with two ends.' },
         { kind: 'choice', make: (v) => { const g = v('grow') > v('stay'), sm = v('small') > v('big'), i = sm ? (g ? 0 : 1) : 2; const w = ['Fold back once more: compare growing with staying small, then small with big.']; return choose('Best plan', [['Start small, and grow if the market is strong', i === 0 ? 'Growing beats staying small, and starting small beats starting big.' : w[0]], ['Start small, and stay small', i === 1 ? 'Growing is worth less than staying small, and starting small beats starting big.' : w[0]], ['Start big', i === 2 ? 'Its EMV is higher than the best small plan.' : 'Its EMV is lower than starting small.']], i, { how: 'Compare two pairs. First: is the EMV of growing above the profit of staying small? Then: is the EMV of starting small above the EMV of starting big?' }); } }],
       more: (at, fill) => { // other layouts (round 7)
@@ -628,14 +642,62 @@ const flip = {
   },
 };
 
+// the EMV for every chance from 0% to 100%: how sure is the decision?
+const chanceTable = {
+  id: 'chance-table', title: 'Table of chances: how sure is the choice?', ch: 'Sensitivity',
+  gen(r) {
+    const f = firm(r), win = r.step(200, 600, 20), lose = r.step(80, 300, 20), safe = r.step(20, 90, 10), line = (safe + lose) / (win + lose), guess = Math.round((line + r.pick([-0.15, -0.1, 0.1, 0.15, 0.2])) * 20) / 20, P = Array.from({ length: 11 }, (_, i) => i / 10), row = r.pick([3, 4, 6, 7]) + 1;
+    return {
+      text: `<p>${f} can bring a new game to the market. If the game is a hit, the firm earns ${n(win, 0)}. If not, it loses ${n(lose, 0)}. Instead, the team can work for another firm and earn ${n(safe, 0)} for sure. (All in 1,000 DKK.)</p><p>The team thinks the chance of a hit is ${ps(guess)}, but nobody knows this. So make a table with the chances 0%, 10%, 20%, … 100%. For each chance, work out the EMV of the game and write down which choice is better.</p>`,
+      how: 'One row for each chance p. In each row: EMV = p × gain − (1 − p) × loss. Write the first row, with $ signs for the gain and the loss, and fill it down.',
+      vars: `Gain = ${n(win, 0)} · loss = ${n(lose, 0)} · safe work = ${n(safe, 0)} · chances from 0 to 1 in steps of 0.1`,
+      data: [['Gain if it is a hit', K('w', win)], ['Loss if not', K('l', lose)], ['Safe work', K('s', safe)], ['Chance the team believes', K('g', guess)], ['Chance of a hit', ''], ...P.map((x, i) => [K(`p.${i + 1}`, x), ''])],
+      along: 'p',
+      steps: [
+        B('e', 11, 'EMV of the game', (i) => `{p.${i}}*{$w}-(1-{p.${i}})*{$l}`, 'chance times gain, minus the rest of the chance times loss', 'num'),
+        B('b', 11, 'Better choice', (i) => `IF({e.${i}}>{$s},"game","safe")`, 'the game only when its EMV is above the safe money', 'text'),
+        S('first', 'First chance where the game is better', 'INDEX({p},MATCH("game",{b},0))', 'MATCH finds the first row with the word game. INDEX reads the chance in that row.', 'pct'),
+        S('flip', 'Break-even chance', '({s}+{l})/({w}+{l})', '(safe money + loss) ÷ (gain + loss). It lies between the last “safe” row and the first “game” row.', 'pct'),
+        S('room', 'Room for a wrong guess', '{g}-{flip}', 'the chance the team believes minus the break-even chance', 'pct'),
+      ],
+      check: (v) => Math.abs(v('room')) > 0.03 && v('flip') < 0.85 && guess > 0.05 && guess < 0.95 && Math.abs(v('flip') * 10 - Math.round(v('flip') * 10)) > 0.05,
+      answers: [
+        { label: `EMV of the game with p = ${ps((row - 1) / 10)}`, of: `e.${row}` },
+        { label: 'First chance in the table where the game is better', of: 'first', kind: 'pct', how: 'Go down the table. In which row is the EMV above the safe money for the first time?' },
+        { label: 'Exact chance where both are equally good', of: 'flip', kind: 'pct', how: 'The table only moves in steps of 10%. The exact point lies between two rows: (safe money + loss) ÷ (gain + loss).' },
+        { kind: 'talk', make: (v) => { const go = v('room') > 0, d = Math.abs(v('room')); return talk('Tell your manager in two or three sentences how sure this decision is', ['the advice with the chance that the team believes', `the break-even chance of ${p(v('flip'), 1)}`, 'how far the guess can be wrong before the advice changes', 'what the firm can do to know the chance better'], `${go ? 'Make the game' : 'Take the safe work'}. The team believes in a chance of ${ps(guess)}, and the two choices are equally good at ${p(v('flip'), 1)}. So the guess can be ${s(d * 100, 1)} percentage points too ${go ? 'high' : 'low'} before the advice changes. ${d < 0.1 ? 'That is not much, so' : 'That is some room. Still,'} I would test the game with a few players first to know the chance better.`); } },
+      ],
+      slips: [
+        { id: 'e-plus', at: 'e', wrong: (i) => `{p.${i}}*{$w}+(1-{p.${i}})*{$l}`, why: 'You added the loss, so it counts as a gain.', fix: 'Subtract the part with the loss.' },
+        { id: 'e-nofail', at: 'e', wrong: (i) => `{p.${i}}*{$w}`, why: 'You counted only the case that the game is a hit.', fix: 'Take off the other case too: (1 − chance) times the loss.' },
+        { id: 'e-samep', at: 'e', wrong: (i) => `{p.${i}}*{$w}-{p.${i}}*{$l}`, why: 'You used the same chance for the loss. But the loss comes when the game is not a hit.', fix: 'The loss has the chance 1 − p.' },
+        { id: 'e-full', at: 'e', wrong: (i) => `{p.${i}}*{$w}-{$l}`, why: 'You took off the full loss in every case.', fix: 'Multiply the loss by its own chance: 1 − p.' },
+        { id: 'e-turn', at: 'e', wrong: (i) => `(1-{p.${i}})*{$w}-{p.${i}}*{$l}`, why: 'You swapped the two chances.', fix: 'The gain has the chance p, the loss has 1 − p.' },
+        { id: 'e-safe', at: 'e', wrong: (i) => `{p.${i}}*{$w}-(1-{p.${i}})*{$l}-{$s}`, why: 'You took off the safe money too. The EMV of the game is only about the game.', fix: 'Leave the safe money out here. Compare with it in the next column.' },
+        { id: 'b-zero', at: 'b', wrong: (i) => `IF({e.${i}}>0,"game","safe")`, why: 'You compared the EMV with 0. But the other choice is the safe money, not nothing.', fix: 'Compare the EMV with the safe money.' },
+        { id: 'flip-nosafe', at: 'flip', wrong: '{l}/({w}+{l})', why: 'This is the break-even chance when the other choice gives 0. Here the other choice gives safe money.', fix: 'Add the safe money to the loss above the line.' },
+        { id: 'flip-minus', at: 'flip', wrong: '({s}+{l})/({w}-{l})', why: 'You subtracted the loss below the line.', fix: 'Below the line stands gain plus loss: the distance between the two results.' },
+        { id: 'flip-gain', at: 'flip', wrong: '({s}+{l})/{w}', why: 'You divided only by the gain.', fix: 'Divide by the distance between the two results: gain plus loss.' },
+      ],
+      meaning: (v, F) => `Below ${F.pct(v('flip'))} the safe work is better, above it the game. The team believes in ${ps(guess)}, so with this guess the ${v('room') > 0 ? 'game' : 'safe work'} is better. The table shows your manager at once how much depends on one guess.`,
+    };
+  },
+};
+
 const bank = [
-  ['In a decision tree, what does a circle mean?', [['Luck decides which branch you follow', 'So you work out an EMV there.'], ['You decide which branch you follow', 'That is a square.'], ['The end of the tree', 'Ends show the money.'], ['The best branch', 'Nothing in the drawing shows that before you have solved it.']]],
+  ['In a decision tree, what does a circle mean?', [['Luck decides the branch', 'So you work out an EMV there.'], ['You decide which branch you follow', 'That is a square.'], ['The end of the tree', 'Ends show the money.'], ['The best branch', 'Nothing in the drawing shows that before you have solved it.']]],
   ['How do you solve a decision tree?', [['From right to left', 'You need the value of the later parts before you can judge the first decision.'], ['From left to right', 'You read it that way, but you cannot solve it that way.'], ['Only along the best branch', 'You do not know which one is best until you have folded back.'], ['By adding up all the ends', 'The ends have different chances.']]],
-  ['A lottery ticket costs 50 and has an EMV of −20. What does this mean?', [['If you buy many tickets, you lose about 20 per ticket on average', 'EMV is a long-run average.'], ['You lose exactly 20 each time', 'Each ticket either wins or not. The average is −20.'], ['You will lose 20 on the first ticket', 'One ticket can win a lot or lose the 50.'], ['The ticket should cost 20', 'With an EMV of −20 the ticket is worth 30 on average.']]],
+  ['A lottery ticket costs 50 and has an EMV of −20. What does this mean?', [['You lose about 20 per ticket on average', 'EMV is a long-run average.'], ['You lose exactly 20 each time', 'Each ticket either wins or not. The average is −20.'], ['You will lose 20 on the first ticket that you buy', 'One ticket can win a lot or lose the 50.'], ['The ticket should cost 20', 'With an EMV of −20 the ticket is worth 30 on average.']]],
   ['Which number must the probabilities of all states add up to?', [['1', 'One of the states must happen.'], ['0', 'Then nothing could happen.'], ['The number of states', 'Each probability is a share of 1.'], ['It does not matter', 'If they do not add up to 1, the EMV is wrong.']]],
-  ['What does a risk-neutral decision maker look at?', [['Only the average payoff (EMV)', 'The spread of the results does not matter to them.'], ['Only the worst payoff', 'That is maximin, a very careful rule.'], ['Only the best payoff', 'That is maximax, a very hopeful rule.'], ['The spread of the payoffs', 'That matters to someone who dislikes risk.']]],
-  ['You paid 100,000 for a study last year. Should it change today’s decision?', [['No, the money is gone whatever you do now', 'This is called a sunk cost. Only future money counts.'], ['Yes, subtract it from the best branch', 'It is the same in all branches, so it cannot change the choice.'], ['Yes, otherwise the money is wasted', 'It is spent in every case. Look forward only.'], ['Only if the study was bad', 'Good or bad, the money is already spent. What you learned may matter, not the cost.']]],
-  ['Why do you test other probabilities in a decision tree?', [['To see if the best decision changes when the guess is a bit wrong', 'If it does not change, you can feel safer.'], ['To make the EMV larger', 'You cannot choose the chance you like best.'], ['Because Excel needs several values', 'Excel is happy with one.'], ['To make them add up to more than 1', 'They must always add up to 1.']]],
+  ['What does a risk-neutral decision maker look at?', [['Only the average (EMV)', 'The spread of the results does not matter to them.'], ['Only the worst payoff', 'That is maximin, a very careful rule.'], ['Only the best payoff', 'That is maximax, a very hopeful rule.'], ['The spread of the payoffs', 'That matters to someone who dislikes risk.']]],
+  ['You paid 100,000 for a study last year. Should it change today’s decision?', [['No, the money is gone', 'This is called a sunk cost. Only future money counts.'], ['Yes, subtract it from the best branch', 'It is the same in all branches, so it cannot change the choice.'], ['Yes, otherwise the money is wasted', 'It is spent in every case. Look forward only.'], ['Only if the study was bad', 'Good or bad, the money is already spent. What you learned may matter, not the cost.']]],
+  ['Why do you test other probabilities in a decision tree?', [['To see if the best decision changes', 'If it does not change, you can feel safer.'], ['To make the EMV larger', 'You cannot choose the chance you like best.'], ['Because Excel needs several values', 'Excel is happy with one.'], ['To make all the chances add up to more than 1', 'They must always add up to 1.']]],
+  ['A gives −30 or 90. B gives 10 or 40. What does the careful friend (maximin) take?', [['B', 'The worst cases are −30 and 10. The better one is 10.'], ['A', 'Its worst case is −30, and that is worse than 10.'], ['A, because 90 is the largest number', 'That is maximax, the hopeful rule.'], ['You need the chances first', 'Maximin does not use chances.']]],
+  ['A launch cost of 5 is paid whether the product works or not. Where does it go in the tree?', [['In every branch after the launch', 'Or you take it off once from the EMV. Both give the same.'], ['Only in the branch where the product fails', 'It is paid when the product works too.'], ['Only in the branch where the product works', 'It is also paid when the product fails.'], ['In all branches, also when you do not launch', 'Without a launch there is no launch cost.']]],
+  ['A project has a break-even chance of 40%. You believe the real chance is 60%. What now?', [['Do the project', 'The chance is above break-even, so the project has the higher EMV.'], ['Do not do the project', 'It would be the other way round below 40%.'], ['Both choices are equally good', 'Only at exactly 40%.'], ['You cannot say anything without the EMV', 'Above break-even the project has the higher EMV.']]],
+  ['In a tree with two decisions, which square do you solve first?', [['The last one', 'Its value is needed for the decision before it.'], ['The first one', 'You do not know its value before the later square is solved.'], ['The one with the most branches', 'The number of branches does not matter.'], ['Any of them, the order does not matter', 'It does. Work from right to left.']]],
+  ['You get 50 for sure, or a lottery with an EMV of 60. What does a risk-neutral person take?', [['The lottery', 'Only the average counts for this person: 60 is more than 50.'], ['The 50, because it is safe', 'That is what a careful person may do. A risk-neutral person looks only at the average.'], ['Both are equally good', 'Only if the averages are the same.'], ['It depends on the worst case', 'A risk-neutral person does not look at that.']]],
+  ['The chances in a table are 20%, 50% and 40%. What is wrong?', [['Together they are more than 100%', 'All chances of the states must add up to exactly 1.'], ['The middle one must be the smallest', 'There is no such rule.'], ['There must be only two states', 'Any number of states is fine.'], ['Nothing', 'Add them: 110%.']]],
 ];
 
-export default topic(2, 'Decisions under uncertainty: EMV and decision trees', 'Payoff tables · EMV · decision trees · sensitivity', recap, [emv, criteria, tree1, tree2, flip, quiz('quiz-trees', 'Quick quiz: decisions and trees', bank)]);
+export default topic(2, 'Decisions under uncertainty: EMV and decision trees', 'Payoff tables · EMV · decision trees · sensitivity', recap, [emv, criteria, tree1, tree2, flip, chanceTable, quiz('quiz-trees', 'Quick quiz: decisions and trees', bank)]);

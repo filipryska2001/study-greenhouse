@@ -45,13 +45,15 @@ export function build(def, r) {
   const e = def.gen(r);
   // ---- where everything stands ----
   const at = {}, data = e.data.map((row, i) => row.map((c, j) => { if (c && typeof c === 'object') { at[c.k] = COL[j] + (i + 1); return c.v; } return c; }));
+  Object.entries(e.alias || {}).forEach(([a, b]) => { at[a] = at[b]; }); // a second name for a data cell, such as the first row of a mixed table
   let next = Math.max(...data.map((row) => row.length)); // first free column
   const singles = [];
   (e.steps || []).forEach((st) => {
     if (!st.count) { singles.push(st); return; }
-    const first = +at[`${st.along || e.along}.1`].slice(1); for (let i = 1; i <= st.count; i++) at[`${st.key}.${i}`] = COL[next] + (first + i - 1); next++;
+    const first = +at[`${st.along || e.along}.1`].slice(1); for (let i = 1; i <= st.count; i++) at[`${st.key}.${i}`] = (st.place || COL[next]) + (first + i - 1); if (!st.place) next++; // place: 'B' = a column of the pasted table
   });
-  const own = COL[next + 1]; singles.forEach((st, i) => { at[st.key] = own + (i + 1); });
+  const own = COL[next + 1]; let row = 0; singles.forEach((st) => { at[st.key] = st.place || own + ++row; // place: 'B6' = a cell of the pasted table
+    (st.also || []).forEach((q) => { at[q] = at[st.key]; }); });
   const where = (k) => { if (at[k]) return at[k]; let last = 0; while (at[`${k}.${last + 1}`]) last++; if (!last) throw new Error(`${def.id}: no cell called ${k}`); return `${at[`${k}.1`]}:${at[`${k}.${last}`]}`; };
   const fill = (t) => String(t).replace(/\{(\$?)([a-zA-Z][\w.]*)\}/g, (_, d, k) => { const c = where(k); return d ? c.split(':').map(dollar).join(':') : c; });
   // ---- the model on a sheet ----
@@ -75,21 +77,25 @@ export function build(def, r) {
   const base = { ...raw, ...cells }, M = new SheetModel(base), val = (k) => M.value(where(k));
   if (e.check && !e.check(val, best)) return { retry: 'numbers not wanted' };
   // ---- solution steps ----
+  const drawing = e.picture && ({ t: `${e.pictureText || '<b>The solved tree.</b> Compare it with your drawing. The thick green line is the best plan.'}<div class="ldrawbox">${e.picture(val)}</div>` });
+  if (drawing && !e.pictureText) steps.push(drawing);
   const shown = (st, v) => (typeof v === 'number' ? (FMT[st.fmt] || FMT.num)(v) : String(v && v.error ? v.error : v));
   if (best) {
     const q = e.solver, sg = best.set;
-    steps.push({ key: '_model', t: `<b>Write the model with formulas.</b> The decisions are in ${sg.changing} (${q.names.join(', ')}). ${best.cells.every((c) => +raw[c] === 0) ? 'Start them at 0.' : 'Start with the numbers that stand there now.'} All other cells below are formulas that use them. <b>The results below are the ones you see after Solver has run</b> (step “Run Solver”). Before that, your cells show other numbers.` });
-    var solverStep = { key: '_solve', t: `<b>Run Solver</b> (the Solver button, or Data &gt; Solver). Set objective: <b>${sg.objective}</b>, ${sg.sense === 'max' ? 'Max' : 'Min'}. By changing: <b>${sg.changing}</b>. Constraints: ${best.rules.map((x) => (x.op === 'int' ? `${x.l} whole numbers` : x.op === 'bin' ? `${x.l} yes or no (0 or 1)` : `${x.l} ${{ '<=': '≤', '>=': '≥', '=': '=' }[x.op]} ${x.r}`)).join('; ') || 'none'}. Changing cells cannot be negative. Method: ${{ lp: 'Simplex LP', grg: 'GRG Nonlinear', evo: 'Evolutionary' }[sg.method]}.<br>Best plan: ${q.names.map((x, i) => `${esc(x)} = <b>${plain(best.x[i])}</b>`).join(', ')}.` };
+    steps.push({ key: '_model', t: `<b>Write the model with formulas.</b> The decisions are in ${sg.changing} (${q.names.join(', ')}). ${best.cells.every((c) => +raw[c] === 0) ? 'Start them at 0.' : 'Start with the numbers that stand there now.'} Write the name of each number in the cell to its left. Solver and Excel use these names in their reports. All other cells below are formulas that use them. <b>The results below are the ones you see after Solver has run</b> (step “Run Solver”). Before that, your cells show other numbers.` });
+    var solverStep = { key: '_solve', t: `<b>Run Solver</b> (the Solver button, or Data &gt; Solver). Set objective: <b>${sg.objective}</b>, ${sg.sense === 'max' ? 'Max' : 'Min'}. By changing: <b>${sg.changing}</b>. Constraints: ${best.rules.map((x) => (x.op === 'int' ? `${x.l} whole numbers` : x.op === 'bin' ? `${x.l} yes or no (0 or 1; in Excel: bin)` : `${x.l} ${{ '<=': '≤', '>=': '≥', '=': '=' }[x.op]} ${x.r}`)).join('; ') || 'none'}. Changing cells cannot be negative. Method: ${{ lp: 'Simplex LP', grg: 'GRG Nonlinear', evo: 'Evolutionary' }[sg.method]}.<br>Best plan: ${q.names.map((x, i) => `${esc(x)} = <b>${plain(best.x[i])}</b>`).join(', ')}.` };
   }
   (e.steps || []).forEach((st) => {
     // read: true = a number that is read from the Solver report, so Solver must run before this step
     if (best && st.read && !steps.includes(solverStep)) steps.push(solverStep);
     const c = st.count ? at[`${st.key}.1`] : at[st.key], last = st.count ? at[`${st.key}.${st.count}`] : c;
     const v = st.count ? Array.from({ length: st.count }, (_, i) => M.value(at[`${st.key}.${i + 1}`])) : [M.value(c)];
-    steps.push({ key: st.key, t: `<b>${esc(st.name)}</b> (${st.count ? `cells ${c} to ${last}` : `cell ${c}`})${st.text ? `: ${st.text}${/[.!?]$/.test(st.text) ? '' : '.'}` : '.'}${!st.count ? '' : st.own ? ` Every row needs its own cells here, so do not fill it down. All of them: ${Array.from({ length: st.count }, (_, i) => `${at[`${st.key}.${i + 1}`]} <code>${esc(cells[at[`${st.key}.${i + 1}`]])}</code>`).join(', ')}. The first one again:` : ` Write it once in ${c} and fill it down to ${last}.`}`, x: cells[c].startsWith('=') ? withDollar(st.count ? st.f(1) : st.f, fill) : cells[c], v: v.length > 8 ? `${v.slice(0, 3).map((x) => shown(st, x)).join(', ')}, … , ${shown(st, v[v.length - 1])}` : v.map((x) => shown(st, x)).join(', '), cells: st.count ? list(`${c}:${last}`) : [c], label: st.name, read: st.read });
+    steps.push({ key: st.key, t: `<b>${esc(st.name)}</b> (${st.count ? `cells ${c} to ${last}` : `cell ${c}`})${st.text ? `: ${st.text}${/[.!?]$/.test(st.text) ? '' : '.'}` : '.'}${!st.count ? '' : st.own ? ownRows(st, at, cells) : ` Write it once in ${c} and fill it down to ${last}.`}`, x: cells[c].startsWith('=') ? withDollar(st.count ? st.f(1) : st.f, fill) : cells[c], v: v.length > 8 ? `${v.slice(0, 3).map((x) => shown(st, x)).join(', ')}, … , ${shown(st, v[v.length - 1])}` : v.map((x) => shown(st, x)).join(', '), cells: st.count ? list(`${c}:${last}`) : [c], label: st.name, read: st.read });
   });
   if (best && !steps.includes(solverStep)) steps.push(solverStep);
   if (e.meaning) steps.push({ t: `<b>What it means.</b> ${typeof e.meaning === 'function' ? e.meaning(val, FMT) : e.meaning}` });
+  if (drawing && e.pictureText) steps.push(drawing); // a picture of the results comes after the numbers
+  if (e.also) steps.push({ t: e.also(at, val) }); // one more way to do it, in words (Goal Seek)
   // ---- answers ----
   const need = (c, seen = new Set()) => { if (seen.has(c) || cells[c] === undefined) return seen; seen.add(c); cells[c].replace(/\$?([A-Z])\$?(\d+)(?::\$?([A-Z])\$?(\d+))?/g, (m) => { (list(m.replace(/\$/g, '')) || []).forEach((q) => need(q, seen)); return m; }); return seen; };
   const told = new Set(), overs = (e.slips || []).filter(Boolean).map((x) => slip(x, { at, fill, cells, best, own: (e.steps || []).filter((st) => st.own).map((st) => st.key) }));
@@ -102,10 +108,10 @@ export function build(def, r) {
     const recipe = mine.length ? `<ol>${mine.map((st) => `<li>${st.t}${st.x && !st.read ? ` <code>${esc(st.x)}</code>` : ''}</li>`).join('')}</ol>` : '';
     const h3 = decision ? (first || !told.has('_solve') ? (told.add('_solve'), `Build the model, then let Solver find the plan:<ol>${steps.slice(0, steps.some((q) => q.read) ? steps.indexOf(solverStep) + 1 : undefined).filter((st) => st.cells || st.key === '_solve').map((st) => `<li>${st.key === '_solve' ? st.t.replace(/<br>Best plan:.*$/, '') : `${st.t} <code>${esc(st.x)}</code>`}</li>`).join('')}</ol>`) : 'Solver has already filled in this cell too. Read it from your sheet.') : recipe ? `Set it up like this and do the calculation yourself. The cell names fit the sheet after <b>Paste the data</b>:${recipe}` : `You already have this number in cell ${c}, if you followed the steps of the answers before.`;
     // two mistakes can give the same number. A mistake in the asked cell itself goes first: it is nearer than one in a step before it
-    const mistakes = overs.map((o) => ({ value: wrongValue(base, o, c), msg: `${o.why} ${o.fix}`, far: o.over[c] === undefined })).filter((m) => typeof m.value === 'number' && isFinite(m.value)).sort((x, y) => x.far - y.far).map(({ value, msg }) => ({ value, msg }));
-    return { label: a.label, value: v, kind: a.kind || 'num', dp: a.dp, sign: 'Right size, wrong sign. A result below zero needs a minus. A cost or a price is typed without one. Check the order of your subtraction too.', mistakes: [...(a.mistakes || []), ...mistakes], hints: [first ? e.how : a.how || `You are one step further now. The idea of the whole exercise: ${e.how}`, a.vars || e.vars, h3], cell: c };
+    const mistakes = overs.map((o) => ({ value: wrongValue(base, o, c), msg: `${o.why} ${o.fix}`, far: o.over[c] === undefined })).filter((m) => typeof m.value === 'number' && isFinite(m.value) && !(Math.abs(m.value) < 0.01 && Math.abs(v) > 1)).sort((x, y) => x.far - y.far).map(({ value, msg }) => ({ value, msg }));
+    return { label: a.label, value: v, kind: a.kind || 'num', dp: a.dp, ...(a.range ? { range: a.range } : {}), sign: 'Right size, wrong sign. A result below zero needs a minus. A cost or a price is typed without one. Check the order of your subtraction too.', mistakes: [...(a.mistakes || []).map((m) => ({ ...m, own: true })), ...mistakes], hints: [first ? e.how : a.how || `You are one step further now. The idea of the whole exercise: ${e.how}`, a.vars || e.vars, h3], cell: c };
   });
-  const ex = { text: e.text, how: e.how, vars: e.vars, data, answers, steps, solver: !!best, model: base, ref: { cells, names, answers: answers.map((a) => a.cell || ''), lib: overs.map((o) => seen(o, base)).flatMap((o, _, all) => (o === all[0] ? [...all, ...all.flatMap((q) => sameSlip(q, base, cells))] : [])).map((o) => ({ id: o.id, step: o.step, wrong: o.over[o.step], ...(Object.keys(o.over).length > 1 ? { over: o.over } : {}), why: o.why, fix: o.fix })).concat(e.more ? e.more(at, (f) => '=' + fill(f)) : []) } };
+  const ex = { text: e.text, how: e.how, vars: e.vars, data, answers, steps, solver: !!best, model: base, ref: { cells, names, answers: answers.map((a) => a.cell || ''), lib: overs.map((o) => seen(o, base)).flatMap((o) => [o, ...answers.map((a) => a.cell).filter((c, i, L) => c && c !== o.step && c[0] === o.step[0] && Object.keys(o.over).length > 4 && o.over[c] !== undefined && L.indexOf(c) === i).map((c) => ({ ...o, step: c, id: `${o.id}-row` }))]).flatMap((o, _, all) => (o === all[0] ? [...all, ...all.flatMap((q) => sameSlip(q, base, cells))] : [])).map((o) => ({ id: o.id, step: o.step, wrong: o.over[o.step], ...(Object.keys(o.over).length > 1 ? { over: o.over } : {}), why: o.why, fix: o.fix })).concat(e.more ? e.more(at, (f) => '=' + fill(f)) : []) } };
   layouts(ex.ref); // e.more: extra library entries and other good ways to build the sheet (see refs/helper.js)
   if (best) ex.why = planCheck(ex, best, e, base, at, overs);
   // numbers that a student can only have typed (they are not on the sheet): typed = [{ at: 'key', v: 32, why, fix }]
@@ -115,7 +121,79 @@ export function build(def, r) {
     if (!e.typed) return null; const c = ex.answers[ai].cell, o = c && e.typed.find((t) => at[t.at] === c && typeof vals[ai] === 'number' && Math.abs(vals[ai] - t.v) < 1e-9); if (!o) return null; const val1 = (k) => { try { return cell(k); } catch (_) { return NaN; } }, spots = [...COL].flatMap((k) => Array.from({ length: 30 }, (_, i) => k + (i + 1))).filter((k) => /^[C-Z]/.test(k) && val1(k) === vals[ai] && (cells[k] === undefined || k === c || String(cells[k]).startsWith('='))), spot1 = val1(c) === vals[ai] ? c : spots.length === 1 ? spots[0] : '', here = !!spot1;
     return `<h4>Let's find the mistake in “${esc(ex.answers[ai].label)}”</h4><p><b>What is wrong:</b> ${here ? `Look at cell ${spot1}. ` : ''}${o.why}</p><p><b>How to fix it:</b> ${o.fix} The right formula${here ? ` in ${spot1}` : ''} is <code>${esc(ownCells(c, cells, M, cell, 0, raw))}</code>. For these numbers that is ${s(M.value(c), 4)}.</p>`; };
   ex.at = at;
+  ex.short = shortNote({ ex, base, cells, need, overs, best, e, M });
+  ex.solverCells = best ? best.cells : [];
+  if (best) ex.lostRule = lostRule(ex, best, base, e);
   return ex;
+}
+// The short line under a wrong answer. Many slips can give the same number, so a slip is only named when it fits all
+// that is known: the other answers must come out as the student has them, and the step must not stand right on the sheet.
+// a column where some rows need their own cells: how far the first formula can be filled down, and which rows to type
+function ownRows(st, at, cells) {
+  const L = Array.from({ length: st.count }, (_, i) => at[`${st.key}.${i + 1}`]), show = (c) => `${c} <code>${esc(cells[c])}</code>`; let k = 1;
+  while (k < L.length && shiftFormula(cells[L[0]], 0, k) === cells[L[k]]) k++;
+  if (k < 3) return ` Every row needs its own cells here, so do not fill it down. All of them: ${L.map(show).join(', ')}. The first one again:`;
+  return k === L.length ? ` Write it once in ${L[0]} and fill it down to ${L[k - 1]}.` : ` Type it in ${L[0]} and fill it down to ${L[k - 1]}. ${L.length - k > 1 ? `The last ${L.length - k} rows need` : 'The last row needs'} other cells, so type ${L.length - k > 1 ? 'these' : 'this one'} yourself: ${L.slice(k).map(show).join(', ')}. The first one again:`;
+}
+function shortNote({ ex, base, cells, need, overs, best, e, M }) {
+  const numeric = (v) => typeof v === 'number' && isFinite(v), A = ex.answers.map((a) => (a.cell ? a : null));
+  const near = (v, w, k) => numeric(v) && numeric(w) && Math.abs(v - w) <= Math.max(5e-4 * Math.abs(w), k === 'pct' ? 6e-5 : Math.abs(w) < 1 ? 6e-4 : 6e-3);
+  const table = new Map(), under = (o) => { if (!table.has(o)) { let W = null; try { W = new SheetModel({ ...base, ...o.over }); } catch (_) { /* no numbers then */ } table.set(o, A.map((a) => { try { return a && W ? W.value(a.cell) : NaN; } catch (_) { return NaN; } })); } return table.get(o); };
+  // steps from one cell back to another, level by level: every cell is looked at once (a table of 15 years has millions of paths)
+  const depth = (c, to) => { const seen = new Set([c]); let row = [c]; for (let d = 0; row.length; d++) { if (row.includes(to)) return d; const next = []; row.forEach((q) => { if (cells[q] !== undefined) refsOf(cells[q]).forEach((k) => { if (!seen.has(k)) { seen.add(k); next.push(k); } }); }); row = next; } return Infinity; };
+  return ({ i, r, vals, oks, cell, raw }) => {
+    const a = A[i]; if (!a || (r.known && r.known.own)) return '';
+    const v = vals[i], chain = need(a.cell), get = (c) => { try { return cell(c); } catch (_) { return NaN; } };
+    // the plan first: with another plan every number that follows from it is different too
+    if (best && (best.cells.includes(a.cell) || best.cells.some((c) => chain.has(c)))) {
+      const x = best.cells.map((c) => { const j = A.findIndex((q) => q && q.cell === c); return j >= 0 && numeric(vals[j]) ? vals[j] : get(c); });
+      if (x.every(numeric)) { const say = planNote(best, base, e, x, a.cell, v, near, a.kind); if (say) return say; }
+    }
+    const before = A.findIndex((q, j) => q && j !== i && chain.has(q.cell) && q.cell !== a.cell && !oks[j] && numeric(vals[j]));
+    const bare = (t) => String(t || '').replace(/[$\s]/g, '').toUpperCase(), text = (c) => bare(raw(c));
+    const stands = (c) => text(c).startsWith('=') && (near(get(c), M.value(c), 'pct') || text(c) === bare(base[c]));
+    // the step on the sheet shows another number than this slip would give
+    const other = (o, c) => { if (!text(c).startsWith('=') || !numeric(get(c))) return false; let w = NaN; try { w = new SheetModel({ ...base, ...o.over }).value(c); } catch (_) { return false; } return !near(get(c), w, 'pct'); };
+    const typed = (o) => Object.keys(o.over).every((c) => text(c) === bare(o.over[c]));
+    const fits = overs.filter((o) => { const w = under(o); return near(v, w[i], a.kind) && !near(w[i], a.value, a.kind) && A.every((q, j) => !q || j === i || !oks[j] || near(w[j], q.value, q.kind)) && !Object.keys(o.over).every(stands); }).filter((o) => !other(o, o.step));
+    const both = fits.filter((o) => { const w = under(o); return A.every((q, j) => !q || j === i || oks[j] || !numeric(vals[j]) || !chain.has(q.cell) || near(vals[j], w[j], q.kind)); });
+    if (before >= 0) return `This number builds on “${esc(ex.answers[before].label)}”, which is not right yet. Fix that one first.`;
+    const far = new Map(both.map((o) => [o, depth(a.cell, o.step)])), order = both.sort((p1, p2) => typed(p2) - typed(p1) || far.get(p1) - far.get(p2)), o = order[0];
+    // two different slips just as near, and nothing on the sheet tells them apart: name none
+    const tie = o && !typed(o) && !text(o.step).startsWith('=') && order.some((p1) => p1.why !== o.why && far.get(p1) === far.get(o));
+    if (o && !tie) return `${o.why} ${o.fix}`;
+    return r.known ? 'Not correct yet. Press <b>Explain my mistake</b> to see what to change.' : '';
+  };
+}
+const refsOf = (f) => { const out = []; String(f).replace(/\$?([A-Z])\$?(\d+)(?::\$?([A-Z])\$?(\d+))?/g, (m) => { out.push(...list(m)); return m; }); return out; };
+const ruleName = (rl, i = 0) => (rl.op === 'int' ? 'whole numbers only' : rl.op === 'bin' ? 'only 0 or 1 (no or yes)' : (Array.isArray(rl.name) ? rl.name[i] : rl.name) || `${rl.l} ${{ '<=': '≤', '>=': '≥', '=': '=' }[rl.op]} ${rl.r}`);
+function planNote(best, base, e, x, c, v, near, kind) {
+  const W = new SheetModel({ ...base, ...Object.fromEntries(best.cells.map((d, i) => [d, String(x[i])])) }), B = new SheetModel(base), goal = best.goal.objective, max = e.solver.max !== false;
+  if (x.every((k, i) => near(k, best.x[i], 'num'))) return '';
+  const here = best.cells.includes(c) || near(v, W.value(c), kind), lead = best.cells.includes(c) ? '' : here ? 'Your formula is fine, but the plan is not right yet. ' : 'First look at your plan. ';
+  if (x.every((k) => Math.abs(k) < 1e-9) && best.x.some((k) => Math.abs(k) > 1e-6)) return 'Your plan is still all zeros. Open <b>Solver</b>, fill in the window and press Solve.';
+  let at1 = 0; const bad = x.some((k) => k < -1e-6) ? { name: 'no amount below 0' } : best.rules.find((rl) => {
+    if (rl.op === 'int' || rl.op === 'bin') return list(rl.l).some((d) => { const k = W.value(d); return Math.abs(k - Math.round(k)) > 1e-3 || (rl.op === 'bin' && (k < -1e-3 || k > 1.001)); });
+    const R = list(rl.r); return list(rl.l).some((d, i) => { at1 = i; const k = W.value(d), lim = R.length ? W.value(R.length === 1 ? R[0] : R[i]) : +rl.r, tol = 0.003 * Math.max(1, Math.abs(lim)); return (rl.op !== '>=' && k > lim + tol) || (rl.op !== '<=' && k < lim - tol); });
+  });
+  if (bad) return `${lead}${lead.startsWith('First') ? 'It' : 'Your plan'} breaks a rule: <b>${esc(bad.op ? ruleName(bad, at1) : bad.name)}</b>.`;
+  const z = W.value(goal), bz = B.value(goal); if (typeof z !== 'number' || (max ? bz - z : z - bz) <= 1e-6 * Math.max(1, Math.abs(bz))) return '';
+  return (e.solver.method || 'lp') === 'grg' ? `${lead}Better numbers are possible.${lead ? '' : ' Let Solver change all the changing cells.'}` : `${lead}Your plan keeps all the rules, but a better plan exists.`;
+}
+// all answers are right, but a rule of the question is not in the Solver window: it made no difference with these numbers
+function lostRule(ex, best, base, e) {
+  return (saved, cell) => {
+    if (!saved || !Array.isArray(saved.constraints)) return '';
+    const flat = (t) => list(String(t || '').replace(/^=/, '')), same = (a, b) => a.length === b.length && a.every((c, i) => c === b[i]);
+    if (!same(flat(saved.changing), best.cells) || !best.cells.every((c, i) => Math.abs(cell(c) - best.x[i]) < 0.02 * Math.max(1, Math.abs(best.x[i])))) return '';
+    const B = new SheetModel(base), val = (t) => (/^\$?[A-Z]/.test(String(t)) ? B.value(String(t).replace(/\$/g, '')) : parseFloat(t)), L = saved.constraints.filter((k) => k && k.l);
+    // the same limit counts, also when the student's sheet has its cells in other places
+    const own = L.flatMap((k) => { const R = flat(k.r); return flat(k.l).map((c, i) => ({ c, op: k.op, lim: k.op === 'int' || k.op === 'bin' ? 0 : R.length ? cell(R.length === 1 ? R[0] : R[i]) : parseFloat(String(k.r).replace(/^=/, '')), v: cell(c) })); });
+    const near = (a, b) => typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-4 * Math.max(1, Math.abs(b));
+    let at1 = 0; const left = best.rules.find((rl) => { const R = list(rl.r); return list(rl.l).some((c, i) => { at1 = i; if (rl.op === 'int' || rl.op === 'bin') return !own.some((k) => k.c === c && (k.op === rl.op || (rl.op === 'int' && k.op === 'bin')));
+      const lim = R.length ? B.value(R.length === 1 ? R[0] : R[i]) : +rl.r, v = B.value(c); return !(rl.op === '>=' && near(lim, 0) && saved.nonneg !== false && best.cells.includes(c)) && !own.some((k) => (k.op === rl.op && near(k.lim, lim) && near(k.v, v)) || (k.op === '=' && near(k.lim, lim)) || near(k.v, v - lim) || near(k.v, lim - v) || (k.op !== rl.op && near(k.v, lim) && near(k.lim, v))); }); });
+    return left ? `<b>Your numbers are right.</b> But one rule of the question is not in your Solver window: <b>${esc(ruleName(left, at1))}</b> (${left.op === 'int' ? `${left.l} whole number` : left.op === 'bin' ? `${left.l} yes or no` : `${left.l} ${{ '<=': '≤', '>=': '≥', '=': '=' }[left.op]} ${left.r}`}). It makes no difference this time. With other numbers it can.` : '';
+  };
 }
 // A mistake that only shows in the student's own cells. Every text from here is tested first: the new formulas are put on the
 // student's sheet, and the answer must then be right. If not, nothing is said and the normal search does its work.
@@ -707,7 +785,31 @@ const missing = (L) => ({ why: `Your plan is the best one when nothing keeps ${L
     return null;
   };
   // rawOf(cell) is optional: the text the student typed. With it the app can see typed numbers and tell apart two slips with the same result
-  return (vals, ai, cell = () => NaN, rawOf = null) => { const env = { raw: rawOf ? (c) => { try { return String(rawOf(c) ?? ''); } catch (_) { return ''; } } : null }, h = run(vals, ai, cell, env); return h && env.finish ? env.finish(h) : h; };
+  return (vals, ai, cell = () => NaN, rawOf = null) => { const env = { raw: rawOf ? (c) => { try { return String(rawOf(c) ?? ''); } catch (_) { return ''; } } : null }, w = solverWindow(vals, ai, cell); if (w) return w; const h = run(vals, ai, cell, env); return readIn(h && env.finish ? env.finish(h) : h, cell); };
+  // a number from the Solver report that is not on the student's sheet: put the number itself in the formulas
+  function readIn(h, cell) {
+    const rd = (e.steps || []).filter((y) => y.read).map((y) => at[y.key]).filter((c) => { try { return !isNum(cell(c)) || cell(c) === 0; } catch (_) { return true; } });
+    return !h || !rd.length ? h : String(h).replace(/<code>(=[^<]*)<\/code>/g, (m, f) => `<code>${f.replace(/\$?([A-Z])\$?(\d+)(?![\d:])/g, (q, a, b) => (rd.includes(a + b) ? String(+rightValue(base, a + b).toFixed(4)) : q))}</code>`);
+  }
+  // what the saved Solver window of the student says (ex.saved is set by the page): no plan yet, another goal, or Max instead of Min
+  function solverWindow(vals, ai, cell) {
+    const c0 = ex.answers[ai].cell, saved = ex.saved && ex.saved(), get = (c) => { try { return cell(c); } catch (_) { return NaN; } }; if (!c0 || !relies(c0)) return '';
+    const x = best.cells.map((c, i) => (idx[i] >= 0 && isNum(vals[idx[i]]) ? vals[idx[i]] : get(c))); if (!x.every(isNum) || x.every((v, i) => same(v, best.x[i]))) return '';
+    const set = best.set, cons = saved ? (saved.constraints || []).filter((k) => k && k.l) : [], bare = (t) => String(t || '').replace(/[=$\s]/g, '').toUpperCase(), rules = best.rules.filter((r) => r.op !== 'int' && r.op !== 'bin').map((r) => `<b>${bare(r.l)} ${{ '<=': '≤', '>=': '≥', '=': '=' }[r.op]} ${bare(r.r)}</b>`).join('; '), win = `Set objective <b>${set.objective}</b>, <b>${max ? 'Max' : 'Min'}</b>, by changing <b>${set.changing}</b>${rules ? `, with these rules: ${rules}` : ''}`, box = (h, why, fix) => `<h4>${h}</h4><p><b>What is wrong:</b> ${why}</p><p><b>How to fix it:</b> ${fix}. Then press Solve.</p>`;
+    const zeros = x.every((v) => Math.abs(v) < 1e-9);
+    if (max && zeros) {
+      if (!saved || !bare(saved.objective)) return box('Your plan is all zeros', 'All your amounts are still 0. Solver has not filled in a plan yet.', `Write the formulas first, then press <b>Solver</b>. ${win}`);
+      if (saved.sense === 'max' && !cons.length) return box('Your plan is all zeros', 'Your Solver window has no rules. Without a limit more is always better, so Solver found no best plan and did not change the zeros.', `Add the rules of the question. ${win}`);
+      if (saved.sense === 'max') return box('Your plan is all zeros', 'Your amounts are still 0. Solver has not filled in a plan yet, or it stopped with a message.', `Open <b>Solver</b> and check every line. ${win}`);
+    }
+    if (!saved) return '';
+    // another cell of the model as the goal
+    const o = bare(saved.objective), mineIs = place0(o);
+    if (mineIs && mineIs !== goal && steps.includes(mineIs) && same(get(o), val(withPlan(x), mineIs), 1e-4) && !same(get(o), val(withPlan(x), goal), 1e-6) && leads(x, { over: { [goal]: base[mineIs] }, sense: saved.sense !== 'min' })) return box('Solver looked at another cell', `Your Solver window has the objective <b>${o}</b> (${esc(nameOf(mineIs))}). So Solver made that number as ${saved.sense === 'min' ? 'small' : 'large'} as it could. But the goal of the question is ${esc(nameOf(goal).toLowerCase())}.`, win);
+    if ((saved.sense === 'min') === max && !grg && !(zeros && max && !cons.length) && leads(x, { sense: !max })) return box(`Solver is set to ${max ? 'Min' : 'Max'}`, `Your plan keeps the rules, but it has the ${max ? 'smallest' : 'largest'} total of all plans. Your Solver window says <b>${max ? 'Min' : 'Max'}</b>.`, `Choose <b>${max ? 'Max' : 'Min'}</b>. ${win}`);
+    return '';
+  }
+  function place0(c) { return ex.ref.cells[c] !== undefined ? c : ''; }
 }
 
 // two yes/no plans that are equally good would make the answer unfair, so such numbers are thrown away
@@ -755,11 +857,16 @@ export const topic = (no, title, chapters, recap, list_) => ({ n: no, id: `bada$
 
 // ---- small drawings for the lessons (colours follow the light and dark theme) ----
 // a line chart: series = [{ pts: [[x, y], ...], c: 'sage' | 'clay', name }], marks = [[x, y, text]]
-export function chart({ series, marks = [], x = '', y = '', w = 420, h = 210, area = null }) {
+export function chart({ series, marks = [], x = '', y = '', w = 420, h = 210, area = null, zero = false }) {
   const all = series.flatMap((q) => q.pts).concat(marks), xs = all.map((q) => q[0]), ys = all.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(0, ...ys), y1 = Math.max(...ys) * 1.08;
   const X = (v) => +(46 + ((v - x0) / (x1 - x0)) * (w - 66)).toFixed(1), Y = (v) => +(h - 36 - ((v - y0) / (y1 - y0)) * (h - 56)).toFixed(1);
   const path = (pts) => pts.map((q, i) => `${i ? 'L' : 'M'}${X(q[0])} ${Y(q[1])}`).join('');
-  return `<svg class="ldraw" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(`Chart: ${y} against ${x}`)}"><path class="ax" d="M46 14V${Y(y0)}H${w - 14}"/>${area ? `<path class="ar" d="${path(area)}Z"/>` : ''}${series.map((q) => `<path class="ln ${q.c || 'sage'}" d="${path(q.pts)}"/>${q.name ? `<text class="${q.c || 'sage'}" x="${X(q.pts[q.at ?? q.pts.length - 1][0]) + (q.dx ?? -4)}" y="${Y(q.pts[q.at ?? q.pts.length - 1][1]) + (q.dy ?? -8)}" text-anchor="${q.an || 'end'}">${esc(q.name)}</text>` : ''}`).join('')}${marks.map(([a, b, t, dx = 8, dy = -8, an = 'start']) => `<circle cx="${X(a)}" cy="${Y(b)}" r="4.5"/><text x="${X(a) + dx}" y="${Y(b) + dy}" text-anchor="${an}">${esc(t)}</text>`).join('')}<text class="mu" x="${w - 14}" y="${h - 10}" text-anchor="end">${esc(x)}</text><text class="mu" x="6" y="12">${esc(y)}</text></svg>`;
+  return `<svg class="ldraw" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(`Chart: ${y} against ${x}`)}">${zero ? `<path class="ax" d="M${X(0)} 14V${h - 30}M46 ${Y(0)}H${w - 14}"/><text x="${X(0) + 6}" y="${Y(0) + 14}">0</text>` : `<path class="ax" d="M46 14V${Y(y0)}H${w - 14}"/>`}${area ? `<path class="ar" d="${path(area)}Z"/>` : ''}${series.map((q) => `<path class="ln ${q.c || 'sage'}" d="${path(q.pts)}"/>${q.name ? `<text class="${q.c || 'sage'}" x="${X(q.pts[q.at ?? q.pts.length - 1][0]) + (q.dx ?? -4)}" y="${Y(q.pts[q.at ?? q.pts.length - 1][1]) + (q.dy ?? -8)}" text-anchor="${q.an || 'end'}">${esc(q.name)}</text>` : ''}`).join('')}${marks.map(([a, b, t, dx = 8, dy = -8, an = 'start']) => `<circle cx="${X(a)}" cy="${Y(b)}" r="4.5"/><text x="${X(a) + dx}" y="${Y(b) + dy}" text-anchor="${an}">${esc(t)}</text>`).join('')}<text class="mu" x="${w - 14}" y="${h - 10}" text-anchor="end">${esc(x)}</text><text class="mu" x="6" y="12">${esc(y)}</text></svg>`;
+}
+// a bar chart (histogram): bars = [[text, height, 'sage' | 'clay']]
+export function bars(list, { x = '', y = '', w = 420, h = 200 } = {}) {
+  const top = Math.max(...list.map((q) => q[1]), 1), bw = (w - 60) / list.length, Y = (v) => +(h - 48 - (v / top) * (h - 78)).toFixed(1);
+  return `<svg class="ldraw" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(`Bar chart, ${y} for each ${x}: ${list.map((q) => `${q[0]}: ${q[1]}`).join(', ')}`)}">${list.map(([t, v, c], i) => { const x0 = +(44 + i * bw).toFixed(1); return `<rect class="bar ${c || 'sage'}" x="${x0}" y="${Y(v)}" width="${(bw - 3).toFixed(1)}" height="${(h - 48 - Y(v)).toFixed(1)}"/><text x="${(x0 + bw / 2 - 1.5).toFixed(1)}" y="${Y(v) - 6}" text-anchor="middle">${esc(String(v))}</text><text x="${(x0 + bw / 2 - 1.5).toFixed(1)}" y="${h - 32}" text-anchor="middle">${esc(t)}</text>`; }).join('')}<path class="ax" d="M40 14V${h - 48}H${w - 12}"/><text class="mu" x="${w - 14}" y="${h - 10}" text-anchor="end">${esc(x)}</text><text class="mu" x="4" y="12">${esc(y)}</text></svg>`;
 }
 // a decision tree: node = { d: text } decision (square), { c: text } chance (circle), { e: text } end; kids = [[branch text, node], ...]
 export function tree(root, w = 520) {
@@ -770,5 +877,5 @@ export function tree(root, w = 520) {
     ks.forEach(([t, k, b]) => { out.push(`<path class="ln ${b ? 'sage' : 'thin'}" d="M${x + 10} ${y}L${x + 34} ${k.y}H${k.x - 10}"/><text x="${x + 38}" y="${k.y - 6}">${esc(t)}</text>`); });
     if (q.d !== undefined) out.push(`<rect class="nd" x="${x - 10}" y="${y - 10}" width="20" height="20" rx="3"/>`, `<text class="sage" x="${x - 10}" y="${y - 16}">${esc(q.d)}</text>`); else if (q.c !== undefined) out.push(`<circle class="nd" cx="${x}" cy="${y}" r="10"/>`, `<text class="sage" x="${x + 8}" y="${y - 16}" text-anchor="end">${esc(q.c)}</text>`); else out.push(`<text x="${x - 4}" y="${y + 4}"><tspan class="sage">${esc(q.e)}</tspan></text>`);
     return { x, y }; };
-  go(root, 0); return `<svg class="ldraw tree" viewBox="0 0 ${w} ${24 + 40 * row}" role="img" aria-label="${esc(`Decision tree. ${say(root)}`)}">${out.join('')}</svg>`;
+  go(root, 0); return `<svg class="ldraw tree${D < 4 ? ' few' : ''}" viewBox="0 0 ${w} ${24 + 40 * row}" role="img" aria-label="${esc(`Decision tree. ${say(root)}`)}">${out.join('')}</svg>`;
 }

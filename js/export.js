@@ -220,7 +220,7 @@ const plain = (html) => htmlToLines(html).join(' ');
 const unit = (l) => l.course?.unit || 'Lecture', courseOf = (l) => l.course?.short || l.course?.name || 'Finance';
 const slugOf = (l) => courseOf(l).replace(/[^A-Za-z0-9]+/g, '-');
 // Excel needs a prefix for newer functions, commas as separators and names in capitals (PV, not pv). Text in quotes stays as it is.
-const inExcel = (part) => part.toUpperCase().replace(/;/g, ',').replace(/\b(NORM\.S\.DIST|VAR\.S|VAR\.P|STDEV\.S|STDEV\.P|NORM\.DIST|NORM\.INV|NORM\.S\.INV|PERCENTILE\.INC)\(/g, '_xlfn.$1(');
+const inExcel = (part) => part.toUpperCase().replace(/;/g, ',').replace(/\b(NORM\.S\.DIST|VAR\.S|VAR\.P|STDEV\.S|STDEV\.P|NORM\.DIST|NORM\.INV|NORM\.S\.INV|PERCENTILE\.INC|PERCENTILE\.EXC|QUARTILE\.INC|RANK\.EQ|POISSON\.DIST|BINOM\.DIST|EXPON\.DIST|CONFIDENCE\.NORM|FORECAST\.LINEAR|COVARIANCE\.S|COVARIANCE\.P|CEILING\.MATH|FLOOR\.MATH|XLOOKUP|IFS|MAXIFS|MINIFS|IFNA|CONCAT)\(/g, '_xlfn.$1(');
 const toExcelFormula = (raw) => decimalDots(raw.slice(1)).split(/("(?:[^"]|"")*")/).map((part, i) => (i % 2 ? part : inExcel(part))).join('');
 
 function resolveAnswer(txt, model) {
