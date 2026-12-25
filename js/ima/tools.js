@@ -13,7 +13,8 @@ export const toolOf = (st) => (has(st?.tool) ? st.tool : has(workOf(LAST)?.p) ? 
 const code = (t) => `<code>${esc(t).replace(/\n/g, '<br>')}</code>`;
 
 export const toolsHTML = (t) => `<div class="panel right"><div class="toolsw"><span id="toolLab">Calculate in</span><div role="radiogroup" aria-labelledby="toolLab">${TOOLS.map(([k, n]) => `<button type="button" role="radio" data-t="${k}" aria-checked="${k === t}" tabindex="${k === t ? 0 : -1}">${n}</button>`).join('')}</div></div>
-  <div data-pane="xl"${t === 'xl' ? '' : ' class="hidden"'}>${sheetHTML}</div>${TOOLS.slice(1).map(([k]) => `<div data-pane="${k}" class="prog${k === t ? '' : ' hidden'}"></div>`).join('')}</div>`;
+  <div data-pane="xl"${t === 'xl' ? '' : ' class="hidden"'}>${sheetHTML}</div>${TOOLS.slice(1).map(([k]) => `<div data-pane="${k}" class="prog${k === t ? '' : ' hidden'}"></div>`).join('')}
+  <p class="imause"><button type="button" class="btn primary" id="useNum">Use this number as my answer</button></p></div>`; // phones only (ima.css): the answer box is far above the program
 
 // ---- what you do in this program with the answers of ALL people (the question only gives a few numbers). [SPSS, R] ----
 const REG = 'Analyze → Regression → Linear', FAC = 'Analyze → Dimension Reduction → Factor', NOPLS = 'SPSS has no PLS-SEM. With all answers you would use SmartPLS or R.';
@@ -52,15 +53,17 @@ export const solution = (q, id, t) => {
 // ---- a script instead of an Excel file ----
 export function scriptOf(q, st) {
   const t = toolOf(st), strip = (h) => h.replace(/<br>|<\/tr>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), said = `${q.label}: ${st?.num || ''}`;
-  if (t === 'r' && st?.r?.script?.trim()) return { ext: 'R', text: `# ${strip(q.q)}\n# My answer. ${said}\n\n${st.r.script.trim()}\n` };
+  const mine = t === 'r' && (st?.r?.script?.trim() || (Array.isArray(st?.r?.log) ? st.r.log : []).join('\n').trim()); // only worked in the console: its lines
+  if (mine) return { ext: 'R', text: `# ${strip(q.q)}\n# My answer. ${said}\n\n${mine}\n` };
   const s = st?.spss; if (t !== 'spss' || !(s?.syn?.trim() || s?.log?.length)) return null;
   const d = inSpss(q).vars, n = d[0].length - 1;
   return { ext: 'sps', text: `* ${strip(q.q).replace(/\.(?=\s|$)/g, ',')}\n  My answer, ${said}.\n\nDATA LIST FREE / ${d.map((v) => v[0]).join(' ')}.\nBEGIN DATA\n${Array.from({ length: n }, (_, i) => d.map((v) => v[i + 1]).join(' ')).join('\n')}\nEND DATA.\n\n${[...(s.log || []).filter((c) => !(s.syn || '').includes(c)), (s.syn || '').trim()].filter(Boolean).join('\n')}\n` };
 }
 
 // The panel. onTool(t) is called at the start and after every switch, so that the page can write its hints for this program.
+// undo(text, back) shows a message with an Undo button.
 // Gives the same two things as wireSheet: read (the answer box) and explain.
-export function wireTools({ q, id, inp, cellBtn, grid, st, keep, changed, onTool }) {
+export function wireTools({ q, id, inp, cellBtn, grid, st, keep, changed, onTool, undo }) {
   const panel = document.querySelector('.toolsw').parentElement, bs = [...panel.querySelectorAll('.toolsw button')], links = st.links && typeof st.links === 'object' ? st.links : (st.links = {});
   const xl = wireSheet({ q, inp, cellBtn, grid, st, keep, changed }), views = {}, hintOf = inp.placeholder; let tool = toolOf(st), V = null, busy = null;
   const put = (v, from) => { const txt = fmtAns(v); links[0] = { txt, v }; inp.value = txt; inp.dispatchEvent(new Event('input', { bubbles: true })); fly(from, inp, txt); };
@@ -69,7 +72,7 @@ export function wireTools({ q, id, inp, cellBtn, grid, st, keep, changed, onTool
     if (!el.innerHTML) el.innerHTML = '<p class="muted small">Loading…</p>';
     try {
       V = await loadHelp(() => (busy ||= import('./tools/view.js').catch((e) => { busy = null; throw e; })));
-      if (el.isConnected && !views[t]) views[t] = V.start(t, { el, q, id, st, keep, put });
+      if (el.isConnected && !views[t]) views[t] = V.start(t, { el, q, id, st, keep, put, undo });
     } catch (e) { console.error(e); if (el.isConnected) { el.innerHTML = '<p class="muted">This program could not load. Check your internet.</p><button type="button" class="btn small ghost">Try again</button>'; el.querySelector('button').onclick = () => { el.innerHTML = ''; open(t); }; } }
   };
   const set = (t) => {
@@ -84,6 +87,8 @@ export function wireTools({ q, id, inp, cellBtn, grid, st, keep, changed, onTool
     b.addEventListener('keydown', (ev) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key]; if (!d || ev.ctrlKey || ev.metaKey || ev.altKey) return; ev.preventDefault(); ev.stopPropagation(); const n = bs[(i + d + bs.length) % bs.length]; n.click(); n.focus(); });
   });
   cellBtn.addEventListener('click', (ev) => { if (tool === 'xl') return; ev.stopImmediatePropagation(); views[tool]?.take(); }, true);
+  const use = document.getElementById('useNum'); use.addEventListener('mousedown', (ev) => ev.preventDefault()); // the selected cell stays selected
+  use.onclick = () => { let got = false; const on = () => { got = true; }; inp.addEventListener('input', on); cellBtn.click(); inp.removeEventListener('input', on); if (got) inp.scrollIntoView({ block: 'center' }); };
   // typed in a cell of the program: the page must not take the keys (Enter = Check, letters = shortcuts)
   panel.addEventListener('keydown', (ev) => { if (ev.target.closest('.prog') && !(ev.ctrlKey || ev.metaKey) && ev.key !== 'Tab') ev.stopPropagation(); });
   set(tool);

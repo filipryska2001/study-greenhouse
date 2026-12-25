@@ -6,13 +6,15 @@ const vari = (v) => { const m = avg(v); return v.length < 2 ? null : v.reduce((a
 const med = (v) => { const s = [...v].sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 const ok = (v) => v.filter((x) => x !== null);
 const root = (f) => (a) => (a[0] === null ? null : f(a[0]));
+const step = (f) => (a) => { const m = a.length > 1 ? a[1] : 1; return a[0] === null || !m ? null : +(f(a[0] / m) * m).toPrecision(14); }; // RND(x, 0.01): the second part is the step
 const F = {
-  SQRT: root((x) => (x < 0 ? null : Math.sqrt(x))), ABS: root(Math.abs), RND: root((x) => Math.sign(x) * Math.round(Math.abs(x))), TRUNC: root(Math.trunc), EXP: root(Math.exp), LN: root((x) => (x > 0 ? Math.log(x) : null)), LG10: root((x) => (x > 0 ? Math.log10(x) : null)),
+  SQRT: root((x) => (x < 0 ? null : Math.sqrt(x))), ABS: root(Math.abs), RND: step((x) => Math.sign(x) * Math.round(Math.abs(x) + 1e-12)), TRUNC: step((x) => Math.trunc(x + Math.sign(x) * 1e-9)), EXP: root(Math.exp), LN: root((x) => (x > 0 ? Math.log(x) : null)), LG10: root((x) => (x > 0 ? Math.log10(x) : null)),
   MOD: (a) => (a.includes(null) || a.length < 2 ? null : a[0] % a[1]),
   SUM: (a) => (ok(a).length ? ok(a).reduce((x, y) => x + y, 0) : null), MEAN: (a) => (ok(a).length ? avg(ok(a)) : null), MIN: (a) => (ok(a).length ? Math.min(...ok(a)) : null), MAX: (a) => (ok(a).length ? Math.max(...ok(a)) : null), MEDIAN: (a) => (ok(a).length ? med(ok(a)) : null),
   VARIANCE: (a) => (ok(a).length > 1 ? vari(ok(a)) : null), SD: (a) => (ok(a).length > 1 ? Math.sqrt(vari(ok(a))) : null), NVALID: (a) => ok(a).length, CFVAR: (a) => (ok(a).length > 1 ? Math.sqrt(vari(ok(a))) / avg(ok(a)) : null),
 };
-export const FUNCTIONS = [['MEAN( )', 'the mean of several variables'], ['SUM( )', 'adds them up'], ['SQRT( )', 'square root'], ['SD( )', 'standard deviation'], ['VARIANCE( )', 'variance'], ['NVALID( )', 'how many numbers there are'], ['MIN( )', 'the lowest'], ['MAX( )', 'the highest'], ['ABS( )', 'without the minus sign'], ['RND( )', 'round to a whole number']];
+const MOST = { SQRT: 1, ABS: 1, EXP: 1, LN: 1, LG10: 1, RND: 2, TRUNC: 2, MOD: 2 }; // so many things may stand in the brackets
+export const FUNCTIONS = [['MEAN( )', 'the mean of several variables'], ['SUM( )', 'adds them up'], ['SQRT( )', 'square root'], ['SD( )', 'standard deviation'], ['VARIANCE( )', 'variance'], ['NVALID( )', 'how many numbers there are'], ['MIN( )', 'the lowest'], ['MAX( )', 'the highest'], ['ABS( )', 'without the minus sign'], ['RND( )', 'round to a whole number, or RND(x, 0.01) to 2 decimals']];
 const HABIT = { AVERAGE: 'MEAN', STDEV: 'SD', 'STDEV.S': 'SD', STDDEV: 'SD', VAR: 'VARIANCE', 'VAR.S': 'VARIANCE', COUNT: 'NVALID', LENGTH: 'NVALID', ROUND: 'RND', POWER: 'x**2', SUMSQ: 'x1**2 + x2**2', CEILING: 'RND', ROUNDUP: 'RND' };
 const NAME = /^[A-Za-z@#$][\w.@#$]*$/, RESERVED = /^(ALL|AND|BY|EQ|GE|GT|LE|LT|NE|NOT|OR|TO|WITH)$/i;
 export const nameError = (n) => (!NAME.test(n) || /\.$/.test(n) ? 'A name starts with a letter. It has no spaces and no signs like - or %. You can use _ instead of a space.' : RESERVED.test(n) ? 'SPSS uses this word itself. Take another name.' : n.length > 64 ? 'A name has at most 64 letters.' : '');
@@ -25,6 +27,7 @@ export class Spss {
   constructor(s = {}) {
     this.vars = (Array.isArray(s.vars) ? s.vars : []).filter((v) => v && !nameError(String(v.name))).map((v) => ({ name: String(v.name), dec: Math.min(8, Math.max(0, +v.dec || 0)), label: String(v.label || '') }));
     this.rows = (Array.isArray(s.rows) ? s.rows : []).filter(Array.isArray).map((r) => this.vars.map((_, i) => (typeof r[i] === 'number' && isFinite(r[i]) ? r[i] : null))); this.wait = [];
+    this.parts = new Map(); // the values of the smaller calculations inside a COMPUTE, by the name of the new variable (only with one row of data)
   }
   state() { this.flush(); return { vars: this.vars, rows: this.rows }; }
   at(n) { return this.vars.findIndex((v) => v.name.toLowerCase() === String(n).toLowerCase()); }
@@ -34,14 +37,15 @@ export class Spss {
     for (const [name, ...vals] of vars) { const dec = Math.max(...vals.map((x) => (String(x).split('.')[1] || '').length)), i = this.add(name, dec); this.vars[i].dec = dec; this.rows.forEach((r, k) => { r[i] = k < vals.length ? +vals[k] : null; }); }
   }
   add(name, dec = 2) { const i = this.at(name); if (i >= 0) return i; this.vars.push({ name, dec, label: '' }); this.rows.forEach((r) => r.push(null)); return this.vars.length - 1; }
-  flush() { this.wait.splice(0).forEach((w) => { this.rows.forEach((r) => { const v = w.f(r); r[w.i] = v === null || !isFinite(v) ? null : v; }); }); }
+  flush() { this.wait.splice(0).forEach((w) => { this.rows.forEach((r) => { const v = w.f(r); r[w.i] = v === null || !isFinite(v) ? null : v; }); this.parts.set(w.name, w.f.bag.splice(0)); }); }
   // ---- an expression → a function of one row ----
   expr(src) {
-    const t = src.match(/\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+|[A-Za-z@#$][\w.@#$]*|\*\*|[-+*/(),]|\S/g) || []; let i = 0;
+    const M = [...src.matchAll(/\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+|[A-Za-z@#$][\w.@#$]*|\*\*|[-+*/(),]|\S/g)], t = M.map((m) => m[0]), bag = []; let i = 0;
+    const keep = (a, f) => { const s = src.slice(M[a].index, M[i - 1].index + t[i - 1].length).replace(/\s+/g, ' '); return (r) => { const v = f(r); if (r === this.rows[0] && v !== null && isFinite(v)) bag.push({ s, v }); return v; }; };
     const undef = (n) => new SErr(`>Error # 4285.  Text: ${n}\n>Incorrect variable name: either the name is more than 64 characters, or it is\n>not defined by a previous command.\n>Execution of this command stops.`, this.vars.length ? `SPSS does not know "${n}". Look at the names on top of the columns in the Data View.` : 'There are no variables yet. Press "Paste the data" first.');
     const v1 = (n) => { const k = this.at(n); if (k < 0) throw undef(n); return k; };
     const atom = () => {
-      const x = t[i++];
+      const a0 = i, x = t[i++];
       if (x === undefined) throw new SErr('>Error # 4381\n>The expression ends unexpectedly.\n>Execution of this command stops.', 'Something is missing at the end. Count the brackets: every ( needs a ).');
       if (x === '(') { const f = sum(); if (t[i++] !== ')') throw new SErr('>Error.\n>A parenthesis is missing in this expression.\n>Execution of this command stops.', t[i - 1] === ',' ? 'Write decimals with a point: 0.8, not 0,8.' : 'Count the brackets: every ( needs a ).'); return f; }
       if (x === '-') { const f = pow(); return (r) => { const v = f(r); return v === null ? null : -v; }; }
@@ -58,17 +62,18 @@ export class Spss {
           if (t[i] === ',') i++; else if (t[i] !== ')') throw new SErr(`>Error.  Text: ${t[i] ?? ''}\n>A comma or a bracket is missing in the function.\n>Execution of this command stops.`, 'Put a comma between the variables, or use TO: MEAN(q1 TO q3).');
         }
         i++; if (!args.length) throw new SErr(`>Error.  Text: ${x}\n>The function has too few arguments.\n>Execution of this command stops.`, 'Put a variable into the brackets.');
-        return (r) => F[nm](args.map((f) => f(r)));
+        if (args.length > (MOST[nm] || 1e4) || (['RND', 'TRUNC'].includes(nm) && /^\(\d+,\d+\)$/.test(t.slice(a0 + 1, i).join('')))) throw new SErr(`>Error.  Text: ${x}\n>The function has too many arguments.\n>Execution of this command stops.`, 'Write decimals with a point: 0.51, not 0,51.');
+        return keep(a0, (r) => F[nm](args.map((f) => f(r))));
       }
       const k = v1(x); return (r) => r[k];
     };
     const two = (g) => (a, b) => (r) => { const x = a(r), y = b(r); return x === null || y === null ? null : g(x, y); };
     const O = { '+': two((x, y) => x + y), '-': two((x, y) => x - y), '*': two((x, y) => x * y), '/': two((x, y) => (y === 0 ? null : x / y)), '**': two((x, y) => x ** y) };
-    const bin = (next, ops) => () => { let f = next(); while (ops.includes(t[i])) { const o = t[i++]; f = O[o](f, next()); } return f; };
+    const bin = (next, ops) => () => { const a0 = i; let f = next(); while (ops.includes(t[i])) { const o = t[i++]; f = keep(a0, O[o](f, next())); } return f; };
     const pow = bin(atom, ['**']), mul = bin(pow, ['*', '/']), sum = bin(mul, ['+', '-']);
     const f = sum();
-    if (i < t.length) throw new SErr(`>Error.  Text: ${t[i]}\n>The expression has something that SPSS does not expect here.\n>Execution of this command stops.`, t[i] === ',' ? 'Write decimals with a point: 0.8, not 0,8.' : t[i] === '^' ? 'For "to the power of", SPSS wants ** (two stars), for example x**2.' : t[i] === ')' ? 'There is one ) too many.' : t[i] === '=' ? 'Use only one = sign, after the name of the new variable.' : 'A sign is missing here. For times, always write *.');
-    return f;
+    if (i < t.length) throw new SErr(`>Error.  Text: ${t[i]}\n>The expression has something that SPSS does not expect here.\n>Execution of this command stops.`, t[i] === ',' ? 'Write decimals with a point: 0.8, not 0,8.' : t[i] === '^' ? 'For "to the power of", SPSS wants ** (two stars), for example x**2.' : t[i] === ')' ? 'There is one ) too many.' : t[i] === '=' ? 'Use only one = sign, after the name of the new variable.' : t[i] === '%' ? 'SPSS does not read 50%. Write 0.5 or 50 / 100.' : t[i] === ';' ? 'A command ends with a period (.), not with ;' : /[<>&|~]/.test(t[i]) ? 'You do not need a comparison here. Write only the calculation.' : 'A sign is missing here. For times, always write *.');
+    f.bag = bag; return f;
   }
   list(src) {
     const w = src.replace(/,/g, ' ').trim().split(/\s+/).filter(Boolean), out = [];
@@ -85,13 +90,20 @@ export class Spss {
     const w = c.match(/^\S+/)[0], cmd = cmdOf(w), rest = c.slice(w.length).trim();
     if (!cmd) throw new SErr(`>Error # 1.  Command name: ${w}\n>The first word in the line is not recognized as an SPSS Statistics command.\n>Execution of this command stops.`, /^[A-Za-z]\w*\s*=/.test(c) ? `To make a new variable, start with COMPUTE: COMPUTE ${c}.` : 'Check the spelling of the first word. To calculate, start with COMPUTE.');
     if (!CMDS.includes(cmd)) throw new SErr(`${cmd} is a real SPSS command, but it is not part of this practice version.`, ['RELIABILITY', 'REGRESSION', 'FACTOR', 'CORRELATIONS', 'T-TEST', 'ONEWAY'].includes(cmd) ? 'It needs the answers of all people, and this question only gives a few numbers. Use COMPUTE.' : 'You do not need it here. Use COMPUTE.');
-    const stats = (d) => { const m = /\/\s*STAT\w*\s*=?\s*([A-Za-z\s]+)/i.exec(rest); return m ? m[1].toUpperCase().trim().split(/\s+/) : d; }, wants = (s, k) => s.some((x) => x === 'ALL' || (x.length >= 3 && k.startsWith(x)) || x === k);
+    const stats = (d, known, sub) => { // a word SPSS does not know is an error, or the student waits for a number that never comes
+      const s = [...rest.matchAll(/\/\s*([A-Za-z]+)/g)].map((m) => m[1].toUpperCase()).find((x) => !sub.some((k) => x.length > 2 && k.startsWith(x))); if (s) throw new SErr(`>Error.  Text: ${s}\n>${cmd} does not have this subcommand.\n>Execution of this command stops.`, 'Write it like this: /STATISTICS=MEAN STDDEV.');
+      const m = /\/\s*STAT\w*\s*=?\s*([^/]+)/i.exec(rest); if (!m) return d; const l = m[1].toUpperCase().trim().split(/[\s,]+/), bad = l.find((x) => !['ALL', 'DEFAULT', 'NONE', ...known].some((k) => k === x || (x.length > 2 && k.startsWith(x))));
+      if (bad) throw new SErr(`>Error.  Text: ${bad}\n>${cmd} does not know this statistic.\n>Execution of this command stops.`, bad === 'MEDIAN' ? 'DESCRIPTIVES has no median. Use FREQUENCIES.' : `Use ${known.join(', ')}.`); return l; }, wants = (s, k) => s.some((x) => x === 'ALL' || (x.length >= 3 && k.startsWith(x)) || x === k);
     const names = () => rest.replace(/\/[\s\S]*$/, '').replace(/^VARIABLES\s*=/i, '').replace(/^VAR\s*=/i, '');
     if (cmd === 'COMPUTE') {
+      const gap = /^([A-Za-z]\w*(?:\s+\w+)+)\s*=/.exec(rest), next = /\.\s+([A-Za-z-]+)/.exec(rest); if (gap) throw new SErr(`>Error # 4285.  Text: ${gap[1]}\n>Incorrect variable name.\n>Execution of this command stops.`, `A name has no spaces. Write ${gap[1].replace(/\s+/g, '_')}.`);
+      if (next && cmdOf(next[1])) throw new SErr(`>Error.  Text: ${next[1]}\n>The command is not finished before the next one starts.\n>Execution of this command stops.`, 'Start every command on a new line.');
       const m = /^([^\s=]+)\s*=([\s\S]*)$/.exec(rest); if (!m) throw new SErr('>Error # 4381\n>The COMPUTE command needs a target variable, an equals sign and an expression.\n>Execution of this command stops.', 'Write it like this: COMPUTE ave = total / 3.');
       const bad = nameError(m[1]); if (bad) throw new SErr(`>Error # 4285.  Text: ${m[1]}\n>Incorrect variable name.\n>Execution of this command stops.`, bad);
       if (!this.rows.length) throw new SErr('>Error # 105\n>This command is not valid before a working file has been defined.\n>Execution of this command stops.', 'There is no data yet. Press "Paste the data" first.');
-      const f = this.expr(m[2].trim()); this.wait.push({ i: this.add(m[1]), f }); this.new = m[1]; return;
+      const f = this.expr(m[2].trim()); this.wait.push({ i: this.add(m[1]), f, name: m[1] }); this.new = m[1];
+      if (this.rows.length > 1 && /\b(SD|MEAN|SUM|VARIANCE|MEDIAN|MIN|MAX)\s*\(\s*[\w.]+\s*\)/i.test(m[2])) out.push({ tip: 'This function works across the columns of one row. For the numbers of one column, use Analyze > Descriptive Statistics > Descriptives.' });
+      return;
     }
     if (cmd === 'EXECUTE') return this.flush();
     if (cmd === 'VARIABLE') { const m = /^LABELS?\s+(\S+)\s+["'](.*)["']$/i.exec(rest); if (m) { this.vars[this.list(m[1])[0]].label = m[2]; return; } throw new SErr(`>Error # 1.  Command name: ${w} ${rest.split(/\s/)[0]}\n>This command is not part of this practice version.`); }
@@ -102,13 +114,13 @@ export class Spss {
     if (cmd === 'LIST') { const l = names().trim() ? this.list(names()) : [...this.vars.keys()]; out.push({ t: 'List', cols: l.map((i) => this.vars[i].name), rows: this.rows.map((r) => ['', ...l.map((i) => ({ v: r[i], d: this.vars[i].dec }))]) }); return; }
     const l = this.list(names()), col = (i) => ok(this.rows.map((r) => r[i]));
     if (cmd === 'DESCRIPTIVES') {
-      const s = stats(['MEAN', 'STDDEV', 'MIN', 'MAX']), C = [['MINIMUM', 'Minimum', (v, d) => ({ v: Math.min(...v), d })], ['MAXIMUM', 'Maximum', (v, d) => ({ v: Math.max(...v), d })], ['SUM', 'Sum', (v, d) => ({ v: v.reduce((a, b) => a + b, 0), d })], ['MEAN', 'Mean', (v, d) => ({ v: avg(v), d: Math.min(5, d + 2) })], ['STDDEV', 'Std. Deviation', (v, d) => ({ v: v.length > 1 ? Math.sqrt(vari(v)) : null, d: Math.min(5, d + 3) })], ['VARIANCE', 'Variance', (v) => ({ v: vari(v), d: 3 })]].filter((c) => wants(s, c[0]) || (s.includes('DEFAULT') && !['SUM', 'VARIANCE'].includes(c[0])));
+      const s = stats(['MEAN', 'STDDEV', 'MIN', 'MAX'], ['MEAN', 'STDDEV', 'VARIANCE', 'MINIMUM', 'MAXIMUM', 'SUM'], ['STATISTICS', 'SAVE', 'MISSING', 'SORT']), C = [['MINIMUM', 'Minimum', (v, d) => ({ v: Math.min(...v), d })], ['MAXIMUM', 'Maximum', (v, d) => ({ v: Math.max(...v), d })], ['SUM', 'Sum', (v, d) => ({ v: v.reduce((a, b) => a + b, 0), d })], ['MEAN', 'Mean', (v, d) => ({ v: avg(v), d: Math.min(5, d + 2) })], ['STDDEV', 'Std. Deviation', (v, d) => ({ v: v.length > 1 ? Math.sqrt(vari(v)) : null, d: Math.min(5, d + 3) })], ['VARIANCE', 'Variance', (v) => ({ v: vari(v), d: 3 })]].filter((c) => wants(s, c[0]) || (s.includes('DEFAULT') && !['SUM', 'VARIANCE'].includes(c[0])));
       out.push({ t: 'Descriptive Statistics', cols: ['N', ...C.map((c) => c[1])], rows: [...l.map((i) => { const v = col(i), d = this.vars[i].dec; return [this.vars[i].label || this.vars[i].name, { v: v.length, d: 0 }, ...C.map((c) => (v.length ? c[2](v, d) : { v: null, d: 0 }))]; }), ['Valid N (listwise)', { v: this.rows.filter((r) => l.every((i) => r[i] !== null)).length, d: 0 }, ...C.map(() => null)]] });
       if (/\/\s*SAVE\b/i.test(rest)) l.forEach((i) => { const v = col(i), m = avg(v), sd = v.length > 1 ? Math.sqrt(vari(v)) : 0, k = this.add(`Z${this.vars[i].name}`, 5); this.rows.forEach((r) => { r[k] = r[i] === null || !sd ? null : (r[i] - m) / sd; }); });
       else if (this.rows.length === 1) out.push({ tip: 'There is only one row of data, so a mean or a standard deviation over the rows says nothing here. To calculate with the variables of one row, use COMPUTE.' });
       return;
     }
-    const s = stats([]); // FREQUENCIES
+    const s = stats([], ['MEAN', 'MEDIAN', 'STDDEV', 'VARIANCE', 'MINIMUM', 'MAXIMUM'], ['STATISTICS', 'FORMAT', 'ORDER', 'MISSING', 'BARCHART', 'PIECHART', 'HISTOGRAM', 'NTILES', 'PERCENTILES']); // FREQUENCIES
     if (s.length && !s.includes('NONE')) out.push({ t: 'Statistics', cols: l.map((i) => this.vars[i].name), rows: [['N', ...l.map((i) => ({ v: col(i).length, d: 0 }))], ...[['MEAN', 'Mean', avg, 2], ['MEDIAN', 'Median', med, 2], ['STDDEV', 'Std. Deviation', (v) => (v.length > 1 ? Math.sqrt(vari(v)) : null), 3], ['VARIANCE', 'Variance', vari, 3], ['MINIMUM', 'Minimum', (v) => Math.min(...v), 0], ['MAXIMUM', 'Maximum', (v) => Math.max(...v), 0]].filter((c) => wants(s, c[0])).map((c) => [c[1], ...l.map((i) => ({ v: col(i).length ? c[2](col(i)) : null, d: Math.min(5, this.vars[i].dec + c[3]) }))])] });
     l.forEach((i) => { const v = col(i), u = [...new Set(v)].sort((a, b) => a - b); let cum = 0; out.push({ t: this.vars[i].name, cols: ['Frequency', 'Percent', 'Valid Percent', 'Cumulative Percent'], rows: [...u.map((x) => { const n = v.filter((y) => y === x).length, p = (100 * n) / v.length; cum += p; return [x.toFixed(this.vars[i].dec), { v: n, d: 0 }, { v: p, d: 1 }, { v: p, d: 1 }, { v: cum, d: 1 }]; }), ['Total', { v: v.length, d: 0 }, { v: 100, d: 1 }, { v: 100, d: 1 }, null]] }); });
   }
@@ -124,7 +136,8 @@ export class Spss {
     if (cur.trim()) cmds.push({ c: cur.trim(), last: true });
     this.new = '';
     for (const x of cmds) {
-      const c = x.c.trim(); if (!c || /^(\*|COMMENT\b)/i.test(c)) continue;
+      const c = x.c.trim(); if (!c) continue;
+      if (/^(\*|COMMENT\b)/i.test(c)) { if (/\n\s*(COMPUTE|EXECUTE|DESCRIPTIVES|FREQUENCIES)\b/i.test(c)) { out.push({ log: c }); out.push({ tip: 'A comment also ends with a period (.). Without it, SPSS reads the next line as a part of the comment.' }); } continue; }
       out.push({ log: `${c}${x.open || x.last ? '' : '.'}` });
       try { if (x.open) throw new SErr('>Error.  The command is not finished.', 'Every SPSS command ends with a period (.). Put one at the end of this line.'); this.one(c, out); if (this.wait.length === 0 && cmdOf(c.match(/^\S+/)[0]) === 'EXECUTE') this.ran = true; } catch (e) { if (!(e instanceof SErr)) throw e; out.push({ err: e.message, tip: e.tip }); }
     }
