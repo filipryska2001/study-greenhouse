@@ -38,13 +38,14 @@ export default {
       <p>The limit 0.05 is called the <b>significance level</b> (alpha, α). You choose it <b>before</b> you look at the data.</p>
       <div class="imaex">Memory line: "If p is low, H0 must go."</div>
       <p>Careful: p is <b>not</b> the chance that H0 is true. And a big p does not prove that there is no difference. Maybe your sample was just too small.</p>` },
-    { t: 't-value and confidence interval', c: '4-ci', h: `
+    { t: 'The t-value', c: '4-tread', k: 6, was: 2, since: 1, h: `
       <p>Most tests calculate a <b>t-value</b>: the result divided by its <b>standard error</b>. The standard error says how much the result would jump around if you asked new people again and again. This jumping by luck is also called <b>noise</b>.</p>
       <div class="imaex">The difference is 0.3 and its standard error is 0.1: t = 0.3 ÷ 0.1 = 3. The result is three times as big as the noise.</div>
       <p>A big t means the result is big compared with the noise. For normal survey sizes, these are the limits for a two-sided test:</p>
       <div class="imatw"><table class="data"><tr><th>Level</th><th>t must be above</th></tr><tr><td>10%</td><td>1.65</td></tr><tr><td><b>5%</b></td><td><b>1.96</b></td></tr><tr><td>1%</td><td>2.58</td></tr></table></div>
       <p>If t has a minus sign, leave the sign out when you compare. t = −2.41 counts as 2.41, so it is significant at 5%. The minus only shows the direction.</p>
-      <p>A <b>two-sided</b> test looks in both directions: higher or lower. This is the normal choice. A <b>one-sided</b> test looks in one direction only, for example "Germans are <i>more</i> satisfied". Its limit is lower (1.65 at the 5% level), so it is easier to pass. That is why you may only use it when theory gives you the direction <b>before</b> you see the data.</p>
+      <details><summary>One-sided or two-sided?</summary><p>A <b>two-sided</b> test looks in both directions: higher or lower. This is the normal choice. A <b>one-sided</b> test looks in one direction only, for example "Germans are <i>more</i> satisfied". Its limit is lower (1.65 at the 5% level), so it is easier to pass. That is why you may only use it when theory gives you the direction <b>before</b> you see the data.</p></details>` },
+    { t: 'The confidence interval', c: '4-ci', h: `
       <p>A <b>95% confidence interval</b> gives a range of likely values for the true result. [0.1; 0.5] means from 0.1 to 0.5. Zero would mean "no effect". So the easy rule is: if <b>zero is not inside</b> the range, the result is significant at 5%.</p>` },
     { t: 'Two ways to be wrong', c: '4-type1', h: `
       <ul><li><b>Type I error</b>: you say there is an effect, but there is none. A <b>false alarm</b>. The risk is alpha, normally 5%.</li>

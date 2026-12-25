@@ -1,6 +1,6 @@
 // International Market Analytics: all pages of the course. app.js hands every address under #/ima to render().
 import { parseAnswer, candidates, rng, newSeed } from '../core.js';
-import { KEY, UNITS, ITEMS, PAPER, byId, KIND, makeQ, S, reload, save, holdRun, level, due, daysSince, mark, skip, unitStats, pickItems, buildTest, testQ, dropped, sawVersion, freshSeed, newNumbers } from './bank.js';
+import { KEY, UNITS, ITEMS, PAPER, byId, KIND, makeQ, S, reload, save, holdRun, level, due, daysSince, mark, skip, unitStats, sawStep, pickItems, buildTest, testQ, dropped, sawVersion, freshSeed, newNumbers } from './bank.js';
 import { load, loaded, hasNumbers, caseLine } from './variations.js';
 import FORMULAS from './formulas.js';
 import { deepOf, deepText, FROM } from './deep.js';
@@ -94,11 +94,11 @@ export const calm = (rest) => ['run', 'q', 'cards', 'oral'].includes(rest[0]) ||
 const WORDS = {
   '1-5': 'latent variable indicator item', '1-6': 'measurement invariance equivalence translation', '2-2': 'random sample probability sampling stratified cluster', '2-3': 'convenience snowball quota', '2-6': 'likert common method bias',
   '3-1': 'nominal ordinal interval ratio likert', '3-2': 'mean median standard deviation', '3-5': 'straight-lining', '3-6': 'skewness kurtosis normal distribution',
-  '4-1': 'null hypothesis significance', '4-2': 'significance significant', '4-3': 'standard error', '4-4': 'type 1 type 2 error power', '4-5': 'effect size', '4-6': 't-test anova chi-square',
+  '4-1': 'null hypothesis significance', '4-2': 'significance significant', '4-3': 'standard error', '4-4': 'confidence interval significant', '4-5': 'type 1 type 2 error power', '4-6': 'effect size', '4-7': 't-test anova chi-square',
   '5-1': 'regression coefficient', '5-2': 'residual least squares', '5-3': 'adjusted R²', '5-4': 'beta standardized', '5-5': 'collinearity multicollinearity VIF tolerance', '5-6': 'assumptions heteroscedasticity control variable',
   '6-2': 'Bartlett sampling adequacy', '6-3': 'eigenvalue Kaiser scree plot parallel analysis', '6-4': 'cross-loading communality', '6-5': 'varimax oblimin rotation', '6-6': 'principal component',
   '7-1': 'structural equation model', '7-2': 'exogenous endogenous inner outer model measurement structural', '7-3': 'indicator', '7-4': 'covariance LISREL AMOS', '7-5': 'sample size power inverse square root ten times rule', '7-6': 'algorithm weights',
-  '8-1': 'measurement model reflective', '8-2': 'outer loading indicator reliability item', '8-3': 'internal consistency composite reliability Cronbach alpha rho', '8-4': 'convergent validity average variance extracted', '8-5': 'discriminant validity HTMT', '8-6': 'discriminant validity',
+  '8-1': 'measurement model reflective', '8-2': 'outer loading indicator reliability item', '8-3': 'internal consistency composite reliability Cronbach alpha rho', '8-4': 'Cronbach alpha composite reliability formula calculate', '8-5': 'convergent validity average variance extracted', '8-6': 'discriminant validity HTMT', '8-7': 'discriminant validity',
   '9-1': 'resampling significance', '9-2': 't-value p-value confidence interval', '9-3': 'redundancy analysis', '9-4': 'collinearity VIF', '9-5': 'outer weights significance', '9-6': 'reflective formative',
   '10-1': 'structural model collinearity', '10-2': 'significance beta', '10-3': 'coefficient of determination', '10-4': 'effect size', '10-5': 'Q² Q²predict blindfolding RMSE holdout prediction', '10-6': 'SRMR model fit BIC goodness of fit',
   '11-2': 'indirect effect direct total', '11-3': 'full partial complementary competitive', '11-4': 'parallel serial multiple mediation', '11-5': 'interaction term', '11-6': 'two-stage approach simple slope',
@@ -266,7 +266,7 @@ function home() {
   $('#paper').onclick = () => some(ON_PAPER, PAPER, 10, { paper: 1 });
   H.wire();
 }
-const firstUnseen = (u) => { for (let i = 0; i < u.lesson.length; i++) if (!S.seen[u.n].includes(i)) return i + 1; return 1; };
+const firstUnseen = (u) => { for (let i = 0; i < u.lesson.length; i++) if (!sawStep(u, i)) return i + 1; return 1; };
 
 // ---------- one unit ----------
 function unit(u) {
@@ -282,7 +282,7 @@ function unit(u) {
       ${u.oral ? '<a class="panel imastep" href="#/ima/oral"><span class="exnum">4</span><div><b>Oral questions</b><span>Say your answer out loud, then compare</span></div></a>' : ''}
     </section>
     <h2>The lesson</h2>
-    <div class="exlist">${u.lesson.map((l, i) => `<a class="exrow" href="#/ima/u/${u.n}/learn/${i + 1}"><span class="exnum">${S.seen[u.n].includes(i) ? '✓' : i + 1}</span><span class="extitle">${l.t}</span></a>`).join('')}${u.n >= FROM ? `<a class="exrow" href="#/ima/read/${u.n}"><span class="exnum">+</span><span class="extitle">Read and learn<span class="exch">All longer explanations of this unit</span></span></a>` : ''}</div>
+    <div class="exlist">${u.lesson.map((l, i) => `<a class="exrow" href="#/ima/u/${u.n}/learn/${i + 1}"><span class="exnum">${sawStep(u, i) ? '✓' : i + 1}</span><span class="extitle">${l.t}</span></a>`).join('')}${u.n >= FROM ? `<a class="exrow" href="#/ima/read/${u.n}"><span class="exnum">+</span><span class="extitle">Read and learn<span class="exch">All longer explanations of this unit</span></span></a>` : ''}</div>
     <h2>All question types</h2>
     <p class="muted small">Every question has at least 10 other versions. Open one and press <b>New question</b> as often as you like.</p>
     <div class="exlist">${u.items.map((it) => { const lv = level(it.id); return `<a class="exrow lvrow${lv}" href="#/ima/q/${it.id}"><span class="extitle">${plain(it.title)}<span class="exch">${KIND[it.kind]}</span></span><span class="lvchip lv${lv}">${LV[lv]}</span></a>`; }).join('')}</div>
@@ -297,11 +297,11 @@ function lesson(u, i, x = null) {
   ctx.setTitle(`${l.t} · ${u.title}`); ctx.setLast(u.title, `Market Analytics · unit ${u.n}, step ${i + 1} of ${u.lesson.length}`);
   withPanel(`${crumbs(uLink(u), 'Lesson')}
     <div class="imalesson"><div class="imatop"><p class="eyebrow">Unit ${u.n} · step ${i + 1} of ${u.lesson.length}</p>${fBtn}</div>
-    <div class="imadots" role="navigation" aria-label="Steps">${u.lesson.map((x, k) => `<a href="#/ima/u/${u.n}/learn/${k + 1}" class="${k === i ? 'cur' : S.seen[u.n].includes(k) ? 'on' : ''}" aria-label="Step ${k + 1}: ${x.t}${S.seen[u.n].includes(k) ? ', done' : ''}" ${k === i ? 'aria-current="step"' : ''}></a>`).join('')}</div>
+    <div class="imadots" role="navigation" aria-label="Steps">${u.lesson.map((x, k) => `<a href="#/ima/u/${u.n}/learn/${k + 1}" class="${k === i ? 'cur' : sawStep(u, k) ? 'on' : ''}" aria-label="Step ${k + 1}: ${x.t}${sawStep(u, k) ? ', done' : ''}" ${k === i ? 'aria-current="step"' : ''}></a>`).join('')}</div>
     <h1>${l.t}</h1><div class="panel imatext prose">${l.h}${wordsHTML(imaWords(l.h, { before: u.n }))}</div>
     <h2 class="imaq">Quick question</h2><div id="q"></div>${last && u.n >= FROM ? `<p class="muted small">Do you want to know more? <a href="#/ima/read/${u.n}">Read the longer explanations of unit ${u.n}</a></p>` : ''}</div>
     ${ctx.feedbackBar(`${i ? `<a class="btn ghost big" href="#/ima/u/${u.n}/learn/${i}">← Back</a>` : ''}<button type="button" class="btn ghost big hidden" id="newBtn" title="Another question on this step (N)">↻ New question</button><button class="btn primary big" id="check">Check</button><a class="btn primary big hidden" id="next" href="${last ? `#/ima/u/${u.n}` : `#/ima/u/${u.n}/learn/${i + 2}`}">${last ? 'Finish the lesson' : 'Next step'} →</a>`)}`, u);
-  const seen = () => { if (!S.seen[u.n].includes(i)) { S.seen[u.n].push(i); save(); } };
+  const seen = () => { if (!sawStep(u, i)) { S.seen[u.n].push(l.k); save(); } };
   const now = x || { id: l.c, seed: freshSeed(l.c) };
   let gave = now.a ?? null;
   const again = () => { const h = $('.imaq'); h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'start', behavior: ctx.reduceMotion() ? 'auto' : 'smooth' }); };

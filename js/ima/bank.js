@@ -21,6 +21,11 @@ import u14 from './units/u14.js';
 export const UNITS = [u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12, u13, u14];
 export const ITEMS = UNITS.flatMap((u) => u.items.map((it) => Object.assign(it, { u: u.n })));
 export const byId = Object.assign(Object.create(null), Object.fromEntries(ITEMS.map((it) => [it.id, it]))); // no built-in names: a saved id like "constructor" is simply unknown
+// The number under which a lesson step is saved. A step that is added later in the middle has its own number in the unit file:
+//   k = the number of steps before that update (the next free one), was = the k of the step it was split off from, since = LES of that update
+// So no saved number ever changes its meaning, and old and new copies of the site can read the same progress. Never change or reuse a k.
+const LES = 1; // raise it with every update that splits a step
+UNITS.forEach((u) => { let n = 0; u.lesson.forEach((l) => { l.k ??= n++; }); });
 export const KIND = { mc: 'Quiz', calc: 'Calculation', read: 'Read and judge', order: 'Put in order' };
 export const makeQ = (id, seed) => make(byId[id], seed); // load() of variations.js must have run for its unit
 
@@ -34,6 +39,8 @@ function read() {
   // saved data can come from a backup file: only numbers are kept as numbers
   const items = {}; for (const [k, v] of Object.entries(obj(s.items))) if (byId[k] && v && typeof v === 'object') items[k] = { n: +v.n || 0, ok: +v.ok || 0, run: +v.run || 0, last: +v.last || 0, miss: v.miss ? 1 : 0 };
   const seen = {}; for (const u of UNITS) seen[u.n] = (Array.isArray(s.seen?.[u.n]) ? s.seen[u.n] : []).map(Number).filter((i, k, l) => Number.isInteger(i) && i >= 0 && i < u.lesson.length && l.indexOf(i) === k);
+  // a step that was split: who has read the old one has read both parts
+  for (const u of UNITS) for (const l of u.lesson) if (l.since > (+s.les || 0) && seen[u.n].includes(l.was) && !seen[u.n].includes(l.k)) seen[u.n].push(l.k);
   const cards = {}; for (const [k, v] of Object.entries(obj(s.cards))) if (/^\d+-\d+$/.test(k) && v && typeof v === 'object') cards[k] = { box: Math.min(4, Math.max(0, Math.trunc(+v.box) || 0)), last: +v.last || 0 };
   const okList = (l) => (Array.isArray(l) ? l.filter((x) => x && byId[x.id] && Number.isSafeInteger(+x.seed) && +x.seed > 0) : []);
   // a = the answer that was given (its place in the list, or one place for each line). After an update it may not fit any more.
@@ -62,7 +69,7 @@ globalThis.addEventListener?.('storage', (ev) => {
 });
 export function save() {
   const done = Object.values(S.items).filter((x) => x.ok > 0).length;
-  saveObj(KEY, { ...S, ver: VER, done, total: ITEMS.length });
+  saveObj(KEY, { ...S, ver: VER, les: LES, done, total: ITEMS.length });
 }
 
 // ---- new questions and new numbers. The version of a question is seed % versions (variations.js) ----
@@ -102,6 +109,7 @@ export function mark(id, ok) {
   save();
   return give;
 }
+export const sawStep = (u, i) => S.seen[u.n].includes(u.lesson[i].k); // i = its place in the lesson today
 export const unitStats = (u) => { const lv = u.items.map((it) => level(it.id)); return { lv, done: u.items.filter((it) => S.items[it.id]?.ok > 0).length, total: u.items.length, seen: S.seen[u.n].length, lessons: u.lesson.length }; };
 
 // ---- choose questions: first the ones you got wrong, then new ones, then the ones you may have forgotten ----
