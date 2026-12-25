@@ -10,7 +10,7 @@ import { lookup } from './lookup.js';
 import { toolOf, toolsHTML, wireTools, howHTML, solution, scriptOf } from './tools.js';
 import { checkCalc, hintsFor, fmt, num, minus, partWhy, orderWhy, xlLine, xlList, xlNote } from './kit.js';
 import { place } from './cells.js';
-import { wireAsk, askQuestion, cellsText } from '../askai.js';
+import { wireAsk, hasAsk, ASK_LATER, askQuestion, askCard, cellsText } from '../askai.js';
 
 // the course's own stylesheet; wait for it (at most 2 seconds) so that nothing flashes without style
 await new Promise((ok) => {
@@ -349,7 +349,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
   const body = { mc: mcHTML, calc: calcHTML, read: readHTML, order: orderHTML }[q.kind](q);
   const seen = [q.q, q.label, q.table, ...(q.o || []).map((o) => o.t), ...(q.parts || []).flatMap((p) => [p.label, ...p.o]), ...(q.list || [])].join(' ; '); // what stands on the page before the answer
   const card = `<div class="panel imaq1 prose"><p class="imaqt" id="qt">${nb(q.q)}</p>${q.fig || ''}${q.table || ''}${lookup(x.id)}${body}${wordsHTML(imaWords(seen, { before: it.u }))}<div class="imafb" id="fb" role="status"></div></div>`, notes = lesson ? '' : ctx.notesHTML(`ima/${x.id}`);
-  const below = `<div id="askai"></div><div id="hints"></div>${calc ? `<div class="panel solution imasol hidden" id="solution"></div>` : ''}<div id="deep"></div>${calc ? '' : notes}`, report = `<p class="reportrow">${ctx.reportButton()}</p>`;
+  const below = `<div id="askai">${ASK_LATER}</div><div id="hints"></div>${calc ? `<div class="panel solution imasol hidden" id="solution"></div>` : ''}<div id="deep"></div>${calc ? '' : notes}`, report = `<p class="reportrow">${ctx.reportButton()}</p>`;
   // a calculation has a spreadsheet: beside the question as in the other courses, in a lesson under it
   box.innerHTML = !calc ? card + below + report : lesson ? `${card}${toolsHTML(toolOf(st))}${below}${report}` : `<div class="exgrid"><div class="left">${card}${below}</div><div class="rightcol">${toolsHTML(toolOf(st))}${notes}</div></div>`;
   if (calc && !lesson) $('#fbbar').insertAdjacentHTML('beforebegin', report); // at the top right, as in the other courses
@@ -389,7 +389,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
   };
   let ans = null; // what the student picked: onDone gets it, so that the page can show it again later
   // "Ask AI": from the first answer on, also when the page comes back with an old answer
-  const showAsk = () => { const el = $('#askai', box); if (!el || el.childElementCount) return;
+  const showAsk = () => { const el = $('#askai', box); if (!el || hasAsk(el)) return;
     wireAsk(el, () => {
       const about = { ans, title: named(it) ? it.title : '' }; if (!calc) return askQuestion(q, about);
       const t = toolOf(st), p = sheet.read((v) => parseAnswer(v.replace('−', '-'))), c = !p || p.error ? null : q.pct ? [p.v, ...(p.alt !== undefined ? [p.alt] : []), ...(!p.pct && Math.abs(p.v) < 1 ? [p.v * 100] : [])] : candidates(p, 'num');
@@ -664,7 +664,8 @@ function cards(which) {
     if (!queue.length) { document.onkeydown = null; el.innerHTML = `<div class="panel imacard"><p class="imaf">All ${start} cards done.</p><p class="muted">You knew ${start - missed.size} of ${start} at once. The cards come back after some time, so that you do not forget them.</p><a class="btn primary" href="${u ? `#/ima/u/${u.n}` : '#/ima'}">Done</a></div>`; return; }
     const c = queue[0];
     el.innerHTML = `<p class="muted small">${all ? 'Nothing to repeat right now, but you can go through them again. ' : ''}${queue.length} left · unit ${c.u.n}<span class="imakeys"> · <span class="kbd">Space</span> turns, <span class="kbd">1</span> not yet, <span class="kbd">2</span> I knew it</span></p><button type="button" class="panel imacard ${open ? 'open' : ''}" ${open ? 'disabled' : ''}><span class="imaf">${c.f}</span>${open ? `<span class="imab">${c.b}</span>` : '<span class="muted small">Tap to see the answer</span>'}</button>
-      <div class="checkrow">${open ? '<button class="btn ghost big" id="no">Not yet</button><button class="btn primary big" id="yes">I knew it</button>' : ''}</div>`;
+      <div class="checkrow">${open ? '<button class="btn ghost big" id="no">Not yet</button><button class="btn primary big" id="yes">I knew it</button>' : ''}</div>${open ? '<div id="cardask"></div>' : ''}`;
+    if (open) wireAsk($('#cardask', el), () => askCard(c.f, c.b), ctx.toast, 'card');
     if (el.dataset.used) $(open ? '#yes' : '.imacard', el).focus({ preventScroll: true }); // keyboard and screen reader stay on the card
     const turn = () => { open = true; el.dataset.used = 1; draw(); };
     // the card goes one step up only when it was time for it: four rounds in one evening are one step, not four

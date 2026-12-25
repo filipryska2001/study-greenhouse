@@ -5,6 +5,7 @@
 // PLSpredict with 10 folds and 10 repetitions, NCA with 10,000 permutations. Not in SmartPLS.
 import { pathModel } from './figs.js';
 import { minus } from './kit.js';
+import { wireAsk, askOral, askWrite } from '../askai.js';
 
 const D = {
   got: 231, missing: 11, same: 8, n: 212,
@@ -103,11 +104,13 @@ export function reportPage({ app, ctx, crumbs, uLink, UNITS, rest }) {
     <section class="panel imatext prose"><h2>The model</h2>${model()}</section>`}
     <section class="panel imatext prose"><h2>${last ? 'What we know' : 'The output'}</h2>${s.out()}</section>
     <section class="panel imatext prose"><h2>What we check</h2><ul>${s.check().map((t) => `<li>${t}</li>`).join('')}</ul></section>
-    <section class="panel imatext prose"><h2>The report text</h2><div id="try"><p>Try it in your head first. What would you write?</p><button type="button" class="btn primary" id="show">Show the text for the report</button></div><div class="imaex" id="text" tabindex="-1" hidden>“${nb(s.text()).replace(/^./, (c) => c.toUpperCase())}”</div></section>
-    ${ask.length ? `<h2>The examiner may ask</h2>${ask.map(([q, a]) => `<details class="panel imaoral"><summary>${q}</summary><p>${a}</p></details>`).join('')}` : ''}
+    <section class="panel imatext prose"><h2>The report text</h2><div id="try"><p>Try it in your head first. What would you write?</p><button type="button" class="btn primary" id="show">Show the text for the report</button></div><div class="imaex" id="text" tabindex="-1" hidden>“${nb(s.text()).replace(/^./, (c) => c.toUpperCase())}”</div><div id="askai"></div></section>
+    ${ask.length ? `<h2>The examiner may ask</h2>${ask.map(([q, a]) => `<details class="panel imaoral"><summary>${q}</summary><p>${a}</p><div class="oralask"></div></details>`).join('')}` : ''}
     <details class="panel imaall"><summary>For your own report</summary><p>Fill the gaps with your own words and numbers:</p><p class="imaex">${s.own.replace(/_{1,2}/g, '<span class="imagap">gap</span>')}</p></details>
     ${last ? `<div class="panel imatext prose"><p>Do you want to do it all yourself? Take the data, build the model in SmartPLS and compare.</p>${file}</div>` : ''}</div>
     ${ctx.feedbackBar(`${i ? `<a class="btn ghost big" href="#/ima/report/${i}">← Back</a>` : ''}<a class="btn primary big" href="${last ? '#/ima/oral' : `#/ima/report/${i + 2}`}">${last ? 'Train the oral' : 'Next step'} →</a>`)}`;
   ctx.setFeedback('', last ? 'This was the last step' : `Next: ${STEPS[i + 1].t}`, last ? 'Now practise to defend it out loud.' : 'Nothing here counts as a test. Just read and compare.');
-  $('#show').onclick = () => { $('#try').hidden = true; const t = $('#text'); t.hidden = false; t.focus({ preventScroll: true }); t.scrollIntoView({ block: 'nearest', behavior: ctx.reduceMotion() ? 'auto' : 'smooth' }); };
+  // "Ask AI": under a question of the examiner when it is opened, and under the report text
+  app.querySelectorAll('.oralask').forEach((el, k) => el.parentElement.addEventListener('toggle', () => { if (!el.childElementCount) wireAsk(el, () => askOral(...ask[k]), ctx.toast, 'question'); }));
+  $('#show').onclick = () => { wireAsk($('#askai'), () => askWrite(`<p>What would you write in the report for this step: “${s.t}”</p>${s.out()}`, nb(s.text())), ctx.toast, 'text'); $('#try').hidden = true; const t = $('#text'); t.hidden = false; t.focus({ preventScroll: true }); t.scrollIntoView({ block: 'nearest', behavior: ctx.reduceMotion() ? 'auto' : 'smooth' }); };
 }

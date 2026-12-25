@@ -103,6 +103,7 @@ console.log(`Mock exam: ${SEEDS} exams.`);
     readable(A.askExercise(e.gen(c.rng(seedOf(1))), { course: 'x', title: c.esc(e.title), mine: (a) => (a.kind === 'choice' ? a.options[0] : '1'), ok: [] }), `${dir}${f} ${e.id}`);
   for (let s = 1; s <= 40; s++) buildExam(seedOf(s)).problems.forEach((pr, pi) => readable(A.askProblem(pr, pi, { mc: {}, texts: {}, inputs: {} }, () => false), `the mock exam, ${pr.pool || 'multiple choice'}`));
   const bank = await js('ima/bank.js'), vary = await js('ima/variations.js'); await vary.load(bank.UNITS.map((u) => u.n)).catch(() => {});
+  for (const u of bank.UNITS) { u.cards.forEach(([f, b]) => readable(A.askCard(f, b), `card ${u.n}: ${f}`)); (u.oral || []).forEach(([q, a]) => readable(A.askOral(q, a), `oral question: ${q}`)); }
   for (const it of bank.ITEMS) { const q = bank.makeQ(it.id, seedOf(1)); readable(A.askQuestion(q, { title: it.title, ans: q.kind === 'mc' ? 0 : q.kind === 'read' ? q.parts.map(() => 0) : q.kind === 'order' ? q.mix : null, num: '1', ok: false, shown: '2' }), `Market Analytics ${it.id}`); readable(A.askQuestion(bank.testQ({ id: it.id, seed: seedOf(1), part: 0 }), { ans: null }), `Market Analytics ${it.id} in the mock exam`); }
 }
 

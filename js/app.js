@@ -1,5 +1,5 @@
 import { openReport, reportButton } from './report.js';
-import { wireAsk, askExercise } from './askai.js';
+import { wireAsk, hasAsk, ASK_LATER, askExercise } from './askai.js';
 import { rng, newSeed, parseAnswer, close as closeTo, candidates, fmtAnswer, esc } from './core.js';
 // The start page ("Choose your course") does not need the lectures or the spreadsheet, so they are not part of the first download.
 // loadCourse() fetches them: at once when the page opens inside the course, otherwise in the background right after the start page shows.
@@ -330,7 +330,7 @@ function questionHTML(ex, inputs, extra = '') {
               <div class="fb" id="fb${i}"></div>
             </div>`).join('')}
         </div>
-        <div id="askai"></div>
+        <div id="askai">${ASK_LATER}</div>
         <div class="panel hints" id="hints"></div>
         <div class="panel solution hidden" id="solution">
           <h3>Step-by-step solution</h3>
@@ -1191,7 +1191,7 @@ function renderExercise(l, e) {
 
   const q = wireQuestion(ex, st, persist, { lec: l.n, id: e.id, dir: l.course.dir });
   document.getElementById('roundSkip')?.addEventListener('click', (ev) => { ev.preventDefault(); openKeyed(nextUp); });
-  const showAsk = () => { const el = document.getElementById('askai'); if (!el.childElementCount) wireAsk(el, () => q.asked({ course: courseName(), title: esc(e.title) }), toast); };
+  const showAsk = () => { const el = document.getElementById('askai'); if (!hasAsk(el)) wireAsk(el, () => q.asked({ course: courseName(), title: esc(e.title) }), toast); };
   const goNext = document.getElementById('goNext'), checkBtn = document.getElementById('checkBtn'), solBtn = document.getElementById('solBtn');
   const check = () => {
     const res = q.grade(true);
@@ -1245,6 +1245,7 @@ function renderExercise(l, e) {
     if (chip) { chip.className = `lvchip lv${now.lv}`; chip.textContent = now.name; }
     if (dot) dot.className = `lv${now.lv} cur`;
   };
+  if (Object.values(st.checked || {}).some((v) => String(v ?? '').trim())) showAsk(); // answered before, and now opened again
   checkBtn.onclick = check;
   // Enter checks; once everything is right, Enter goes on (like the Continue button in learning apps)
   q.inputs.forEach((inp) => inp.addEventListener('keydown', (ev) => {

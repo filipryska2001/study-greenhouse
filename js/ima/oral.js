@@ -4,6 +4,7 @@
 // Nothing here counts for solved, mastered or the daily goal.
 import { S, save } from './bank.js'; // S changes when another tab saves, so it is always read from there
 import { rng, newSeed } from '../core.js';
+import { wireAsk, askOral } from '../askai.js';
 
 const N = 5, MIN = 10, MINE = 3; // questions and minutes of a round, and at most so many about the own report
 const ROUND = 'rfl-ima-oral'; // the open round, only in this browser tab: { ids, i, start, r: { key: 0 or 1 }, open, end }
@@ -60,7 +61,12 @@ function note(k, type, ex) {
 
 const chip = (k) => { const b = boxes()[k]; return b ? `<span class="lvchip lv${b.box ? 2 : 1}">${b.box ? 'I could say it' : 'Not yet'}</span>` : ''; };
 const answer = (x) => (x.points ? `<p><b>A good answer has:</b></p><ul>${x.points.map((p) => `<li>${p}</li>`).join('')}</ul>` : `<p>${x.a}</p>`);
-const row = (x, i, open = false) => `<details class="panel imaoral" ${open ? 'open' : ''}><summary><span class="exnum" aria-hidden="true">${i + 1}</span><span>${x.q}</span>${chip(x.k)}</summary>${answer(x)}</details>`;
+const row = (x, i, open = false) => `<details class="panel imaoral" data-q="${x.k}" ${open ? 'open' : ''}><summary><span class="exnum" aria-hidden="true">${i + 1}</span><span>${x.q}</span>${chip(x.k)}</summary>${answer(x)}<div class="oralask"></div></details>`;
+// "Ask AI" comes under a question when it is opened. all() = the questions with their answers
+const askRows = (ctx, page, all) => page.addEventListener('toggle', (ev) => {
+  const el = ev.target.open && ev.target.dataset.q && ev.target.querySelector('.oralask'), x = el && !el.childElementCount && all().find((y) => y.k === ev.target.dataset.q);
+  if (x) wireAsk(el, () => askOral(x.q, answer(x)), ctx.toast, 'question');
+}, true);
 const load = () => { try { const R = JSON.parse(sessionStorage.getItem(ROUND)); return R && Array.isArray(R.ids) && R.ids.length && R.start > 0 && R.r && typeof R.r === 'object' ? { ...R, i: Math.max(0, Math.trunc(+R.i) || 0) } : null; } catch (_) { return null; } };
 const keep = (R) => { try { sessionStorage.setItem(ROUND, JSON.stringify(R)); } catch (_) { /* then a reload ends the round */ } };
 const left = (R) => Math.max(0, Math.min(MIN * 60000, R.start + MIN * 60000 - Date.now()));
@@ -115,6 +121,7 @@ function start(api, list) {
     ctx.toastUndo('Your answers are deleted.', () => { mine(); S.oral.me = was; Object.assign(boxes(), marks); save(); if ($('#own')?.isConnected) put(was); });
   };
   $('#go').onclick = () => newRound(api, list);
+  askRows(ctx, $('.imalesson'), () => [...list, ...ownList(ctx.esc)]);
   draw();
 }
 
@@ -129,8 +136,9 @@ function round(api, list, R) {
     <div class="imatop"><p class="eyebrow">Question ${R.i + 1} of ${n}</p><span class="examclock" id="oclk" role="timer" aria-label="Time left"></span></div>
     <p class="muted small" id="late" role="status"></p>
     <section class="panel imatext">${x.points ? '<span class="lvchip lv2">Your report</span>' : ''}<h1 class="imaoq" tabindex="-1">${x.q}</h1><p class="muted">Say it out loud: what you did, why, and the weak point.</p>
-      <div id="ans" class="imaans" tabindex="-1" hidden>${x.points ? '' : '<p><b>Model answer</b></p>'}${answer(x)}</div></section></div>
+      <div id="ans" class="imaans" tabindex="-1" hidden>${x.points ? '' : '<p><b>Model answer</b></p>'}${answer(x)}<div id="askai"></div></div></section></div>
     ${ctx.feedbackBar('<button type="button" class="btn primary big" id="show">Show the model answer</button><button type="button" class="btn ghost big hidden" id="no">Not yet</button><button type="button" class="btn primary big hidden" id="yes">I could say it</button>')}`;
+  wireAsk($('#askai'), () => askOral(x.q, answer(x)), ctx.toast, 'question'); // hidden together with the answer
   if (x.points) $('#show').textContent = 'Show the points';
   const key = (k) => `<span class="kbd">${k}</span>`, rate = (ok) => {
     const p = boxes()[x.k] ||= { box: 0, last: 0 }; p.box = ok ? Math.min(4, p.box + 1) : 0; p.last = Date.now(); save();
@@ -165,4 +173,5 @@ function done(api, list, R, of) {
     <div class="checkrow"><button type="button" class="btn primary" id="go">${N} more questions</button><a class="btn ghost" href="#/ima/oral">Done</a></div></section>
     ${no.length ? `<h2>Not yet</h2><p class="muted">These come first next time. Read the answer, then say it again in your own words.</p>${no.map((k, i) => row(of(k), i)).join('')}` : ''}</div>`;
   app.querySelector('#go').onclick = () => newRound(api, list);
+  askRows(ctx, app.querySelector('.imalesson'), () => R.ids.map(of));
 }

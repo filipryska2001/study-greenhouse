@@ -1773,4 +1773,8 @@ html { -webkit-tap-highlight-color: color-mix(in srgb, var(--sage) 16%, transpar
 .askai.short { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); } .askai.short > div:first-child { flex: 0 1 auto; }
 #askai:not(:empty) { margin-top: 16px; }
 .askai .asksaid { flex: 1 1 100%; } .askai .asksaid:empty { display: none; }
-@media print { .askai { display: none; } }
+.askwait { margin: 0 4px; }
+.oralask { margin-left: 44px; } #cardask .askai { justify-content: center; border: 0; }
+@media (max-width: 560px) { .oralask { margin-left: 0; } }
+.imaoral .askai p { margin: 0; }
+@media print { .askai, .askwait { display: none; } }
