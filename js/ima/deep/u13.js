@@ -77,11 +77,12 @@ There are two common ways to draw a line on top of the dots.
 Which one do you take?
 
 - <b>Few levels</b>, like a 1 to 5 scale: stairs. The dots sit on a few columns, so stairs fit naturally.
-- <b>Many levels</b>, like construct scores from PLS-SEM, age or sales: the straight line. It is smoother, and single people matter less.
+- <b>Many levels</b>, like age or sales: the straight line, if the edge of the dots looks straight. Single people matter less.
+- <b>Scores from PLS-SEM:</b> they have many levels, but they come from answers with few levels. So you must choose and give a reason. In articles that join PLS-SEM and NCA you often see the stairs.
 
-> <b>Example:</b> you ask one question about trust with 1 to 5 points. There are only 5 possible X values: take CE-FDH. Later you use trust scores with values like 3.27 and 4.81: take CR-FDH.
+> <b>Example:</b> you ask one question about trust with 1 to 5 points. There are only 5 possible X values: take CE-FDH. Later you use trust scores with values like 3.27 and 4.81: look at the edge. Straight edge: CR-FDH is possible. Steps or bends: CE-FDH.
 
-The empty area is not exactly the same for both, so d is a bit different too. In a good study both lead to the same conclusion. Many researchers run both and report it. This is called a robustness check.
+The empty area is not exactly the same for both, so d is a bit different too. Run both, report both, and say which one you use and why. This is called a robustness check. In a good study both lead to the same conclusion.
 
 <b>Memory trick:</b> C<b>R</b> has the R of <b>r</b>uler, and with a ruler you draw a straight line. C<b>E</b> has an E, and the letter E looks like steps.`],
     d: ['The effect size d and how to calculate it', `
@@ -108,7 +109,7 @@ A single number is never enough. You may only call X necessary when all three po
 Why do you need both numbers? They protect you from different mistakes. With many people, a tiny corner can be significant, but it is not important. With few people, a big corner can be empty only because there are not enough dots to fill it.
 
 > <b>Example 1:</b> d = 0.06, p = 0.01. Real, but too small. Not necessary in a way that matters.
-> <b>Example 2:</b> d = 0.19, p = 0.16. Big, but it can be luck. Not shown.
+> <b>Example 2:</b> d = 0.19, p = 0.16. The size is fine, but it can be luck. Not shown.
 > <b>Example 3:</b> d = 0.22, p = 0.003, and a good theory. Necessary.
 
 And the theory? Shoe size and reading skills of children: nobody with tiny shoes reads very well. The corner is empty, d is big and p is small. But small shoes do not block reading. Both depend on the age. Only thinking can tell you this, not a number.
@@ -261,11 +262,11 @@ The steps go from thinking, to seeing, to measuring, to using.
 - <b>1. Hypothesis.</b> Write it with the right words: "Trust is <b>necessary for</b> high loyalty." Not "trust has a positive effect", because this is a PLS-SEM hypothesis.
 - <b>2. Data.</b> Collect it, or use the scores from PLS-SEM.
 - <b>3. Scatter plot.</b> Look with your own eyes: is the upper left corner empty? Are there strange dots?
-- <b>4. Ceiling line.</b> Stairs for few levels, a straight line for many.
+- <b>4. Ceiling line.</b> Stairs for few levels or an uneven edge, a straight line for many levels and a straight edge.
 - <b>5. d and p.</b> Is the corner big enough, and is it more than luck?
 - <b>6. Bottleneck table.</b> How much do you need for which level?
 
-> <b>Example of a result in a report:</b> "Trust is a necessary condition for loyalty (CR-FDH, d = 0.23, p = 0.002). To reach 80% of the loyalty range, a customer needs at least 35% of the trust range."
+> <b>Example of a result in a report:</b> "Trust is a necessary condition for loyalty (CE-FDH, d = 0.23, p = 0.002). To reach 80% of the loyalty range, a customer needs at least 35% of the trust range."
 
 Why do you look at the plot before you calculate? A number can hide problems. You see a data mistake or an outlier in the plot in one second.
 

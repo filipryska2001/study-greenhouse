@@ -174,7 +174,7 @@ Q MICOM fails at step 2. What do you do?
 - Pool the data | For this you need all three steps.
 - Delete one country and compare | With one country there is nothing to compare.
 Q In step 2, the correlation of the two lists of scores is <b>0.97</b>, and the permutation test gives <b>p = 0.01</b>. What does this say?
-! The test asks: is the correlation really lower than 1? A small p says yes.
+! The test asks: is the correlation really lower than 1? Compare p with 0.05.
 + Step 2 failed, so do not compare the paths | p is below 0.05, so 0.97 is really lower than 1. The construct is not built in the same way.
 - Step 2 is OK, because p is below 0.05 | For a path a small p is what you want. Here it is the other way round: you want 0.05 or higher.
 - Step 2 is OK, because 0.97 is above 0.95 | There is no such limit. The permutation test decides.
@@ -185,7 +185,6 @@ Q In step 2, the correlation of the two lists of scores is <b>0.999</b>, and the
 - Step 2 failed, because p is above 0.05 | Here you want a high p. A p below 0.05 would mean that the correlation is really lower than 1.
 - Both groups have the same average on this construct | You see this in step 3.
 - 99.9% of the people agree | It is a correlation of scores.
-- The path is 0.999 | It is not a path.
 
 @12-micom2 ! Partial = steps 1 and 2. Full = all three.
 Q Which MICOM steps must be OK before you may <b>pool</b> the data (put it in one file)?
@@ -359,7 +358,7 @@ Q A path is 0.00 for all people together. You are surprised, because your theory
 + If there are hidden groups with opposite effects | A plus and a minus can cancel out.
 - If the path changes when you take a level of 10% | The level only changes the judgement. The path stays the same.
 - If 0.00 is above 0.708 | This is the limit for loadings.
-- If the outcome overlaps with itself, with the VIF | The VIF is about predictors that overlap, not about the outcome.
+- If the VIF of the outcome is above 5 | The VIF is about predictors that overlap, not about the outcome.
 Q Which step comes <b>after</b> you have turned hidden groups into known ones?
 ! Now you know who is in which group. What was the tool for known groups?
 + You can compare their paths, for example with MGA | Now you know who belongs where.
