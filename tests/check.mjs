@@ -157,6 +157,25 @@ for (const [t] of bank.TIPS) if (!asked.some((q) => q.includes(t))) warn(`Market
   is(q.sheet[0][0].slice(1).join() !== '4,2,2,4' || (told.includes('=AVERAGE(B1:E1)') && !told.includes('=AVERAGE(B1:C1)')), 'a wrong range in 3-sd gets wrong advice', told);
   // the right answer with too few decimals is not counted, and no mistake is named that nobody made
   const f = kit.checkCalc({ dp: 3, value: 0.2236, steps: [{ t: 'Multiply', v: 0.2236, open: '' }], mist: [[0.22, 'the direct effect']] }, [0.22]); is(!f.ok && /too few decimals/.test(f.msg), 'a right answer with 2 decimals gets a wrong reason', f.msg);
+  // "Explain my mistake" must read like English: every step has a noun as its name, and a wrong sheet gives a repair that works
+  const COMMAND = /^(take|find|divide|multiply|add|square it|square the|square every|subtract|work|count|the|an?) /i, NOISE = /\bthe (take|find|divide|multiply|add|square it|square the|square every) /i;
+  for (const it of bank.ITEMS) if (it.kind === 'calc') for (let v = 0; v < vary.versions(it); v++) {
+    const q = bank.makeQ(it.id, vary.versions(it) * 7 + v), w = `${it.id} version ${v}`, home = {}; q.sheet[0].forEach((row, i) => row.forEach((x, k) => { home['ABCDEFGH'[k] + (i + 1)] = String(x); }));
+    q.steps.forEach((s, i) => { if (!s.n) warn(`Market Analytics ${w}: step ${i + 1} has no short name (n)`, s.t); else if (COMMAND.test(s.n) || /[.:]$/.test(s.n)) fail(`Market Analytics ${it.id}: the name of step ${i + 1} is not a noun`, s.n); });
+    const end = q.xl[q.xl.length - 1].cell, right = Object.fromEntries(q.xl.map((x) => [x.cell, x.f]));
+    for (const x of q.xl) for (const [a, b] of [[/\//, '*'], [/\*/, '/'], [/\+/, '-'], [/\^2/, ''], [/SQRT|SUMSQ/, 'SUM']]) {
+      const f = x.f.replace(a, b), m = new SheetModel({ ...home, ...right, [x.cell]: f }), got = m.value(end); if (f === x.f || typeof got !== 'number' || Math.abs(got - q.value) < 1e-6) continue;
+      const h = sheet.explainWith(explain, SheetModel, q, m, end), t = strip(h); scan(t, `Explain in ${w}`, v); if (NOISE.test(t)) fail(`Market Analytics ${it.id}: "Explain my mistake" uses a command as a name`, t.slice(0, 300)); if (!t.includes(x.cell)) fail(`Market Analytics ${it.id}: "Explain my mistake" does not name the wrong cell ${x.cell}`, `${f}: ${t.slice(0, 200)}`);
+      break;
+    }
+    // the whole calculation in one cell is the same calculation
+    const one = new SheetModel({ ...home, H9: place(q, home, SheetModel).one }).value('H9'); if (Math.abs(one - q.value) > 1e-9 * Math.max(1, Math.abs(q.value))) fail(`Market Analytics ${it.id}: the calculation in one cell gives another answer`, `${one} instead of ${q.value}`);
+  }
+  // the number of a typical mistake gets the text of that mistake, and a good formula instead of a strange one
+  const told2 = (id, cells, cell) => { const z = bank.makeQ(id, 77), d = {}; z.sheet[0].forEach((row, i) => row.forEach((x, k) => { d['ABCDEFGH'[k] + (i + 1)] = String(x); })); return strip(sheet.explainWith(explain, SheetModel, z, new SheetModel({ ...d, ...cells }), cell)); };
+  for (const [id, cells, cell, want] of [['8-flroot', { B2: '=B1/2' }, 'B2', '=SQRT(B1)'], ['8-flroot', { B2: '=B1' }, 'B2', 'This is the AVE itself'], ['5-residcalc', { B5: '=(B1+B2)*B3', B6: '=B4-B5' }, 'B6', '=B1+B2*B3'], ['8-ave', { B2: '=AVERAGE(B1:D1)' }, 'B2', 'You forgot to square'], ['8-ave', { B2: '=SUM(B1^2:D1^2)' }, '0.9', 'Put the power after the range'], ['7-inverse', { B1: '2,486', B3: '=B1/B2' }, 'B3', 'Type 2.486 with a point']]) { const t = told2(id, cells, cell); is(t.includes(want), `"Explain my mistake" in ${id} does not say: ${want}`, t.slice(0, 300)); }
+  // a minus number: ABS or another sign is only right by chance
+  for (let s = 77; s < 100; s++) { const z = bank.makeQ('11-simple', s), i = z.sheet[0][1][1]; if (i < 0) { const d = { A1: 'a', B1: String(z.sheet[0][0][1]), A2: 'b', B2: String(i), B3: z.xl[0].f.includes('+') ? '=B1-B2' : '=B1-ABS(B2)' }, t = strip(sheet.explainWith(explain, SheetModel, z, new SheetModel(d), 'B3')); is(t.includes(`instead: ${z.xl[0].f}`), 'a dropped minus sign in 11-simple gets a formula that fits only these numbers', t.slice(0, 300)); } }
   // saved work: other words in the question do not matter, other numbers do. Also for work from before the field k was there
   const k = { seed: 1, k: sheet.workKey(q), q: 'x' }, o = { seed: 1, q: q.q.replace(/[a-z]{4,}/g, 'word') }, other = bank.makeQ('3-sd', 79);
   is(sheet.fitsWork(k, q) && sheet.fitsWork(o, q), 'saved work is thrown away when only the words of its question change', q.q);

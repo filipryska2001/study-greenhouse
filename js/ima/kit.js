@@ -10,7 +10,7 @@
 //         slips = [[a, b, 'text']]: shown when step a stands after step b (it must come before)
 //   calc.limits = [low, high, 'text']: shown when the number is outside what is possible
 // Optional, without them all stays as it is:
-//   step.n      a short name for the result of a step ('mean', 'sum of the squares'), used when a mistake is explained
+//   step.n      a short name for the result of a step ('mean', 'sum of the squares'), used when a mistake is explained. Default: NOUNS below
 //   calc.verdict = (value, text) => 'sentence': what this number means ('0.470 is below 0.50, so ...'). text = the value as it is shown.
 //         Shown under the result and after the right answer, never before
 //   calc.task   set by cal(..., { tasks: n }): this version asks for something else than version 0 (then SmartPLS only shows the numbers)
@@ -69,6 +69,33 @@ export const mc = (id, q, right, wrong, why, hint) => ({ id, kind: 'mc', title: 
 export const mcg = (id, title, make, own) => ({ id, kind: 'mc', title, fresh: true, own, gen: (r, v = 0) => { const m = make(r, v); return { kind: 'mc', q: m.q, fig: m.fig, table: m.table, why: m.why, hint: m.hint, o: opts(r, m.right, m.wrong, m.why) }; } });
 // the steps as Excel formulas with their cells: [{ cell: 'B2', f: '=AVERAGE(B1:E1)' }, ...]
 const excel = ([rows, fs]) => { const at = (k) => `B${rows.length + k}`; return fs.map((f, i) => ({ cell: at(i + 1), f: f.replace(/\{(\d)\}/g, (_, k) => at(+k)) })); };
+// the short name (step.n) of every step, where the unit file has none. The steps of another task (k > 0) have their own names
+const NOUNS = {
+  '3-sd': ['mean', 'sum of the squared distances', 'variance', 'standard deviation'],
+  '3-z': ['distance from the mean', 'z-value'],
+  '4-t': ['t-value'],
+  '5-predict': ['trust part', 'quality part', 'expected loyalty'],
+  '5-residcalc': ['value from the line', 'residual'],
+  '5-adjr2': ['unexplained part', 'penalty', 'unexplained part after the penalty', 'adjusted R²'],
+  '5-vif': ['tolerance', 'VIF'],
+  '6-explained': ['explained share', 'explained variance in percent'],
+  '6-comm': ['square of the first loading', 'square of the second loading', 'square of the third loading', 'communality'],
+  '7-inverse': ['result of the division', 'number of people'],
+  '8-indrel': ['explained share'],
+  '8-ave': ['sum of the squared loadings', 'AVE'],
+  '8-cr': ['squared sum of the loadings', 'sum of the errors', 'composite reliability'],
+  '8-alpha': ['sum of the variances', 'result of the bracket', 'alpha value'],
+  '8-htmtcalc': ['product of the "inside" numbers', 'root of the "inside" numbers', 'HTMT value'],
+  '8-flroot': ['square root of the AVE'],
+  '9-t': ['t-value'],
+  '10-total': ['indirect effect', 'total effect'],
+  '10-f2': ['fall in R²', 'unexplained part', 'f² value'],
+  '11-indirect': ['indirect effect'],
+  '11-vaf': ['indirect effect', 'total effect', 'share of the indirect effect'],
+  '11-simple': ['effect of satisfaction'],
+  '12-perf': ['distance from the lowest answer', 'length of the scale', 'performance score'],
+  '13-scope': ['scope', 'effect size d'],
+};
 // a small calculation. make(r) gives { q, table, sheet, label, steps, dp, up, pct, mist: [[value, message]], hints: [start, what is what] }
 // Numbers where a typical mistake gives (almost) the right answer are thrown away, so a wrong method never counts as right.
 // tasks: n = the last n of the 11 versions ask for something else with the same idea. There make(r, k) gets k = 1 ... n, otherwise k = 0
@@ -76,7 +103,7 @@ const VERSIONS = 11;
 export const cal = (id, title, make, { tasks = 0 } = {}) => ({ id, kind: 'calc', title, fresh: true, tasks, gen: (r, v = 0) => {
   const k = Math.max(0, v - (VERSIONS - 1 - tasks)); let q;
   for (let i = 0; i < 60; i++) {
-    const m = make(r, k), steps = runSteps(m.steps), end = steps[steps.length - 1].v;
+    const m = make(r, k), steps = runSteps(m.steps.map((x, j) => (x.n || k || !NOUNS[id]?.[j] ? x : { ...x, n: NOUNS[id][j] }))), end = steps[steps.length - 1].v;
     q = { kind: 'calc', dp: 3, ...m, xl: excel(m.sheet), steps, value: m.up ? Math.ceil(end - 1e-9) : end };
     if (Math.abs(q.value) >= 0.02 && q.mist.every(([v]) => !near(v, q.value, q.dp) && !near(+v.toFixed(q.dp), q.value, q.dp))) break;
   }
@@ -112,7 +139,7 @@ const whole = (q) => q.up || q.dp === 0;
 export const fmt = (q, v = q.value) => minus(whole(q) ? String(Math.round(v)) : noMinusZero(v, q.dp)) + (q.pct ? '%' : '');
 // allowed: small rounding on the way, never less than one unit of the last asked decimal
 const near = (a, b, dp) => Math.abs(a - b) <= Math.max(1.1 * 10 ** -dp, 0.006 * Math.abs(b)) + 1e-12;
-const lower = (t) => (/^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t).replace(/\.$/, '');
+export const lower = (t) => (/^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t).replace(/\.$/, '');
 export function checkCalc(q, cands) {
   if (!cands || !cands.length) return { ok: false, empty: true, msg: 'Type a number first, for example 0.512.' };
   const hit = (v) => cands.some((c) => (whole(q) ? Math.abs(c - v) < 1e-6 : near(c, v, q.dp)));
@@ -145,6 +172,14 @@ export function checkCalc(q, cands) {
   if (cands.some((c) => Math.abs(c - q.value) <= 0.03 * Math.abs(q.value))) return { ok: false, msg: 'Very close. You probably rounded too early. Keep at least 4 decimals until the last step.' };
   if (q.limits && cands.every((c) => c < q.limits[0] || c > q.limits[1])) return { ok: false, msg: `${q.limits[2]} Start again with step 1: ${lower(S[0].t)}. <code>${esc(S[0].open)}</code>` };
   return { ok: false, msg: `Not right yet. Start again with step 1: ${lower(S[0].t)}. <code>${esc(S[0].open)}</code> Open the hints if you want more help.` };
+}
+
+// the text of the typical mistake that gives exactly this number, for "Explain my mistake". digits: the number was typed, so it is rounded
+export function mistakeOf(q, v, digits = null) {
+  if (typeof v !== 'number' || !isFinite(v) || checkCalc(q, [v]).ok) return '';
+  if (q.up) v = Math.ceil(v - 1e-9); // the mistakes are rounded up too
+  const m = (q.mist || []).find(([x]) => isFinite(x) && Math.abs(x - v) <= (digits === null ? 1e-6 * Math.max(1, Math.abs(x)) : 0.5 * 10 ** -digits + 1e-9));
+  return m && (digits === null || digits >= Math.min(q.dp, 2)) ? m[1] : '';
 }
 
 // The formulas in the spreadsheet. p = place() of cells.js: the cells as they are in the student's sheet right now.
