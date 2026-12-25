@@ -142,6 +142,8 @@ html.workview .imalesson > :is(.imabar, .imatop, .exhead, .lecpath) { grid-colum
 html.workview .imalesson .exbtns { flex-wrap: wrap; } @media (max-width: 1340px) { html.workview .imalesson .exbtns .btn { padding-inline: 9px; } }
 @media (max-width: 380px) { .imatw table.data { font-size: .8rem; } .imatw table.data td, .imatw table.data th { padding: 6px 4px; } }
 @media (max-width: 380px) { :root[data-course="ima"] .fbbar .btn.big { padding-inline: 8px; } }
+/* a bit of the last button must show, or nobody knows that the row can be swiped */
+@media (max-width: 380px) { :root[data-course="ima"] .imalesson .exbtns { gap: 6px; } :root[data-course="ima"] .imalesson .exbtns .btn { padding: 8px 10px; font-size: .86rem; } }
 /* phone on its side: a lower card, so that its two buttons fit under it */
 @media (max-height: 500px) { .imacard { min-height: 130px; padding: 16px; gap: 10px; } }
 .imalesson #card .checkrow { scroll-margin-bottom: 14px; }
@@ -170,7 +172,7 @@ html.workview .imalesson .exbtns { flex-wrap: wrap; } @media (max-width: 1340px)
 
 /* on paper: only the question or the lesson, over the whole page */
 @media print {
-  :root[data-course="ima"] :is(.top, .fbbar, .foot, #recapDlg, .reportrow, .skip, .exbtns, .imadots, .lecpath, .colsplit, .drwsplit, .crumbs, .imanext, .xpbtn, #solBtn, .imafbtn, .toolsw, body > :not(main, script)) { display: none !important; }
+  :root[data-course="ima"] :is(.top, .fbbar, .foot, #recapDlg, .reportrow, .skip, .exbtns, .imadots, .lecpath, .colsplit, .drwsplit, .crumbs, .imanext, .xpbtn, #solBtn, .imafbtn, .toolsw, .imawideb, .imatabs, .cellbtn, .sheethead button, .ribbon, body > :not(main, script)) { display: none !important; }
   :root[data-course="ima"] :is(body, main#app, .imalesson, .imalesson > #q, .exgrid, .left, .rightcol), :root[data-course="ima"] { display: block !important; width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important; position: static !important; margin: 0 !important; padding: 0 !important; }
   :root[data-course="ima"] .panel { box-shadow: none !important; break-inside: avoid; margin-top: 12px !important; } :root[data-course="ima"] :is(.imadeep, .imatext, .imaq1) { break-inside: auto; }
 }

@@ -42,10 +42,10 @@ function read() {
   const run = s.run && okList(s.run.list).length ? { title: String(s.run.title || 'Practice'), back: /^#\/ima[\w/-]*$/.test(s.run.back) ? s.run.back : '#/ima', list: okList(s.run.list).map((x) => ({ id: x.id, seed: +x.seed, again: x.again ? 1 : 0, r: x.r === 1 || x.r === 0 ? x.r : null, a: given(x.a) })), over: s.run.over ? 1 : 0, paper: s.run.paper ? 1 : 0, i: Math.max(0, Math.trunc(+s.run.i) || 0) } : null;
   const ex = obj(s.exam), cur = ex.cur && s.ver === VER && okList(ex.cur.list).length ? { list: okList(ex.cur.list).map((x) => ({ id: x.id, seed: +x.seed, part: +x.part || 0, a: Number.isInteger(x.a) ? x.a : null })), start: +ex.cur.start || Date.now(), min: +ex.cur.min || 60, i: Math.max(0, Math.trunc(+ex.cur.i) || 0), done: +ex.cur.done || 0, late: ex.cur.late ? 1 : 0 } : null;
   const hist = (Array.isArray(ex.hist) ? ex.hist : []).map(obj).map((x) => ({ pct: +x.pct || 0, n: +x.n || 0, at: +x.at || 0 }));
-  dropped = !cur && !!okList(ex.cur?.list).length && !ex.cur.done;
+  dropped = !cur && (s.lost === 1 || (!!okList(ex.cur?.list).length && !ex.cur.done)); // lost: kept in the saved progress, or the next save would forget it
   // which versions of a question the student has seen: one bit for each
   const vs = {}; for (const [k, v] of Object.entries(obj(s.vs))) if (byId[k] && Number.isInteger(v) && v > 0) vs[k] = v % 2 ** 30;
-  return { items, vs, seen, cards, run, exam: { cur, hist }, credit: +s.credit || 0, rep: +s.rep || 0 }; // rep = when the last repeat round was finished
+  return { items, vs, seen, cards, run, exam: { cur, hist }, credit: +s.credit || 0, rep: +s.rep || 0, lost: dropped ? 1 : 0 }; // rep = when the last repeat round was finished
 }
 export let S = read();
 export const reload = () => { S = read(); };

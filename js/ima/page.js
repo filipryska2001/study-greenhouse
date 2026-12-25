@@ -227,7 +227,7 @@ function home() {
     </section>`}
     <div class="sechead reveal"><h2>Your path</h2><span class="legend">${[['lv1', 'Tried'], ['lv2', 'Practised'], ['lv3', 'Mastered (right 3× in a row)']].map(([c, w]) => `<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><i class="${c}"></i>${w}</span>`).join(' ')}</span></div>
     ${H.examCard({ href: '#/ima/exam', eye: 'Ready to test yourself?', t: 'Mock exam', btn: late ? 'See your result' : cur ? 'Continue your exam' : 'Start a mock exam',
-      p: 'Multiple choice with a clock and no help, like the real test. New questions every time, and all the answers explained at the end.',
+      p: dropped ? 'The questions were updated while your test was open, so that test cannot go on. Please start a new one. Sorry!' : 'Multiple choice with a clock and no help, like the real test. New questions every time, and all the answers explained at the end.',
       facts: ['30 questions', '60 minutes', 'No notes, no calculator', ...(best ? [`Best so far: <b>${best}%</b>`] : [])] })}
     <section class="cards lecgrid">
       ${UNITS.map((u, i) => { const s = st[i], full = s.done === s.total;
@@ -524,7 +524,7 @@ function single(it, next = null, link = false) {
   // a question from this visit stands there again, with its answer. A calculation that is still open goes on with the same numbers
   const was = next ? null : lastQ(it.id), old = calc && workOf(it.id), mine = old && !next && old.seed > 0 && (was?.seed === old.seed || (!old.done && hasWork(old)));
   const on = mine ? workOf(it.id, old.seed, makeQ(it.id, old.seed)) : null, seed = on ? on.seed : next || was?.seed || freshSeed(it.id);
-  if (mine && !on && !old.done && hasWork(old)) { keepWork('_old', { ...old, id: it.id }); keepWork(it.id, null); ctx.toast('This question was updated, so you get a new one.', 5000); }
+  if (mine && !on && !old.done && hasWork(old)) { keepWork('_old', { ...old, id: it.id }); keepWork(it.id, null); ctx.toast('The numbers of this question changed in an update. Your open work does not fit any more, so you start with a new question.', 9000); }
   if (link && next && old && old.seed !== next && !old.done && hasWork(old)) { keepWork(it.id, null); ctx.toastUndo('You had open work on another version of this question.', () => { keepWork(it.id, old); keepLast(it.id, { seed: old.seed }); go(`#/ima/q/${it.id}`); }); }
   if (was?.seed !== seed) keepLast(it.id, { seed });
   const given = was?.seed === seed ? was.a ?? null : null, kind = KIND[makeQ(it.id, seed).kind];
@@ -686,7 +686,7 @@ function testStart() {
     try { await fetchTexts(UNITS.map((u) => u.n)); } catch (_) { if (here()) { say.textContent = was; ctx.toast('The questions did not load. Check your internet and try again.'); } return; } finally { testStart.busy = false; }
     if (!here()) return;
     if (running() && over(S.exam.cur)) { const give = grade(true); if (give) ctx.recordSolve(give); ctx.toast('The time of your last test was over. Its result is saved under “Your tests”.', 6000); }
-    const [n, min] = SIZES[b.dataset.s]; S.exam.cur = { list: buildTest(n), start: Date.now(), min, i: 0, done: 0, late: 0 }; save(); go('#/ima/exam/run');
+    const [n, min] = SIZES[b.dataset.s]; S.exam.cur = { list: buildTest(n), start: Date.now(), min, i: 0, done: 0, late: 0 }; S.lost = 0; save(); go('#/ima/exam/run');
   }; });
 }
 function test() {
