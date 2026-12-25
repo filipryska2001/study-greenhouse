@@ -1,6 +1,7 @@
 // Topic 8: bigger plans and yes/no decisions with Solver.
 import { n, s } from '../../core.js';
 import { table } from '../../lectures/h.js';
+import { lp } from '../../solver.js';
 import { K, S, B, choose, quiz, topic, firm } from '../kit.js';
 
 const recap = `
@@ -13,6 +14,8 @@ const recap = `
   <div>A <b>row</b> total is what leaves one warehouse. A <b>column</b> total is what arrives in one shop.</div>
   <div class="fx">Cost = SUMPRODUCT(table of amounts, table of costs)</div>
 </div>
+${table(['Cost per pallet', 'Shop 1', 'Shop 2', ''], [['Warehouse 1', 30, 50, ''], ['Warehouse 2', 40, 20, ''], ['<b>Pallets to send</b>', '<b>Shop 1</b>', '<b>Shop 2</b>', '<b>Leaves</b>'], ['Warehouse 1', 100, 0, '100 (has 120)'], ['Warehouse 2', 0, 150, '150 (has 200)'], ['Arrives', '100 (needs 100)', '150 (needs 150)', '']])}
+<div class="formulas"><div>Cost = 30 × 100 + 20 × 150 = <b>6,000</b>. In Solver: <b>Objective</b> = the cost, Min. <b>Changing cells</b> = the four amounts. <b>Constraints</b> = the two “Leaves” cells ≤ what they have, and the two “Arrives” cells ≥ what they need.</div></div>
 <h3>Several months</h3>
 <div class="formulas">
   <div class="fx">Stock at the end = stock at the start + all production so far − all demand so far</div>
@@ -31,12 +34,14 @@ ${table(['Rule in words', 'Constraint'], [['At most one of A and B', 'A + B ≤ 
   <div>The <b>margin</b> is what one piece earns: price minus the cost of making it.</div>
   <div class="fx">x ≤ M × y</div>
   <div>M is a large enough number, for example the most you could ever sell. If y = 0, then x must be 0 too. If y = 1, x is free up to M. This is called the <b>big-M</b> trick.</div>
+  <div>Example: margin 8, fee 500, M = 200. With y = 0: x ≤ 200 × 0 = 0, so you make nothing and pay nothing. With y = 1: x ≤ 200, and the profit of 200 pieces is 8 × 200 − 500 = <b>1,100</b>.</div>
+  <div>The same trick works for a building: what leaves a warehouse ≤ its capacity × y. A closed warehouse (y = 0) can send nothing.</div>
 </div>
 <h3>Whole numbers</h3>
-<div class="formulas"><div>You cannot hire 3.4 people. Add the constraint type “whole number”. <b>Do not just round</b> the normal answer: the rounded plan can break a rule or miss a better plan.</div><div>An extra rule can only take plans away. So with a whole-number rule, the best profit gets <b>lower or stays the same</b>. It can never get higher.</div></div>
+<div class="formulas"><div>You cannot hire 3.4 people. Add the constraint type “whole number”. <b>Do not just round</b> the normal answer: the rounded plan can break a rule or miss a better plan.</div><div>An extra rule can only take plans away. So with a whole-number rule, the best profit gets <b>lower or stays the same</b>. It can never get higher.</div><div><b>In real Excel</b> the list in “Add Constraint” says <b>int</b> (whole number) and <b>bin</b> (yes or no, 0 or 1). Then open Options and set <b>Integer Optimality (%)</b> to 0. The normal value is 1. With 1, Excel may stop at a plan that is only almost the best.</div></div>
 <h3>People who work five days in a row</h3>
 <div class="formulas"><div>The decisions are how many people <b>start</b> on each day. Who starts on Tuesday works Tuesday to Saturday and is free on Sunday and Monday. So on Sunday, everybody works except those who started on Monday or Tuesday. The same goes for every day: the people who start on the next two days are free.</div></div>
-<p class="tip">With whole numbers or yes/no decisions there is no sensitivity report (the list from Solver with the shadow prices, see the lesson before). So Solver cannot tell you what one more hour is worth. To test a change, change the input and run Solver again.</p>`;
+<p class="tip">With whole numbers or yes/no decisions there is no sensitivity report (the list from Solver with the shadow prices, see the lesson before). So Solver cannot tell you what one more hour is worth. To test a change, change the input and run Solver again. First type the old result into a free cell as a number, because the old result disappears when the plan changes.</p>`;
 
 const CITY = ['Aarhus', 'Odense', 'Aalborg', 'Esbjerg', 'Roskilde', 'Kolding', 'Vejle', 'Randers'];
 // a transport plan by hand: go through the shops (or the ways) in some order and take what is still possible
@@ -226,6 +231,8 @@ const staff = {
         { rules: (L) => L.slice(0, 5), why: 'The two days of the weekend have no rule in Solver. So too few people work on Saturday and Sunday.', fix: 'The rule “at work at least needed” must stand there for all seven days.' },
         { plan: (v) => [1, 2, 3, 4, 5, 6, 7].map((i) => Math.ceil(v(`d.${i}`) / 5)), why: 'You divided the need of each day by five and rounded up. But who is at work on a day depends on the people who started on the days before, not on a share of this day.', fix: 'Let Solver change the seven cells, with one rule for each day: at work at least needed.' },
       ], goal: 'N', max: false, counts: 'people', vars: 'x', names: DAYS.map((q) => `Start on ${q}`), rules: [{ l: '{a}', op: '>=', r: '{d}', name: DAYS, unit: 'people' }, { l: '{x}', op: 'int' }] },
+      // without the whole-number rule Solver must give parts of people, or the rule would not matter
+      check: () => { const q = lp({ c: d.map(() => 1), max: false, rows: d.map((b, i) => ({ a: d.map((_, j) => +(j !== (i + 1) % 7 && j !== (i + 2) % 7)), op: '>=', b })) }); return q.status === 'optimal' && Math.abs(q.z - Math.round(q.z)) > 0.01; },
       answers: [{ label: 'Fewest waiters', of: 'N' }, { label: 'Cost per week', of: 'z', kind: 'money', how: 'The number of people from Solver times the cost per person.' }],
       slips: [
         { id: 'N-count', at: 'N', wrong: 'COUNT({x})', why: 'COUNT counts how many cells hold a number. So it counts the seven start days and not the people. A cell with 4 people in it counts only as 1.', fix: 'Add the people in the seven cells: use SUM, not COUNT.' },
@@ -330,7 +337,8 @@ const budget = {
         { plan: (v) => { const x = Array(5).fill(0), b = [1, 2, 3, 4, 5].sort((p, q) => v(`v.${q}`) - v(`v.${p}`))[0]; x[b - 1] = 1; return x; }, why: 'Your plan has only one project, the one with the highest NPV. “At most one of them” is only about the website and the app. All other projects can be done together, as long as the money is enough.', fix: 'The rule is only website + app at most 1. Let Solver change all five yes/no cells.' },
         { late: true, rules: (L) => L.map((r) => (r.name === 'Robot (needs the training)' ? { ...r, r: '0' } : r)), why: 'Your model never allows the robot. But the robot is allowed, as long as the training is done too.', fix: 'The constraint is robot at most training.' },
       ], stepwise: 'A project that looks good by itself can take the money away from other projects that are worth more together.', goal: 'z', vars: 'x', names: nm, rules: [{ l: '{s1}', op: '<=', r: '{b1}', name: 'Budget in year 1' }, { l: '{s2}', op: '<=', r: '{b2}', name: 'Budget in year 2' }, { l: '{wa}', op: '<=', r: '1', name: 'Website and app together' }, { l: '{x.3}', op: '<=', r: '{x.5}', name: 'Robot (needs the training)', tell: 'your plan does the robot, but not the training. The robot only works when the training is done too.', free: 'You chose the robot without the training. The robot only works when the firm also does the training, but no rule in your model asks for this.' }, { l: '{x}', op: 'bin' }] },
-      check: (q) => q('k') >= 2 && q('k') <= 4,
+      // the two extra rules must change the plan: without them another set of projects is better
+      check: (q) => { let free = 0; for (let m = 0; m < 32; m++) { const on = [0, 1, 2, 3, 4].filter((i) => (m >> i) & 1), sum = (a) => on.reduce((t, i) => t + a[i], 0); if (sum(c1) <= b1 && sum(c2) <= b2) free = Math.max(free, sum(v)); } return q('k') >= 2 && q('k') <= 4 && free > q('z') + 0.5; },
       answers: [{ label: 'Highest total NPV', of: 'z' }, { label: 'Number of projects', of: 'k', how: 'Run Solver first. Then count the cells with a 1.' }, { label: 'Spent in year 1', of: 's1', how: 'Run Solver first. Then multiply the yes/no cells by the costs of year 1 and add up.' }],
       slips: [
         { id: 'k-3', at: 'k', wrong: '{x.1}+{x.2}+{x.3}+{x.4}', why: 'You left the last project out of the count.', fix: 'Add all five yes/no cells.' },
@@ -407,7 +415,8 @@ const setup = {
         { how: 'taking the product that sells the most boxes first', rare: true, plan: (v) => fillFirst(v, (i) => v(`M.${i}`)), why: 'You filled the hours with the product that sells the most boxes first. But many boxes are not the same as much profit.', fix: 'The boxes and the yes/no cells must be chosen together. A product that does not earn its fee back gets 0' },
         { how: 'going from left to right through the table', plan: (v) => fillFirst(v, (i) => -i), why: 'You went through the products from left to right and filled the hours in this order. The order in the table has no meaning.', fix: 'The boxes and the yes/no cells must be chosen together. A product that does not earn its fee back gets 0' },
       ], note: (x, v, b) => { const off = [0, 1, 2].filter((i) => x[i + 3] > 0.5 && b[i + 3] < 0.5); if (x[3] + x[4] + x[5] < 2.5 || off.length !== 1) return null; const i = off[0], got = x[i] * m[i]; return { why: `Your plan starts all three products and pays all three set-up fees. Nobody says that every product must be made. The best plan leaves out ${nm[i].toLowerCase()}. ${got < F[i] ? `In your plan its ${s(x[i], 2)} boxes bring ${s(x[i], 2)} × ${m[i]} = ${s(got, 2)}, but its fee is ${n(F[i], 0)}. So it loses money.` : `Its fee is ${n(F[i], 0)}, and its hours earn more in the other products.`}`, fix: 'The three start cells must be free: 0 or 1. Do not set them all to 1 yourself. Let Solver choose them together with the boxes' }; }, stepwise: 'Such a rule does not weigh the fee, the margin and the hours of whole plans against each other.', goal: 'z', vars: 'v', names: [...nm, ...nm.map((q) => `Start ${q.toLowerCase()}`)], rules: [{ l: '{u}', op: '<=', r: '{H}', name: 'Machine hours', unit: 'hours' }, ...nm.map((q, i) => ({ l: `{v.${i + 1}}`, op: '<=', r: `{l${i + 1}}`, name: `${q} (most we can sell, and 0 if you do not start it)`, unit: 'boxes' })), { l: '{v.4}:{v.6}', op: 'bin' }] },
-      check: (v, q) => v('z') > 200 && q.x.slice(3).reduce((a, b) => a + b, 0) === 2 && onePlan(m, h, F, M, H),
+      // the fees must matter: without them the best plan makes other boxes
+      check: (v, q) => { const on = q.x.slice(3).reduce((a, b) => a + b, 0); return v('z') > 200 && (on === 2 || on === 1) && onePlan(m, h, F, M, H) && fillFirst(v, (i) => m[i - 1] / h[i - 1]).slice(0, 3).some((y, i) => Math.abs(y - q.x[i]) > 1); },
       answers: [...nm.map((q, i) => ({ label: `Boxes of ${q.toLowerCase()}`, of: `v.${i + 1}` })), { label: 'Profit after the set-up fees', of: 'z', kind: 'money', how: 'Margins of all boxes minus the fees of the products you start.' }],
       slips: [
         ...[1, 2, 3].flatMap((i) => [
@@ -443,9 +452,88 @@ const setup = {
         { at: 'u', wrong: 'SUMPRODUCT({v.1}:{v.3},{m})', why: 'You used the margins. This cell is about hours.', fix: 'Take the row with the hours per box.' },
         { at: 'z', wrong: 'SUMPRODUCT({v.1}:{v.3},{m})', why: 'You forgot the set-up fees.', fix: 'Subtract the fee of every product you start.' }, { at: 'z', wrong: 'SUMPRODUCT({v.1}:{v.3},{m})-SUM({f})', why: 'You paid all three fees.', fix: 'Only pay the fee of a product you really start: SUMPRODUCT(yes/no cells, fees).' },
       ],
-      meaning: (q) => { const on = nm.map((t, i) => [t.toLowerCase(), q(`v.${i + 1}`), q(`v.${i + 4}`)]), o = on.findIndex((t) => t[2] < 0.5), t = on[o][0], all = m[o] * M[o], free = Math.max(0, H - q('u')), box = Math.min(M[o], free / h[o]);
+      meaning: (q) => { const on = nm.map((t, i) => [t.toLowerCase(), q(`v.${i + 1}`), q(`v.${i + 4}`)]), go = on.filter((t) => t[2] > 0.5);
+        if (go.length === 1) return `The firm should make only ${go[0][0]}: ${s(go[0][1], 2)} boxes. After the fee it earns ${n(q('z'), 2)}. It should not start the other two products. In the best plan with them, they would not earn enough to pay for their own set-up fees.`;
+        const o = on.findIndex((t) => t[2] < 0.5), t = on[o][0], all = m[o] * M[o], free = Math.max(0, H - q('u')), box = Math.min(M[o], free / h[o]);
         const why = all <= F[o] ? `Even if it sold the most it can (${M[o]} boxes), they would earn ${M[o]} × ${m[o]} = ${n(all, 0)}. That is not more than the fee of ${n(F[o], 0)}.` : box >= M[o] - 0.01 ? '' : `${free < 0.01 ? 'The other two products use all the hours.' : `The other two products leave only ${s(free, 2)} hours free. That is enough for about ${s(box, 1)} boxes of ${t}. They would earn about ${n(box * m[o], 0)}, less than the fee of ${n(F[o], 0)}.`} The firm could take hours away from the other products. But then it loses more there than ${t} brings after its fee.`;
         return `The firm should make ${on.filter((t) => t[2] > 0.5).map((t) => `${s(t[1], 2)} boxes of ${t[0]}`).join(' and ')}. After the fees it earns ${n(q('z'), 2)}. It should not start ${t} at all. ${why}`; },
+    };
+  },
+};
+
+// which places to open: a yes/no decision together with a transport plan
+const open = {
+  id: 'ip-open-warehouses', title: 'Which warehouses should we open?', ch: 'Yes or no',
+  gen(r) {
+    const f = firm(r), T = r.shuffle(CITY), W = T.slice(0, 3), Z = T.slice(3, 6), need = Z.map(() => r.step(60, 160, 10)), tot = need.reduce((a, b) => a + b, 0), cap = W.map(() => Math.round(tot * r.pick([0.6, 0.7, 0.8, 0.9]) / 10) * 10), F = W.map(() => r.step(6000, 20000, 500)), c = W.map(() => Z.map(() => r.step(40, 200, 10)));
+    // the cheapest plan for every set of open places
+    const best = (set, fee = true) => { const q = lp({ c: set.flatMap((i) => c[i]), max: false, rows: [...set.map((i, a) => ({ a: set.flatMap((_, k) => Z.map(() => +(k === a))), op: '<=', b: cap[i] })), ...Z.map((_, j) => ({ a: set.flatMap(() => Z.map((_, k) => +(k === j))), op: '>=', b: need[j] }))] }); return q.status === 'optimal' ? q.z + (fee ? set.reduce((t, i) => t + F[i], 0) : 0) : Infinity; };
+    const sets = [[0, 1], [0, 2], [1, 2], [0, 1, 2]], cost = sets.map((t) => best(t)), k = cost.indexOf(Math.min(...cost)), ship = sets.map((t) => best(t, false)), cheap = sets[ship.slice(0, 3).indexOf(Math.min(...ship.slice(0, 3)))], shut = k < 3 ? [2, 1, 0][k] : -1, low = [0, 1, 2].sort((a, b) => F[b] - F[a])[0];
+    const X = (i, j) => `{x.${i * 4 + j + 1}}`, rows = [0, 1, 2];
+    return {
+      text: `<p>${f} can rent warehouses in three cities. A warehouse that is open costs a fixed rent per month, no matter how much it sends. The cost per pallet from each city to each shop, in DKK:</p>${table(['From / to', ...Z, 'Rent if open', 'Can send at most'], c.map((q, i) => [W[i], ...q, n(F[i], 0), cap[i]]).concat([['Needed', ...need, '', '']]))}<p>Which warehouses should the firm open, and what does everything cost per month (rent and transport)?</p>`,
+      how: 'Two kinds of decisions: 9 amounts (how many pallets on each way) and 3 yes/no cells (open or not). Total cost = pallets × cost per pallet, plus rent × open. The new rule is the link between them: what leaves a warehouse ≤ its maximum × its open cell. A closed warehouse can then send nothing.',
+      vars: `Needed: ${need.join(', ')} · rent: ${F.map((q) => n(q, 0)).join(', ')} · at most: ${cap.join(', ')} · Solver: total cost as low as possible (Min), by changing 9 amounts and 3 yes/no cells`,
+      data: [['Cost per pallet', ...Z, 'Rent if open', 'Can send at most'], ...c.map((q, i) => [W[i], ...q.map((t, j) => K(`c.${i * 3 + j + 1}`, t)), K(`f.${i + 1}`, F[i]), K(`h.${i + 1}`, cap[i])]), ['Pallets to send', ...Z, 'Open? (0 or 1)'], ...W.map((t, i) => [t, ...[1, 2, 3, 4].map((j) => K(`x.${i * 4 + j}`, 0))]), ['Needed', ...need.map((t, j) => K(`d.${j + 1}`, t))]],
+      steps: [
+        S('t', 'Transport cost', `SUMPRODUCT({c},{x.1}:{x.11})`, 'every amount times its cost per pallet, added up', 'num'),
+        S('w', 'Rent', 'SUMPRODUCT({f},{x.4}:{x.12})', 'only open warehouses (1) count', 'num'),
+        S('z', 'Total cost', '{t}+{w}', 'this is the objective', 'num'),
+        ...rows.map((i) => S(`l${i + 1}`, `Leaves ${W[i]}`, `SUM(${X(i, 0)}:${X(i, 2)})`, 'the pallets in this row', 'num')),
+        ...rows.map((i) => S(`m${i + 1}`, `Most that ${W[i]} may send`, `{h.${i + 1}}*{x.${i * 4 + 4}}`, 'its maximum times its open cell: 0 when it is closed', 'num')),
+        ...Z.map((q, j) => S(`a${j + 1}`, `Arrives in ${q}`, `${X(0, j)}+${X(1, j)}+${X(2, j)}`, 'one column of the plan', 'num')),
+      ],
+      solver: { goal: 'z', max: false, vars: 'x', names: W.flatMap((q) => [...Z.map((t) => `${q} to ${t}`), `Open ${q}`]),
+        rules: [...rows.map((i) => ({ l: `{l${i + 1}}`, op: '<=', r: `{m${i + 1}}`, name: `What ${W[i]} sends`, unit: 'pallets' })), ...Z.map((q, j) => ({ l: `{a${j + 1}}`, op: '>=', r: `{d.${j + 1}}`, name: q, unit: 'pallets' })), { l: '{x.4}:{x.12}', op: 'bin' }],
+        traps: [
+          { over: { z: '{t}' }, why: 'Your model looks only at the transport cost. The rent is missing, so it opens a warehouse that is not worth its rent.', fix: 'Add rent × open to the total cost.' },
+          { over: { m1: '{h.1}', m2: '{h.2}', m3: '{h.3}' }, why: 'Nothing links the pallets to the open cells. So a closed warehouse sends pallets, and nobody pays its rent.', fix: 'What leaves a warehouse must be at most its maximum × its open cell.' },
+          { when: (x, v, broken) => !broken.length && x[3] + x[7] + x[11] > 2.5, why: 'Your plan opens all three warehouses and pays all three rents. But two of them have enough room for all the pallets.', fix: 'Let Solver choose the three open cells, together with the amounts.' },
+          { when: (x, v, broken) => !broken.length && x[3] + x[7] + x[11] < 2.5 && Math.abs([0, 1, 2].find((i) => x[i * 4 + 3] < 0.5) - low) < 0.1 && low !== shut, why: `You closed ${W[low]}, because it has the highest rent. But the rent is only one part of the cost. The way from there to the shops can be so cheap that it pays off.`, fix: 'Compare whole plans: rent and transport together. Let Solver choose the open cells and the amounts at the same time.' },
+        ] },
+      check: (v, q) => k < 3 && ship[3] < ship[k] - 300 && cost.filter((t, i) => i !== k).every((t) => t > cost[k] + 200) && Math.abs(q.x[3] + q.x[7] + q.x[11] - 2) < 0.01 && (cheap.join() !== sets[k].join() || low !== shut),
+      answers: [{ label: 'Total cost per month', of: 'z', kind: 'money' }, { label: 'Rent per month', of: 'w', kind: 'money', how: 'Read it from your model after Solver has run. Only the open warehouses count.' },
+        choose('Which warehouse stays closed?', W.map((q, i) => [q, i === shut ? 'Without it, rent and transport together are lowest.' : `Closing ${q} makes everything cost ${isFinite(cost[2 - i]) ? n(cost[2 - i], 0) : 'more'} per month.`]), Math.max(0, shut), { how: 'Look at the three yes/no cells after Solver has run. 0 means closed.' })],
+      slips: [
+        { id: 'w-all', at: 'w', wrong: 'SUM({f})', why: 'You paid the rent of all three warehouses.', fix: 'Only open ones count: SUMPRODUCT(rent, open cells).' },
+        { id: 'z-norent', at: 'z', wrong: '{t}+0', why: 'This is only the transport cost. The rent is missing.', fix: 'Add the rent of the open warehouses.' },
+        { id: 'z-onlyrent', at: 'z', wrong: '{w}+0', why: 'This is only the rent. The transport cost is missing.', fix: 'Add pallets × cost per pallet.' },
+      ],
+      meaning: (v) => `The firm should open ${sets[Math.min(k, 2)].map((i) => W[i]).join(' and ')} and leave ${W[Math.max(0, shut)]} closed. This costs ${n(v('z'), 0)} a month: ${n(v('w'), 0)} rent and ${n(v('t'), 0)} transport. With all three open the transport would cost ${n(ship[3], 0)}, but the extra rent of ${n(F[Math.max(0, shut)], 0)} is higher than what this saves.`,
+    };
+  },
+};
+
+// change one input and run Solver again
+const again = {
+  id: 'ip-more-budget', title: 'What is a bigger budget worth?', ch: 'Yes or no',
+  gen(r) {
+    const f = firm(r), nm = ['New website', 'Second shop', 'Robot', 'App', 'Training'], c = nm.map(() => r.step(15, 60, 5)), v = c.map((x) => Math.round(x * r.step(0.4, 1.1, 0.05)) + 2), B0 = Math.round(c.reduce((a, b) => a + b, 0) * r.pick([0.4, 0.5, 0.6]) / 5) * 5, up = r.pick([10, 15, 20]);
+    const top = (B) => { const L = []; for (let m = 0; m < 32; m++) { const on = [0, 1, 2, 3, 4].filter((i) => (m >> i) & 1), sum = (a) => on.reduce((t, i) => t + a[i], 0); if (sum(c) <= B) L.push({ z: sum(v), on }); } return L.sort((a, b) => b.z - a.z); };
+    const p0 = top(B0), p1 = top(B0 + up), gain = p1[0].z - p0[0].z, price = Math.max(1, gain + r.pick([-3, -2, 2, 3])), yes = gain > price, list = (on) => on.map((i) => nm[i].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1');
+    return {
+      text: `<p>${f} can choose from five projects. Each one is done fully or not at all. (All money in 1,000 DKK.)</p>${table(['', ...nm], [['NPV', ...v], ['Cost', ...c]])}<p>The budget is <b>${B0}</b>. Which projects give the highest total NPV? The bank offers <b>${up}</b> more. What is the highest total NPV with a budget of ${B0 + up}, and what is the extra money worth?</p>`,
+      how: 'With yes/no cells Solver gives no shadow prices. So you run it two times. First solve with the budget of today and type the total NPV into a free cell as a number. Then change the budget cell and solve again. The difference is what the extra money is worth.',
+      vars: `NPV ${v.join(', ')} · cost ${c.join(', ')} · budget ${B0}, then ${B0 + up}`,
+      data: [['', ...nm], ['Do it? (0 or 1)', ...nm.map((_, i) => K(`x.${i + 1}`, 0))], ['NPV', ...v.map((q, i) => K(`v.${i + 1}`, q))], ['Cost', ...c.map((q, i) => K(`c.${i + 1}`, q))], ['Budget', K('b', B0)], ['Extra budget', K('u', up)]],
+      steps: [
+        S('z', 'Total NPV', 'SUMPRODUCT({x},{v})', 'the objective: only projects with a 1 count', 'num'), S('s', 'Money spent', 'SUMPRODUCT({x},{c})', 'it must fit into the budget', 'num'),
+        { ...S('z1', `Best NPV with a budget of ${B0}`, String(p0[0].z), 'after the first Solver run, type the total NPV here as a number. Do not link it to the total, because the total changes with the next run', 'num'), read: true },
+        { ...S('z2', `Best NPV with a budget of ${B0 + up}`, String(p1[0].z), `now type ${B0 + up} into the budget cell and run Solver again. Then type the new total NPV here`, 'num'), read: true },
+        S('g', 'What the extra money is worth', '{z2}-{z1}', 'new best NPV minus old best NPV', 'num'),
+      ],
+      solver: { goal: 'z', vars: 'x', names: nm, rules: [{ l: '{s}', op: '<=', r: '{b}', name: 'Budget' }, { l: '{x}', op: 'bin' }], traps: [] },
+      check: () => p0[0].z > p0[1].z && p1[0].z > p1[1].z && p0[0].on.length >= 2 && gain >= 3 && p0[0].on.some((i) => !p1[0].on.includes(i)), // the new plan drops a project, so "add one more" is not enough
+      answers: [{ label: `Highest NPV with a budget of ${B0}`, of: 'z1' }, { label: `Highest NPV with a budget of ${B0 + up}`, of: 'z2', how: 'Change only the budget cell and press Solve again. All other settings stay the same.' }, { label: 'What the extra money is worth', of: 'g', how: 'New best NPV minus old best NPV.' },
+        choose(`The extra ${up} costs the firm ${price} in total (a fee, in today’s money). Should it take the money?`, [['Yes', yes ? `It brings ${gain} and costs ${price}.` : `It brings only ${gain}, but costs ${price}.`], ['No', yes ? `It brings ${gain}. That is more than ${price}.` : `It brings ${gain}. That is less than ${price}.`]], yes ? 0 : 1, { how: 'Compare the gain in NPV with the fee.' })],
+      slips: [
+        { id: 'g-sum', at: 'g', wrong: '{z2}+{z1}', why: 'You added the two results.', fix: 'Take the new best NPV minus the old one.' },
+        { id: 'g-new', at: 'g', wrong: '{z2}+0', why: 'This is the whole NPV with the bigger budget. Most of it was there before.', fix: 'Take off the best NPV with the old budget.' },
+        { id: 'g-fee', at: 'g', wrong: '{z2}-{z1}-{u}', why: 'You also took off the extra budget. But the NPV already has the costs of the projects inside.', fix: 'Take only the difference between the two NPVs.' },
+        { id: 'z2-add', at: 'z2', wrong: String(p0[0].z + Math.max(0, ...[0, 1, 2, 3, 4].filter((i) => !p0[0].on.includes(i) && c[i] <= B0 + up - p0[0].on.reduce((t, i2) => t + c[i2], 0)).map((i) => v[i]))), why: 'This is not the best plan with the new budget. You may have kept all the old projects and only added what still fits. But with more money a different set can be better.', fix: `Type ${B0 + up} into the budget cell and run Solver again. It may also drop an old project.` },
+        { id: 'z1-all', at: 'z1', wrong: 'SUM({v})', why: 'You added the NPV of all five projects. They do not fit into the budget.', fix: 'Only the chosen ones count.' },
+      ],
+      meaning: () => `With ${B0} the firm does ${list(p0[0].on)} (NPV ${p0[0].z}). With ${B0 + up} it does ${list(p1[0].on)} (NPV ${p1[0].z}). So the extra money is worth ${gain}. The firm does not simply add one project: it also drops one and takes a better set. That is why you must solve again.`,
     };
   },
 };
@@ -456,6 +544,13 @@ const bank = [
   ['Solver without whole numbers gives 3.4 trucks. What do you do?', [['Add a whole-number constraint and solve again', 'This finds the best whole-number plan.'], ['Round to 3', 'Three trucks may be too few.'], ['Round to 4', 'It may be allowed, but it need not be the best plan.'], ['Report 3.4 trucks', 'Nobody can drive 0.4 of a truck.']]],
   ['In x ≤ M × y, what happens when y = 0?', [['x must be 0', 'So you cannot make the product without paying the fee.'], ['x is free', 'That is the case when y = 1.'], ['The fee is paid', 'The fee is paid when y = 1.'], ['The model has no solution', 'It just does not make this product.']]],
   ['In a transport model, what does the total of a column tell?', [['How much one shop gets', 'It must cover what the shop needs.'], ['How much one warehouse sends', 'That is the total of a row.'], ['The cost of one way', 'The cost comes from amounts times costs.'], ['The number of trucks', 'The table holds amounts, not trucks.']]],
+  ['Everybody works five days in a row. Who is free on Monday?', [['Those who start on Tuesday or Wednesday', 'Their five days ended on Saturday or Sunday.'], ['Those who start on Saturday or Sunday', 'On Monday they are still in their first three days.'], ['Those who start on Monday', 'They begin their first day.'], ['Nobody, because the week starts', 'Everybody has two days off, and for some of them Monday is one.']]],
+  ['The firm does A and B together or none of them. Which rule is right for the 0/1 cells?', [['A = B', 'Both are 1, or both are 0.'], ['A + B ≤ 1', 'This means: at most one of them.'], ['A + B = 2', 'This forces the firm to do both.'], ['A ≤ B', 'Then B can be done without A.']]],
+  ['In your production plan the stock at the end of April is −10. What does it mean?', [['Customers did not get 10 pieces', 'So add the rule: stock at the end ≥ 0.'], ['10 pieces are left in the store', 'Then the stock would be +10.'], ['You made 10 pieces too many', 'You made too few.'], ['Nothing, May will repair it', 'The customers wanted the goods in April.']]],
+  ['In x ≤ M × y you choose M = 10, but you could sell 300. What goes wrong?', [['The model never makes more than 10', 'M must be at least as large as the most you could sell.'], ['The set-up fee is not paid', 'The fee depends on y, not on M.'], ['x can be above 0 while y is 0', 'With y = 0, x is always 0.'], ['Nothing, M only has to be above 0', 'M is a real limit when y = 1.']]],
+  ['You need to know what 10 more hours are worth in a model with yes/no cells. What do you do?', [['Change the hours and run Solver again', 'The difference between the two results is the answer.'], ['Read the shadow price in the report', 'With yes/no cells there is no such report.'], ['Multiply the profit per hour by 10', 'This is an average. It does not tell what more hours bring.'], ['Take away the yes/no rule for good', 'Then the plan can hold half projects.']]],
+  ['“At least two of the four projects.” Which rule is right?', [['A + B + C + D ≥ 2', 'Each project that is done counts as 1.'], ['A + B + C + D = 2', 'Then three projects are not allowed.'], ['A + B + C + D ≤ 2', 'This means: at most two.'], ['A × B ≥ 2', '0 and 1 multiplied is never 2.']]],
+  ['In real Excel, a plan with whole numbers is a little worse than the best one. What is a likely reason?', [['Integer Optimality is 1%, not 0%', 'Excel stops when it is close enough. Set it to 0 in the options.'], ['Excel cannot work with whole numbers at all', 'It can, with “int”.'], ['The changing cells started at 0', 'The start does not matter for Simplex LP.'], ['The objective was a formula', 'The objective must be a formula.']]],
   ['Adding a whole-number rule to a maximum problem makes the best profit', [['the same or lower', 'A rule can only take plans away.'], ['the same or higher', 'A rule never adds new plans.'], ['always lower', 'It stays the same if the plan was whole already.'], ['impossible to compare', 'You can always compare: fewer plans to choose from.']]],
 ];
 
@@ -471,4 +566,4 @@ function onePlan(m, h, F, M, H) {
   return a - b > 1;
 }
 
-export default topic(8, 'Bigger plans and yes/no decisions', 'Transport · months · whole numbers · big-M', recap, [transport, months, staff, budget, setup, quiz('quiz-ip', 'Quick quiz: yes/no decisions', bank)]);
+export default topic(8, 'Bigger plans and yes/no decisions', 'Transport · months · whole numbers · big-M', recap, [transport, months, staff, budget, again, setup, open, quiz('quiz-ip', 'Quick quiz: yes/no decisions', bank)]);

@@ -163,7 +163,8 @@ export function solveSheet(raw, problem) {
   if (vars.length > 60) return no('Too many changing cells', 'This Solver can handle up to 60 changing cells.');
   if (S.trees[obj[0]] === undefined) return no('The objective has no formula', `Cell ${obj[0]} must hold a formula that depends on the changing cells. Now it ${S.value(obj[0]) === '' ? 'is empty' : 'is a typed number or a text'}.`);
   const bad = vars.find((v) => S.trees[v] !== undefined); if (bad) return no('A changing cell holds a formula', `Solver writes numbers into the changing cells. ${bad} holds a formula, so it cannot be a decision. Put the decisions in cells of their own.`);
-  const cons = [], whole = vars.map(() => false), yesNo = vars.map(() => false);
+  const word = vars.find((v) => typeof S.value(v) === 'string' && S.value(v) !== ''); if (word) return no('A changing cell holds a text', `${word} holds the text “${String(S.value(word)).slice(0, 40)}”. Choose only the cells with the numbers, for example B2:C2 and not A2:C2.`);
+  const cons = [], own = {}, whole = vars.map(() => false), yesNo = vars.map(() => false);
   for (const [i, k] of (problem.constraints || []).entries()) {
     const nr = `Constraint ${i + 1}`;
     const L = cellsOf(k.l); if (!L || !L.length) return no(`${nr} is not complete`, 'The left side of every constraint must be a cell or a block of cells, for example D5 or D5:D7.');
@@ -171,12 +172,20 @@ export function solveSheet(raw, problem) {
       for (const cell of L) { const j = vars.indexOf(cell); if (j < 0) return no('Whole numbers only work on changing cells', `${cell} is not one of the changing cells, so it cannot be set to “${k.op === 'int' ? 'whole number' : 'yes or no'}”.`); whole[j] = true; if (k.op === 'bin') { yesNo[j] = true; cons.push({ l: cell, op: '<=', num: 1, hide: true }, { l: cell, op: '>=', num: 0, hide: true }); } }
       continue;
     }
-    const rt = String(k.r ?? '').trim().replace(/^=\s*/, ''), lit = parseLiteral(rt || 'x'), R = typeof lit === 'number' ? null : cellsOf(rt);
+    const rt = String(k.r ?? '').trim().replace(/^=\s*/, ''), lit = parseLiteral(rt || 'x');
+    let R = typeof lit === 'number' ? null : cellsOf(rt);
+    // a formula on the right side, such as =2*B1: worked out in a cell that is not on the sheet
+    if (typeof lit !== 'number' && !R && rt) { let t = null; try { t = parse(rt); } catch (_) { t = null; } const c = `§${i + 1}`; if (t) { S.trees[c] = t; const v = S.value(c); if (!(v && v.error === '#NAME?')) { R = [c]; own[c] = `=${rt}`; } } }
     if (typeof lit !== 'number' && (!R || !R.length)) return no(`${nr} is not complete`, 'The right side of a constraint must be a number or a cell, for example 100 or F5.');
     if (R && R.length !== 1 && R.length !== L.length) return no(`${nr}: the two sides do not match`, `${k.l} has ${L.length} cells and ${k.r} has ${R.length}. Both sides need the same number of cells.`);
     L.forEach((cell, i) => cons.push({ l: cell, op: k.op, ...(R ? { r: R.length === 1 ? R[0] : R[i] } : { num: lit }) }));
   }
   if (cons.length > 300) return no('Too many constraints', `This Solver can handle up to 300 constraints. Now there are ${cons.length}. Is one block of cells too big, for example A1:Z200?`);
+  // like in Excel, “cannot be negative” is only for decisions without a lower limit of their own, so B1 >= -5 does count
+  const fixedNum = (k) => (!k.r ? k.num : S.trees[k.r] === undefined && !vars.includes(k.r) ? S.num(k.r) : NaN);
+  const below = vars.map((v) => cons.some((k) => k.l === v && k.op !== '<=' && !k.hide && fixedNum(k) < 0));
+  // empty cells on the right side count as 0. That is usually a wrong cell
+  const blank = [...new Set(cons.filter((k) => k.r && !own[k.r] && S.value(k.r) === '' && !vars.includes(k.r)).map((k) => k.r))];
   const nonneg = problem.nonneg !== false, start = vars.map((v) => { const x = S.num(v); return isFinite(x) ? x : 0; });
   const wish = parseLiteral(String(problem.target ?? '').trim() || 'x');
   if (problem.sense === 'value' && typeof wish !== 'number') return no('No target value', 'You chose “Value of”. Write the number the objective must reach in the box next to it, for example 1500.');
@@ -184,7 +193,7 @@ export function solveSheet(raw, problem) {
   const evalAt = (x) => { S.put(vars, x); return { f: S.num(obj[0]), g: cons.map((k) => S.num(k.l) - (k.r ? S.num(k.r) : k.num)) }; };
   const e0 = evalAt(start.map((v) => v || 1));
   const errCell = [obj[0], ...cons.flatMap((k) => [k.l, k.r])].filter(Boolean).find((c) => { const v = S.value(c); return typeof v !== 'number' && v !== ''; });
-  if (!isFinite(e0.f) || errCell) { const c = errCell || obj[0], v = S.value(c); return no('A cell in the model shows an error', `Cell ${c} gives ${v && v.error ? v.error : 'a text'} instead of a number. Fix that formula first.`); }
+  if (!isFinite(e0.f) || errCell) { const c = errCell || obj[0], v = S.value(c); return no('A cell in the model shows an error', `${own[c] ? `The right side ${own[c]}` : `Cell ${c}`} gives ${v && v.error ? v.error : 'a text'} instead of a number. Fix that formula first.`); }
 
   // is every formula a straight line in the changing cells? Compare with a few test points
   const n = vars.length, zero = evalAt(vars.map(() => 0)), unit = vars.map((_, j) => evalAt(vars.map((_, k) => +(j === k))));
@@ -200,7 +209,7 @@ export function solveSheet(raw, problem) {
   if (!linear && problem.method === 'lp') return notLinear();
   const done = (x, extra = {}) => {
     x = x.map((v) => (Math.abs(v) < 1e-9 ? 0 : v)); const e = evalAt(x);
-    return { ok: true, cells: vars, x, z: e.f, objective: obj[0], cons: cons.map((k, i) => ({ ...k, value: S.num(k.l), rhs: k.r ? S.num(k.r) : k.num, tight: Math.abs(e.g[i]) <= 1e-6 * Math.max(1, Math.abs(S.num(k.l))) })), ...extra };
+    return { ok: true, cells: vars, x, z: e.f, objective: obj[0], cons: cons.map((k, i) => ({ ...k, value: S.num(k.l), rhs: k.r ? S.num(k.r) : k.num, tight: Math.abs(e.g[i]) <= 1e-6 * Math.max(1, Math.abs(S.num(k.l))) })), blank, ...extra };
   };
   const NOT_FOUND = ['No plan fits all the rules', 'Solver could not find a feasible solution: no numbers in the changing cells can meet all your constraints at the same time. Check for a <= that should be >=, a wrong cell, or a limit that is too tight.'];
   if (problem.sense !== 'value' && linear && lin.f.every((v) => v === 0)) return no('The objective does not use your decisions', `Cell ${obj[0]} stays the same, whatever stands in ${problem.changing}. Its formula must use the changing cells, for example with SUMPRODUCT.`);
@@ -208,7 +217,7 @@ export function solveSheet(raw, problem) {
   if (linear) {
     const rows = cons.map((k, i) => ({ a: lin.g[i], op: k.op, b: -zero.g[i] }));
     if (problem.sense === 'value') rows.push({ a: lin.f, op: '=', b: goal - zero.f });
-    const P = { c: problem.sense === 'value' ? vars.map(() => 0) : lin.f, rows, max, int: whole, bin: yesNo, free: vars.map(() => !nonneg) };
+    const P = { c: problem.sense === 'value' ? vars.map(() => 0) : lin.f, rows, max, int: whole, bin: yesNo, free: vars.map((_, j) => !nonneg || below[j]) };
     s = lp(P);
     // an IF, MIN or MAX can sit between the test points: the plan itself must follow the straight lines too
     const at = s.status === 'optimal' ? evalAt(s.x) : null, on = (v, c0, row) => { const size = row.reduce((t, k, j) => t + Math.abs(k * s.x[j]), Math.abs(c0)); return Math.abs(v - row.reduce((t, k, j) => t + k * s.x[j], c0)) <= 1e-7 * Math.max(1, size); };
@@ -221,21 +230,32 @@ export function solveSheet(raw, problem) {
     const idle = [...new Set(cons.filter((k, i) => !k.hide && S.trees[k.l] === undefined && !vars.includes(k.l) && lin.g[i].every((v) => v === 0)).map((k) => k.l))];
     if (s.status === 'unbounded') return no('The best value has no limit', `The objective can get ${max ? 'larger and larger' : 'smaller and smaller'} without end (Excel says: the objective cell values do not converge). A constraint is probably missing, or you mixed up max and min.${idle.length ? ` Look at ${idle.join(', ')} first: there is no formula there, so that constraint does nothing.` : ''}`);
     if (s.status !== 'optimal') return no('Solver stopped', 'It took too long to find the best plan. Make the model smaller.');
-    let report = null;
+    let report = null, spare = -1;
+    // supply = and demand = in a balanced transport model: one of these rules follows from the others. Leave it out and make the report without it
+    if (!s.report && problem.sense !== 'value' && !whole.some(Boolean)) for (let i = cons.length - 1; i >= 0 && !s.report; i--) {
+      if (cons[i].op !== '=') continue;
+      const rows = cons.map((k, q) => ({ a: lin.g[q], op: k.op, b: -zero.g[q] })), t = lp({ c: lin.f, rows: rows.filter((_, q) => q !== i), max, free: vars.map((_, j) => !nonneg || below[j]) });
+      if (t.status !== 'optimal' || !t.report || Math.abs(t.z - s.z) > 1e-7 * Math.max(1, Math.abs(s.z))) continue;
+      const v = rows[i].a.reduce((q, w, j) => q + w * t.x[j], 0); if (Math.abs(v - rows[i].b) > 1e-7 * Math.max(1, Math.abs(rows[i].b))) continue;
+      spare = i; t.report.cons.splice(i, 0, { value: v, shadow: 0, rhs: rows[i].b, inc: 0, dec: 0, slack: 0 }); s = t;
+    }
     if (s.report && problem.sense !== 'value') {
       report = { ...s.report, vars: s.report.vars.map((v, j) => ({ cell: vars[j], ...v })), cons: s.report.cons.map((k, i) => ({ cell: cons[i].l, op: cons[i].op, ...k })).filter((_, i) => !cons[i].hide) };
       // show the constraint the way it stands on the sheet, also when a formula sits on the right side
       const shown = cons.filter((k) => !k.hide); evalAt(s.x);
       report.cons.forEach((k, i) => { const at = shown[i]; k.value = S.num(k.cell); k.rhs = at.r ? S.num(at.r) : at.num; });
+      // a limit that stands directly on a changing cell (B2 <= 40) is not a row in Excel's report: its price is the reduced cost of that decision
+      report.cons = report.cons.filter((k, i) => { const j = vars.indexOf(k.cell); if (j < 0 || !isFinite(fixedNum(shown[i]))) return true; report.vars[j].reduced += k.shadow; report.limits = (report.limits || []).concat(k.cell); return false; });
+      if (spare >= 0) report.spare = cons[spare].l;
     }
-    return done(s.x, { title: s.cut ? 'Solver found a good solution' : 'Solver found the best solution', text: s.cut ? 'All constraints are met. But there are so many whole-number plans that Solver stopped before it had seen them all, so a better one may exist.' : 'All constraints are met, and no other plan is better.', report, linear: true, whole: whole.some(Boolean), idle,
-      noReport: report || whole.some(Boolean) ? '' : problem.sense === 'value' ? 'With “Value of” there is no sensitivity report, because nothing is made as large or as small as possible.' : !nonneg ? 'There is no sensitivity report when changing cells may be negative. Tick “Changing cells cannot be negative” to get it.' : 'There is no sensitivity report, because one of your “= exactly” rules already follows from the others. Take one of them away, or use ≤ and ≥, and solve again.' });
+    return done(s.x, { title: problem.sense === 'value' ? 'Solver found numbers that give this value' : s.cut ? 'Solver found a good solution' : 'Solver found the best solution', text: problem.sense === 'value' ? 'These numbers give the value you asked for, and all constraints are met. There can be other plans that give the same value.' : s.cut ? 'All constraints are met. But there are so many whole-number plans that Solver stopped before it had seen them all, so a better one may exist.' : 'All constraints are met, and no other plan is better.', report, linear: true, whole: whole.some(Boolean), idle,
+      noReport: report || whole.some(Boolean) ? '' : problem.sense === 'value' ? 'With “Value of” there is no sensitivity report, because nothing is made as large or as small as possible.' : below.some(Boolean) && nonneg ? 'There is no sensitivity report when one of your rules lets a changing cell go below 0.' : !nonneg ? 'There is no sensitivity report when changing cells may be negative. Tick “Changing cells cannot be negative” to get it.' : 'There is no sensitivity report, because one of your “= exactly” rules already follows from the others. Take one of them away, or use ≤ and ≥, and solve again.' });
   }
   // ---------- curved problems ----------
   const sg = problem.sense === 'min' ? 1 : -1;
   const cost = problem.sense === 'value' ? (f) => (f - goal) ** 2 / Math.max(1, goal * goal) : (f) => sg * f;
   const size = cons.map((k, i) => Math.max(1, Math.abs(zero.g[i]) || 1, Math.abs(k.num || 0)));
-  const lo = vars.map(() => (nonneg ? 0 : -Infinity)), hi = vars.map(() => Infinity);
+  const lo = vars.map((_, j) => (nonneg && !below[j] ? 0 : -Infinity)), hi = vars.map(() => Infinity);
   cons.forEach((k) => { const j = vars.indexOf(k.l); if (j < 0 || k.r) return; if (k.op === '<=') hi[j] = Math.min(hi[j], k.num); if (k.op === '>=') lo[j] = Math.max(lo[j], k.num); });
   const fit = (x) => x.map((v, j) => { v = Math.min(hi[j], Math.max(lo[j], v)); return whole[j] ? Math.round(v) : v; });
   const viol = (e) => e.g.reduce((s, v, i) => { const op = cons[i].op, d = op === '=' ? Math.abs(v) : op === '<=' ? Math.max(0, v) : Math.max(0, -v); return s + d / size[i]; }, 0);
@@ -281,6 +301,7 @@ export function solveSheet(raw, problem) {
   // a round number next to the answer is often the exact one (a price of 40 instead of 39.99999)
   for (const d of [2, 1, 0]) best.x.forEach((_, j) => { const y = best.x.slice(); y[j] = +y[j].toFixed(d); const e = evalAt(fit(y)); if (isFinite(e.f) && viol(e) <= 1e-6 && cost(e.f) <= best.c + 1e-13 * Math.max(1, Math.abs(best.c))) best = { x: fit(y), c: Math.min(best.c, cost(e.f)) }; });
   if (problem.sense === 'value' && best.c > 1e-8) return no('That value cannot be reached', `The closest Solver could get to ${goal} was ${+evalAt(best.x).f.toPrecision(6)}.`);
+  if (problem.sense === 'value') return done(best.x, { title: 'Solver found numbers that give this value', text: 'All constraints are met. There can be other numbers that give the same value.', linear: false, report: null });
   return done(best.x, { title: 'Solver found a solution', text: !left() && !jumpy ? 'All constraints are met, but the time was up before the search was finished. There may be a better plan. Try the method Evolutionary, better starting numbers or a smaller model.' : jumpy ? 'This is the best plan found after trying many. For models with IF, MAX or steps nobody can promise it is the very best one, so it is smart to run Solver again from other starting numbers.' : 'All constraints are met. The model is curved, so Solver searched from many starting points and kept the best top it found.', linear: false, report: null });
 }
 
@@ -324,4 +345,33 @@ function nelder(f, x0, left, whole) {
     const r = at(-1); if (r.f < b.f) { const e = at(-2); P[n] = e.f < r.f ? e : r; } else if (r.f < P[n - 1].f) P[n] = r; else { const k = at(r.f < w.f ? -0.5 : 0.5); if (k.f < Math.min(r.f, w.f)) P[n] = k; else P = P.map((p, i) => (i ? (() => { const x = p.x.map((v, j) => b.x[j] + 0.5 * (v - b.x[j])); return { x, f: f(x) }; })() : p)); }
   }
   P.sort((a, b) => a.f - b.f); return P[0].x;
+}
+
+// Goal Seek: changes ONE cell until the formula cell shows the wanted number, like Data > What-If Analysis > Goal Seek in Excel.
+// It starts from the number that stands in the cell now and goes to the nearest answer.
+export function goalSeek(raw, { cell, to, by }) {
+  const no = (title, text) => ({ ok: false, title, text }), S = new FastSheet(raw), f = cellsOf(cell), x = cellsOf(by), goal = parseLiteral(String(to ?? '').trim() || 'x');
+  if (!f || f.length !== 1) return no('No cell in “Set cell”', 'Write the one cell with the formula for the result, for example B6.');
+  if (typeof goal !== 'number') return no('No number in “To value”', 'Type the result you want as a number, for example 28000.');
+  if (!x || x.length !== 1) return no('No cell in “By changing cell”', 'Write the one cell Goal Seek may change, for example B1.');
+  if (S.trees[f[0]] === undefined) return no('“Set cell” has no formula', `Cell ${f[0]} must hold a formula that uses ${x[0]}.`);
+  if (S.trees[x[0]] !== undefined) return no('“By changing cell” holds a formula', `Goal Seek types a number into ${x[0]}, so that cell must hold a typed number.`);
+  if (typeof S.value(x[0]) === 'string' && S.value(x[0]) !== '') return no('“By changing cell” holds a text', `${x[0]} holds the text “${String(S.value(x[0])).slice(0, 40)}”. Choose the cell with the number.`);
+  const at = (v) => { S.put(x, [v]); return S.num(f[0]) - goal; }, x0 = S.num(x[0]), tol = 1e-9 * Math.max(1, Math.abs(goal)), g0 = at(x0), was = g0 + goal;
+  if (!isFinite(g0)) return no('The model shows an error', `Cell ${f[0]} does not show a number. Fix that formula first.`);
+  const good = (v) => ({ ok: true, cells: x, x: [v], objective: f[0], z: at(v) + goal, old: x0, was });
+  if (Math.abs(g0) <= tol) return good(x0);
+  const step = Math.max(1, Math.abs(x0)) * 0.01; let moved = false;
+  // walk away from the start in both directions, with bigger and bigger steps, until the result crosses the goal; then halve the piece
+  let L = [x0, g0], R = [x0, g0], w = step;
+  for (let i = 0; i < 90; i++, w *= 1.35) {
+    const l = [L[0] - w, at(L[0] - w)], r = [R[0] + w, at(R[0] + w)]; if (Math.abs(l[1] - g0) > tol || Math.abs(r[1] - g0) > tol) moved = true;
+    for (let [a, b] of [[R, r], [L, l]]) {
+      if (!isFinite(a[1]) || !isFinite(b[1]) || a[1] * b[1] > 0) continue;
+      for (let k = 0; k < 200 && a[1] !== 0 && b[1] !== 0; k++) { let m = a[0] - (a[1] * (b[0] - a[0])) / (b[1] - a[1]); if (k % 3 || !(m > Math.min(a[0], b[0]) && m < Math.max(a[0], b[0]))) m = k === 0 ? m : (a[0] + b[0]) / 2; const q = [m, at(m)]; if (Math.abs(q[1]) <= tol) return good(q[0]); if (q[1] * a[1] > 0) a = q; else b = q; if (Math.abs(b[0] - a[0]) <= 1e-13 * Math.max(1, Math.abs(a[0]))) break; }
+      const q = Math.abs(a[1]) < Math.abs(b[1]) ? a : b; if (Math.abs(q[1]) <= 1e-6 * Math.max(1, Math.abs(goal))) return good(q[0]);
+    }
+    if (isFinite(l[1])) L = l; if (isFinite(r[1])) R = r;
+  }
+  return moved ? no('Goal Seek found no answer', `No number in ${x[0]} makes ${f[0]} equal to ${goal}. Check the formula and the wanted value.`) : no('Nothing happens', `${f[0]} stays the same, whatever stands in ${x[0]}. The formula in ${f[0]} must use ${x[0]}.`);
 }

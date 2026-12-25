@@ -1,7 +1,7 @@
 // Topic 1: spreadsheet models.
 import { n, s, p } from '../../core.js';
 import { person, table } from '../../lectures/h.js';
-import { K, S, B, choose, quiz, topic, chart, firm } from '../kit.js';
+import { K, S, B, choose, talk, pick, quiz, topic, chart, firm } from '../kit.js';
 
 const recap = `
 <h3>What is a model?</h3>
@@ -22,7 +22,7 @@ const recap = `
 <h3>Break-even</h3>
 <div class="formulas">
   <div class="fx">Break-even units = fixed cost ÷ unit margin</div>
-  <div>Sell fewer and you lose money. Sell more and you earn money.</div>
+  <div>Sell fewer and you lose money. Sell more and you earn money. You cannot sell half a ticket, so <b>round up</b>: 512.4 means 513 tickets. In Excel: <code>ROUNDUP(number,0)</code>.</div>
   <div class="fx">Safety margin = (planned units − break-even units) ÷ planned units</div>
   <div>The <b>safety margin</b> says how many percent your sales can fall below the plan before you lose money.</div>
 </div>
@@ -34,14 +34,24 @@ ${chart({ x: 'units sold', y: 'DKK', series: [{ pts: [[0, 0], [500, 25000]], c: 
 </div>
 <h3>What-if and Goal Seek</h3>
 <div class="formulas">
-  <div><b>What-if:</b> change one input and look at the output. A list of what-ifs in a table is called a <b>data table</b>.</div>
-  <div><b>Goal Seek</b> works backwards. You say which profit you want, and Excel finds the input that gives it. In Excel: Data &gt; What-If Analysis &gt; Goal Seek. In simple models you can also turn the formula around yourself.</div>
+  <div><b>What-if:</b> change one input and look at the output. A list of what-ifs is a <b>what-if table</b>. You can build it with formulas that you fill down. Excel can also make it for you: Data &gt; What-If Analysis &gt; Data Table. It puts each number of a list into one input cell and writes down the result.</div>
+  <div><b>Goal Seek</b> works backwards. You say which profit you want, and Excel finds the input that gives it. In Excel: Data &gt; What-If Analysis &gt; Goal Seek. In the sheet here: Data &gt; Goal Seek. Fill in three boxes. <b>Set cell:</b> the cell with the profit formula. <b>To value:</b> the profit you want, typed as a number. <b>By changing cell:</b> the price cell. It must hold a typed number, not a formula. Goal Seek writes over this number, so copy the old one first. In simple models you can also turn the formula around yourself.</div>
   <div><b>Solver</b> is a different Excel tool. It looks for the best result, such as the largest profit. You learn it in Topic 7.</div>
   <div><b>$ signs:</b> when you fill a formula down, B1 becomes B2, B3 and so on. <code>$B$1</code> stays B1 in every row. Use it for an input that all rows share, such as the rent.</div>
 </div>
+<h3>A price for the profit you want</h3>
+<div class="formulas">
+  <div class="fx">Price = (fixed cost + variable cost × units + profit you want) ÷ units</div>
+  <div>The juice stand wants 5,000 profit with 400 juices: (9,000 + 20 × 400 + 5,000) ÷ 400 = <b>55</b>.</div>
+</div>
+<h3>When the price changes the sales</h3>
+<div class="formulas">
+  <div>“Units = 100 − 2 × price” means: each extra 1 DKK loses 2 customers. At 20 DKK you sell 100 − 2 × 20 = 60.</div>
+  <div>Make one row for each price: units, then profit. <code>MAX</code> finds the best profit. <code>INDEX</code> and <code>MATCH</code> read the price in that row: <code>=INDEX(prices,MATCH(best profit,profits,0))</code>.</div>
+</div>
 <h3>Quantity discounts</h3>
 <div class="formulas">
-  <div>Often the price per unit falls when you buy more. Put the steps in a table and let <code>VLOOKUP(quantity, table, 2)</code> find the price. It takes the last row that is not above your quantity. The 2 means “the second column”, where the prices stand.</div>
+  <div>Often the price per unit falls when you buy more. Put the steps in a table and let <code>VLOOKUP(quantity, table, 2)</code> find the price. It takes the last row that is not above your quantity. The 2 means “the second column”, where the prices stand. The first column must go from small to large. Leave the fourth part out, or write TRUE. With FALSE, Excel looks only for exactly your quantity and often shows #N/A.</div>
   <div>Example: 1 to 99 pens cost 5 each, and from 100 pens all pens cost 4 each. Then 90 pens cost 90 × 5 = 450, but 100 pens cost only 100 × 4 = 400. So compare the total costs before you order.</div>
 </div>
 <p class="tip">Before you type a formula, say it in words first: “profit is what comes in minus what goes out”. Then write exactly that.</p>`;
@@ -171,19 +181,20 @@ const profitModel = {
 const breakEven = {
   id: 'break-even', title: 'Break-even and safety margin', ch: 'Models',
   gen(r) {
-    const f = firm(r), v = r.step(20, 120, 5), m = r.step(20, 90, 5), be = r.step(300, 1200, 10), fc = m * be, q = Math.round(be * r.step(1.1, 1.6, 0.05) / 10) * 10;
+    const f = firm(r), v = r.step(20, 120, 5), m = r.step(20, 90, 5), be = r.step(300, 1200, 10), fc = Math.round((m * be) / 500) * 500, q = Math.round(be * r.step(1.1, 1.6, 0.05) / 10) * 10;
     return {
-      text: `<p>${f} plans evening classes. A ticket costs ${n(v + m, 0)} DKK. Each guest costs the firm ${n(v, 0)} DKK in materials. The hall and the teacher cost ${n(fc, 0)} DKK for the season. The firm hopes to sell ${n(q, 0)} tickets.</p><p>How many tickets must it sell to earn exactly zero? How much profit does the plan give? And by how many percent can sales fall below the plan before the firm loses money?</p>`,
-      how: 'At <b>break-even</b> the profit is zero. Each ticket leaves a unit margin (price minus cost per guest). Count how many of those margins you need to pay the fixed cost.',
+      text: `<p>${f} plans evening classes. A ticket costs ${n(v + m, 0)} DKK. Each guest costs the firm ${n(v, 0)} DKK in materials. The hall and the teacher cost ${n(fc, 0)} DKK for the season. The firm hopes to sell ${n(q, 0)} tickets.</p><p>How many tickets must it sell so that it does not lose money? How much profit does the plan give? And by how many percent can sales fall below the plan before the firm loses money?</p>`,
+      how: 'At <b>break-even</b> the profit is zero. Each ticket leaves a unit margin (price minus cost per guest). Count how many of those margins you need to pay the fixed cost. You cannot sell a part of a ticket, so round up.',
       vars: `Price = ${n(v + m, 0)} · variable cost = ${n(v, 0)} per guest · fixed cost = ${n(fc, 0)} · planned sales = ${n(q, 0)}`,
       data: [['Ticket price', K('p', v + m)], ['Materials per guest', K('v', v)], ['Hall and teacher', K('f', fc)], ['Planned tickets', K('q', q)]],
       steps: [
         S('mar', 'Unit margin', '{p}-{v}', 'what one ticket leaves after its own cost. This money pays the hall and the teacher.', 'money'),
-        S('be', 'Break-even tickets', '{f}/{mar}', 'fixed cost divided by the unit margin', 'num'),
+        S('be', 'Break-even tickets', '{f}/{mar}', 'fixed cost divided by the unit margin. Keep this exact number for the safety margin.', 'num'),
+        S('beu', 'Tickets to sell', 'ROUNDUP({be},0)', 'rounded up. With one ticket less the firm still loses a little.', 'num'),
         S('prof', 'Profit of the plan', '{mar}*{q}-{f}', 'margin on all tickets minus the fixed cost', 'money'),
         S('safe', 'Safety margin', '({q}-{be})/{q}', 'the part of the planned sales you can lose. Planned tickets minus break-even tickets, as a share of the plan.', 'pct'),
       ],
-      answers: [{ label: 'Break-even tickets', of: 'be' }, { label: 'Profit of the plan', of: 'prof', kind: 'money', how: 'Use the unit margin again. All tickets together earn margin × tickets. Then pay the fixed cost once.' }, { label: 'How far sales can fall (in % of the plan)', of: 'safe', kind: 'pct', how: 'Take the distance from the plan down to break-even. Write it as a share of the plan.' }],
+      answers: [{ label: 'Tickets to sell, so that it does not lose money', of: 'beu', dp: 0, mistakes: fc % m ? [{ value: fc / m, msg: 'This is the exact break-even. But nobody buys a part of a ticket. Round up to the next whole ticket: ROUNDUP(number,0).' }, { value: Math.floor(fc / m), msg: 'You rounded down. With this many tickets the firm still loses a little. Round up.' }] : [] }, { label: 'Profit of the plan', of: 'prof', kind: 'money', how: 'Use the unit margin again. All tickets together earn margin × tickets. Then pay the fixed cost once.' }, { label: 'How far sales can fall (in % of the plan)', of: 'safe', kind: 'pct', how: 'Take the distance from the plan down to the exact break-even (before you round it). Write it as a share of the plan.' }],
       more: (at, fill) => { // other layouts (round 7)
         return [
           // round 5
@@ -251,6 +262,7 @@ const breakEven = {
         { id: 'safe-n3', at: 'safe', wrong: '{prof}/{q}', why: 'This is the profit per planned ticket in DKK, not a share of the tickets.', fix: 'Take planned minus break-even tickets, and divide by the planned tickets.' },
         { id: 'safe-n4', at: 'safe', wrong: '({q}-{be})/({q}+{be})', why: 'You divided by both numbers added together. The question asks for a share of the plan alone.', fix: 'Divide by the planned tickets.' },
         { id: 'safe-n5', at: 'safe', wrong: '({q}-{be})/(({q}+{be})/2)', why: 'You divided by the middle of the plan and break-even. The question asks for a share of the plan.', fix: 'Divide by the planned tickets.' },
+        { id: 'be-down', at: 'beu', wrong: 'ROUNDDOWN({be},0)', why: 'You rounded down. With this many tickets the firm still loses a little.', fix: 'Round up to the next whole ticket.' },
         { at: 'be', wrong: '{f}/{p}', why: 'You divided by the full price.', fix: 'Part of each ticket goes to materials. Only the unit margin (price minus materials) can pay the hall and teacher.' },
         { at: 'be', wrong: '{f}/{v}', why: 'You divided by the materials cost.', fix: 'Divide the fixed cost by the unit margin: price minus materials.' },
         { at: 'prof', wrong: '{mar}*{q}', why: 'You forgot to pay the hall and the teacher.', fix: 'Subtract the fixed cost once.' },
@@ -306,6 +318,7 @@ const targetPrice = {
         S('up', 'Price increase', '{price}/{p}-1', 'new price divided by the old price, minus 1. The 1 is the old price itself (100%), so only the increase is left.', 'pct'),
       ],
       answers: [{ label: 'Profit today', of: 'prof', kind: 'money' }, { label: 'Price that reaches the target', of: 'price', kind: 'money', how: 'Work backwards. How much money must come in to pay all costs <b>and</b> leave the target? Costs plus target profit is the money that must come in. Divide it by the number of services.' }, { label: 'Increase from today (%)', of: 'up', kind: 'pct', how: 'Compare the new price with the old one: new ÷ old − 1. The 1 stands for the old price (100%). Take it away, and only the increase is left.' }],
+      also: (at) => `<b>The same with Goal Seek.</b> First copy the price of today to a free cell, because Goal Seek writes over it. Then open Data &gt; Goal Seek (in Excel: Data &gt; What-If Analysis &gt; Goal Seek). <b>Set cell:</b> ${at.prof}. <b>To value:</b> ${goal}. <b>By changing:</b> ${at.p}. Cell ${at.p} then shows ${s((fc + v * q + goal) / q, 2)}.`,
       more: (at, fill) => { // other layouts (round 7)
         return [
           { alt: { M1: fill('{g}-{prof}'), M2: fill('M1/{q}'), [at.price]: fill('{p}+M2'), [at.up]: fill('M2/{p}') },
@@ -501,7 +514,8 @@ const whatIf = {
         S('best', 'Best profit', 'MAX({pr})', 'the largest number in the profit column', 'money'),
         S('bp', 'Best price', 'INDEX({p},MATCH({best},{pr},0))', 'the price in the same row', 'num'),
       ],
-      answers: [{ label: `Profit at the price ${p0}`, of: 'pr.1', kind: 'money' }, { label: 'Best profit in the table', of: 'best', kind: 'money', how: 'Fill both columns down for all five prices. Then look for the largest profit, by eye or with MAX.' }, { label: 'Best of the five prices', of: 'bp', how: 'Find the row with the largest profit and read its price.' }],
+      answers: [{ label: `Profit at the price ${p0}`, of: 'pr.1', kind: 'money' }, { label: 'Best profit in the table', of: 'best', kind: 'money', how: 'Fill both columns down for all five prices. Then look for the largest profit, by eye or with MAX.' }, { label: 'Best of the five prices', of: 'bp', how: 'Find the row with the largest profit and read its price.' },
+        { kind: 'talk', make: (V) => talk('Tell the boss which price to choose, and what could change your advice', ['the price with the highest profit in the table', 'the profit it gives, and how close the next best price comes', 'the rule for the sales is only a guess from old data', 'one thing that could change it: the cost per cover, a competitor, or a price between the five'], `Take ${n(V('bp'), 0)} DKK. It gives the highest profit of the five prices, ${n(V('best'), 0)} DKK a week. The next best price gives ${n([1, 2, 3, 4, 5].map((i) => V(`pr.${i}`)).sort((x, y) => y - x)[1], 0)}. The rule for the sales comes from old data. If customers now react more strongly to the price, a lower price can be better. I would also test a price between two rows.`) }],
       more: (at, fill) => { // other layouts (round 7)
         const R = [1, 2, 3, 4, 5], y = +at['p.1'].slice(1) - 1, col = (c, f) => Object.fromEntries(R.map((i) => [c + (y + i), fill(f(i))])), nm = (c, t) => Object.fromEntries(R.map((i) => [c + (y + i), t.replace('#', i)]));
         const pr = (f) => Object.fromEntries(R.map((i) => [at[`pr.${i}`], fill(f(i, y + i))]));
@@ -599,14 +613,58 @@ const whatIf = {
   },
 };
 
+// from a text to a model: which number has which role?
+const textModel = {
+  id: 'text-to-model', title: 'From a text to a model', ch: 'Models',
+  gen(r) {
+    const f = firm(r), bikes = r.step(20, 60, 5), days = r.step(18, 26, 1), rent = r.step(12, 30, 2) * 1000, fix = r.step(15, 45, 5), price = r.step(90, 190, 10), used = r.step(0.4, 0.8, 0.05), km = r.step(12, 40, 2), year = r.step(2009, 2021, 1);
+    return {
+      text: `<p>${f} rents out bikes in a harbour town. The firm started in ${year}. It has ${bikes} bikes and is open ${days} days a month. The shop and the staff cost ${n(rent, 0)} DKK a month. After each rental a bike needs cleaning and small repairs for ${fix} DKK. A guest rides ${km} km on average. The owner thinks about a price of ${price} DKK for one day. At this price ${p(used, 0)} of the bikes are rented on a normal day.</p><p>The owner asks: “What will I earn in a month?” Turn the text into a model.</p>`,
+      how: 'Go through the text number by number. Ask for each one: does it change the profit? Is it given, or can the owner choose it? Then build the profit in small steps: rentals first, then money in, then money out.',
+      vars: `Rentals in a month = bikes × days × share rented · price = ${price} · cost per rental = ${fix} · fixed cost = ${n(rent, 0)}`,
+      data: [['Bikes', K('b', bikes)], ['Open days a month', K('d', days)], ['Shop and staff', K('f', rent)], ['Cleaning and repairs', K('c', fix)], ['Kilometres per guest', K('km', km)], ['Price per day', K('p', price)], ['Share of bikes rented', K('u', used)]],
+      steps: [
+        S('r', 'Rentals in a month', '{b}*{d}*{u}', 'all bikes on all open days, times the share that is rented', 'num'),
+        S('rev', 'Revenue', '{r}*{p}', 'rentals times price', 'money'),
+        S('cost', 'Total cost', '{f}+{c}*{r}', 'shop and staff once, plus cleaning for every rental', 'money'),
+        S('prof', 'Profit', '{rev}-{cost}', 'money in minus money out', 'money'),
+      ],
+      check: (v) => v('prof') > 1000,
+      answers: [
+        pick(r, 'Which number is the decision?', [[`The price of ${price} DKK`, 'The owner can choose it.'], [`The ${bikes} bikes`, 'The firm has them already. In this question the number is given: an input.'], [`The ${p(used, 0)} of the bikes that are rented`, 'The guests decide this. It is a guess, so it is an input.'], [`The ${n(rent, 0)} DKK for shop and staff`, 'This cost is given. It is an input.']], { how: 'A decision is a number that the owner can choose.' }),
+        pick(r, 'Which number does the model not need?', [[`The ${km} km that a guest rides`, 'It does not change the money in or the money out here.'], [`The ${days} open days`, 'Without the days you cannot count the rentals of a month.'], [`The ${fix} DKK for cleaning and repairs`, 'It is paid for every rental, so it changes the profit.'], [`The ${bikes} bikes`, 'They are needed to count the rentals.']], { how: 'Change the number in your head. Does the profit change too? If not, leave it out.' }),
+        { label: 'Rentals in a month', of: 'r' },
+        { label: 'Profit in a month', of: 'prof', kind: 'money', how: 'Money in is rentals times price. Money out has two parts: shop and staff once, and cleaning for every rental.' },
+        pick(r, 'Which word fits the profit in this model?', [['Output', 'It is the result that the owner asks for.'], ['Input', 'An input is typed. The profit is worked out by a formula.'], ['Decision', 'The owner chooses the price. The profit follows from it.'], ['Fixed cost', 'That is the shop and the staff.']], { how: 'Three words: input (given or guessed), decision (you choose it), output (the result).' }),
+      ],
+      slips: [
+        { at: 'r', wrong: '{b}*{d}', why: 'You counted every bike on every day. But only a part of them is rented.', fix: 'Multiply by the share of bikes that is rented.' },
+        { at: 'r', wrong: '{b}*{u}', why: 'These are the rentals of one day.', fix: 'Multiply by the open days of the month.' },
+        { at: 'r', wrong: '{b}*{d}*(1-{u})', why: 'You counted the bikes that stay in the shop.', fix: 'Use the share that is rented, not the rest.' },
+        { id: 'cost-once', at: 'cost', wrong: '{f}+{c}', why: 'You counted the cleaning only once. It comes after every rental.', fix: 'Multiply the cleaning by the rentals of the month.' },
+        { id: 'cost-day', at: 'cost', wrong: '{f}*{d}+{c}*{r}', why: 'You multiplied the shop and staff by the days. But the cost is for the whole month already.', fix: 'Count the shop and staff once.' },
+        { id: 'cost-nof', at: 'cost', wrong: '{c}*{r}', why: 'The shop and the staff are missing.', fix: 'Add them once.' },
+        { id: 'cost-km', at: 'cost', wrong: '{f}+{c}*{r}*{km}', why: 'You used the kilometres. They do not change the cost here.', fix: 'The cleaning is paid for each rental, not for each kilometre.' },
+        { id: 'prof-nov', at: 'prof', wrong: '{rev}-{f}', why: 'The cleaning and repairs are missing.', fix: 'Take off both costs: shop and staff, and the cleaning of all rentals.' },
+        { id: 'prof-novf', at: 'prof', wrong: '{rev}-{c}*{r}', why: 'The shop and the staff are missing.', fix: 'Take off both costs.' },
+      ],
+      meaning: (V, F) => `The price is the decision, the profit is the output, and the other numbers are inputs. The kilometres are not needed. With ${n(V('r'), 0)} rentals the month brings ${F.money(V('prof'))} DKK. The share of rented bikes is a guess, so try a lower one too.`,
+    };
+  },
+};
+
 const bank = [
-  ['What is an input in a model?', [['A number you know or guess, typed in its own cell', 'Right. Everything else is built on the inputs.'], ['The final result, such as the profit', 'That is an output.'], ['A formula that uses other cells', 'Formulas are calculations. An input is typed.'], ['A cell with a colour', 'Colours help the reader, but they do not make an input.']]],
+  ['What is an input in a model?', [['A typed number that you know or guess', 'Right. Everything else is built on the inputs.'], ['The final result, such as the profit', 'That is an output.'], ['A formula that uses other cells', 'Formulas are calculations. An input is typed.'], ['A cell with a colour', 'Colours help the reader, but they do not make an input.']]],
   ['Why should the price stand in its own cell, and not inside many formulas?', [['One change then updates the whole model', 'And nobody has to hunt for hidden numbers.'], ['Excel cannot calculate with typed numbers', 'It can, but the model is hard to change and check.'], ['It makes the file smaller', 'The size does not matter here.'], ['Formulas may only hold cell names', 'There is no such rule. It is just a good habit.']]],
   ['A firm sells one more unit. By how much does the profit change?', [['By the unit margin', 'Price minus variable cost. The fixed cost is already there.'], ['By the full price', 'The unit also costs something to make.'], ['By the average profit per unit', 'The average has the fixed cost in it, and that does not change.'], ['It does not change', 'It does, as long as price and variable cost differ.']]],
   ['The rent goes up. What happens to the break-even number of units?', [['It goes up', 'There is more fixed cost to pay with the same unit margin.'], ['It goes down', 'More cost can never make break-even easier.'], ['It stays the same', 'Rent is a fixed cost, and fixed cost is in the formula.'], ['It doubles', 'It rises, but only as much as the fixed cost does.']]],
-  ['What does Goal Seek do?', [['It finds the input that gives the output you want', 'It works backwards through your model.'], ['It finds the largest possible profit', 'That is a job for Solver.'], ['It draws a chart of the model', 'No, it only changes one number.'], ['It checks your formulas for mistakes', 'No. If the model is wrong, Goal Seek gives a wrong answer too.']]],
+  ['What does Goal Seek do?', [['It finds the input for a result you want', 'It works backwards through your model.'], ['It finds the largest possible profit', 'That is a job for Solver.'], ['It draws a chart of the model', 'No, it only changes one number.'], ['It checks your formulas for mistakes', 'No. If the model is wrong, Goal Seek gives a wrong answer too.']]],
   ['You fill the formula =A2*B1 down one row, and it turns into =A3*B2. But B1 is the price for all rows. What do you write instead?', [['=A2*$B$1', 'The $ signs lock the cell while you fill down.'], ['=A2*B1*1', 'B1 would still move.'], ['=$A$2*B1', 'This locks the wrong cell.'], ['=A2+B1', 'That changes the calculation, not the cell.']]],
-  ['Which of these is a decision in a model for a café?', [['The price of a cup of coffee', 'The owner can choose it.'], ['The rent in the contract', 'This is an input. It is given.'], ['The weather', 'Nobody can choose it. It is uncertain.'], ['The profit', 'This is an output.']]],
+  ['Break-even is 212.3 meals. How many meals must the kitchen sell?', [['213', 'You cannot sell a part of a meal. With 212 there is still a small loss.'], ['212', 'Then the fixed cost is not quite paid.'], ['212.3', 'Nobody buys 0.3 of a meal.'], ['220, to be on the safe side', 'Safe, but the smallest number that pays all costs is 213.']]],
+  ['In Goal Seek, what goes in the box “Set cell”?', [['The cell with the profit formula', 'This cell must reach the value you want.'], ['The cell with the price', 'That one goes in “By changing cell”.'], ['The profit you want, typed as a number', 'That goes in “To value”.'], ['An empty cell for the result', 'Goal Seek writes its result over the input cell.']]],
+  ['=VLOOKUP(580,A2:B5,2,FALSE) shows #N/A. Why?', [['With FALSE it looks for exactly 580', 'Leave the last part out, or write TRUE. Then it takes the last row that is not above 580.'], ['The table needs more than two columns', 'Two columns are enough: quantity and price.'], ['580 must stand in the second column', 'It looks in the first column.'], ['VLOOKUP only works with text', 'It works with numbers too.']]],
+  ['Sales are 400 and break-even is 300. What is the safety margin?', [['25%', '(400 − 300) ÷ 400. Sales can fall by a quarter.'], ['33%', 'You divided by break-even. Divide by the planned sales.'], ['75%', 'This is break-even as a share of the plan.'], ['100 units', 'That is the distance. The margin is a share of the plan.']]],
+  ['Which of these is a decision in a model for a café?', [['The price of a coffee', 'The café can choose it.'], ['The rent in the contract with the owner', 'This is an input. It is given.'], ['The weather', 'Nobody can choose it. It is uncertain.'], ['The profit', 'This is an output.']]],
 ];
 
-export default topic(1, 'Spreadsheet models: from question to answer', 'Inputs, decisions, outputs · break-even · what-if', recap, [profitModel, breakEven, targetPrice, discount, whatIf, quiz('quiz-models', 'Quick quiz: models', bank)]);
+export default topic(1, 'Spreadsheet models: from question to answer', 'Inputs, decisions, outputs · break-even · what-if', recap, [profitModel, textModel, breakEven, targetPrice, discount, whatIf, quiz('quiz-models', 'Quick quiz: models', bank)]);

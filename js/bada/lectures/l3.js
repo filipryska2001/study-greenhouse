@@ -1,7 +1,7 @@
 // Topic 3: the value of information.
 import { n, s, p, ps } from '../../core.js';
 import { person, table } from '../../lectures/h.js';
-import { K, S, choose, pick, quiz, topic, tree, firm } from '../kit.js';
+import { K, S, B, choose, pick, quiz, topic, tree, firm } from '../kit.js';
 
 const recap = `
 <h3>What is it worth to know more?</h3>
@@ -44,24 +44,27 @@ ${table(['', 'Rain 40%', 'Sun 60%', 'EMV'], [['Umbrellas', 50, 10, 26], ['Ice cr
   <div>EV with the test = 0.31 × 66.1 + 0.69 × 0 = 20.5. EVSI = 20.5 − 0 = <b>20.5</b>. EVPI = 0.3 × 100 − 0 = 30. Efficiency = 20.5 ÷ 30 = <b>68%</b>.</div>
   <div>Shortcut: you win 100 in 24% of all cases (good, and “good”) and lose 50 in 7% (bad, but “good”). 0.24 × 100 − 0.07 × 50 = 20.5. It is the same number, because P(signal) is first divided away and then multiplied back.</div>
 </div>
-${tree({ d: '', kids: [['buy test', { c: '', best: 1, kids: [['says good', { d: '', kids: [['launch', { e: 'P(good if “good”)' }], ['stop', { e: '0' }]] }], ['says bad', { d: '', kids: [['launch', { e: 'P(good if “bad”)' }], ['stop', { e: '0' }]] }]] }], ['no test', { e: 'best EMV without it' }]] }, 560)}
+<div class="formulas"><div>The same example as a tree. The ends of the launch branches are the EMV after the signal. After “bad” it is 60 ÷ 690 × 100 − 630 ÷ 690 × 50 = −37.0.</div></div>
+${tree({ d: '20.5', kids: [['buy the test', { c: '20.5', best: 1, kids: [['says good 31%', { d: '66.1', kids: [['launch', { e: 'EMV 66.1', best: 1 }], ['stop', { e: '0' }]] }], ['says bad 69%', { d: '0', kids: [['launch', { e: 'EMV −37.0' }], ['stop', { e: '0', best: 1 }]] }]] }], ['no test', { e: 'best EMV 0' }]] }, 560)}
 <p class="tip">EVPI and EVSI can never be negative. If you get a minus, you probably compared with the wrong EMV. Always subtract the <b>best</b> EMV without information.</p>`;
 
 const evpi = {
   id: 'evpi', title: 'EVPI: the value of knowing for sure', ch: 'Perfect information',
   gen(r) {
     const f = firm(r), p1 = r.step(0.2, 0.4, 0.05), p3 = r.step(0.2, 0.4, 0.05), p2 = +(1 - p1 - p3).toFixed(2);
-    const A = [r.step(10, 25, 5), r.step(30, 40, 5), r.step(42, 50, 4)], Bb = [-r.step(5, 25, 5), r.step(45, 60, 5), r.step(65, 85, 5)], C = [-r.step(40, 70, 5), r.step(20, 40, 5), r.step(110, 160, 10)], nm = ['Rent 1 boat', 'Rent 2 boats', 'Rent 4 boats'];
+    const A = [r.step(10, 25, 5), r.step(30, 40, 5), r.step(42, 50, 4)], Bb = [-r.step(5, 25, 5), r.step(45, 60, 5), r.step(65, 85, 5)], C = [-r.step(40, 70, 5), r.step(20, 40, 5), r.step(110, 160, 10)], nm = ['Rent 1 boat', 'Rent 2 boats', 'Rent 4 boats'], pay = [A, Bb, C], mix = r.shuffle([0, 1, 2]), T = mix[0], Z = mix[2], above = (i) => 'abc'[mix[mix.indexOf(i) - 1]];
     const boats = (k) => [A, Bb, C].map((x, i) => [p1 * x[0] + p2 * x[1] + p3 * x[2], ['1 boat', '2 boats', '4 boats'][i]]).sort((x, y) => y[0] - x[0])[k][1]; // the choices from the best EMV to the worst
     return {
-      text: `<p>${f} wants to offer boat trips. The boats must be rented before the summer, when nobody knows how many tourists will come. The profits are (1,000 DKK):</p>${table(['', 'Few tourists', 'Normal', 'Many tourists'], [['Probability', ps(p1), ps(p2), ps(p3)], ...[A, Bb, C].map((x, i) => [nm[i], ...x])])}<p>What is the best EMV without more information? What would the firm earn on average if it always knew the summer in advance? What is the EVPI?</p>`,
+      text: `<p>${f} wants to offer boat trips. The boats must be rented before the summer, when nobody knows how many tourists will come. The profits are (1,000 DKK):</p>${table(['', 'Few tourists', 'Normal', 'Many tourists'], [['Probability', ps(p1), ps(p2), ps(p3)], ...mix.map((i) => [nm[i], ...pay[i]])])}<p>What is the best EMV without more information? What would the firm earn on average if it always knew the summer in advance? What is the EVPI?</p>`,
       how: 'First do the normal EMV of each row and keep the best. Then imagine a crystal ball: in <b>each column</b> you would pick the best payoff. Average these best payoffs with the same probabilities.',
       vars: `Probabilities ${ps(p1)}, ${ps(p2)}, ${ps(p3)}. Without information you must choose <b>one row</b> for all summers. With perfect information you may choose <b>a new row for each column</b>.`,
-      data: [['', 'Few', 'Normal', 'Many'], ['Probability', K('pr.1', p1), K('pr.2', p2), K('pr.3', p3)], ...[A, Bb, C].map((x, i) => [nm[i], ...x.map((v, j) => K(`${'abc'[i]}.${j + 1}`, v))])],
+      data: [['', 'Few', 'Normal', 'Many'], ['Probability', K('pr.1', p1), K('pr.2', p2), K('pr.3', p3)], ...mix.map((i) => [nm[i], ...pay[i].map((v, j) => K(`${'abc'[i]}.${j + 1}`, v))])],
+      // the rows stand in a mixed order: top and end are the first and the last row
+      alias: Object.fromEntries([1, 2, 3].flatMap((j) => [[`top.${j}`, `${'abc'[T]}.${j}`], [`end.${j}`, `${'abc'[Z]}.${j}`]])),
       steps: [
-        ...nm.map((x, i) => S(`e${i + 1}`, `EMV: ${x.toLowerCase()}`, `SUMPRODUCT({pr},{${'abc'[i]}})`, 'payoffs times probabilities', 'n2')),
-        S('best', 'Best EMV without information', 'MAX({e1}:{e3})', 'you must pick one row for all summers, so take the largest EMV', 'n2'),
-        ...['few', 'normal', 'many'].map((x, j) => S(`m${j + 1}`, `Best payoff with ${x} tourists`, `MAX({a.${j + 1}}:{c.${j + 1}})`, 'the largest number in this column')),
+        ...mix.map((i, j) => ({ ...S(`e${i + 1}`, `EMV: ${nm[i].toLowerCase()}`, `SUMPRODUCT({pr},{${'abc'[i]}})`, 'payoffs times probabilities', 'n2'), also: j === 0 ? ['et'] : j === 2 ? ['ez'] : [] })),
+        S('best', 'Best EMV without information', 'MAX({et}:{ez})', 'you must pick one row for all summers, so take the largest EMV', 'n2'),
+        ...['few', 'normal', 'many'].map((x, j) => S(`m${j + 1}`, `Best payoff with ${x} tourists`, `MAX({top.${j + 1}}:{end.${j + 1}})`, 'the largest number in this column')),
         S('ev', 'EV with perfect information', '{pr.1}*{m1}+{pr.2}*{m2}+{pr.3}*{m3}', 'the best payoff of each column times its probability, added up', 'n2'),
         S('evpi', 'EVPI', '{ev}-{best}', 'what knowing for sure adds', 'n2'),
       ],
@@ -86,7 +89,7 @@ const evpi = {
             lib: [
               { id: 'avg-prod', step: at.ev, wrong: '=AVERAGE(M1:M3)', why: 'You took the average of the three products. The probabilities already make the average.', fix: 'Add the three products.' },
               { id: 'max-prod', step: at.ev, wrong: '=MAX(M1:M3)', why: 'You took only the largest product.', fix: 'Add all three products.' } ] },
-          { alt: { N1: fill('{m1}-INDEX({a.1}:{c.1},MATCH({best},{e1}:{e3},0))'), N2: fill('{m2}-INDEX({a.2}:{c.2},MATCH({best},{e1}:{e3},0))'), N3: fill('{m3}-INDEX({a.3}:{c.3},MATCH({best},{e1}:{e3},0))'), [at.evpi]: fill('{pr.1}*N1+{pr.2}*N2+{pr.3}*N3') },
+          { alt: { N1: fill('{m1}-INDEX({top.1}:{end.1},MATCH({best},{et}:{ez},0))'), N2: fill('{m2}-INDEX({top.2}:{end.2},MATCH({best},{et}:{ez},0))'), N3: fill('{m3}-INDEX({top.3}:{end.3},MATCH({best},{et}:{ez},0))'), [at.evpi]: fill('{pr.1}*N1+{pr.2}*N2+{pr.3}*N3') },
             names: { N1: 'Few tourists: extra money from knowing the summer (best payoff minus the payoff of the row you would take)', N2: 'Normal summer: extra money from knowing the summer (best payoff minus the payoff of the row you would take)', N3: 'Many tourists: extra money from knowing the summer (best payoff minus the payoff of the row you would take)', [at.evpi]: 'EVPI: extra money in each summer times its probability, added up' },
             lib: [
               { id: 'extra-avg', step: at.evpi, wrong: '=AVERAGE(N1:N3)', why: 'You gave the three summers the same weight.', fix: 'Multiply the extra money of each summer by its probability, then add.' },
@@ -103,16 +106,16 @@ const evpi = {
         // round 7
         ...['a', 'b', 'c'].flatMap((k, n) => [1, 2, 3].flatMap((j) => [1, 2, 3].filter((q) => q !== j).map((q) => ({ id: `e${n + 1}-r${j}${q}`, at: `e${n + 1}`, wrong: [1, 2, 3].map((t) => `{pr.${t === j ? q : t}}*{${k}.${t}}`).join('+'), why: `In the EMV of ${nm[n].toLowerCase().replace('rent ', '')}, one payoff has a wrong probability: ${['few tourists', 'a normal summer', 'many tourists'][j - 1]} got the probability of another summer.`, fix: `Use ${ps([p1, p2, p3][j - 1])} for ${['few tourists', 'a normal summer', 'many tourists'][j - 1]}: the probability that stands above this payoff in the table.` })))),
         // round 6
-        { id: 'evpi-z1', at: 'evpi', wrong: '{ev}-SUM({e1}:{e3})', why: 'You subtracted all three EMVs. But the firm rents only one number of boats, so without information it earns only the best of them.', fix: 'Subtract only the largest EMV.' },
-        { id: 'evpi-z2', at: 'evpi', wrong: '{ev}-AVERAGE({e1}:{e3})', why: 'You subtracted the average of the three EMVs. But without information the firm still chooses the best row.', fix: 'Subtract the largest EMV.' },
-        { id: 'best-z3', at: 'best', wrong: 'SUM({e1}:{e3})', why: 'You added the three EMVs. But the firm rents only one number of boats.', fix: 'Take the largest of the three EMVs.' },
+        { id: 'evpi-z1', at: 'evpi', wrong: '{ev}-SUM({et}:{ez})', why: 'You subtracted all three EMVs. But the firm rents only one number of boats, so without information it earns only the best of them.', fix: 'Subtract only the largest EMV.' },
+        { id: 'evpi-z2', at: 'evpi', wrong: '{ev}-AVERAGE({et}:{ez})', why: 'You subtracted the average of the three EMVs. But without information the firm still chooses the best row.', fix: 'Subtract the largest EMV.' },
+        { id: 'best-z3', at: 'best', wrong: 'SUM({et}:{ez})', why: 'You added the three EMVs. But the firm rents only one number of boats.', fix: 'Take the largest of the three EMVs.' },
         // round 5
-        { id: 'm1-avg', at: 'm1', wrong: 'AVERAGE({a.1}:{c.1})', why: 'You took the average of the column. But the number of boats is your own choice, not luck.', fix: 'Take the largest number in the column.' },
-        { id: 'm2-avg', at: 'm2', wrong: 'AVERAGE({a.2}:{c.2})', why: 'You took the average of the column. But the number of boats is your own choice, not luck.', fix: 'Take the largest number in the column.' },
-        { id: 'm3-avg', at: 'm3', wrong: 'AVERAGE({a.3}:{c.3})', why: 'You took the average of the column. But the number of boats is your own choice, not luck.', fix: 'Take the largest number in the column.' },
-        { id: 'm1-prob', at: 'm1', wrong: '{pr.1}*MAX({a.1}:{c.1})', why: 'You multiplied by the probability here already. If the next step does it too, it counts twice.', fix: 'Keep the payoff as it is. Multiply by the probability in the next step only.' },
-        { id: 'm2-prob', at: 'm2', wrong: '{pr.2}*MAX({a.2}:{c.2})', why: 'You multiplied by the probability here already. If the next step does it too, it counts twice.', fix: 'Keep the payoff as it is. Multiply by the probability in the next step only.' },
-        { id: 'm3-prob', at: 'm3', wrong: '{pr.3}*MAX({a.3}:{c.3})', why: 'You multiplied by the probability here already. If the next step does it too, it counts twice.', fix: 'Keep the payoff as it is. Multiply by the probability in the next step only.' },
+        { id: 'm1-avg', at: 'm1', wrong: 'AVERAGE({top.1}:{end.1})', why: 'You took the average of the column. But the number of boats is your own choice, not luck.', fix: 'Take the largest number in the column.' },
+        { id: 'm2-avg', at: 'm2', wrong: 'AVERAGE({top.2}:{end.2})', why: 'You took the average of the column. But the number of boats is your own choice, not luck.', fix: 'Take the largest number in the column.' },
+        { id: 'm3-avg', at: 'm3', wrong: 'AVERAGE({top.3}:{end.3})', why: 'You took the average of the column. But the number of boats is your own choice, not luck.', fix: 'Take the largest number in the column.' },
+        { id: 'm1-prob', at: 'm1', wrong: '{pr.1}*MAX({top.1}:{end.1})', why: 'You multiplied by the probability here already. If the next step does it too, it counts twice.', fix: 'Keep the payoff as it is. Multiply by the probability in the next step only.' },
+        { id: 'm2-prob', at: 'm2', wrong: '{pr.2}*MAX({top.2}:{end.2})', why: 'You multiplied by the probability here already. If the next step does it too, it counts twice.', fix: 'Keep the payoff as it is. Multiply by the probability in the next step only.' },
+        { id: 'm3-prob', at: 'm3', wrong: '{pr.3}*MAX({top.3}:{end.3})', why: 'You multiplied by the probability here already. If the next step does it too, it counts twice.', fix: 'Keep the payoff as it is. Multiply by the probability in the next step only.' },
         { id: 'ev-p2', at: 'ev', wrong: '{pr.1}^2*{m1}+{pr.2}^2*{m2}+{pr.3}^2*{m3}', why: 'You multiplied by the probabilities twice.', fix: 'Multiply each best payoff by its probability only once, then add.' },
         { id: 'e1-div3', at: 'e1', wrong: 'SUMPRODUCT({pr},{a})/3', why: 'You divided by 3. The probabilities already make the average.', fix: 'Leave the division out.' },
         { id: 'e1-swap', at: 'e1', wrong: '{pr.3}*{a.1}+{pr.2}*{a.2}+{pr.1}*{a.3}', why: 'You swapped the probabilities of few and many tourists.', fix: 'Use the probability that stands above each payoff.' },
@@ -133,9 +136,9 @@ const evpi = {
         { id: 'm2-one', at: 'm2', wrong: '{a.2}+0', why: 'You took the payoff of 1 boat for a normal summer. 2 boats earn more then.', fix: 'Take the largest payoff in this column.' },
         { id: 'm2-four', at: 'm2', wrong: '{c.2}+0', why: 'You took the payoff of 4 boats for a normal summer. 2 boats earn more then.', fix: 'Take the largest payoff in this column.' },
         { id: 'm3-one', at: 'm3', wrong: '{a.3}+0', why: 'You took the payoff of 1 boat for many tourists. 4 boats earn more then.', fix: 'Take the largest payoff in this column.' },
-        { id: 'm3-two', at: 'm3', wrong: '{b.3}+0', why: 'You took the payoff of 2 boats for many tourists. The last row, 4 boats, earns more then. It must be in your range too.', fix: 'Take the largest payoff in this column, with all three rows.' },
-        { id: 'best-2rows', at: 'best', wrong: 'MAX({e1}:{e2})', why: `This is the EMV of ${(k => (k(A) > k(Bb) ? '1 boat' : '2 boats'))((x) => p1 * x[0] + p2 * x[1] + p3 * x[2])}. It is the best EMV of the first two rows, but the last row, 4 boats, has a higher EMV.`, fix: 'Work out the EMV of 1, 2 and 4 boats, then take the largest of the three.' },
-        { id: 'best-nofirst', at: 'best', wrong: 'MAX({e2}:{e3})', why: 'This is the best EMV of the last two rows only. The first row, 1 boat, has a higher EMV.', fix: 'The range must have all three EMVs in it.' },
+        { id: 'm3-two', at: 'm3', wrong: '{b.3}+0', why: 'You took the payoff of 2 boats for many tourists. 4 boats earn more then. It must be in your range too.', fix: 'Take the largest payoff in this column, with all three rows.' },
+        { id: 'best-2rows', at: 'best', wrong: 'MAX({e1},{e2})', why: `This is the EMV of ${(k => (k(A) > k(Bb) ? '1 boat' : '2 boats'))((x) => p1 * x[0] + p2 * x[1] + p3 * x[2])}. You left out 4 boats, and this choice has a higher EMV.`, fix: 'Work out the EMV of 1, 2 and 4 boats, then take the largest of the three.' },
+        { id: 'best-nofirst', at: 'best', wrong: 'MAX({e2},{e3})', why: 'You left out 1 boat. This choice has a higher EMV.', fix: 'The range must have all three EMVs in it.' },
         { id: 'ev-nomany', at: 'ev', wrong: '{pr.1}*{m1}+{pr.2}*{m2}', why: 'You left out the summer with many tourists.', fix: 'All three summers must be in the sum.' },
         { id: 'ev-nonormal', at: 'ev', wrong: '{pr.1}*{m1}+{pr.3}*{m3}', why: 'You left out the normal summer.', fix: 'All three summers must be in the sum.' },
         { id: 'evpi-plus', at: 'evpi', wrong: '{ev}+{best}', why: 'You added the two values. But the question is what the forecast adds to the money you can earn without it.', fix: 'Subtract the best EMV without information.' },
@@ -143,43 +146,43 @@ const evpi = {
         { id: 'e-plain', at: 'e3', over: { e1: 'AVERAGE({a})', e2: 'AVERAGE({b})', e3: 'AVERAGE({c})' }, why: 'You took the plain average of each row, as if few, normal and many tourists were equally likely. The probabilities in the table are not used.', fix: 'In all three rows, multiply each payoff by the probability above it and add the parts.' },
         { id: 'e-noprob', at: 'e3', over: { e1: 'SUM({a})', e2: 'SUM({b})', e3: 'SUM({c})' }, why: 'In each row you added the three payoffs without their probabilities. But only one of the three summers will come.', fix: 'In all three rows, multiply each payoff by the probability above it and add the parts.' },
         ...[['m1', 'a', 'few tourists', '1 boat'], ['m2', 'b', 'a normal summer', '2 boats']].map(([k, x, w, b]) => ({ id: `${k}-row`, at: k, wrong: `MAX({${x}})`, why: `You took the largest payoff of the row of ${b}. But this cell is about ${w}, and that is a column of the table, not a row.`, fix: 'Go down the column of this summer and take the largest payoff in it.' })),
-        { id: 'm-rows', at: 'm2', over: { m1: 'MAX({a})', m2: 'MAX({b})', m3: 'MAX({c})' }, why: 'You took the best payoff of each row, that is, of each number of boats. But with perfect information you know the summer, and each summer is a column. Your cell for many tourists shows the right number only by luck, because the best payoff of the last row is also the best of the last column.', fix: 'Take the largest number of each column in all three cells. Change the cell for many tourists too.' },
-        { id: 'm-worst', at: 'm2', over: { m1: 'MIN({a.1}:{c.1})', m2: 'MIN({a.2}:{c.2})', m3: 'MIN({a.3}:{c.3})' }, why: 'You took the smallest payoff of each column. But when you know the summer, you choose the best number of boats for it.', fix: 'Take the largest number of each column.' },
-        { id: 'm-avg', at: 'm2', over: { m1: 'AVERAGE({a.1}:{c.1})', m2: 'AVERAGE({a.2}:{c.2})', m3: 'AVERAGE({a.3}:{c.3})' }, why: 'You took the average of each column. But the number of boats is your own choice, not luck.', fix: 'You know the summer, so take the largest number of each column.' },
+        { id: 'm-rows', at: 'm2', over: { m1: `MAX({${'abc'[mix[0]]}})`, m2: `MAX({${'abc'[mix[1]]}})`, m3: `MAX({${'abc'[mix[2]]}})` }, why: 'You took the best payoff of each row, that is, of each number of boats. But with perfect information you know the summer, and each summer is a column.', fix: 'Take the largest number of each column, for all three summers.' },
+        { id: 'm-worst', at: 'm2', over: { m1: 'MIN({top.1}:{end.1})', m2: 'MIN({top.2}:{end.2})', m3: 'MIN({top.3}:{end.3})' }, why: 'You took the smallest payoff of each column. But when you know the summer, you choose the best number of boats for it.', fix: 'Take the largest number of each column.' },
+        { id: 'm-avg', at: 'm2', over: { m1: 'AVERAGE({top.1}:{end.1})', m2: 'AVERAGE({top.2}:{end.2})', m3: 'AVERAGE({top.3}:{end.3})' }, why: 'You took the average of each column. But the number of boats is your own choice, not luck.', fix: 'You know the summer, so take the largest number of each column.' },
         // more (round 8)
-        { id: 'evpi-second', at: 'evpi', wrong: 'LARGE({e1}:{e3},1)-LARGE({e1}:{e3},2)', why: 'You compared the best row with the second best row. Both are choices without a forecast, so this does not say what knowing the summer is worth.', fix: 'Take the EV with perfect information minus the best EMV.' },
+        { id: 'evpi-second', at: 'evpi', wrong: 'LARGE({et}:{ez},1)-LARGE({et}:{ez},2)', why: 'You compared the best row with the second best row. Both are choices without a forecast, so this does not say what knowing the summer is worth.', fix: 'Take the EV with perfect information minus the best EMV.' },
         { id: 'evpi-n1', at: 'evpi', wrong: '{best}', why: 'This is what you earn without a forecast. The EVPI is what the forecast adds to it.', fix: 'Take the EV with perfect information minus this number.' },
-        { id: 'evpi-n2', at: 'evpi', wrong: 'MAX({e1}:{e3})-MIN({e1}:{e3})', why: 'You compared the best and the worst row. Both are choices without a forecast.', fix: 'Take the EV with perfect information minus the best EMV.' },
+        { id: 'evpi-n2', at: 'evpi', wrong: 'MAX({et}:{ez})-MIN({et}:{ez})', why: 'You compared the best and the worst row. Both are choices without a forecast.', fix: 'Take the EV with perfect information minus the best EMV.' },
         { id: 'evpi-n3', at: 'evpi', wrong: '({ev}-{best})/{ev}', why: 'This is the extra money as a share of the EV with perfect information. The question asks for money.', fix: 'Stop after EV with perfect information minus the best EMV.' },
-        { id: 'evpi-mid', at: 'evpi', wrong: '{ev}-MEDIAN({e1}:{e3})', why: `You subtracted the EMV of ${boats(1)}. But this is not the best choice: ${boats(0)} has a larger EMV. Without a forecast the firm takes the best choice, so you must compare with that one.`, fix: `Take the EV with perfect information minus the largest EMV, the one of ${boats(0)}.` },
-        { id: 'evpi-low', at: 'evpi', wrong: '{ev}-MIN({e1}:{e3})', why: `You subtracted the EMV of ${boats(2)}. But this is the worst choice: ${boats(0)} has the largest EMV. Without a forecast the firm takes the best choice, so you must compare with that one.`, fix: `Take the EV with perfect information minus the largest EMV, the one of ${boats(0)}.` },
+        { id: 'evpi-mid', at: 'evpi', wrong: '{ev}-MEDIAN({et}:{ez})', why: `You subtracted the EMV of ${boats(1)}. But this is not the best choice: ${boats(0)} has a larger EMV. Without a forecast the firm takes the best choice, so you must compare with that one.`, fix: `Take the EV with perfect information minus the largest EMV, the one of ${boats(0)}.` },
+        { id: 'evpi-low', at: 'evpi', wrong: '{ev}-MIN({et}:{ez})', why: `You subtracted the EMV of ${boats(2)}. But this is the worst choice: ${boats(0)} has the largest EMV. Without a forecast the firm takes the best choice, so you must compare with that one.`, fix: `Take the EV with perfect information minus the largest EMV, the one of ${boats(0)}.` },
         { id: 'evpi-n4', at: 'evpi', wrong: '({ev}-{best})/3', why: 'You divided by the three summers. The probabilities already made an average, so nothing is left to divide.', fix: 'Leave the division out.' },
         { id: 'evpi-n5', at: 'evpi', wrong: 'AVERAGE({m1}:{m3})-{best}', why: 'You gave the three summers the same weight for the value with perfect information.', fix: 'Multiply the best payoff of each summer by its probability before you subtract.' },
         { id: 'ev-n1', at: 'ev', wrong: '{pr.1}*{c.1}+{pr.2}*{c.2}+{pr.3}*{m3}', why: 'You stayed with 4 boats in every summer. But when you know the summer, you can take another number of boats each time.', fix: 'Take the largest payoff of each column, then multiply it by its probability.' },
         { id: 'ev-n2', at: 'ev', wrong: '{pr.1}*{m1}+{pr.2}*{m2}+{pr.3}*{m3}-{best}', why: 'You took the best EMV off already. This is the EVPI, the next answer.', fix: 'Stop after adding the best payoffs times their probabilities.' },
         { id: 'ev-n3', at: 'ev', wrong: '{pr.2}*{m1}+{pr.3}*{m2}+{pr.1}*{m3}', why: 'The probabilities are moved by one column, so each summer gets the probability of another summer.', fix: 'Use the probability that stands above each column.' },
         { id: 'ev-n4', at: 'ev', wrong: 'MAX({pr})*MAX({m1}:{m3})', why: 'You used only one summer. The firm also earns money in the other summers.', fix: 'Take the best payoff of each summer times its probability, and add the three parts.' },
-        { id: 'ev-n5', at: 'ev', wrong: 'SUM({e1}:{e3})', why: 'You added the EMVs of the three rows. But you can rent only one number of boats in a summer.', fix: 'Go column by column: best payoff times probability, then add.' },
+        { id: 'ev-n5', at: 'ev', wrong: 'SUM({et}:{ez})', why: 'You added the EMVs of the three rows. But you can rent only one number of boats in a summer.', fix: 'Go column by column: best payoff times probability, then add.' },
         { id: 'best-n1', at: 'best', wrong: 'MAX(SUM({a}),SUM({b}),SUM({c}))', why: 'You added the payoffs of each row without the probabilities.', fix: 'Weigh the payoffs of each row with the probabilities. Then take the largest EMV.' },
-        { id: 'best-n2', at: 'best', wrong: 'MEDIAN({e1}:{e3})', why: 'You took the middle one of the three EMVs. But the firm can choose the best row.', fix: 'Take the largest of the three EMVs.' },
+        { id: 'best-n2', at: 'best', wrong: 'MEDIAN({et}:{ez})', why: 'You took the middle one of the three EMVs. But the firm can choose the best row.', fix: 'Take the largest of the three EMVs.' },
         { id: 'best-n3', at: 'best', wrong: 'MAX(ABS({pr.1}*{a.1})+{pr.2}*{a.2}+{pr.3}*{a.3},ABS({pr.1}*{b.1})+{pr.2}*{b.2}+{pr.3}*{b.3},ABS({pr.1}*{c.1})+{pr.2}*{c.2}+{pr.3}*{c.3})', why: 'You counted the losses with few tourists as gains.', fix: 'Keep the minus signs of the losses in the EMVs.' },
-        { at: 'best', wrong: 'AVERAGE({e1}:{e3})', why: 'You took the average of the three EMVs.', fix: 'You choose the best row, so take the largest EMV.' },
+        { at: 'best', wrong: 'AVERAGE({et}:{ez})', why: 'You took the average of the three EMVs.', fix: 'You choose the best row, so take the largest EMV.' },
         { at: 'ev', wrong: 'MAX({m1}:{m3})', why: 'You took the best number in the whole table.', fix: 'You cannot choose the summer, you only know it. Average the three column winners with their probabilities.' },
         { at: 'ev', wrong: 'AVERAGE({m1}:{m3})', why: 'You gave the three summers the same weight.', fix: 'Use the probabilities as weights.' },
         { at: 'evpi', wrong: '{ev}', why: 'This is what you earn with the crystal ball, not what the ball is worth.', fix: 'Subtract the best EMV you can get without it.' },
         // more (round 7)
-        { id: 'e2-m1', at: 'e2', wrong: 'SUMPRODUCT({a},{b})', why: 'You filled the formula down without $ signs. So it multiplies by the row above, not by the probabilities.', fix: 'Lock the probabilities with $ signs. Every row uses the same ones.' },
-        { id: 'e3-m1', at: 'e3', wrong: 'SUMPRODUCT({b},{c})', why: 'You filled the formula down without $ signs. So it multiplies by the row above, not by the probabilities.', fix: 'Lock the probabilities with $ signs. Every row uses the same ones.' },
+        above(1) && { id: 'e2-m1', at: 'e2', wrong: `SUMPRODUCT({${above(1)}},{b})`, why: 'You filled the formula down without $ signs. So it multiplies by the row above, not by the probabilities.', fix: 'Lock the probabilities with $ signs. Every row uses the same ones.' },
+        above(2) && { id: 'e3-m1', at: 'e3', wrong: `SUMPRODUCT({${above(2)}},{c})`, why: 'You filled the formula down without $ signs. So it multiplies by the row above, not by the probabilities.', fix: 'Lock the probabilities with $ signs. Every row uses the same ones.' },
         ...[['few', 'a summer with few tourists'], ['normal', 'a normal summer'], ['many', 'a summer with many tourists']].map(([k, w], j) => ({ id: `best-only-${k}`, at: 'best', wrong: `{m${j + 1}}`, why: `This is the best payoff in ${w}. It looks at only one kind of summer. But without information you do not know which summer will come.`, fix: 'Work out the EMV of each row with all three summers. Then take the largest of the three EMVs.' })),
         { id: 'best-m1', at: 'best', wrong: '{ev}', why: 'This is what you earn when you know the summer before you choose.', fix: 'Without information you must pick one row. Take the largest EMV of the three rows.' },
-        { id: 'best-m2', at: 'best', wrong: 'SUM({e1}:{e3})', why: 'You added the three EMVs. But you can choose only one row.', fix: 'Take the largest EMV.' },
-        { id: 'best-m3', at: 'best', wrong: 'MIN({e1}:{e3})', why: 'You took the smallest EMV.', fix: 'You choose the best row, so take the largest EMV.' },
+        { id: 'best-m2', at: 'best', wrong: 'SUM({et}:{ez})', why: 'You added the three EMVs. But you can choose only one row.', fix: 'Take the largest EMV.' },
+        { id: 'best-m3', at: 'best', wrong: 'MIN({et}:{ez})', why: 'You took the smallest EMV.', fix: 'You choose the best row, so take the largest EMV.' },
         { id: 'best-m4', at: 'best', wrong: '{e1}', why: 'This is the EMV of renting 1 boat.', fix: 'Work out all three EMVs and take the largest.' },
         { id: 'best-m5', at: 'best', wrong: '{e2}', why: 'This is the EMV of renting 2 boats.', fix: 'Work out all three EMVs and take the largest.' },
         { id: 'best-m6', at: 'best', wrong: '{e3}', why: 'This is the EMV of renting 4 boats.', fix: 'Work out all three EMVs and take the largest.' },
         { id: 'best-m7', at: 'best', wrong: 'MAX(AVERAGE({a}),AVERAGE({b}),AVERAGE({c}))', why: 'You took the plain average of each row, as if few, normal and many tourists were equally likely. The probabilities in the table are not used.', fix: 'In each row, multiply each payoff by the probability above it and add the parts. Then take the largest of the three EMVs.' },
-        { id: 'best-m8', at: 'best', wrong: 'MAX({a.1}:{c.3})', why: 'You took the largest number in the whole table. It is only one possible result.', fix: 'Work out the EMV of each row first, then take the largest EMV.' },
-        { id: 'best-m9', at: 'best', wrong: 'MAX({e1}:{e3})/3', why: 'You divided by 3. The probabilities already make the average.', fix: 'Leave the division out.' },
+        { id: 'best-m8', at: 'best', wrong: 'MAX({top.1}:{end.3})', why: 'You took the largest number in the whole table. It is only one possible result.', fix: 'Work out the EMV of each row first, then take the largest EMV.' },
+        { id: 'best-m9', at: 'best', wrong: 'MAX({et}:{ez})/3', why: 'You divided by 3. The probabilities already make the average.', fix: 'Leave the division out.' },
         { id: 'best-m10', at: 'best', wrong: 'MAX(MIN({a}),MIN({b}),MIN({c}))', why: 'You took the best of the worst cases. That is maximin, without probabilities.', fix: 'Work out the EMV of each row, then take the largest.' },
         { id: 'ev-m1', at: 'ev', wrong: '{m1}+{m2}+{m3}', why: 'You added the three best payoffs. Only one of the summers will happen.', fix: 'Multiply each one by its probability first, then add.' },
         { id: 'ev-m2', at: 'ev', wrong: '{pr.1}*{m1}+{pr.2}*{m2}', why: 'You left out the summer with many tourists.', fix: 'All three summers must be in the sum.' },
@@ -189,11 +192,11 @@ const evpi = {
         { id: 'ev-m6', at: 'ev', wrong: '{pr.3}*{m1}+{pr.2}*{m2}+{pr.1}*{m3}', why: 'You swapped the probabilities of few and many tourists.', fix: 'Use the probability that stands above each column.' },
         { id: 'ev-m7', at: 'ev', wrong: '{pr.1}*MAX({a})+{pr.2}*MAX({b})+{pr.3}*MAX({c})', why: 'You took the best payoff of each row, so of each number of boats. But with perfect information you know the summer, and each summer is a column.', fix: 'With perfect information you know the summer. So take the best payoff of each column, one for each summer.' },
         { id: 'ev-m8', at: 'ev', wrong: '{pr.3}*{m3}', why: 'You used only the best summer.', fix: 'Add the other two summers: best payoff times probability.' },
-        { id: 'ev-m9', at: 'ev', wrong: '{pr.1}*MIN({a.1}:{c.1})+{pr.2}*MIN({a.2}:{c.2})+{pr.3}*MIN({a.3}:{c.3})', why: 'You took the worst payoff in each column.', fix: 'You know the summer, so you pick the best payoff in each column.' },
+        { id: 'ev-m9', at: 'ev', wrong: '{pr.1}*MIN({top.1}:{end.1})+{pr.2}*MIN({top.2}:{end.2})+{pr.3}*MIN({top.3}:{end.3})', why: 'You took the worst payoff in each column.', fix: 'You know the summer, so you pick the best payoff in each column.' },
         { id: 'evpi-m1', at: 'evpi', wrong: '{best}-{ev}', why: 'The size is right, but the sign is the wrong way round.', fix: 'Take the value with information minus the value without it.' },
         { id: 'evpi-m2', at: 'evpi', wrong: '{ev}/{best}', why: 'You divided the two numbers.', fix: 'The value of knowing is a difference in money: subtract.' },
         { id: 'evpi-m3', at: 'evpi', wrong: '{ev}/{best}-1', why: 'This is the gain as a percentage.', fix: 'The question asks for money: value with information minus the best EMV without it.' },
-        { id: 'evpi-m4', at: 'evpi', wrong: '{ev}-AVERAGE({e1}:{e3})', why: 'You compared with the average of the three EMVs.', fix: 'Without information you would take the best row, so subtract the largest EMV.' },
+        { id: 'evpi-m4', at: 'evpi', wrong: '{ev}-AVERAGE({et}:{ez})', why: 'You compared with the average of the three EMVs.', fix: 'Without information you would take the best row, so subtract the largest EMV.' },
         { id: 'evpi-m5', at: 'evpi', wrong: '{pr.1}*({m1}-{c.1})+{pr.2}*({m2}-{c.2})+{pr.3}*{m3}', why: 'You added up what knowing gains in each summer. But in the summer with many tourists you counted the whole payoff of 4 boats, and the firm also gets this money without a forecast.', fix: 'Take it off in every summer. Then only the extra money from knowing is left.' },
         { id: 'evpi-m6', at: 'evpi', wrong: '{ev}+{best}', why: 'You added the two values.', fix: 'The value of knowing is the difference: subtract.' },
         { id: 'evpi-m7', at: 'evpi', wrong: 'MAX({m1}:{m3})-{best}', why: 'You compared with the best number in the whole table.', fix: 'You cannot choose the summer. Use the average of the best payoffs with their probabilities.' },
@@ -345,7 +348,7 @@ const evsi = {
   gen(r) {
     const f = firm(r), pg = r.step(0.35, 0.6, 0.05), tp = r.step(0.75, 0.95, 0.05), fp = r.step(0.1, 0.3, 0.05), win = r.step(200, 600, 20), lose = r.step(150, 500, 10), fee = r.step(10, 100, 5);
     return {
-      text: `<p>${f} can launch a new cooler bag or not. In a good market it earns ${n(win, 0)}. In a bad market it loses ${n(lose, 0)}. Not launching gives 0. The chance of a good market is ${ps(pg)}.</p><p>A market study costs ${fee}. In a good market it says “go” in ${ps(tp)} of the cases. In a bad market it says “go” in ${ps(fp)} of the cases. If it says “stop”, the firm will not launch. All money is in 1,000 DKK.</p><p>What is the best EMV without the study? What is the EV with the study, before you pay for it? What is the EVSI?</p>`,
+      text: `<p>${f} can launch a new cooler bag or not. In a good market it earns ${n(win, 0)}. In a bad market it loses ${n(lose, 0)}. Not launching gives 0. The chance of a good market is ${ps(pg)}.</p><p>A market study costs ${fee}. In a good market it says “go” in ${ps(tp)} of the cases. In a bad market it says “go” in ${ps(fp)} of the cases. If it says “stop”, the firm will not launch. All money is in 1,000 DKK.</p><p>What is the best EMV without the study? If the study says “go”, what is the chance of a good market? What is the EV with the study, before you pay for it? What is the EVSI? Should the firm buy the study?</p>`,
       how: 'Without the study: launch if the EMV is above 0. With the study: you launch only when it says “go”. So you win when the market is good and it says “go”, and you lose when the market is bad and it still says “go”.',
       vars: `P(good) = ${ps(pg)} · “go” if good = ${ps(tp)} · “go” if bad = ${ps(fp)} · gain = ${n(win, 0)} · loss = ${n(lose, 0)} · price of the study = ${fee}`,
       data: [['Chance of a good market', K('g', pg)], ['Gain in a good market', K('w', win)], ['Loss in a bad market', K('l', lose)], ['Study says go, if good', K('t', tp)], ['Study says go, if bad', K('u', fp)], ['Price of the study', K('fee', fee)]],
@@ -431,7 +434,7 @@ const evsi = {
         { id: 'ev-stoploss', at: 'ev', wrong: '{pgo}*MAX({ego},0)-(1-{pgo})*(1-{g})*{l}', why: 'You also took off a loss for the case that the study says “stop”. But then the firm does not launch, so it cannot lose money.', fix: 'The “stop” case adds 0. Count only the “go” case.' },
         { id: 'ego-oldchance', at: 'ego', wrong: '{g}*{w}-(1-{g})*{l}', why: 'You used the chance of a good market from before the study. But a “go” is news: after it, a good market is more likely.', fix: 'Use the new chance, P(good if go), for the gain. Use 1 minus it for the loss.' },
         { id: 'best-abs', at: 'best', wrong: 'ABS({go0})', why: 'You took the size of the EMV without its minus. But a minus means that launching loses money on average.', fix: 'Take the larger of the EMV and 0. You can always choose not to launch.' },
-        { id: 'evsi-abs', at: 'evsi', wrong: '{ev}+ABS({go0})', why: 'You compared with launching without the study, which loses money. But without the study the firm would just not launch and get 0.', fix: 'Subtract the best EMV without the study. It is never below 0.' },
+        ...(pg * win - (1 - pg) * lose < 0 ? [{ id: 'evsi-abs', at: 'evsi', wrong: '{ev}+ABS({go0})', why: 'You compared with launching without the study, which loses money. But without the study the firm would just not launch and get 0.', fix: 'Subtract the best EMV without the study. It is never below 0.' }] : []),
         { id: 'evsi-share', at: 'evsi', wrong: '({ev}-{best})/{ev}', why: 'You turned the value into a share. The question asks for an amount of money.', fix: 'Only subtract: EV with the study minus the best EMV without it.' },
         // more (round 8)
         { id: 'best-avg', at: 'best', wrong: 'AVERAGE({go0},0)', why: 'You took the average of launching and not launching, as if a coin decides. But the firm chooses itself.', fix: 'Take the better of the two: the larger number of the EMV of launching and 0.' },
@@ -669,13 +672,105 @@ const efficiency = {
   },
 };
 
+// a state that is rare: most alarms are false, although the test is good
+const rare = {
+  id: 'bayes-rare', title: 'A rare case: can you trust the alarm?', ch: 'Imperfect information',
+  gen(r) {
+    const f = firm(r), g = r.step(0.01, 0.03, 0.005), t = r.step(0.9, 0.98, 0.01), u = r.step(0.03, 0.08, 0.01), pct = (x) => `${s(x * 100, 1)}%`;
+    return {
+      text: `<p>${f} runs a web shop. From experience it knows that ${pct(g)} of all card payments are fraud. A computer program checks every payment. It gives an alarm for ${pct(t)} of the fraud payments. But it also gives an alarm for ${pct(u)} of the honest payments.</p><p>How many of 10,000 payments get an alarm? When there is an alarm, what is the chance that it really is fraud? And when there is no alarm, what is the chance of fraud?</p>`,
+      how: 'Think of 10,000 payments. First count the fraud and the honest payments. Then count the alarms in each group.',
+      vars: `Fraud: ${pct(g)} of the payments · alarm if fraud: ${pct(t)} · alarm if honest: ${pct(u)} · payments: 10,000`,
+      data: [['Payments', K('n', 10000)], ['Share of fraud', K('g', +g.toFixed(3))], ['Alarm if fraud', K('t', +t.toFixed(2))], ['Alarm if honest', K('u', +u.toFixed(2))]],
+      steps: [
+        S('f', 'Fraud payments', '{n}*{g}', 'the small group', 'num'),
+        S('h', 'Honest payments', '{n}-{f}', 'the very large group', 'num'),
+        S('af', 'Right alarms', '{f}*{t}', 'fraud, and the program sees it', 'num'),
+        S('ah', 'False alarms', '{h}*{u}', 'honest, but the program is fooled. A small share of a very large group is still many.', 'num'),
+        S('al', 'All alarms', '{af}+{ah}', 'the two groups added', 'num'),
+        S('post', 'Chance of fraud if alarm', '{af}/{al}', 'the share of the alarms that is right', 'pct'),
+        S('post2', 'Chance of fraud if no alarm', '({f}-{af})/({n}-{al})', 'fraud that the program missed, as a share of all payments without an alarm', 'pct'),
+      ],
+      answers: [{ label: 'Alarms in 10,000 payments', of: 'al' }, { label: 'Chance of fraud if there is an alarm', of: 'post', kind: 'pct', how: 'Look only at the alarms. Which part of them is really fraud?' }, { label: 'Chance of fraud if there is no alarm', of: 'post2', kind: 'pct', dp: 4, how: 'Look only at the payments without an alarm. How many of them are fraud that the program missed?' },
+        pick(r, 'Why is the chance after an alarm so low, although the program is good?', [['Honest payments are so many', 'A small share of a very large group is more than a large share of a very small group.'], ['The program finds too little of the fraud', `It finds ${pct(t)} of it. That is a lot.`], ['The two test numbers do not add up to 100%', 'They do not have to. They are about two different groups.'], ['10,000 payments are too few to say anything', 'With more payments all the numbers grow, but the chance stays the same.']], { how: 'Compare the number of right alarms with the number of false alarms.' })],
+      slips: [
+        { id: 'ah-all', at: 'ah', wrong: '{n}*{u}', why: 'You counted the false alarms from all payments. But they come only from the honest ones.', fix: 'Multiply the honest payments by “alarm if honest”.' },
+        { id: 'ah-right', at: 'ah', wrong: '{h}*(1-{u})', why: 'These are the honest payments without an alarm.', fix: 'For the false alarms, use “alarm if honest” as it is.' },
+        { id: 'ah-t', at: 'ah', wrong: '{h}*{t}', why: 'You used the number for fraud on the honest payments.', fix: 'The honest payments have their own number: alarm if honest.' },
+        { id: 'af-all', at: 'af', wrong: '{n}*{t}', why: 'You used all payments. But only the fraud payments belong here.', fix: 'Multiply the fraud payments by “alarm if fraud”.' },
+        { id: 'al-onlyf', at: 'al', wrong: '{af}', why: 'You counted only the right alarms. The false alarms ring too.', fix: 'Add the alarms from the honest payments.' },
+        { id: 'post-t', at: 'post', wrong: '{t}', why: 'This is the chance of an alarm when it is fraud. The question is the other way round.', fix: 'Divide the right alarms by all alarms.' },
+        { id: 'post-all', at: 'post', wrong: '{af}/{n}', why: 'You divided by all payments. But you already know that there is an alarm.', fix: 'Divide by the number of alarms.' },
+        { id: 'post-f', at: 'post', wrong: '{af}/{f}', why: 'You divided by the fraud payments. This only gives back “alarm if fraud”.', fix: 'Divide by the number of alarms.' },
+        { id: 'post-ratio', at: 'post', wrong: '{af}/{ah}', why: 'You compared the right alarms with the false ones. A chance is a part of all alarms.', fix: 'Divide by the right and the false alarms together.' },
+        { id: 'post2-1m', at: 'post2', wrong: '1-{post}', why: 'This is the chance of an honest payment when there is an alarm.', fix: 'Look at the payments without an alarm: missed fraud divided by all of them.' },
+        { id: 'post2-t', at: 'post2', wrong: '1-{t}', why: 'This is the share of the fraud that the program misses. The question is about all payments without an alarm.', fix: 'Divide the missed fraud by all payments without an alarm.' },
+        { id: 'post2-n', at: 'post2', wrong: '({f}-{af})/{n}', why: 'You divided by all payments.', fix: 'Divide by the payments without an alarm: all payments minus the alarms.' },
+      ],
+      meaning: (v, F) => `Of ${n(v('al'), 0)} alarms only ${n(v('af'), 0)} are fraud, so an alarm is right in ${F.pct(v('post'))} of the cases. That is still much more than the ${pct(g)} from before. A good next step: a person looks at the payments with an alarm. No alarm means that the payment is almost always fine.`,
+    };
+  },
+};
+
+// the whole method: the best choice after each signal
+const evsiTable = {
+  id: 'evsi-table', title: 'EVSI from start to end: three choices, two signals', ch: 'Imperfect information',
+  gen(r) {
+    const f = firm(r), g = r.step(0.35, 0.65, 0.05), t = r.step(0.65, 0.9, 0.05), u = r.step(0.15, 0.4, 0.05), bw = r.step(300, 600, 20), bl = -r.step(150, 350, 10), sw = r.step(100, 200, 10), sl = -r.step(10, 60, 5), fee = r.step(5, 60, 5), nm = ['Big launch', 'Small launch', 'Stop'];
+    return {
+      text: `<p>${f} has a new kind of bike lock. It can launch it big, launch it small, or stop. The profits are (1,000 DKK):</p>${table(['', 'Good market', 'Bad market'], [[nm[0], bw, n(bl, 0)], [nm[1], sw, n(sl, 0)], [nm[2], 0, 0]])}<p>The chance of a good market is ${ps(g)}. A test in one city costs ${fee}. If the market is good, the test goes well in ${ps(t)} of the cases. If the market is bad, it still goes well in ${ps(u)} of the cases.</p><p>What is the chance that the test goes well? What are the chances of a good market after each result? What should the firm do after each result? What is the EV with the test, what is the EVSI, and is the test worth its price?</p>`,
+      how: 'Go signal by signal. First the chance of the signal. Then the new chance of a good market. With this new chance, work out the EMV of all three choices and keep the best. At the end, average the two best values with the chances of the signals.',
+      vars: `P(good) = ${ps(g)} · test goes well if good = ${ps(t)} · test goes well if bad = ${ps(u)} · price of the test = ${fee}`,
+      data: [['', 'Good market', 'Bad market'], ...[[bw, bl], [sw, sl], [0, 0]].map((x, i) => [nm[i], K(`w.${i + 1}`, x[0]), K(`l.${i + 1}`, x[1])]), ['Chance of a good market', K('g', g)], ['Test goes well, if good', K('t', t)], ['Test goes well, if bad', K('u', u)], ['Price of the test', K('fee', fee)]],
+      along: 'w',
+      steps: [
+        S('pw', 'P(test goes well)', '{g}*{t}+(1-{g})*{u}', 'a good market and a right test, plus a bad market and a wrong test', 'pct'),
+        S('q1', 'P(good if it goes well)', '{g}*{t}/{pw}', 'the share of the good tests that come from a good market', 'pct'),
+        S('q2', 'P(good if it goes badly)', '{g}*(1-{t})/(1-{pw})', 'good markets that the test missed, as a share of all bad tests', 'pct'),
+        B('e0', 3, 'EMV without the test', (i) => `{$g}*{w.${i}}+(1-{$g})*{l.${i}}`, 'the chance of today times the two payoffs. The losses have their minus already, so you add.', 'n2'),
+        B('e1', 3, 'EMV after a good test', (i) => `{$q1}*{w.${i}}+(1-{$q1})*{l.${i}}`, 'the same formula with the new chance', 'n2'),
+        B('e2', 3, 'EMV after a bad test', (i) => `{$q2}*{w.${i}}+(1-{$q2})*{l.${i}}`, 'the same formula with the other new chance', 'n2'),
+        S('best', 'Best EMV without the test', 'MAX({e0})', 'the best of the three choices', 'n2'),
+        S('ev', 'EV with the test', '{pw}*MAX({e1})+(1-{pw})*MAX({e2})', 'after each result you take the best choice. Average the two best values with the chances of the results.', 'n2'),
+        S('evsi', 'EVSI', '{ev}-{best}', 'what the test adds, before its price', 'n2'),
+        S('net', 'EVSI minus the price', '{evsi}-{fee}', 'above 0: buy the test', 'n2'),
+      ],
+      check: (v) => { const top = (k) => [1, 2, 3].map((i) => v(`${k}.${i}`)).sort((x, y) => y - x); return ['e0', 'e1', 'e2'].every((k) => top(k)[0] - top(k)[1] > 2) && Math.abs(v('net')) > 1.5 && v('evsi') > -1e-9; },
+      answers: [{ label: 'P(test goes well)', of: 'pw', kind: 'pct' }, { label: 'P(good market if the test goes well)', of: 'q1', kind: 'pct', how: 'Bayes: right good tests divided by all good tests.' }, { label: 'P(good market if the test goes badly)', of: 'q2', kind: 'pct', how: 'Now look only at the bad tests. Some of them come from good markets that the test missed.' },
+        ...[['e1', 'goes well'], ['e2', 'goes badly']].map(([k, w]) => ({ kind: 'choice', make: (v) => { const E = [1, 2, 3].map((i) => v(`${k}.${i}`)), b = E.indexOf(Math.max(...E)); return choose(`Best choice when the test ${w}`, nm.map((x, i) => [x, i === b ? `It has the highest EMV after this result: ${s(E[i], 1)}.` : `Its EMV after this result is ${s(E[i], 1)}. Another choice has more.`]), b, { how: 'Work out the EMV of all three choices with the new chance. Take the highest.' }); } })),
+        { label: 'EV with the test (before its price)', of: 'ev', how: 'Take the best EMV after each result. Multiply each by the chance of that result and add.' }, { label: 'EVSI', of: 'evsi', how: 'EV with the test minus the best EMV without it.' }, { label: 'EVSI minus the price of the test', of: 'net', how: 'Above 0 the test pays for itself. Below 0 it does not.' }],
+      slips: [
+        { id: 'pw-avg', at: 'pw', wrong: '({t}+{u})/2', why: 'You took the plain average of the two test numbers, as if good and bad markets were equally likely.', fix: 'Multiply each test number by the chance of its own market first.' },
+        { id: 'pw-good', at: 'pw', wrong: '{g}*{t}', why: 'You counted only the good markets. The test can also go well in a bad market.', fix: 'Add the chance of a bad market times its test number.' },
+        { id: 'pw-turn', at: 'pw', wrong: '{g}*{u}+(1-{g})*{t}', why: 'You swapped the two test numbers.', fix: 'The good market has “goes well if good”.' },
+        { id: 'q1-t', at: 'q1', wrong: '{t}', why: 'This is the chance that the test goes well when the market is good. The question is the other way round.', fix: 'Divide the right good tests by all good tests.' },
+        { id: 'q1-nodiv', at: 'q1', wrong: '{g}*{t}', why: 'This is the share of all cases that are good with a good test. You already know the test went well.', fix: 'Divide by P(test goes well).' },
+        { id: 'q2-1m', at: 'q2', wrong: '1-{q1}', why: 'This is the chance of a bad market after a good test.', fix: 'After a bad test, use the good markets that the test missed, divided by all bad tests.' },
+        { id: 'q2-pw', at: 'q2', wrong: '{g}*(1-{t})/{pw}', why: 'You divided by the chance of a good test. But here the test went badly.', fix: 'Divide by 1 minus P(test goes well).' },
+        { id: 'e0-minus', at: 'e0', wrong: (i) => `{$g}*{w.${i}}-(1-{$g})*{l.${i}}`, why: 'You subtracted the losses. They have their minus already, so they became gains.', fix: 'Add the two parts. The minus in the table does the rest.' },
+        { id: 'ev-half', at: 'ev', wrong: '(MAX({e1})+MAX({e2}))/2', why: 'You took the plain average of the two results, as if they were equally likely.', fix: 'Use P(test goes well) and 1 minus this chance.' },
+        { id: 'ev-one', at: 'ev', wrong: '{pw}*MAX({e1})', why: 'You counted only the case that the test goes well. After a bad test you also take the best choice, and it has a value too.', fix: 'Add the chance of a bad test times the best EMV after it.' },
+        { id: 'ev-add', at: 'ev', wrong: 'MAX({e1})+MAX({e2})', why: 'You added the two best values. But only one result will come.', fix: 'Multiply each by the chance of its result first.' },
+        { id: 'evsi-zero', at: 'evsi', wrong: '{ev}', why: 'You did not compare with the choice without the test.', fix: 'Subtract the best EMV without the test.' },
+        { id: 'evsi-first', at: 'evsi', wrong: '{ev}-{e0.1}', why: 'You compared with the big launch. Without the test the firm takes the best of the three choices.', fix: 'Subtract the largest EMV without the test.' },
+        { id: 'net-turn', at: 'net', wrong: '{fee}-{evsi}', why: 'You subtracted the wrong way round.', fix: 'Take the EVSI minus the price.' },
+      ],
+      meaning: (v) => { const b = (k) => { const E = [1, 2, 3].map((i) => v(`${k}.${i}`)); return nm[E.indexOf(Math.max(...E))].toLowerCase(); }; return b('e1') === b('e2') ? `The firm does the same after both results (${b('e1')}). So the test cannot change the decision, and the EVSI is 0. Information that changes nothing is worth nothing.` : `After a good test: ${b('e1')}. After a bad test: ${b('e2')}. The test changes the decision, so it has a value: ${s(v('evsi'), 1)}. It costs ${fee}, so ${v('net') > 0 ? 'buy it' : 'do not buy it'}.`; },
+    };
+  },
+};
+
 const bank = [
-  ['When does information have a value of zero?', [['When you would make the same decision whatever it says', 'Information only helps if it can change what you do.'], ['When it is sometimes wrong', 'Imperfect information can still be worth a lot.'], ['When it is free', 'Price and value are two different things.'], ['When the EMV is negative', 'Then information can be very useful.']]],
+  ['When does information have a value of zero?', [['When you would make the same decision whatever it says', 'Information only helps if it can change what you do.'], ['When the study is sometimes wrong about the market', 'Imperfect information can still be worth a lot.'], ['When it is free', 'Price and value are two different things.'], ['When the EMV is negative', 'Then information can be very useful.']]],
   ['A study costs 80. The EVPI is 60. What do you do?', [['Do not buy it', 'Even a perfect forecast would only be worth 60.'], ['Buy it if it is accurate enough', 'No accuracy can make it worth more than the EVPI.'], ['First calculate the EVSI', 'Not needed. EVSI is never larger than EVPI.'], ['Buy it and launch in any case', 'Then the study could not even change the decision.']]],
-  ['What is a posterior probability?', [['The chance after you have seen the test result', 'Bayes turns the prior into the posterior.'], ['The chance before the test', 'That is the prior.'], ['The chance that the test is wrong', 'That is part of the input for Bayes.'], ['The chance of the last state in the table', 'The order in the table has no meaning here.']]],
+  ['What is a posterior probability?', [['The chance after you have seen the test result', 'Bayes turns the prior into the posterior.'], ['The chance before the test', 'That is the prior.'], ['The chance that the test gives a wrong result', 'That is part of the input for Bayes.'], ['The chance of the last state in the table', 'The order in the table has no meaning here.']]],
   ['Which statement is always true?', [['EVSI is never larger than EVPI', 'A real test cannot beat a crystal ball.'], ['EVSI is never smaller than EVPI', 'It is the other way round.'], ['EVPI is the same as the best EMV', 'EVPI is what you gain on top of the best EMV.'], ['EVPI is sometimes negative', 'Extra knowledge can be ignored, so it can never hurt.']]],
-  ['A disease is very rare. A good test says you have it. Why can the chance still be low?', [['Most positive results come from the many healthy people', 'A small error rate of a very large group is still many people.'], ['Because the test is always wrong', 'The test can be good. The disease is just rare.'], ['Because probabilities cannot be calculated', 'Bayes calculates exactly this.'], ['Because the test must be done twice', 'A second test helps, but it is not the reason.']]],
+  ['A disease is very rare. A good test says you have it. Why can the chance still be low?', [['Most of these results come from healthy people', 'A small error rate of a very large group is still many people.'], ['Because a good test still gives the wrong result for most people', 'The test can be good. The disease is just rare.'], ['Because probabilities cannot be calculated', 'Bayes calculates exactly this.'], ['Because the test must be done twice', 'A second test helps, but it is not the reason.']]],
   ['EV with perfect information uses which payoffs?', [['The best payoff in each state', 'You know the state, so you pick the best decision for it.'], ['The best payoff of each decision', 'That is maximax thinking: rows instead of columns.'], ['The payoffs of the decision with the best EMV', 'That is what you do without information.'], ['Only the payoffs in the most likely state', 'All states can happen and all must be counted.']]],
+  ['A test says “go”, but you would launch after “stop” too. What is the EVSI?', [['0', 'The test does not change what you do.'], ['The same as the EVPI', 'Only a perfect test is worth the EVPI.'], ['The price of the test', 'The price says what it costs, not what it is worth.'], ['Below 0', 'EVSI is never negative. You can just ignore the test.']]],
+  ['The EVSI is 45 and the study costs 30. What do you do?', [['Buy it', 'It is worth 15 more than it costs.'], ['Do not buy it', 'It is worth more than its price.'], ['Buy it only when the EVPI is below 45', 'EVPI is never below EVSI.'], ['First launch, then buy it', 'Then it cannot change the decision any more.']]],
+  ['Efficiency = EVSI ÷ EVPI is 80%. What does it tell you?', [['The test gives 80% of what a crystal ball would give', 'It says how close the test is to perfect information.'], ['The test is right in 80% of the cases', 'That is something else. A test that is often right can still have a low value.'], ['You should pay 80% of your profit for it', 'The price has nothing to do with it.'], ['The chance of a good market is 80% after the test', 'That is a posterior chance.']]],
+  ['A test never makes a mistake. What is its EVSI?', [['The same as the EVPI', 'A test without mistakes is a crystal ball.'], ['0, because nothing is left to learn', 'It is the other way round: it teaches you the most.'], ['Larger than the EVPI', 'No information can be worth more than the EVPI.'], ['It cannot be calculated', 'It can: every signal tells you the state.']]],
 ];
 
-export default topic(3, 'What is information worth?', 'EVPI · Bayes · EVSI · efficiency', recap, [evpi, bayes, evsi, efficiency, quiz('quiz-information', 'Quick quiz: information', bank)]);
+export default topic(3, 'What is information worth?', 'EVPI · Bayes · EVSI · efficiency', recap, [evpi, bayes, rare, evsi, evsiTable, efficiency, quiz('quiz-information', 'Quick quiz: information', bank)]);

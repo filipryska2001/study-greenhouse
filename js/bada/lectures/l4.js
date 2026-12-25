@@ -1,9 +1,10 @@
 // Topic 4: risk and risk aversion.
 import { n, s, p, ps } from '../../core.js';
 import { person, table } from '../../lectures/h.js';
-import { K, S, B, choose, quiz, topic, chart, firm } from '../kit.js';
+import { K, S, B, choose, talk, quiz, topic, chart, firm } from '../kit.js';
 
 const U = (x) => 1 - Math.exp(-x / 60);
+const CE2 = (R) => -R * Math.log(0.5 * Math.exp(-200 / R) + 0.5 * Math.exp(60 / R));
 const recap = `
 <h3>The average is not everything</h3>
 <div class="formulas">
@@ -24,10 +25,11 @@ const recap = `
   <div><b>Utility</b> is a number for how good an amount of money feels to you.</div>
   <div>For a risk-averse person, the next 10,000 feels a bit less good than the last 10,000. And a loss hurts more than a gain of the same size helps. This curve shows it:</div>
 </div>
-${chart({ series: [{ pts: Array.from({ length: 41 }, (_, i) => [-40 + i * 5, U(-40 + i * 5)]), c: 'sage' }], marks: [[-40, U(-40), 'a loss hurts a lot', 18, -8], [100, U(100), 'more money, but the curve gets flat', 100, 38, 'end']], x: 'money', y: 'utility' })}
+${chart({ series: [{ pts: Array.from({ length: 41 }, (_, i) => [-40 + i * 5, U(-40 + i * 5)]), c: 'sage' }], marks: [[-40, U(-40), 'losing 40: −0.95', 12, 4], [40, U(40), 'winning 40: +0.49', 10, 16], [100, U(100), 'the curve gets flat', 100, 26, 'end']], x: 'money', y: 'utility', zero: true })}
 <div class="formulas">
   <div class="fx">Exponential utility: U(x) = 1 − e<sup>−x/R</sup> &nbsp; in Excel: =1-EXP(-x/R)</div>
   <div><b>x</b> is the payoff. <b>e</b> is a fixed number, about 2.718. For a loss, x is negative. Then −x/R is positive, and the utility comes out negative.</div>
+  <div>Look at your data first. If a loss is written as −40, use <code>=1-EXP(-x/R)</code>. If it is written as 40, then x is −40, so type <code>=1-EXP(-(-40)/R)</code>. That is the same as <code>=1-EXP(40/R)</code>.</div>
   <div><b>R is the risk tolerance.</b> A small R means very careful. A large R means almost risk-neutral. R is in the same unit as the money.</div>
   <div><b>How to find your R:</b> think of a coin flip where you win X or lose half of X. The largest X that you still accept is about your R. Why? With x = R the utility is 1 − e<sup>−1</sup> = 0.63. With x = −R/2 it is 1 − e<sup>0.5</sup> = −0.65. The average is almost 0, the same as not playing. So this is the point between yes and no.</div>
 </div>
@@ -42,19 +44,22 @@ ${chart({ series: [{ pts: Array.from({ length: 41 }, (_, i) => [-40 + i * 5, U(-
   <div>The <b>certainty equivalent</b> is the sure amount that feels just as good as the gamble. The <b>risk premium</b> is what you give up to get rid of the risk. Choose the option with the <b>highest CE</b>. Doing nothing has a CE of 0, so say no to a gamble with a CE below 0.</div>
   <div>Shortcut in one cell: <code>=-R*LN(SUMPRODUCT(probabilities, EXP(-payoffs/R)))</code>. Each utility is 1 minus e<sup>−x/R</sup>. So 1 − EU is just the average of e<sup>−x/R</sup>. You do not need this shortcut.</div>
 </div>
+<h3>Test your R</h3>
+<div class="formulas"><div>R is only a rough guess. So work out the CE of your options for several values of R, one row for each. Does the best option change? Then say so in your report: “Below R = 150 the safe option is better, above it the risky one.” Here the safe option gives 40, and the risky one 200 or −60 with equal chances.</div></div>
+${chart({ x: 'risk tolerance R', y: 'CE', zero: true, series: [{ pts: Array.from({ length: 20 }, (_, i) => [60 + i * 40, CE2(60 + i * 40)]), c: 'clay', name: 'risky', at: 15, dy: -10 }, { pts: [[0, 40], [820, 40]], c: 'sage', name: 'safe', at: 1, dy: -8 }] })}
 <h3>Example</h3>
 <div class="formulas"><div>50% chance of 100, 50% chance of 0, and R = 100. U(100) = 1 − e<sup>−1</sup> = 0.632 and U(0) = 0. EU = 0.316. CE = −100 × ln(1 − 0.316) = <b>38</b>. The EMV is 50, so the risk premium is 12.</div>
   <div><b>Insurance</b> works the same way. Without insurance you have a gamble: 0, or a big loss. Its CE is negative, for example −15. Then a sure cost of 15 feels just as bad as the gamble. So 15 is the most you should pay for the insurance.</div></div>
-<p class="tip">Always check that the CE lies between the worst and the best payoff, and below the EMV. If not, look for a minus sign you forgot.</p>`;
+<p class="tip">Always check that the CE lies between the worst and the best payoff, and below the EMV. If not, look for a minus sign you forgot. The utility of a loss must be below 0.</p>`;
 
 const three = (r) => { const a = r.step(0.2, 0.4, 0.05), c = r.step(0.2, 0.4, 0.05); return [a, +(1 - a - c).toFixed(2), c]; };
 
 const numbers = {
   id: 'risk-numbers', title: 'Two projects: average, spread and chance of a loss', ch: 'Measuring risk',
   gen(r) {
-    const f = firm(r), P = three(r), A = [r.step(10, 40, 5), r.step(45, 70, 5), r.step(80, 110, 5)], C = [-r.step(40, 120, 10), r.step(40, 90, 10), r.step(180, 300, 10)];
+    const f = firm(r), P = three(r), A = [r.step(10, 40, 5), r.step(45, 70, 5), r.step(80, 110, 5)], C = [-r.step(40, 120, 10), r.pick([1, 1, -1]) < 0 ? -r.step(5, 20, 5) : r.step(40, 90, 10), r.step(180, 340, 10)], lim = r.pick([0.2, 0.25, 0.3, 0.35, 0.45, 0.55]), pLoss = +(P[0] + (C[1] < 0 ? P[1] : 0)).toFixed(2);
     return {
-      text: `<p>${f} can use its money for new software (safe) or for a new market (wild). The profits are in 1,000 DKK:</p>${table(['', 'Bad year', 'Normal year', 'Good year'], [['Probability', ...P.map(ps)], ['Software', ...A], ['New market', ...C]])}<p>Find the EMV and the standard deviation of both projects. Which project should the firm take?</p>`,
+      text: `<p>${f} can use its money for new software (safe) or for a new market (wild). The profits are in 1,000 DKK:</p>${table(['', 'Bad year', 'Normal year', 'Good year'], [['Probability', ...P.map(ps)], ['Software', ...A], ['New market', ...C]])}<p>Find the EMV and the standard deviation of both projects, and the chance that the new market gives a loss.</p><p>The bank of the firm has a rule: a project may lose money with a chance of at most ${ps(lim)}. Which project should the firm take?</p>`,
       how: 'The EMV is the average with the probabilities as weights. For the standard deviation: take each payoff minus the EMV, square it, average the squares with the same probabilities, and take the square root. Start with the EMV.',
       vars: `Probabilities ${P.map(ps).join(', ')} · software ${A.join(', ')} · new market ${C.join(', ')}`,
       // the distances from the EMV stand in cells of their own, without a square: the average distance is not the standard deviation
@@ -67,10 +72,12 @@ const numbers = {
         S('ec', 'EMV of the new market', 'SUMPRODUCT({p},{c})', 'the same for the other row', 'n2'),
         S('sa', 'Standard deviation, software', 'SQRT(SUMPRODUCT({p},({a}-{ea})^2))', 'distance from the EMV, squared, averaged, then the root. Excel subtracts the EMV from all three payoffs at once.', 'n2'),
         S('sc', 'Standard deviation, new market', 'SQRT(SUMPRODUCT({p},({c}-{ec})^2))', 'the same for the other row', 'n2'),
+        S('pl', 'Chance of a loss, new market', 'SUMIF({c},"<0",{p})', 'adds the probabilities of all years with a payoff below 0', 'pct'),
       ],
-      check: (v) => v('ec') > v('ea') + 3,
+      check: (v) => v('ec') > v('ea') + 3 && Math.abs(pLoss - lim) > 0.001,
       answers: [{ label: 'EMV of the software (1,000 DKK)', of: 'ea' }, { label: 'EMV of the new market (1,000 DKK)', of: 'ec', how: 'Do the same with the row of the new market. Keep the minus sign of the bad year.' }, { label: 'Standard deviation of the software', of: 'sa', how: 'For each year type: payoff minus EMV, squared, times the probability. Add the three numbers and take the square root.' }, { label: 'Standard deviation of the new market', of: 'sc', how: 'Exactly the same steps as for the software. Use the EMV of the new market this time.' },
-        { kind: 'choice', make: (v) => choose('Which project should the firm take?', [['The new market, always', 'It has the higher average, but also a real chance of a loss.'], ['The software, always', 'It is safer, but it gives less on average.'], ['It depends on how much risk the firm can carry', `The new market gives ${s(v('ec') - v('ea'), 1)} more on average, but its results are far more spread out.`]], 2, { how: 'Compare three things: the average, the standard deviation, and the chance of a loss. The chance of a loss is the probability of the years with a payoff below 0.', hint: 'One project has the higher average. The other one has less risk. Can these numbers alone tell you what the owner prefers?' }) }],
+        { label: 'Chance of a loss, new market', of: 'pl', kind: 'pct', how: 'Look for the years in which the new market has a payoff below 0. Add their probabilities.' },
+        { kind: 'choice', make: (v) => { const ok = v('pl') <= lim + 1e-9; return choose('Which project should the firm take?', [['The new market', ok ? 'The bank allows it, and it has the higher average.' : `It has the higher average, but it loses money with a chance of ${ps(pLoss)}. The bank allows at most ${ps(lim)}.`], ['The software', ok ? `The new market is allowed too: its chance of a loss is ${ps(pLoss)}. It has the higher average.` : 'The bank does not allow the new market. The software never loses money here.'], ['None of them', 'The software never loses money here, so the bank allows it.']], ok ? 0 : 1, { how: 'First check the rule of the bank: which projects are allowed? Then take the allowed project with the highest EMV.' }); } }],
       more: (at, fill) => { // other layouts (round 7)
         const T = (x, e, c, r) => ({ [`${c}1`]: fill(`{p.1}*({${x}.1}-{${e}})^2`), [`${c}2`]: fill(`{p.2}*({${x}.2}-{${e}})^2`), [`${c}3`]: fill(`{p.3}*({${x}.3}-{${e}})^2`), [`${c}4`]: `=SUM(${c}1:${c}3)`, [r]: `=SQRT(${c}4)` });
         const N = (c, w) => ({ [`${c}1`]: `${w}, bad year: probability times squared distance from the EMV`, [`${c}2`]: `${w}, normal year: probability times squared distance from the EMV`, [`${c}3`]: `${w}, good year: probability times squared distance from the EMV`, [`${c}4`]: `Variance of the ${w === 'Software' ? 'software' : 'new market'}` });
@@ -99,6 +106,8 @@ const numbers = {
         ];
       },
       slips: [
+        { id: 'pl-count', at: 'pl', wrong: 'COUNTIF({c},"<0")/3', why: 'You counted the years with a loss and divided by 3. But the years are not equally likely.', fix: 'Add the probabilities of the years with a payoff below 0.' },
+        { id: 'pl-not', at: 'pl', wrong: '1-SUMIF({c},"<0",{p})', why: 'This is the chance that the new market does not lose money.', fix: 'Add the probabilities of the years with a payoff below 0.' },
         // round 5
         // rounded or changed probabilities
         ...(() => { const t = P.map((x) => { const d = +(x * 10).toFixed(6); return Number.isInteger(d) ? [x] : [Math.floor(d) / 10, Math.ceil(d) / 10]; }), out = []; t[0].forEach((a) => t[1].forEach((b) => t[2].forEach((c) => { if (Math.abs(a + b + c - 1) < 1e-6 && [a, b, c].some((x, i) => Math.abs(x - P[i]) > 1e-6)) out.push([a, b, c]); }))); return out; })().flatMap((T, k) => [['ea', 'a'], ['ec', 'c']].map(([e, x]) => ({ id: `${e}-pround${k}`, at: e, wrong: `${T[0]}*{${x}.1}+${T[1]}*{${x}.2}+${T[2]}*{${x}.3}`, why: `The method is right, but the probabilities are not the ones of the question. You used ${T.join(', ')}. The table has ${P.join(', ')}.`, fix: 'Click the cells with the probabilities instead of typing them.' }))),
@@ -178,7 +187,7 @@ const numbers = {
         { id: 'ec-m7', at: 'ec', wrong: '{p.1}*-{c.1}+{p.2}*{c.2}+{p.3}*{c.3}', why: 'You counted the loss of the bad year as a gain.', fix: 'Keep the minus: a loss makes the average smaller.' },
         { id: 'ec-m8', at: 'ec', wrong: '{p.2}*{c.2}+{p.3}*{c.3}-{p.1}*{c.1}', why: 'You subtracted the loss, but it already has its minus. So it became a gain.', fix: 'Add all three parts.' },
       ],
-      meaning: (v) => `The new market gives ${s(v('ec') - v('ea'), 1)} more on average. But its standard deviation is ${s(v('sc'), 1)}, against ${s(v('sa'), 1)} for the software, and it loses ${-C[0]} in a bad year (chance ${ps(P[0])}). The software never loses money here. So it depends on the firm: can it carry a loss of ${-C[0]} thousand DKK? If yes, take the new market. If no, take the software.`,
+      meaning: (v) => `The new market gives ${s(v('ec') - v('ea'), 1)} more on average. But its standard deviation is ${s(v('sc'), 1)}, against ${s(v('sa'), 1)} for the software, and it loses money with a chance of ${ps(pLoss)}. The software never loses money here. The bank allows ${ps(lim)}, so the firm ${pLoss <= lim ? 'may take the new market' : 'must take the software'}. Without this rule it depends on the owner: can the firm carry a loss of ${-C[0]} thousand DKK?`,
     };
   },
 };
@@ -186,9 +195,9 @@ const numbers = {
 const ce = {
   id: 'certainty-equivalent', title: 'What is a risky deal worth to you? (CE)', ch: 'Risk aversion',
   gen(r) {
-    const who = person(r), pw = r.step(0.4, 0.7, 0.05), w = r.step(80, 300, 10), l = r.step(10, 60, 5), R = r.step(80, 250, 10);
+    const who = person(r), pw = r.step(0.4, 0.7, 0.05), w = r.step(80, 300, 10), l = r.step(20, 120, 10), R = r.step(50, 250, 10);
     return {
-      text: `<p>${who} can put money into a food truck. With a chance of ${ps(pw)} it gives a profit of ${w}. Otherwise it gives a loss of ${l}. (All money in 1,000 DKK.) ${who} is risk-averse, with exponential utility and a risk tolerance of R = ${R}.</p><p>Find the EMV, the certainty equivalent and the risk premium of the food truck.</p>`,
+      text: `<p>${who} can put money into a food truck. With a chance of ${ps(pw)} it gives a profit of ${w}. Otherwise it gives a loss of ${l}. (All money in 1,000 DKK.) ${who} is risk-averse, with exponential utility and a risk tolerance of R = ${R}.</p><p>Find the EMV, the certainty equivalent and the risk premium of the food truck. Should ${who} put money into it?</p>`,
       how: 'The EMV is the average payoff, weighted with the chances: each payoff times its probability, added up. For the next boxes there are three steps. First turn each payoff into utility with U(x) = 1 − e^(−x/R). Then take the average utility, EU. Last, turn EU back into money: CE = −R × ln(1 − EU). Do not round the utilities too early. They are small numbers, so keep at least 4 decimals, or use the full numbers in your sheet.',
       vars: `P(profit) = ${ps(pw)} · x = ${w} or x = −${l} · R = ${R}`,
       data: [['Chance of a profit', K('p', pw)], ['Profit', K('w', w)], ['Result if it fails', K('l', -l)], ['Risk tolerance R', K('R', R)]],
@@ -200,8 +209,9 @@ const ce = {
         S('ce', 'Certainty equivalent', '-{R}*LN(1-{eu})', 'back from utility to money with CE = −R × ln(1 − EU)', 'n2'),
         S('rp', 'Risk premium', '{emv}-{ce}', 'EMV minus CE. This is what the risk costs this person.', 'n2'),
       ],
-      check: (v) => Math.abs(v('ce')) > 3,
-      answers: [{ label: 'EMV (1,000 DKK)', of: 'emv' }, { label: 'Expected utility EU', of: 'eu', dp: 4, how: 'Work out U for the profit and U for the loss. Then average them with the probabilities. Do not put the EMV into the formula.' }, { label: 'Certainty equivalent (1,000 DKK)', of: 'ce', how: 'EU is not money yet. Turn it back with CE = −R × ln(1 − EU). In Excel, ln is LN( ).' }, { label: 'Risk premium (1,000 DKK)', of: 'rp', how: 'How much lower is the certainty equivalent than the plain average? Risk premium = EMV − CE.' }],
+      check: (v) => Math.abs(v('ce')) > 3 && v('emv') > 3,
+      answers: [{ label: 'EMV (1,000 DKK)', of: 'emv' }, { label: 'Expected utility EU', of: 'eu', dp: 4, how: 'Work out U for the profit and U for the loss. Then average them with the probabilities. Do not put the EMV into the formula.' }, { label: 'Certainty equivalent (1,000 DKK)', of: 'ce', how: 'EU is not money yet. Turn it back with CE = −R × ln(1 − EU). In Excel, ln is LN( ).' }, { label: 'Risk premium (1,000 DKK)', of: 'rp', how: 'How much lower is the certainty equivalent than the plain average? Risk premium = EMV − CE.' },
+        { kind: 'choice', make: (v) => { const y = v('ce') > 0; return choose(`Should ${who} put money into the food truck?`, [['Yes', y ? 'The CE is above 0. Doing nothing gives 0.' : `The average is above 0, but the CE is ${s(v('ce'), 1)}. For ${who} the risk is too big.`], ['No', y ? 'The CE is above 0, so the deal is better than doing nothing.' : 'The CE is below 0. Doing nothing gives 0, and that is better.']], y ? 0 : 1, { how: 'Doing nothing has a CE of 0. Compare the CE of the food truck with it.' }); } }],
       more: (at, fill) => { // other layouts (round 7)
         return [
           // round 6
@@ -306,9 +316,9 @@ const ce = {
 const choice = {
   id: 'risk-choice', title: 'The same choice for a careful and a bold owner', ch: 'Risk aversion',
   gen(r) {
-    const f = firm(r), P = three(r), A = [r.step(20, 40, 5), r.step(50, 65, 5), r.step(70, 95, 5)], C = [-r.step(40, 100, 10), r.step(60, 110, 10), r.step(220, 340, 10)], R1 = r.step(60, 140, 10), R2 = r.step(800, 2000, 100);
+    const f = firm(r), P = three(r), A = [r.step(20, 40, 5), r.step(50, 65, 5), r.step(70, 95, 5)], C = [-r.step(40, 140, 10), r.step(40, 110, 10), r.step(180, 340, 10)], R1 = r.step(60, 400, 10), R2 = r.step(500, 2000, 100);
     return {
-      text: `<p>${f} must choose between two contracts. The profits are in 1,000 DKK:</p>${table(['', 'Weak demand', 'Normal', 'Strong demand'], [['Probability', ...P.map(ps)], ['Fixed-price contract', ...A], ['Contract with a bonus', ...C]])}<p>The firm uses exponential utility. The careful owner has a risk tolerance of R = ${R1}. Find the certainty equivalent of both contracts for this owner. A bold investor has R = ${n(R2, 0)}. What is the certainty equivalent of the bonus contract for the investor? Which contract does each of them choose?</p>`,
+      text: `<p>${f} must choose between two contracts. The profits are in 1,000 DKK:</p>${table(['', 'Weak demand', 'Normal', 'Strong demand'], [['Probability', ...P.map(ps)], ['Fixed-price contract', ...A], ['Contract with a bonus', ...C]])}<p>The firm uses exponential utility. The careful owner has a risk tolerance of R = ${R1}. Find the certainty equivalent of both contracts for this owner. A bold investor has R = ${n(R2, 0)}. What are the certainty equivalents for the investor? Which contract does each of them choose?</p>`,
       how: 'Do the three steps for each contract: utilities, average utility (EU), and back to money (CE). A higher CE is better. Do not round the utilities too early. They are small numbers, so keep at least 4 decimals, or use the full numbers in your sheet.',
       vars: `Probabilities ${P.map(ps).join(', ')} · fixed price ${A.join(', ')} · bonus ${C.join(', ')} · R = ${R1} for the owner, ${n(R2, 0)} for the investor`,
       near: (V, at) => [['ua', 'The expected utility of the fixed price for the owner'], ['uc', 'The expected utility of the bonus contract for the owner'], ['uq', 'The expected utility of the bonus contract for the investor']].filter(([k]) => at[k]).map(([k, name]) => ({ v: V(k), f: at[k], name, tol: 0.35, own: true, why: 'An expected utility is a small number. A small change in it moves the certainty equivalent a lot.', fix: 'Point to the cell with the exact expected utility and do not type it.' })),
@@ -320,12 +330,16 @@ const choice = {
         S('cc', 'CE of the bonus contract, owner', '-{R}*LN(1-{uc})', 'back to money', 'n2'),
         S('uq', 'EU of the bonus contract, investor', 'SUMPRODUCT({p},1-EXP(-{c}/{Q}))', 'now with the R of the investor', 'p4'),
         S('cq', 'CE of the bonus contract, investor', '-{Q}*LN(1-{uq})', 'back to money, with the same R', 'n2'),
-        S('ma', 'EMV of the fixed price', 'SUMPRODUCT({p},{a})', 'to compare. For anybody who is risk-averse, the CE of the fixed price is below this number.', 'n2'),
+        S('uf', 'EU of the fixed price, investor', 'SUMPRODUCT({p},1-EXP(-{a}/{Q}))', 'the fixed price with the R of the investor', 'p4'),
+        S('cf', 'CE of the fixed price, investor', '-{Q}*LN(1-{uf})', 'back to money', 'n2'),
+        S('ma', 'EMV of the fixed price', 'SUMPRODUCT({p},{a})', 'to compare. For anybody who is risk-averse, the CE is below this number.', 'n2'),
         S('mc', 'EMV of the bonus contract', 'SUMPRODUCT({p},{c})', 'to compare', 'n2'),
       ],
-      check: (v) => v('mc') > v('ma') + 5 && v('ca') > v('cc') + 3 && v('cq') > v('ma') + 2 && v('cq') > 0,
+      check: (v) => v('mc') > v('ma') + 5 && Math.abs(v('ca') - v('cc')) > 3 && Math.abs(v('cq') - v('cf')) > 3 && !(v('cc') > v('ca') && v('cq') < v('cf')),
       answers: [{ label: 'CE of the fixed-price contract, owner', of: 'ca' }, { label: 'CE of the bonus contract, owner', of: 'cc', how: 'Do the same three steps with the row of the bonus contract. The R of the owner stays the same. Keep the minus sign of the first payoff.' }, { label: 'CE of the bonus contract, investor', of: 'cq', how: 'Do the same steps again. Only R changes. Use the new R in both places: inside EXP and in front of LN.' },
-        { kind: 'choice', make: () => choose('What do they choose?', [['Both take the bonus contract', 'For the careful owner, the CE of the bonus contract is lower.'], ['The owner takes the fixed price, the investor takes the bonus', 'The facts are the same. Only the risk tolerance is different.'], ['Both take the fixed price', 'For the investor, the CE of the bonus contract is above anything the fixed price is worth.']], 1, { how: 'Each person takes the contract with the higher CE. For the owner, compare the first two answers. For the investor, the CE of the fixed price cannot be above its EMV (probabilities × payoffs). Compare that EMV with the third answer.' }) }],
+        { label: 'CE of the fixed-price contract, investor', of: 'cf', how: 'The same steps with the row of the fixed price and the R of the investor.' },
+        { kind: 'choice', make: (v) => { const a = v('cc') > v('ca'), b = v('cq') > v('cf'), i = a && b ? 0 : b ? 1 : 2, no = 'Compare the two CEs of each person once more. The higher one wins.'; return choose('What do they choose?', [['Both take the bonus contract', i === 0 ? 'For both of them the bonus has the higher CE.' : no], ['The owner takes the fixed price, the investor takes the bonus', i === 1 ? 'The facts are the same. Only the risk tolerance is different.' : no], ['Both take the fixed price', i === 2 ? 'For both of them the fixed price has the higher CE.' : no]], i, { how: 'Each person takes the contract with the higher CE.' }); } },
+        { kind: 'talk', make: (v) => talk('Tell the owner in two or three sentences what you advise', ['the advice for the owner', 'the CE of both contracts, not only the averages', 'what the risk costs in plain words', 'R is only a guess, so test other values'], `${v('ca') > v('cc') ? 'Take the fixed price' : 'Take the bonus contract'}. For you the fixed price is worth ${s(v('ca'), 1)} for sure, and the bonus contract ${s(v('cc'), 1)}. On average the bonus gives ${s(v('mc'), 1)}, but it can lose ${-C[0]}, and this risk costs you ${s(v('mc') - v('cc'), 1)}. Your risk tolerance is only a guess, so I would also test a higher and a lower number.`) }],
       more: (at, fill) => { // other layouts (round 7)
         const G = (c, x, R) => ({ [`${c}1`]: fill(`1-EXP(-{${x}.1}/{${R}})`), [`${c}2`]: fill(`1-EXP(-{${x}.2}/{${R}})`), [`${c}3`]: fill(`1-EXP(-{${x}.3}/{${R}})`) });
         const GN = (c, w) => ({ [`${c}1`]: `Utility of weak demand, ${w}`, [`${c}2`]: `Utility of normal demand, ${w}`, [`${c}3`]: `Utility of strong demand, ${w}` });
@@ -440,7 +454,7 @@ const choice = {
         { id: 'cq-m9', at: 'cq', wrong: '{cc}', why: 'This is the CE of the owner.', fix: 'Do the steps again with the R of the investor.' },
         { id: 'cq-m10', at: 'cq', wrong: '{ca}', why: 'This is the CE of the fixed-price contract.', fix: 'The question asks for the bonus contract, with the R of the investor.' },
       ],
-      meaning: (v) => `The owner takes the fixed price: a CE of ${s(v('ca'), 1)} is higher than ${s(v('cc'), 1)}. The investor takes the bonus: its CE is ${s(v('cq'), 1)}, and the fixed price can never be worth more than its EMV of ${s(v('ma'), 1)}. Neither of them is wrong. A good analysis shows the numbers and leaves the taste for risk to the person who carries it.`,
+      meaning: (v) => `The owner takes the ${v('ca') > v('cc') ? 'fixed price' : 'bonus'}: the CE of the fixed price is ${s(v('ca'), 1)}, and the CE of the bonus is ${s(v('cc'), 1)}. The investor takes the ${v('cf') > v('cq') ? 'fixed price' : 'bonus'}: here the two numbers are ${s(v('cf'), 1)} and ${s(v('cq'), 1)}. ${(v('ca') > v('cc')) !== (v('cf') > v('cq')) ? 'Neither of them is wrong.' : 'This time both choose the same.'} A good analysis shows the numbers and leaves the taste for risk to the person who carries it.`,
     };
   },
 };
@@ -582,7 +596,7 @@ const test = {
       ],
       check: (v) => Math.abs(v('ce') - sell) > 3 && v('ce') > 3 && sell > 0,
       answers: [{ label: 'EMV of the deal', of: 'emv' }, { label: 'Certainty equivalent', of: 'ce', how: 'Three steps. Turn both results into utility with U(x) = 1 − e^(−x/R). Average them with the chances: this is EU. Turn it back into money with CE = −R × ln(1 − EU). For the loss, x is negative.' },
-        { kind: 'choice', make: (v) => { const k = v('ce') > sell; return choose('Keep the deal or sell it?', [['Keep it', k ? 'The deal is worth more to them than the offer.' : 'The offer is higher than what the deal is worth to them.'], [`Sell it for ${sell}`, k ? 'The offer is lower than the certainty equivalent.' : v('emv') > sell ? 'The average is higher than the offer, but the risk makes the deal worth less.' : 'The offer is even higher than the average.']], k ? 0 : 1, { how: 'The certainty equivalent is what the deal is worth to this person. Is the offer higher or lower?' }); } }],
+        { kind: 'choice', make: (v) => { const k = v('ce') > sell; return choose('Keep the deal or sell it?', [['Keep it', k ? 'The deal is worth more to them than the offer.' : 'The offer is higher than what the deal is worth to them.'], [`Sell it for ${sell}`, k ? 'The offer is lower than the certainty equivalent.' : v('emv') > sell ? 'The average is higher than the offer, but the risk makes the deal worth less.' : Math.abs(v('emv') - sell) < 1e-9 ? 'The offer is as high as the average, and it has no risk.' : 'The offer is even higher than the average.']], k ? 0 : 1, { how: 'The certainty equivalent is what the deal is worth to this person. Is the offer higher or lower?' }); } }],
       more: (at, fill) => { // other layouts (round 7)
         return [
           // round 6
@@ -710,13 +724,53 @@ const test = {
   },
 };
 
+// does the answer change with R?
+const sens = {
+  id: 'risk-sensitivity', title: 'Does the answer change with R?', ch: 'Risk aversion',
+  gen(r) {
+    const f = firm(r), P = three(r), A = [r.step(20, 40, 5), r.step(45, 60, 5), r.step(65, 90, 5)], C = [-r.step(40, 120, 10), r.step(50, 100, 10), r.step(180, 320, 10)], RR = [50, 100, 200, 400, 800], ask = r.pick([1, 2, 3]), g = r.pick([1, 2, 3]);
+    return {
+      text: `<p>${f} must choose a machine. The old type is safe, the new type is risky. The profits are in 1,000 DKK:</p>${table(['', 'Weak demand', 'Normal', 'Strong demand'], [['Probability', ...P.map(ps)], ['Old type', ...A], ['New type', ...C]])}<p>The firm uses exponential utility, but nobody knows its risk tolerance R for sure. So test five values of R: ${RR.join(', ')}. For each R, find the certainty equivalent (CE) of both machines. From which R on is the new type better?</p>`,
+      how: 'One row for each R, and one column for each machine. You can do the three steps in one cell: CE = −R × ln(average of e^(−x/R)). In Excel: =-R*LN(SUMPRODUCT(probabilities, EXP(-payoffs/R))). Put $ signs on the probabilities and the payoffs and fill it down.',
+      vars: `Probabilities ${P.map(ps).join(', ')} · old type ${A.join(', ')} · new type ${C.join(', ')} · R = ${RR.join(', ')}`,
+      data: [['', 'Weak', 'Normal', 'Strong'], ['Probability', ...P.map((x, i) => K(`p.${i + 1}`, x))], ['Old type', ...A.map((x, i) => K(`a.${i + 1}`, x))], ['New type', ...C.map((x, i) => K(`c.${i + 1}`, x))], ['R', ''], ...RR.map((x, i) => [K(`R.${i + 1}`, x), ''])],
+      along: 'R',
+      steps: [
+        B('ca', 5, 'CE of the old type', (i) => `-{R.${i}}*LN(SUMPRODUCT({$p},EXP(-{$a}/{R.${i}})))`, 'average of e^(−x/R), then back to money with −R × ln', 'n2'),
+        B('cc', 5, 'CE of the new type', (i) => `-{R.${i}}*LN(SUMPRODUCT({$p},EXP(-{$c}/{R.${i}})))`, 'the same with the payoffs of the new type', 'n2'),
+        B('b', 5, 'Better machine', (i) => `IF({cc.${i}}>{ca.${i}},"new","old")`, 'the higher CE wins', 'text'),
+        S('from', 'First R where the new type is better', 'INDEX({R},MATCH("new",{b},0))', 'the first row with the word new', 'num'),
+      ],
+      check: (v) => [1, 2, 3, 4, 5].every((i) => Math.abs(v(`ca.${i}`) - v(`cc.${i}`)) > 1.5) && v('b.1') === 'old' && v('b.5') === 'new',
+      answers: [{ label: `CE of the old type with R = ${RR[ask]}`, of: `ca.${ask + 1}` }, { label: `CE of the new type with R = ${RR[ask]}`, of: `cc.${ask + 1}`, how: 'The same formula with the row of the new type. Keep the minus sign of the first payoff.' }, { label: 'First R in the table where the new type is better', of: 'from', how: 'Go down the rows and compare the two CEs. Where is the new type higher for the first time?' },
+        { kind: 'choice', make: (v) => { const k = RR.indexOf(v('from')), y = k < g ? 0 : k <= g + 1 ? 1 : 2, look = `Look at the row with R = ${RR[g]} and at the rows next to it.`; return choose(`The owner thinks that R is about ${RR[g]}. What do you say?`, [['Take the new type, and the answer is quite safe', y === 0 ? `The new type is already better from R = ${RR[k]} on. So R may be clearly lower than ${RR[g]}.` : look], ['It is close: check R better before you decide', y === 1 ? (k === g ? `At ${RR[g]} the new type wins, but at ${RR[g - 1]} the old type does. A small mistake in R can change the answer.` : `At ${RR[g]} the old type wins, but at ${RR[g + 1]} the new type does. So find out more about R.`) : look], ['Take the old type, and the answer is quite safe', y === 2 ? `The new type wins only from R = ${RR[k]} on. That is far away.` : look]], y, { how: `Find the row with R = ${RR[g]}. Does the best machine change in a row next to it?` }); } }],
+      slips: [
+        { id: 'cc-turn', at: 'cc', wrong: (i) => `-{R.${i}}*LN(SUMPRODUCT({$p},EXP({$c}/{R.${i}})))`, why: 'The minus sign inside EXP is missing.', fix: 'Write EXP(−payoff ÷ R).' },
+        { id: 'ca-turn', at: 'ca', wrong: (i) => `-{R.${i}}*LN(SUMPRODUCT({$p},EXP({$a}/{R.${i}})))`, why: 'The minus sign inside EXP is missing.', fix: 'Write EXP(−payoff ÷ R).' },
+        { id: 'ca-sign', at: 'ca', wrong: (i) => `{R.${i}}*LN(SUMPRODUCT({$p},EXP(-{$a}/{R.${i}})))`, why: 'The minus sign in front of R is missing.', fix: 'CE = −R × ln(…).' },
+        { id: 'cc-sign', at: 'cc', wrong: (i) => `{R.${i}}*LN(SUMPRODUCT({$p},EXP(-{$c}/{R.${i}})))`, why: 'The minus sign in front of R is missing.', fix: 'CE = −R × ln(…).' },
+        { id: 'ca-emv', at: 'ca', wrong: () => 'SUMPRODUCT({$p},{$a})', why: 'This is the EMV. It does not use R at all.', fix: 'Turn each payoff into e^(−x/R) first, average, and go back to money.' },
+        { id: 'cc-emv', at: 'cc', wrong: () => 'SUMPRODUCT({$p},{$c})', why: 'This is the EMV. It does not use R at all.', fix: 'Turn each payoff into e^(−x/R) first, average, and go back to money.' },
+        { id: 'ca-eu', at: 'ca', wrong: (i) => `SUMPRODUCT({$p},1-EXP(-{$a}/{R.${i}}))`, why: 'This is the expected utility. It is not money yet.', fix: 'Turn it back into money: −R × ln(1 − EU).' },
+        { id: 'cc-eu', at: 'cc', wrong: (i) => `SUMPRODUCT({$p},1-EXP(-{$c}/{R.${i}}))`, why: 'This is the expected utility. It is not money yet.', fix: 'Turn it back into money: −R × ln(1 − EU).' },
+      ],
+      meaning: (v) => `With a small R the firm is very careful and takes the old type. From R = ${v('from')} on, the new type is better. In a report, write this in one sentence. Then the reader sees at once how much depends on the guess for R.`,
+    };
+  },
+};
+
 const bank = [
-  ['What does a certainty equivalent of 30 mean?', [['30 for sure feels just as good as the gamble', 'That is the definition.'], ['The gamble gives 30 on average', 'That is the EMV.'], ['The most you can lose is 30', 'The CE says nothing about the worst case.'], ['The chance of a gain is 30%', 'The CE is an amount of money, not a chance.']]],
-  ['The risk tolerance R becomes very large. What happens?', [['The person acts almost like a risk-neutral one', 'The CE moves close to the EMV.'], ['The person becomes very careful', 'It is the other way round. A small R means careful.'], ['The risk premium becomes very large', 'It goes to almost zero.'], ['The payoffs become larger', 'R describes the person, not the deal.']]],
+  ['What does a certainty equivalent of 30 mean?', [['30 for sure feels just as good', 'That is the definition.'], ['The gamble gives 30 on average over many tries', 'That is the EMV.'], ['The most you can lose is 30', 'The CE says nothing about the worst case.'], ['The chance of a gain is 30%', 'The CE is an amount of money, not a chance.']]],
+  ['The risk tolerance R becomes very large. What happens?', [['The person acts almost risk-neutral', 'The CE moves close to the EMV.'], ['The person becomes very careful and says no more often', 'It is the other way round. A small R means careful.'], ['The risk premium becomes very large', 'It goes to almost zero.'], ['The payoffs become larger', 'R describes the person, not the deal.']]],
   ['Two projects have the same EMV. A risk-averse firm takes the one with', [['the smaller spread', 'Same average with less risk is better for a careful firm.'], ['the larger spread', 'That is what somebody who loves risk would do.'], ['the larger best payoff', 'With the same EMV, a larger best payoff often comes with a worse bad case.'], ['It does not matter', 'It only does not matter to a risk-neutral firm.']]],
-  ['Why do people buy insurance, although it costs more than the expected loss?', [['They give up a little money to avoid a big loss', 'They are risk-averse, and the price is below what safety is worth to them.'], ['They cannot calculate', 'It can be the right choice, also with perfect maths.'], ['The insurance company loses money on it', 'On average it earns money.'], ['The expected loss is always wrong', 'It can be right. It just does not tell the whole story.']]],
+  ['Why do people buy insurance, although it costs more than the expected loss?', [['To avoid a big loss', 'They are risk-averse, and the price is below what safety is worth to them.'], ['Because they believe the loss is more likely than it is', 'It can be the right choice, also with perfect maths.'], ['Because the insurance company loses money on it', 'On average it earns money.'], ['Because the expected loss is always wrong', 'It can be right. It just does not tell the whole story.']]],
   ['For a risk-averse person, the CE of a gamble is', [['below the EMV', 'The gap is the risk premium.'], ['above the EMV', 'That would be a person who loves risk.'], ['equal to the EMV', 'That is a risk-neutral person.'], ['always negative', 'It can be positive. Then the gamble is worth taking.']]],
-  ['When is it fine for a firm to use only the EMV?', [['When the amounts are small compared with what the firm owns', 'Then good and bad luck even out, and no single loss hurts much.'], ['When the decision is made only once', 'That is when risk matters most.'], ['When the worst case would close the firm', 'Then the risk is very important.'], ['Never', 'Large firms use it for many everyday decisions.']]],
+  ['When is it fine for a firm to use only the EMV?', [['When the amounts are small for the firm', 'Then good and bad luck even out, and no single loss hurts much.'], ['When the decision is made only once and the loss is large', 'That is when risk matters most.'], ['When the worst case would close the firm', 'Then the risk is very important.'], ['Never', 'Large firms use it for many everyday decisions.']]],
+  ['The CE of a gamble is −5. What does the person do?', [['Say no', 'Doing nothing has a CE of 0, and that is better.'], ['Say yes, if the EMV is above 0', 'This person looks at the CE, and it is below 0.'], ['Say yes, because the loss is only 5', 'The CE is not the loss. It is what the whole gamble feels like.'], ['Ask for the chances first', 'They are already in the CE.']]],
+  ['Without insurance the CE is −15. What is the most this person should pay for full insurance?', [['15', 'A sure loss of 15 feels just as bad as the gamble.'], ['The expected loss', 'A risk-averse person pays a bit more than that.'], ['0', 'Safety has a value for this person.'], ['The full size of the possible loss', 'Then the insurance would cost as much as the worst case.']]],
+  ['Which of these is an amount of money (in DKK)?', [['The certainty equivalent', 'It is a sure amount.'], ['The expected utility', 'Utility is a feeling in numbers. It has no unit.'], ['The chance of a loss', 'This is a percent.'], ['The utility of the best payoff', 'Utility has no unit.']]],
+  ['Two projects have the same EMV. A has a standard deviation of 10, B of 60. What is true?', [['The results of B are more spread out', 'The standard deviation is the typical distance from the average.'], ['B earns 50 more on average', 'The averages are the same.'], ['A loses money more often', 'You cannot see this from the standard deviation. B has the wilder results.'], ['B has a 60% chance of a loss', 'The standard deviation is money, not a chance.']]],
+  ['For a safe and a risky plan the best choice changes at R = 150. You think that R is about 160. What do you write?', [['The answer depends on R, so check R first', '160 is very close to the point where the choice changes.'], ['Take the risky plan, there is no doubt', 'If R is really 140, the safe plan is better.'], ['Take the safe plan, there is no doubt', 'At R = 160 the risky plan is a bit better.'], ['R does not matter here', 'It decides which plan wins.']]],
 ];
 
-export default topic(4, 'Risk and careful decisions', 'Spread · utility · certainty equivalent · insurance', recap, [numbers, ce, choice, insurance, test, quiz('quiz-risk', 'Quick quiz: risk', bank)]);
+export default topic(4, 'Risk and careful decisions', 'Spread · utility · certainty equivalent · insurance', recap, [numbers, ce, choice, insurance, test, sens, quiz('quiz-risk', 'Quick quiz: risk', bank)]);

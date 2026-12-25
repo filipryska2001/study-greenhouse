@@ -2,7 +2,7 @@
 
 Practice site for the RUC Finance course (Subject module 4/5, Hillier et al. *Corporate Finance*).
 
-More courses live on the same site: International Market Analytics (`js/ima/`; every question has 10 or more versions, their texts are in `js/ima/vars/`) and Business Analytics: Data Driven Decision Making (`js/bada/`, 12 topics, 70 exercise types, with a built-in Solver in `js/solver.js`). The list of courses is in `js/courses.js`.
+More courses live on the same site: International Market Analytics (`js/ima/`; every question has 10 or more versions, their texts are in `js/ima/vars/`) and Business Analytics: Data Driven Decision Making (`js/bada/`, 12 topics, 91 exercise types, with a built-in Solver in `js/solver.js`). The list of courses is in `js/courses.js`.
 
 - Organised by lecture, with a short formula recap for each.
 - Randomised exercises: new numbers every time, modelled on the course's exercise lists.

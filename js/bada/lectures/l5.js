@@ -1,7 +1,7 @@
 // Topic 5: Monte Carlo simulation. The random numbers are given, so everybody gets the same result.
 import { n, s, p, ps } from '../../core.js';
 import { table } from '../../lectures/h.js';
-import { K, S, B, choose, pick, quiz, topic, chart, firm } from '../kit.js';
+import { K, S, B, choose, pick, quiz, topic, chart, bars, firm } from '../kit.js';
 
 const bell = Array.from({ length: 61 }, (_, i) => { const x = -300 + i * 20; return [x, Math.exp(-(((x - 260) / 230) ** 2) / 2)]; });
 const recap = `
@@ -32,10 +32,19 @@ ${table(['Question', 'Excel'], [['What do we earn on average?', '=AVERAGE(result
   <div class="fx">95% confidence interval = average ± 1.96 × s ÷ √n</div>
   <div>s = the standard deviation of the runs, n = the number of runs. The part after ± is called the <b>margin</b>. The number 1.96 belongs to 95%: in a bell curve, 95% of all values are at most 1.96 standard deviations from the middle. For 90% use 1.645, and for 99% use 2.576.</div>
   <div class="fx">Runs needed for a margin of E: n = (1.96 × s ÷ E)²</div>
+  <div>Excel can also do the margin in one step: <code>=CONFIDENCE.NORM(0.05,s,n)</code>. The 0.05 is what is left out: 100% − 95%.</div>
   <div>To make the margin half as wide, you need <b>four times</b> as many runs. The reason is the root: √4 = 2.</div>
 </div>
 <h3>The flaw of averages</h3>
-<div class="formulas"><div>Putting the average demand into the model does <b>not</b> give the average profit when there is a limit, such as a full warehouse. On good days you cannot sell more than you have. On bad days you still lose.</div><div>Example: you have room for 100 boxes. Demand is 50 on one day and 150 on the next. The average demand is 100, so the owner expects to sell 100 a day. But you sell 50 and then only 100. That is 75 a day on average.</div></div>
+<div class="formulas"><div>Putting the average demand into the model does <b>not</b> give the average profit when there is a limit, such as a full warehouse. On good days you cannot sell more than you have. On bad days you still lose.</div><div>Example: you have room for 100 boxes. Demand is 50 on one day and 150 on the next. The average demand is 100, so the owner expects to sell 100 a day. But you sell 50 and then only 100. That is 75 a day on average.</div><div>So work out every day (or every run) on its own first, with <code>=MIN(demand,limit)</code> for the units sold. Take the average at the end.</div></div>
+<h3>Draw the risk picture</h3>
+<div class="formulas"><div>A list of 1,000 profits is hard to read. So put them into <b>classes</b>, such as “0 to below 50”, and count the runs in each class. The bars of these counts are a <b>histogram</b>. It shows at one look what is normal and how large the risk is.</div><div class="fx">Runs in a class = COUNTIFS(results,"&gt;="&amp;lower border, results,"&lt;"&amp;upper border)</div></div>
+<h3>Build 1,000 runs in your own Excel</h3>
+<div class="formulas">
+  <div><b>1.</b> Put <code>=RAND()</code> into one column for each uncertain input.<br><b>2.</b> Next to it, write the formulas for demand, cost and profit in the first row. Lock the fixed inputs with $ signs.<br><b>3.</b> Mark this row and fill it down to 1,000 rows. Each row is one run.<br><b>4.</b> Work out the average, the standard deviation, the chance of a loss and the 5th percentile of the profit column.<br><b>5.</b> Mark the profits and choose Insert → Histogram.</div>
+  <div><b>Keep your numbers:</b> RAND draws new numbers at every change. Before you write the report, copy the RAND cells and paste them on the same place with Paste Special → Values.</div>
+  <div><b>For a big model</b> that does not fit in one row, use a data table: write 1 to 1,000 in a column, put <code>=profit cell</code> at the top of the next column, mark both columns, and choose Data → What-If Analysis → Data Table. As “Column input cell” click any empty cell.</div>
+</div>
 <p class="tip">Here the random numbers are given in the task, so that everybody gets the same answer. In your own model, use =RAND() and press F9 to draw new numbers.</p>`;
 
 const U = (r) => +(0.02 + r.next() * 0.96).toFixed(2);
@@ -266,7 +275,7 @@ const runs = {
         { id: 'pl-m4', at: 'pl', wrong: 'COUNTIF({g},"<0")/COUNTIF({g},">0")', why: 'You divided by the runs with a profit.', fix: 'Divide by all runs.' },
         { id: 'pl-m5', at: 'pl', wrong: 'COUNTIF({g},"<0")/100', why: 'You divided the number of runs with a loss by 100, as if there were 100 runs. A share compares this number with all the runs you have.', fix: 'Divide by the number of runs.' },
       ],
-      meaning: (v) => `On average the shop ${v('av') > 0 ? 'earns' : 'loses'} ${n(Math.abs(v('av')), 0)} in the month, and ${p(v('pl'), 0)} of the runs lose money. ${v('av') > 0 ? 'So the shop looks like a good idea, if the firm can live with a loss in a bad month.' : 'So the shop does not look like a good idea with these numbers.'} But ten runs are only enough to learn the idea, not to decide. The firm should do 1,000 runs or more first. Then the average and the share of losses are much more exact.`,
+      meaning: (v) => `On average the shop ${v('av') > 0 ? 'earns' : 'loses'} ${n(Math.abs(v('av')), 0)} in the month, and ${p(v('pl'), 0)} of the runs lose money. ${v('av') <= 0 ? 'So the shop does not look like a good idea with these numbers.' : v('pl') >= 0.4 ? 'The average is above 0, but a loss is almost as likely as a profit. That is a big risk. A careful firm would say no, or look for a lower rent.' : 'So the shop looks like a good idea, if the firm can live with the risk of a loss.'} But ten runs are only enough to learn the idea, not to decide. The firm should do 1,000 runs or more first. Then the average and the share of losses are much more exact.`,
     };
   },
 };
@@ -288,7 +297,7 @@ const report = {
       ],
       check: (v) => v('pl') > 0.04 && v('pl') < 0.45,
       answers: [{ label: 'Average profit', of: 'av' }, { label: 'Standard deviation', of: 'sd', how: 'The runs are a sample of everything that could happen. Excel has two versions: STDEV.S for a sample, and STDEV.P when you have really all the results. Which one fits here?' }, { label: 'Chance of a loss', of: 'pl', kind: 'pct', how: 'Count the results below 0 with COUNTIF and divide by the number of runs.' }, { label: '5th percentile', of: 'q', how: 'PERCENTILE.INC needs two things: the list and 0.05.' },
-        { kind: 'choice', make: (v) => { const o = [[`We will earn ${s(v('av'), 0)}.`, 'This sounds sure, but the result can be very different.'], [`We earn ${s(v('av'), 0)} on average, and there is a chance of ${p(v('pl'), 0)} of losing money.`, 'It gives the average and the risk, in words a manager understands.'], [`The profit is at least ${s(v('q'), 0)}.`, 'It can be lower. In about 5% of the cases it is.']]; return choose('Which sentence belongs in the report?', [...o.slice(turn), ...o.slice(0, turn)], (4 - turn) % 3, { how: 'A good report gives the usual result and also the risk. It does not promise something that is not sure.' }); } }],
+        { kind: 'choice', make: (v) => { const o = [[`We will earn ${s(v('av'), 0)}, because this is what the simulation shows for the average of all the runs.`, 'This sounds sure, but the result can be very different.'], [`We earn ${s(v('av'), 0)} on average, and there is a chance of ${p(v('pl'), 0)} of losing money.`, 'It gives the average and the risk, in words a manager understands.'], [`The profit is at least ${s(v('q'), 0)}, so now we know the worst case that can happen to us with this product.`, 'It can be lower. In about 5% of the cases it is.']]; return choose('Which sentence belongs in the report?', [...o.slice(turn), ...o.slice(0, turn)], (4 - turn) % 3, { how: 'A good report gives the usual result and also the risk. It does not promise something that is not sure.' }); } }],
       more: (at, fill) => { // other layouts (round 7)
         return [
           // round 5
@@ -421,7 +430,7 @@ const ci = {
         S('N', 'Runs needed', 'ROUNDUP((1.96*{s}/{E})^2,0)', 'the margin formula turned around, so that n stands alone. Round up, because a part of a run is not possible', 'int'),
       ],
       answers: [{ label: 'Lower end of the interval', of: 'lo' }, { label: 'Upper end of the interval', of: 'hi' }, { label: 'Runs needed', of: 'N', dp: 0, how: 'Start from margin = 1.96 × s ÷ √n and solve it for n. You get n = (1.96 × s ÷ margin)².' },
-        { ...pick(r, 'What does the interval tell you?', [['Where the true average profit probably is', 'It is about the average, not about one single result.'], ['Where 95% of all profits are', 'Single results vary much more than that.'], ['That the profit is 95% sure', 'It says nothing about one single result.'], ['That 95% of the runs were correct', 'All runs are correct. They are just random.']], { how: 'Look at the title: how sure is the <b>average</b>? The interval is made from the average and its margin.' }) }],
+        { ...pick(r, 'What does the interval tell you?', [['Where the true average profit probably is', 'It is about the average, not about one single result.'], ['Where 95% of the single profits of all the runs are', 'Single results vary much more than that.'], ['That the profit is 95% sure', 'It says nothing about one single result.'], ['That 95% of the runs were correct', 'All runs are correct. They are just random.']], { how: 'Look at the title: how sure is the <b>average</b>? The interval is made from the average and its margin.' }) }],
       more: (at, fill) => { // other layouts (round 7)
         return [
           // round 5
@@ -533,7 +542,7 @@ const flaw = {
   gen(r) {
     const f = firm(r), N = 8, cap = r.step(100, 200, 10), pr = r.step(80, 160, 10), c = r.step(20, 50, 5), x = Array.from({ length: N }, () => cap + r.step(-70, 70, 5)), fc = Math.round((pr - c) * cap * r.step(0.5, 0.8, 0.05) / 100) * 100;
     return {
-      text: `<p>${f} makes fresh lunch boxes. The kitchen can make at most ${cap} a day. Each box sells for ${pr} and costs ${c} to make. The kitchen costs ${n(fc, 0)} a day. Boxes are made to order, so there is no waste. The demand on ${N} typical days is on the sheet.</p><p>The owner puts the <b>average demand</b> into the model. What profit does the owner expect? What is the <b>true average profit</b> over the ${N} days?</p>`,
+      text: `<p>${f} makes fresh lunch boxes. The kitchen can make at most ${cap} a day. Each box sells for ${pr} and costs ${c} to make. The kitchen costs ${n(fc, 0)} a day. Boxes are made to order, so there is no waste. The demand on ${N} typical days is on the sheet.</p><p>The owner puts the <b>average demand</b> into the model. What profit does the owner expect? (Do not round the average demand.) What is the <b>true average profit</b> over the ${N} days?</p>`,
       how: 'First do what the owner does: average the demand, then work out one profit. Then do it the right way: work out the profit for every day, and average at the end. On each day you sell the smaller number: demand or kitchen limit.',
       vars: `Limit = ${cap} a day · price = ${pr} · cost per box = ${c} · kitchen = ${n(fc, 0)} a day`,
       // the days cut at the limit in a column of their own, and the owner's average taken from that column
@@ -676,13 +685,54 @@ const flaw = {
   },
 };
 
+// put the runs into classes and read the picture
+const picture = {
+  id: 'risk-picture', title: 'Draw the risk picture', ch: 'The results',
+  gen(r) {
+    const f = firm(r), N = 30, w = r.pick([20, 50, 100]), below = r.pick([1, 2]), lo = Array.from({ length: 5 }, (_, i) => (i - below) * w), mid = lo[2] + w / 2 + r.step(-0.5, 0.5, 0.1) * w, z = () => { let t = 0; for (let i = 0; i < 12; i++) t += r.next(); return t - 6; };
+    const x = Array.from({ length: N }, () => { let q = 0; do q = Math.round(mid + 1.05 * w * z()); while (q < lo[0] || q >= lo[4] + w || q % w === 0); return q; }), ask = r.pick([1, 2, 4, 5]), names = lo.map((q) => `${s(q, 0)} to below ${s(q + w, 0)}`);
+    return {
+      text: `<p>${f} has simulated the profit of a new shop ${N} times. The results are on the sheet (1,000 DKK). A long list says little, so you want a picture for the report.</p><p>Put the results into the five classes on the sheet. Each class goes from its lower border to <b>below</b> its upper border. Count the runs in each class and work out their share of all runs. Then say what the picture shows.</p>`,
+      how: 'Count with two tests at the same time: at or above the lower border, and below the upper border. In Excel: =COUNTIFS(results,">="&lower,results,"<"&upper). Put $ signs on the results and fill down. A share is the count divided by all runs.',
+      vars: `${N} runs · classes: ${names.join(' · ')}`,
+      data: [['Lower border', 'Upper border'], ...lo.map((q, i) => [K(`lo.${i + 1}`, q), K(`hi.${i + 1}`, q + w)]), ['Profit in each run'], ...x.map((v, i) => [K(`x.${i + 1}`, v)])],
+      along: 'lo',
+      steps: [
+        B('c', 5, 'Runs in the class', (i) => `COUNTIFS({$x},">="&{lo.${i}},{$x},"<"&{hi.${i}})`, 'at or above the lower border and below the upper border', 'int'),
+        B('h', 5, 'Share of all runs', (i) => `{c.${i}}/COUNT({$x})`, 'count ÷ all runs', 'pct'),
+        S('pl', 'Chance of a loss', `SUM({h.1}:{h.${below}})`, `the shares of the classes below 0`, 'pct'),
+      ],
+      check: (v) => [1, 2, 3, 4, 5].every((i) => v(`c.${i}`) > 0) && [1, 2, 3, 4, 5].filter((i) => v(`c.${i}`) === v(`c.${ask}`)).length === 1 && Math.abs(v('pl') - 0.15) > 0.02 && Math.abs(v('pl') - 0.4) > 0.02,
+      answers: [{ label: `Runs in the class ${names[ask - 1]}`, of: `c.${ask}`, dp: 0 }, { label: `Share of the runs in the class ${names[2]}`, of: 'h.3', kind: 'pct', how: 'Divide the runs in this class by all runs.' }, { label: 'Chance of a loss', of: 'pl', kind: 'pct', how: 'Which classes lie below 0? Add their shares.' },
+        { kind: 'choice', make: (v) => { const q = v('pl'), y = q < 0.15 ? 0 : q < 0.4 ? 1 : 2, no = `Look at the bars left of 0. Together they are ${p(q, 0)} of the runs.`; return choose('Which sentence describes the picture?', [['A loss is rare, and most runs earn money', y === 0 ? `Only ${p(q, 0)} of the runs are below 0.` : no], ['Most runs earn money, but a loss is a real risk', y === 1 ? `${p(q, 0)} of the runs are below 0. A report must say this.` : no], ['A loss is about as likely as a profit, or more likely', y === 2 ? `${p(q, 0)} of the runs are below 0.` : no]], y, { how: 'Add the shares of the classes below 0. Then compare them with the rest.' }); } }],
+      slips: [
+        { id: 'c-low', at: 'c', wrong: (i) => `COUNTIF({$x},"<"&{hi.${i}})`, why: 'You counted all runs below the upper border. This also counts the runs of the lower classes.', fix: 'Use two tests: at or above the lower border, and below the upper border.' },
+        { id: 'c-high', at: 'c', wrong: (i) => `COUNTIF({$x},">="&{lo.${i}})`, why: 'You counted all runs above the lower border. This also counts the runs of the higher classes.', fix: 'Use two tests: at or above the lower border, and below the upper border.' },
+        { id: 'h-class', at: 'h', wrong: (i) => `{c.${i}}/5`, why: 'You divided by the number of classes.', fix: 'Divide by the number of runs.' },
+        { id: 'pl-one', at: 'pl', wrong: `{h.${below === 1 ? 2 : below}}`, why: below === 1 ? 'This class starts at 0. It has no loss in it.' : 'This is only one of the classes below 0.', fix: 'Add the shares of all classes below 0.' },
+        { id: 'pl-count', at: 'pl', wrong: `SUM({c.1}:{c.${below}})`, why: 'This is the number of runs with a loss. A chance is a share.', fix: 'Divide by all runs.' },
+        { id: 'pl-first', at: 'pl', wrong: `SUM({h.1}:{h.${below + 1}})`, why: 'You also added the class that starts at 0. It has no loss in it.', fix: 'Add only the classes whose upper border is 0 or lower.' },
+      ],
+      pictureText: '<b>The picture.</b> Each bar is one class. The bars below 0 are red-brown.',
+      picture: (v) => bars(lo.map((q, i) => [`${s(q, 0)} to ${s(q + w, 0)}`, v(`c.${i + 1}`), q < 0 ? 'clay' : 'sage']), { x: 'profit', y: 'number of runs' }),
+      meaning: (v) => `Most runs are near the middle, and few are at the ends. In the report, show the picture and say two things in words: where most of the results are, and that the chance of a loss is ${p(v('pl'), 0)}. Here there are only ${N} runs. With 1,000 runs the picture is much smoother.`,
+    };
+  },
+};
+
 const bank = [
-  ['What does =RAND() give?', [['A number between 0 and 1, all equally likely', 'You then turn it into the value you need.'], ['A whole number between 1 and 100', 'That would be RANDBETWEEN(1,100).'], ['A number from a bell curve', 'You need NORM.INV(RAND(), mean, sd) for that.'], ['The same number every time', 'It draws a new number each time Excel calculates.']]],
-  ['You want a 95% margin that is half as wide. How many runs do you need?', [['Four times as many', 'The margin falls with the square root of n.'], ['Twice as many', 'This only makes it about 30% smaller.'], ['Half as many', 'Fewer runs make the margin wider.'], ['Ten times as many', 'This is more than you need.']]],
-  ['Why simulate instead of using the average of each input?', [['You see the risk, and you avoid the flaw of averages', 'The average input does not always give the average output.'], ['It makes the profit higher', 'It only describes the profit better.'], ['It removes the uncertainty', 'It shows the uncertainty. It does not take it away.'], ['It needs no assumptions', 'You still choose how each input behaves (uniform, normal or a list). That is a big assumption.']]],
-  ['In your simulation 80 of 1,000 runs lose money. What is the chance of a loss?', [['About 8%', '80 ÷ 1,000.'], ['About 80%', 'You have to divide by the number of runs.'], ['About 0.8%', 'Check the division again.'], ['It cannot be said', 'The share of runs is a good estimate.']]],
-  ['Which rule for the input fits best: “somewhere between 10 and 20 days, we have no idea where”?', [['Uniform from 10 to 20', 'All values are equally likely.'], ['Normal with mean 15', 'That says values near 15 are more likely.'], ['Always 15 days', 'This removes the uncertainty.'], ['10 days or 20 days, 50% each', 'Then 15 days could never happen.']]],
-  ['The 5th percentile of the profit is −40. What does it mean?', [['In 5% of the runs the profit was below −40', 'It describes a really bad case.'], ['The profit is −40 in 5 runs', 'It is a border, not a number of runs.'], ['The chance of a loss is 5%', 'The chance of a loss is higher, because −40 is already below 0.'], ['The average loss is 40', 'It says nothing about the average.']]],
+  ['What does =RAND() give?', [['A number between 0 and 1, all equally likely', 'You then turn it into the value you need.'], ['A whole number between 1 and 100, all equally likely', 'That would be RANDBETWEEN(1,100).'], ['A number from a bell curve around 0', 'You need NORM.S.INV(RAND()) for that.'], ['The same number every time', 'It draws a new number each time Excel calculates.']]],
+  ['You want a 95% margin that is half as wide. How many runs do you need?', [['Four times as many', 'The margin falls with the square root of n.'], ['Twice as many, because half of 2 is 1', 'This only makes it about 30% smaller.'], ['Half as many', 'Fewer runs make the margin wider.'], ['Ten times as many', 'This is more than you need.']]],
+  ['Why simulate instead of using the average of each input?', [['You see the risk, and you avoid the flaw of averages', 'The average input does not always give the average output.'], ['It takes away the uncertainty, so you can plan with one number', 'It shows the uncertainty. It does not take it away.'], ['It makes the profit higher', 'It only describes the profit better.'], ['It needs no assumptions about the inputs, only a computer', 'You still choose how each input behaves (uniform, normal or a list). That is a big assumption.']]],
+  ['In your simulation 80 of 1,000 runs lose money. What is the chance of a loss?', [['About 8%', '80 ÷ 1,000.'], ['About 80%', 'You have to divide by the number of runs.'], ['About 0.8%', 'Check the division again.'], ['Nobody can say, because the runs are random', 'The share of runs is a good estimate.']]],
+  ['Which rule for the input fits best: “somewhere between 10 and 20 days, we have no idea where”?', [['Uniform from 10 to 20', 'All values are equally likely.'], ['Normal with mean 15 and sd 2', 'That says values near 15 are more likely.'], ['Always 15 days', 'This removes the uncertainty.'], ['10 days or 20 days, 50% each', 'Then 15 days could never happen.']]],
+  ['The 5th percentile of the profit is −40. What does it mean?', [['In 5% of the runs the profit was below −40', 'It describes a really bad case.'], ['The profit is −40 in exactly 5 runs', 'It is a border, not a number of runs.'], ['The chance of a loss is 5%', 'The chance of a loss is higher, because −40 is already below 0.'], ['The average loss in the bad runs is 40', 'It says nothing about the average.']]],
+  ['You press F9 and all your results change a little. What is right?', [['This is normal: RAND draws new numbers', 'Copy the random numbers and paste them as values if you want to keep them.'], ['Your model has a mistake that you must find first', 'The numbers are random, so small changes are fine.'], ['You must type all results by hand', 'Paste Special → Values does this for you.'], ['You have too many runs', 'More runs make the changes smaller.']]],
+  ['You do 10,000 runs instead of 100. What gets smaller?', [['The margin around the average', 'It becomes 10 times smaller, because √100 = 10.'], ['The risk of the project', 'More runs show the same risk more exactly.'], ['The standard deviation of the profits', 'It stays about the same. It describes the project, not the number of runs.'], ['The chance of a loss', 'It stays about the same. You only know it better.']]],
+  ['A café has 40 seats. The number of guests is 40 on average, but it varies a lot. How many seats are sold on average?', [['Fewer than 40', 'On busy days it cannot sell more than 40, and on quiet days it sells less.'], ['Exactly 40, because the average fits the seats', 'This is the flaw of averages.'], ['More than 40', 'There are only 40 seats.'], ['About 80', 'There are only 40 seats.']]],
+  ['You compare two plans with a simulation. What is a good idea?', [['Use the same random numbers for both plans', 'Then the difference comes from the plans, not from luck.'], ['Use new random numbers for the second plan, to be fair', 'Then one plan can just be lucky.'], ['Give the riskier plan more runs', 'Both plans should get the same runs.'], ['Stop as soon as your favourite plan is ahead', 'Decide the number of runs before you start.']]],
+  ['What is u = 0.5 in =NORM.INV(u, 200, 30)?', [['It gives the mean, 200', 'Half of the bell curve is below the mean.'], ['It gives half of the mean, 100', 'u is a chance, not a share of the mean.'], ['It gives 215, half a standard deviation above the mean', 'u = 0.5 is exactly the middle.'], ['It gives an error', 'All numbers between 0 and 1 work.']]],
+  ['The histogram has a long tail to the left. What does it tell you?', [['There is a small chance of a very bad result', 'The average alone would hide this.'], ['The simulation needs to be done again', 'A long tail is a result, not a mistake.'], ['Most of the runs lost money', 'Most runs are where the high bars are.'], ['The average is the highest bar', 'With a long tail to the left, the average is pulled down.']]],
 ];
 
-export default topic(5, 'Monte Carlo simulation', 'Random inputs · many runs · risk · flaw of averages', recap, [draw, runs, report, ci, flaw, quiz('quiz-simulation', 'Quick quiz: simulation', bank)]);
+export default topic(5, 'Monte Carlo simulation', 'Random inputs · many runs · risk · flaw of averages', recap, [draw, runs, report, picture, ci, flaw, quiz('quiz-simulation', 'Quick quiz: simulation', bank)]);
