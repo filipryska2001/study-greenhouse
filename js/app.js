@@ -207,8 +207,8 @@ const nudge = (right, all) => pick(right && right * 2 >= all ? [...NUDGE, 'Almos
 
 // sticky feedback bar at the bottom of exercise and test pages
 function feedbackBar(innerButtons) {
-  return `<div class="fbbar" id="fbbar" role="status" aria-live="polite"><div class="fbin">
-    <div class="fbmsg"><span class="fbicon" id="fbicon"></span><div><b id="fbtitle">Work it out, then check your answer</b><div class="fbtext" id="fbtext"><span class="kbd">Enter ↵</span> checks from any answer box</div></div></div>
+  return `<div class="fbbar" id="fbbar"><div class="fbin">
+    <div class="fbmsg" role="status" aria-live="polite"><span class="fbicon" id="fbicon" aria-hidden="true"></span><div><b id="fbtitle">Work it out, then check your answer</b><div class="fbtext" id="fbtext"><span class="kbd">Enter ↵</span> checks from any answer box</div></div></div>
     <div class="fbbtns">${innerButtons}</div></div></div>`;
 }
 // Double click on Check: the second click lands on "Next", which has just come up in the same place, and the student never sees
@@ -508,13 +508,13 @@ const GALLERY = [
 // ---------- the blocks that every course home shares ----------
 // Finance and Business Analytics use them in renderHome(); a course with its own pages gets them as ctx.home (see courseCtx).
 // today's goal, the last 7 days, the numbers of this course and the next step; cont = { href, title, sub }
-function todayPanel({ done, total, mastered, cont, contName }) {
+function todayPanel({ done, total, mastered, cont, contName, note = '' }) { // note: how this course counts, when it is not one by one
   const s = streak(), t = todayCount(), g = GOAL();
   const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { on: !!activity.days[dayKey(d)], today: i === 6, l: 'SMTWTFS'[d.getDay()] }; });
   return `<aside class="panel today">
         <div class="todayhead">
           ${ring(t / g, { size: 84, w: 8, label: `${Math.min(t, g)}/${g}`, cls: t >= g ? 'done' : '' })}
-          <div><h3>Today</h3><p class="todaymsg">${t >= g ? 'Daily goal reached. Nice work!' : t ? `${g - t} more to reach today’s goal.` : `Solve ${g} exercises to reach today’s goal.`}</p></div>
+          <div><h3>Today</h3><p class="todaymsg">${t >= g ? 'Daily goal reached. Nice work!' : t ? `${g - t} more to reach today’s goal.` : `Solve ${g} exercises to reach today’s goal.`}</p>${note ? `<p class="muted small todaynote">${note}</p>` : ''}</div>
         </div>
         <div class="week">${week.map((d) => `<span class="wd ${d.on ? 'on' : ''} ${d.today ? 'now' : ''}"><i>${d.on ? '✓' : ''}</i>${d.l}</span>`).join('')}</div>
         <p class="streaknote">${LEAF}<span>${esc(streakNote())}</span></p>
@@ -1336,7 +1336,7 @@ function openSearch() {
     // the course you are in comes first
     ...[course, ...live.filter((c) => c !== course)].filter((c) => loaded[c.id]).flatMap((c) => {
       const tag = live.length > 1 ? `${courseName(c)} · ` : '';
-      if (c.page) { try { return (loaded[c.id].search?.() || []).filter((x) => safeHash(x.href) && x.href !== (c === course && course.exam)).map((x) => ({ t: String(x.title), s: tag + String(x.sub || '').replace(tag, ''), href: x.href, g: courseName(c) })); } catch (_) { return []; } }
+      if (c.page) { try { return (loaded[c.id].search?.() || []).filter((x) => safeHash(x.href) && x.href !== (c === course && course.exam)).map((x) => ({ t: String(x.title), s: tag + String(x.sub || '').replace(tag, ''), href: x.href, g: courseName(c), w: String(x.words || '') })); } catch (_) { return []; } }
       const ls = loaded[c.id];
       return [
         ...ls.map((l) => ({ t: `${unit(l)} ${l.n}: ${l.title}`, s: tag + l.chapters, href: lecHref(l), g: `${courseName(c)}: ${c.unit.toLowerCase()}s` })),
@@ -1355,12 +1355,12 @@ function openSearch() {
   document.body.appendChild(wrap);
   const q = wrap.querySelector('#palq'), list = wrap.querySelector('#pallist');
   let shown = [], idx = 0;
-  const norm = (x) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const norm = (x) => x.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, ''), text = (it) => norm(`${it.t} ${it.s} ${it.w || ''}`); // NFKD: "r2" finds R². w = more words, not shown
   const draw = () => {
     const words = norm(q.value).split(/\s+/).filter(Boolean);
-    shown = items.filter((it) => { const hay = norm(it.t + ' ' + it.s); return words.every((w) => hay.includes(w)); });
+    shown = items.filter((it) => { const hay = text(it); return words.every((w) => hay.includes(w)); });
     // inside each group, hits at the start of a word come first: "ave" is AVE before "have"
-    const groups = [...new Set(shown.map((it) => it.g))], late = (it) => (words.every((w) => ` ${norm(it.t + ' ' + it.s).replace(/[^a-z0-9]+/g, ' ')}`.includes(` ${w}`)) ? 0 : 1);
+    const groups = [...new Set(shown.map((it) => it.g))], late = (it) => (words.every((w) => ` ${text(it).replace(/[^a-z0-9]+/g, ' ')}`.includes(` ${w}`)) ? 0 : 1);
     if (words.length) shown = shown.map((it) => [groups.indexOf(it.g), late(it), it]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
     shown = shown.slice(0, 40);
     idx = Math.min(idx, Math.max(0, shown.length - 1));
