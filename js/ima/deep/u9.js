@@ -29,7 +29,7 @@ What does PLS-SEM give you <b>without</b> bootstrapping? Paths, loadings, weight
 
 This is why you click two buttons in SmartPLS. The first one runs the PLS algorithm (the size of the numbers). The second one runs the bootstrapping (are they significant?).
 
-There is one more reason. Some numbers have a strange shape also when the data is normal. An indirect effect is two paths multiplied, and its curve leans to one side. Bootstrapping handles this too (unit 11).`],
+There is one more reason. Some numbers have a strange shape even when the data is normal. An indirect effect is two paths multiplied, and its curve leans to one side. Bootstrapping handles this too (unit 11).`],
     size: ['Two numbers you must not mix up: how many samples, how big each one', `
 In bootstrapping there are two sizes, and they answer different questions.
 

@@ -541,7 +541,7 @@ Q Without the direct arrow the interaction is 0.20. With it, the interaction is 
 - None | The complete model gives you a good answer.
 Q Which rule fits a moderation model?
 ! The interaction is made of two things. Can you judge it if one of them is missing?
-+ If X × M is in the model, X and M must be there too | Else the product takes over their work.
++ If X × M is in the model, X and M must be there too | Otherwise the product takes over their work.
 - If X × M is in the model, X and M must go out | It is the other way round.
 - X × M replaces Y | Y is the outcome.
 - X × M is only drawn, never calculated | You calculate it in stage 2.

@@ -71,7 +71,7 @@ You can use MGA for all known groups: countries, men and women, new and old cust
     mgaread: ['How to read an MGA table', `
 In an MGA table you see one row for each arrow: the path in group 1, the path in group 2, often the difference, and the p-value of the difference. Read it in this order.
 
-- <b>First the p-value of the difference.</b> 0.05 or higher: stop. You say that there is no clear difference, also when one number looks bigger.
+- <b>First the p-value of the difference.</b> 0.05 or higher: stop. You say that there is no clear difference, even when one number looks bigger.
 - <b>Then the two paths.</b> If the difference is significant, look at which one is bigger.
 - <b>Then the meaning.</b> Why could it be like this? Use what you know about the countries.
 

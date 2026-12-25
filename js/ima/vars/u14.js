@@ -259,7 +259,7 @@ Q "Our survey shows that ads make people happy." How do you write it more carefu
 - "Ads are one of the main reasons for being happy." | "Reason" is another word for cause. One survey cannot show this.
 Q Which study can say <b>most</b> about a cause?
 ! A cause comes first, and no third thing may be behind it. In which study do you control this?
-+ An experiment with two random groups | Chance makes the groups alike, so the change must come from X.
++ An experiment with two random groups | Chance makes the groups alike. So a clear difference at the end most likely comes from X.
 - One survey at one time | You do not see what came first.
 - One interview | One person cannot show it.
 - A survey with 10,000 people at one time | More people do not show what came first.
@@ -379,7 +379,7 @@ Q Why do you put all your <b>survey questions</b> in the appendix?
 - They are not important enough for anybody to read | They are important. They only take too much space in the text.
 - The people who answered want to see them again | It is for the readers of the study.
 Q "We cleaned the data." What is <b>missing</b> in this sentence?
-+ How you did it, for example whom you removed and why | Else nobody can do the same.
++ How you did it, for example whom you removed and why | Otherwise nobody can do the same.
 - The name of the person in your group who did it | This is not needed.
 - How long it took | This is not needed.
 - Nothing, because every reader knows how this is normally done | There are many ways to clean data. Nobody can copy this step.

@@ -226,11 +226,11 @@ X and the moderator already explain the biggest part. The interaction only adds 
 
 Also, the interaction is made by multiplying two measures. The errors of both get multiplied too. So there is more noise in it.
 
-Researchers looked at many published studies and found that the average f² of an interaction is only about 0.009. With the normal guide (0.02, 0.15, 0.35) almost every moderation would count as "no effect". So there is an own guide: <b>0.005 small, 0.01 medium, 0.025 large</b>.
+Researchers looked at many published studies and found that the average f² of an interaction is only about 0.009. With the normal guide (0.02, 0.15, 0.35) almost every moderation would count as "no effect". So there is a special guide for moderation: <b>0.005 small, 0.01 medium, 0.025 large</b>.
 
 > <b>Example:</b> f² = 0.012. With the normal guide you would say "no effect". With the guide for moderation it is a medium effect.
 
-Small does not mean unimportant. If the effect of satisfaction is 0.50 for one group and 0.20 for another, a manager wants to know this, also when f² is only 0.02.
+Small does not mean unimportant. If the effect of satisfaction is 0.50 for one group and 0.20 for another, a manager wants to know this, even when f² is only 0.02.
 
 What follows for your study: a small effect needs many people. In a sample of 100 you will often miss a moderation that is real. So be careful when you write "there is no moderation".
 

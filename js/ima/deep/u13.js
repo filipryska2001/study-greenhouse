@@ -138,7 +138,7 @@ You now know four guides for sizes. Do not mix them up:
 
 <b>Watch out:</b> the size alone does not make a condition necessary. You also need the p-value and a theory. Say "a medium effect (d = 0.22, p = 0.003)".`],
     perm: ['The permutation test in NCA', `
-Every plot has some empty space, also when X and Y have nothing to do with each other. With few dots there is even a lot of it. So the question is: is my corner <b>emptier than luck would make it</b>?
+Every plot has some empty space, even when X and Y have nothing to do with each other. With few dots there is even a lot of it. So the question is: is my corner <b>emptier than luck would make it</b>?
 
 The computer answers it by playing with your data. Permutation means changing the order.
 

@@ -128,10 +128,10 @@ Q How do you write the result of an MGA in a careful way?
 
 @12-micom ! Remember "equivalence" from unit 1.
 Q Why must you run MICOM <b>before</b> you compare two countries?
-+ Else you may compare two different things | The questions could mean something else in the other country.
-- Else the program cannot calculate the paths of both groups | It can, but the result can be wrong.
-- Else you have too few people | MICOM does not change the number of people.
-- Else the paths are not significant | MICOM does not change the paths.
++ Otherwise you may compare two different things | The questions could mean something else in the other country.
+- Otherwise the program cannot calculate the paths of both groups | It can, but the result can be wrong.
+- Otherwise you have too few people | MICOM does not change the number of people.
+- Otherwise the paths are not significant | MICOM does not change the paths.
 Q What is <b>measurement invariance</b>?
 + The construct is measured in the same way in both groups | Then you can compare.
 - All the people in both groups give the same answers to the questions | People can answer in very different ways.
@@ -266,7 +266,7 @@ Q Which one is a good example of a higher-order construct?
 - "Germany", with 200 people | This is a group of people.
 Q What do you need <b>first</b> if you want to build a higher-order construct?
 ! The parts must fit together in their meaning. The numbers alone cannot tell you this. What can?
-+ A theory that says that the parts belong together | Else you just throw things together.
++ A theory that says that the parts belong together | Otherwise you just throw things together.
 - At least 10,000 people who answered all of the questions | There is no such rule.
 - Two countries | One is enough.
 - A model without outcomes | It normally has outcomes.
@@ -351,7 +351,7 @@ Q Why is one model for <b>all</b> customers sometimes wrong?
 ! Are all people moved by the same things? Think of price hunters and brand lovers.
 + Different types can react in different ways | The average fits nobody.
 - A model may never have more than 100 people | There is no such rule.
-- Every customer needs an own model | Then there would be only one dot for each model.
+- Every customer needs their own model | Then there would be only one dot for each model.
 - One model has too few arrows | The number of arrows is not the problem.
 Q A path is 0.00 for all people together. You are surprised, because your theory is strong. What could you check?
 ! Something may be there and still not be seen. Think of plus and minus.

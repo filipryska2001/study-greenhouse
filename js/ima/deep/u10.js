@@ -134,7 +134,7 @@ Somebody asks you: how satisfied will the next customer be? You know nothing abo
 So a model is only worth something if it beats this simple guess. This is what <b>Q²predict</b> checks:
 
 - <b>Above 0:</b> the mistakes of the model are smaller than the mistakes of the average. Good, go on.
-- <b>0 or below:</b> the model is not better than the average. Then you stop here, also when its error is lower than the error of the linear model. The model has no power to predict this question.
+- <b>0 or below:</b> the model is not better than the average. Then you stop here, even when its error is lower than the error of the linear model. The model has no power to predict this question.
 
 > <b>Example:</b> a weather app says for every day "12 degrees", because this is the average of the year. If your own forecast is more wrong than this app, nobody needs your forecast.
 

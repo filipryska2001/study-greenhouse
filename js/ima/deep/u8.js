@@ -79,7 +79,7 @@ What do you do? Look at the loadings. Often one of them is much lower than the o
 
 > <b>Example:</b> loyalty has the loadings 0.82, 0.79 and 0.38. The AVE is 0.48. The weak question is "I have the app of the firm". This is about technology, not about loyalty. Without it, the AVE is 0.65.
 
-Can the reliability be good while the AVE is too low? Yes. Reliability grows when you have more questions, also when each one is only so-so. The AVE does not grow, because it is an average. So always look at both.
+Can the reliability be good while the AVE is too low? Yes. Reliability grows when you have more questions, even when each one is only so-so. The AVE does not grow, because it is an average. So always look at both.
 
 If no question stands out and all loadings are around 0.65, deleting will not help much. Then the scale is weak. Say it openly in the report and use a better scale next time.`],
     cr: ['Composite reliability ρc', `
@@ -278,7 +278,7 @@ So the first question is always: <b>reflective or formative?</b> Only then you c
 - <b>Reflective:</b> loadings, reliability, AVE, HTMT.
 - <b>Formative:</b> redundancy analysis, VIF, weights (unit 9).
 
-The program shows you all numbers for all constructs, also when they make no sense. It does not think for you. In your report, leave the cells for AVE and reliability empty for formative constructs, or write "n/a" (not applicable). This shows that you understood it.`],
+The program shows you all numbers for all constructs, even when they make no sense. It does not think for you. In your report, leave the cells for AVE and reliability empty for formative constructs, or write "n/a" (not applicable). This shows that you understood it.`],
     order: ['The order of the four checks', `
 You go from small to big: first one question, then the group, then the whole construct, and at last a comparison between constructs.
 

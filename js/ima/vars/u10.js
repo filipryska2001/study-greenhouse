@@ -266,10 +266,10 @@ Q What does BIC like?
 - Models for different outcomes | BIC compares models for the <b>same</b> outcome.
 Q Which models may you compare with BIC?
 ! You compare how well two models do the same job. What must be the same?
-+ Models that explain the same outcome | Else you compare apples and pears.
++ Models that explain the same outcome | Otherwise you compare apples and pears.
 - A model for loyalty and a model for price | They have different outcomes.
 - Any two models in the world | They must explain the same outcome.
-- Only models with the same number of arrows | It works also when the number of arrows is different.
+- Only models with the same number of arrows | It also works when the number of arrows is different.
 Q BIC of one single model is <b>−120</b>. What does it tell you?
 ! BIC is a number for a comparison. How many models do you have here?
 + Nothing alone, you need a second model to compare | BIC is only for comparing.
@@ -398,7 +398,7 @@ Q Which one should you <b>not</b> use for a PLS-SEM model?
 - R² | You use it for each outcome. You had to find the one that you should <b>not</b> use.
 - f² | You use it for each predictor. You had to find the one that you should <b>not</b> use.
 - PLSpredict | You use it for new people. You had to find the one that you should <b>not</b> use.
-Q A smoke alarm rings also when there is no fire, and is silent when there is one. Which index is like this?
+Q A smoke alarm also rings when there is no fire, and is silent when there is one. Which index is like this?
 ! The alarm does not help you to tell danger from no danger. Which index has this problem?
 + GoF | It cannot tell good from bad.
 - R² | It really shows how much is explained.
