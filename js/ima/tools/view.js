@@ -208,6 +208,7 @@ function spss({ el, q, st, keep, put }) {
 // ---------- SmartPLS ----------
 const wrap = (t) => t.split(' ').reduce((l, w) => { const e = `${l[l.length - 1]} ${w}`.trim(); if (e.length <= 10 || !l[l.length - 1]) l[l.length - 1] = e; else l.push(w); return l; }, ['']).map((w) => cut(w, 13));
 const cut = (t, n = 15) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+const short = (t) => (t.length > 14 ? t.replace(/^(.{8}).*?(_\d+)?$/, '$1…$2') : t); // the number at the end stays: it tells the questions apart
 // the model as a drawing: blue circles for constructs, yellow boxes for indicators. The numbers appear after a calculation.
 function modelSVG(d, done) {
   const T = (x, y, t, c = '', a = 'middle') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" class="${c}">${esc(t)}</text>`, W = 640;
@@ -216,61 +217,81 @@ function modelSVG(d, done) {
   if (d.kind === 'reg') { H = Math.max(120, d.xs.length * 34 + 20); d.xs.forEach((x, i) => { const y = 27 + i * 34 + (H - 20 - d.xs.length * 34) / 2; g += line(220, y, 408, H / 2) + box(150, y, 140, x); }); g += box(480, H / 2, 140, d.y); } else if (d.kind === 'pca') {
     const n = Math.min(d.k, 8); H = n * 28 + 20; for (let i = 0; i < n; i++) { const y = 24 + i * 28; g += line(396, H / 2, 254, y) + box(180, y, 140, i === n - 1 && d.k > n ? `… question_${d.k}` : `question_${i + 1}`); } g += `<circle cx="440" cy="${H / 2}" r="42" class="lv"/>${T(440, H / 2 + 4, 'PCA', 'lvt')}`;
   } else {
-    const { names, edges } = d, into = (c) => edges.filter((e) => e[1] === c), depth = {}; names.forEach((c) => { depth[c] = into(c).length ? 1 + Math.max(...into(c).map((e) => depth[e[0]])) : 0; });
+    const { edges } = d, names = d.names.filter((c) => !c.includes(' x ')), into = (c) => edges.filter((e) => e[1] === c && names.includes(e[0])), depth = {}; names.forEach((c) => { depth[c] = into(c).length ? 1 + Math.max(...into(c).map((e) => depth[e[0]])) : 0; });
     const max = Math.max(...Object.values(depth)), at = {}, col = Array.from({ length: max + 1 }, (_, k) => names.filter((c) => depth[c] === k)); H = Math.max(...col.map((c) => c.length)) > 2 ? 440 : max > 1 ? 340 : 290;
     col.forEach((l, k) => l.forEach((c, i) => { at[c] = [max ? 170 + (k * 300) / max : 320, l.length > 1 ? 72 + (i * (H - 144)) / (l.length - 1) : k === max ? H / 2 + (max > 1 ? 40 : 0) : k ? 88 : H / 2]; }));
-    edges.forEach(([a, b, v]) => { const [x1, y1] = at[a], [x2, y2] = at[b], L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L; g += line(x1 + ux * 33, y1 + uy * 33, x2 - ux * 37, y2 - uy * 37, 'path'); if (done) g += T(x1 + (x2 - x1) * 0.45, y1 + (y2 - y1) * 0.45 - 6, v.toFixed(3), 'num'); });
-    names.forEach((c) => { const [x, y] = at[c], k = depth[c], n = d.ind[c].length, left = k === 0, side = left ? -1 : k === max ? 1 : 0;
-      d.ind[c].slice(0, 6).forEach((m, i) => { const w = 92, off = (i - (n - 1) / 2); if (side) { const bx = left ? 50 : 590, by = y + off * 27; g += line(x + side * 32, y + off * 8, bx - side * (w / 2 + 3), by, 'thin') + box(bx, by, w, cut(m, 14)); if (done) g += T((x + side * 32 + bx - side * 46) / 2, by + off * -4 - 4, d.loads[c][i].toFixed(2), 'num s'); } else { const up = y < H / 2 ? -1 : 1, bx = x + off * 98, by = y + up * 66; g += line(x + off * 14, y + up * 31, bx, by - up * 14, 'thin') + box(bx, by, w, cut(m, 14)); } });
+    const num = (x, y, v) => { if (done) g += T(x, y, v.toFixed(3), 'num'); };
+    edges.forEach(([a, b, v]) => {
+      if (a.includes(' x ')) { // a moderator has no circle of its own: its line goes to the middle of the arrow that it changes
+        const [w, x] = a.split(' x ').map((k) => at[k]), t = at[b], mx = (x[0] + t[0]) / 2, my = (x[1] + t[1]) / 2, L = Math.hypot(mx - w[0], my - w[1]); g += line(w[0] + ((mx - w[0]) / L) * 33, w[1] + ((my - w[1]) / L) * 33, mx, my - 2, 'path'); num(w[0] + (mx - w[0]) * 0.6, w[1] + (my - w[1]) * 0.6 + 4, v); return;
+      }
+      const [x1, y1] = at[a], [x2, y2] = at[b], L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L; g += line(x1 + ux * 33, y1 + uy * 33, x2 - ux * 37, y2 - uy * 37, 'path'); const k = edges.some(([m, y]) => y === b && m.endsWith(` x ${a}`)) ? 0.72 : 0.45; num(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k - 6, v);
+    });
+    names.forEach((c) => { const [x, y] = at[c], k = depth[c], n = d.ind[c].length, left = k === 0, side = left ? -1 : k === max ? 1 : 0, link = (x1, y1, x2, y2) => { g += d.form?.includes(c) ? line(x2, y2, x1, y1, 'thin') : line(x1, y1, x2, y2, 'thin'); }; // formative: from the question to the circle
+      d.ind[c].slice(0, 6).forEach((m, i) => { const w = 92, off = (i - (n - 1) / 2); if (side) { const bx = left ? 50 : 590, by = y + off * 27; link(x + side * 32, y + off * 8, bx - side * (w / 2 + 3), by); g += box(bx, by, w, short(m)); if (done) g += T((x + side * 32 + bx - side * 46) / 2, by + off * -4 - 4, d.loads[c][i].toFixed(2), 'num s'); } else { const up = y < H / 2 ? -1 : 1, bx = x + off * 98, by = y + up * 66; link(x + off * 14, y + up * 31, bx, by - up * 14); g += box(bx, by, w, short(m)); } });
       g += `<circle cx="${x}" cy="${y}" r="32" class="lv"/>${[...wrap(c), ...(done && d.R[c] ? [d.R[c].toFixed(3)] : [])].map((t, i, l) => T(x, y + 4 + (i - (l.length - 1) / 2) * 13, t, 'lvt')).join('')}`; });
   }
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The model of this project"><defs><marker id="pgarr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z"/></marker></defs>${g}</svg>`;
 }
-const SETS = { [CALCS.PLS]: 'Path weighting scheme, standardized results, 3,000 iterations', [CALCS.BT]: '10,000 subsamples, percentile bootstrap, two tailed test, significance level 0.05', [CALCS.IPMA]: 'All predecessors of the last construct', [CALCS.NCA]: 'Ceiling line CE-FDH, 10 steps for the bottleneck table, permutation test with 5,000 subsamples', [CALCS.REG]: 'Two tailed test, significance level 0.05, with intercept', [CALCS.PCA]: 'Standardized results' };
+const SETS = { [CALCS.PLS]: 'Path weighting scheme, standardized results, 3,000 iterations', [CALCS.BT]: '10,000 subsamples, percentile bootstrap, two tailed test, significance level 0.05', [CALCS.IPMA]: 'All predecessors of the last construct', [CALCS.NCA]: 'Ceiling line CE-FDH, standard settings', [CALCS.REG]: 'Two tailed test, significance level 0.05, with intercept', [CALCS.PCA]: 'Standardized results' };
 const USE = { [CALCS.PLS]: 'paths, loadings, reliability, R², f², VIF', [CALCS.BT]: 'standard errors, t-values and p-values', [CALCS.IPMA]: 'importance and performance from 0 to 100', [CALCS.NCA]: 'which conditions are necessary', [CALCS.REG]: 'coefficients, R² and VIF', [CALCS.PCA]: 'eigenvalues and loadings' };
 function smartpls({ el, q, id, st, keep, put }) {
   const S = st.pls = obj(st.pls), p = project(q, id), DV = CALCS.DATA, calcs = Object.keys(p.run).filter((c) => c !== DV); let ask = '';
-  if (!p.run[S.calc]) S.calc = ''; S.sum = text(S.sum);
-  el.innerHTML = frame('SmartPLS', btn('clear', 'Start again'), `<div class="pgmenu" role="group" aria-label="Toolbar"><button type="button" data-a="model">${p.draw ? 'Model' : 'Project'}</button>${p.run[DV] ? '<button type="button" data-a="data">Data</button>' : ''}${calcs.length ? '<div><button type="button" data-menu aria-expanded="false">Calculate</button><div class="pgdrop hidden">' + calcs.map((c, i) => `<button type="button" data-calc="${i}"><b>${esc(c)}</b><small>${USE[c]}</small></button>`).join('') + '</div></div>' : ''}</div><div class="pgdlg hidden"></div><div class="pgbody"></div>`,
+  if (!Object.hasOwn(p.run, S.calc)) S.calc = ''; S.sum = text(S.sum);
+  el.innerHTML = frame('SmartPLS', btn('clear', 'Start again'), `<div class="pgmenu" role="group" aria-label="Toolbar"><button type="button" data-a="model">${p.draw ? 'Model' : 'Project'}</button>${p.run[DV] ? '<button type="button" data-a="data">Data</button>' : ''}${calcs.length ? '<div><button type="button" data-menu aria-expanded="false">Calculate</button><div class="pgdrop hidden">' + calcs.map((c, i) => `<button type="button" data-calc="${i}"><b>${esc(c)}</b><small>${USE[c]}</small></button>`).join('') + '</div></div>' : ''}<span class="pgstat" role="status"></span></div><div class="pgdlg hidden"></div><div class="pgbody"></div>`,
     `SmartPLS has no formulas. You choose a calculation and read the right number in the report. ${p.goal ? 'Click this number and press <b>← number</b> next to the answer box.' : 'For this question you must finish by hand.'}`);
   el.insertAdjacentHTML('beforeend', '<div class="pgcalc"><label><b>Your calculator</b> <span class="muted small">(not part of SmartPLS)</span><input spellcheck="false" autocomplete="off" placeholder="e.g. 0.8^2 + 0.7^2" aria-describedby="pgsum"></label><output id="pgsum"></output></div>');
   const $ = (s) => el.querySelector(s), body = $('.pgbody'), box = $('.pgdlg'), sumIn = $('.pgcalc input'), res = $('.pgcalc output');
-  const P = picker(el, put, () => res.querySelector('.pgn'), (t) => { res.textContent = t; });
-  const work = () => { S.sum = sumIn.value; const t = sumIn.value.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/(\d),(\d)/g, '$1.$2').trim(); if (!t) { res.textContent = ''; return; } try { const v = calc(t); if (!isFinite(v)) throw 0; res.innerHTML = `= ${nb(v, num(v, 6))}`; } catch (_) { res.textContent = '…'; } };
+  const say = (t) => { $('.pgstat').textContent = t; };
+  // the cell of the report that went into the answer box: a click tells more than the number, which can stand in many places
+  const P = picker(el, (v, b) => { const [r, c] = (b.dataset.at || '').split(','), t = r && tablesOf(p, S.calc)[S.at]; S.from = t ? { v, calc: S.calc, t: t.t, row: t.rows[r][0], col: t.cols[c] } : null; put(v, b); }, () => res.querySelector('.pgn'), (t) => { res.textContent = t; });
+  const work = () => { S.sum = sumIn.value; const t = sumIn.value.toLowerCase().replace(/−/g, '-').replace(/√\s*(\d+(?:[.,]\d+)?)/g, 'sqrt($1)').replace(/√/g, 'sqrt').replace(/×|x/g, '*').replace(/(\d+(?:[.,]\d+)?)\s*%/g, '($1/100)').replace(/÷/g, '/').replace(/²/g, '^2').replace(/(\d),(\d)/g, '$1.$2').trim(); if (!t) { res.textContent = ''; return; } try { const v = calc(t); if (!isFinite(v)) throw 0; res.innerHTML = `= ${nb(v, num(v, 6))}`; } catch (_) { res.innerHTML = '<span class="muted small">I cannot read this yet. Use + - * / ^ ( ) and sqrt( ).</span>'; } };
   sumIn.value = S.sum; sumIn.addEventListener('input', () => { work(); keep(); }); work();
   const about = p.about ? `<p class="pgabout">${p.about}</p>` : '';
   const shut = () => { ask = ''; box.classList.add('hidden'); };
   const report = () => {
-    const l = tablesOf(p, S.calc), i = Math.min(l.length - 1, Math.max(0, +S.at || 0)), t = l[i]; S.at = i;
+    const l = tablesOf(p, S.calc), i = Math.min(l.length - 1, Math.max(0, Math.trunc(+S.at) || 0)), t = l[i]; S.at = i;
     const big = (v, c) => (/sample size/.test(c) ? String(v) : v.toFixed(Number.isInteger(v) && (S.calc === DV || /original|possible/.test(t.t + c)) ? 0 : 3));
-    body.innerHTML = `${about}<div class="pgrep"><nav aria-label="Report">${[...new Set(l.map((x) => x.g))].map((g) => `<b>${g}</b>${l.map((x, k) => (x.g === g ? `<button type="button" data-tb="${k}" ${k === i ? 'aria-current="true"' : ''}>${esc(x.t)}</button>` : '')).join('')}`).join('')}</nav>
-      <div class="pgtab" tabindex="0" role="region" aria-label="${esc(t.t)}"><table class="pgpiv"><caption>${esc(t.t)}<small>${esc(S.calc)}</small></caption><thead><tr><th></th>${t.cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map((v, k) => `<td>${v === null || v === undefined ? '' : nb(v, big(v, t.cols[k]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+    const gs = [...new Set(l.map((x) => x.g))], name = (x) => esc(x).replace(/ -&gt; /g, ' <span class="pgar">-&gt;</span> ').replace(/ &lt;- /g, ' <span class="pgar">&lt;-</span> ');
+    const list = (x, k) => `${x.sub && x.sub !== l[k - 1]?.sub ? `<i>${x.sub}</i>` : ''}<button type="button" data-tb="${k}" class="${x.sub ? 'sub' : ''}" ${k === i ? 'aria-current="true"' : ''}>${esc(x.t)}</button>`;
+    // where there is little room (css), a select box stands in place of the list
+    body.innerHTML = `${about}<div class="pgrw"><div class="pgrep"><nav aria-label="Report">${gs.map((g) => `<b>${g}</b>${l.map((x, k) => (x.g === g ? list(x, k) : '')).join('')}`).join('')}</nav>
+      <label class="pgsel"><b>Report</b><select>${gs.map((g) => `<optgroup label="${g}">${l.map((x, k) => (x.g === g ? `<option value="${k}" ${k === i ? 'selected' : ''}>${x.sub ? `${x.sub} → ` : ''}${esc(x.t)}</option>` : '')).join('')}</optgroup>`).join('')}</select></label>
+      <div class="pgres"><div class="pgtab" tabindex="0" role="region" aria-label="${esc(t.t)}"><table class="pgpiv"><caption>${esc(t.t)}<small>${esc(S.calc)}</small></caption><thead><tr><th></th>${t.cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r, n) => `<tr><th scope="row">${name(r[0])}</th>${r.slice(1).map((v, k) => `<td>${v === null || v === undefined ? '' : nb(v, big(v, t.cols[k])).replace('<button', `<button data-at="${n},${k}"`)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted small pgmore">More columns: scroll the table to the side.</p>${t.note ? `<p class="muted small pgnote">${t.note}</p>` : ''}</div></div></div>`;
+    body.querySelector('select').onchange = (ev) => { S.at = +ev.target.value; keep(); report(); body.querySelector('select').focus({ preventScroll: true }); };
+    wide.disconnect(); wide.observe(body.querySelector('.pgtab'));
   };
+  const wide = new ResizeObserver(([e]) => { const t = e.target; t.parentElement.classList.toggle('more', t.scrollWidth > t.clientWidth + 1); });
   const draw = () => {
     el.querySelectorAll('.pgmenu > button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.a === (S.calc === DV ? 'data' : S.calc ? 'report' : 'model')));
     if (S.calc) return report();
-    body.innerHTML = `${about}<div class="pgmodel">${p.draw ? modelSVG(p.draw, S.did) : '<p class="muted small">This project has only data and no model. Open <b>Data</b>.</p>'}</div>${calcs.length ? `<p class="muted small pgnote">${S.did ? 'The numbers in the model come from your last calculation. ' : ''}Press <b>Calculate</b> to start a calculation.</p>` : ''}`;
+    body.innerHTML = `${about}<div class="pgmodel" tabindex="0" role="region" aria-label="Model">${p.draw ? modelSVG(p.draw, S.did) : '<p class="muted small">This project has only data and no model. Open <b>Data</b>.</p>'}</div>${p.draw ? '<p class="muted small pgnote pgswipe">Swipe to see the whole model.</p>' : ''}${calcs.length ? `<p class="muted small pgnote">${S.did && p.draw?.kind === 'pls' ? 'The numbers in the model come from the PLS-SEM algorithm. ' : ''}Press <b>Calculate</b> to start a calculation.</p>` : ''}`;
   };
   const menu = (on) => { const m = $('[data-menu]'); if (m) { m.setAttribute('aria-expanded', on); m.nextElementSibling.classList.toggle('hidden', !on); } };
   el.addEventListener('click', (ev) => {
-    const g = (s) => ev.target.closest(s), m = g('[data-menu]'); if (m) return menu(m.getAttribute('aria-expanded') !== 'true'); menu(false);
+    const g = (s) => ev.target.closest(s), m = g('[data-menu]'); if (m) return menu(m.getAttribute('aria-expanded') !== 'true'); menu(false); say('');
     const c = g('[data-calc]'); if (c) { ask = calcs[+c.dataset.calc]; box.innerHTML = `<h4>${esc(ask)}</h4><p class="small">Settings: ${SETS[ask]}.</p><div class="pgfeet">${btn('start', 'Start calculation', 'primary')}${btn('cancel', 'Cancel')}</div>`; box.classList.remove('hidden'); box.querySelector('button').focus({ preventScroll: true }); return; }
     const t = g('[data-tb]'); if (t) { S.at = +t.dataset.tb; keep(); report(); body.querySelector(`[data-tb="${S.at}"]`).focus({ preventScroll: true }); return; }
     const a = g('[data-a]')?.dataset.a; if (!a) return;
     if (a === 'start') { S.calc = ask; S.at = 0; if (ask === CALCS.PLS) S.did = 1; shut(); } else if (a === 'cancel') return shut(); else if (a === 'model') S.calc = ''; else if (a === 'data') { S.calc = DV; S.at = 0; } else if (a === 'clear') { S.calc = ''; S.did = 0; S.at = 0; sumIn.value = ''; work(); shut(); }
-    keep(); draw();
+    keep(); draw(); if (a === 'start') say('Calculation finished. The report is open.');
   });
   el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { menu(false); shut(); } });
   const outside = (ev) => { if (!el.isConnected) document.removeEventListener('click', outside); else if (!el.contains(ev.target)) menu(false); }; document.addEventListener('click', outside);
   draw();
-  return { take: P.take, explain: (v) => {
+  return { take: P.take,
+    // the student took a cell of the report, but not the one of the question: which one it was. For the page, before it judges the number
+    misread: (v) => { const f = obj(S.from), g = p.goal; return !g || f.v !== v || (f.calc === g.calc && f.t === g.t && f.row === g.row && f.col === g.col) ? '' : `You took <b>${esc(f.col)}</b> of <b>${esc(f.row)}</b>. The question asks for another number: <b>${esc(q.label)}</b>.`; },
+    explain: (v) => {
     const go = (g) => `<p><b>Go here:</b> ${esc(wayTo(p, g))}. Line <b>${esc(g.row)}</b>, column <b>${esc(g.col)}</b>.</p>`;
-    // the number as it is, or as a percentage; numbers of the goal's own table are the most likely ones
-    const all = isFinite(v) ? placesOf(p, v, q.dp) : [], own = p.goal, hit = all.sort((a, b) => (own ? (b.t === own.t) - (a.t === own.t) || (b.calc === own.calc) - (a.calc === own.calc) : 0))[0];
-    const read = hit ? `<p>Your number is <b>${esc(hit.col)}</b> of <b>${esc(hit.row)}</b> (${esc(hit.g)} → ${esc(hit.t)}).</p>` : '';
-    if (own) return `${read || '<p>I do not find your number in the report of SmartPLS.</p>'}<p>The question asks for: <b>${esc(q.label)}</b>.</p>${go(own)}`;
+    // first the cell that was clicked, then the typical mistakes of the question, then the table of the answer. A number that only
+    // looks like one of another report is not named: that would be a guess
+    const own = p.goal, tol = 0.55 * 10 ** -Math.min(4, Math.max(1, q.dp)), from = obj(S.from).v === v && cellOf(p, S.from) !== undefined ? S.from : null, slip = from || !isFinite(v) ? null : (q.mist || []).find(([m]) => isFinite(m) && Math.abs(m - v) <= tol);
+    const near = [own, ...(p.take || [])].filter(Boolean), hit = from || (slip || !isFinite(v) ? null : placesOf(p, v, q.dp).find((x) => near.some((g) => g.calc === x.calc && g.t === x.t)));
+    const read = hit ? `<p>Your number is <b>${esc(hit.col)}</b> of <b>${esc(hit.row)}</b> (${esc(wayTo(p, hit))}).</p>` : slip ? `<p>${slip[1]}</p>` : isFinite(v) ? '<p>I do not find your number in this report.</p>' : '';
+    if (own) return `${read}<p>The question asks for: <b>${esc(q.label)}</b>.</p>${go(own)}`;
     if (!p.take) return `${read}<p>Work it out with <b>Your calculator</b>. Step 1: ${q.steps[0].t}</p><p><code>${esc(q.steps[0].open)}</code></p>`;
-    return `${read ? `${read}<p>This is not the answer yet. SmartPLS only gives the numbers you need.</p>` : ''}<p><b>Take these numbers from the report:</b></p><ul>${p.take.map((g) => `<li>${esc(g.row)}: ${esc(g.col)} = ${num(cellOf(p, g), 3)}</li>`).join('')}</ul><p><b>Then:</b> ${p.hand || q.steps.map((s) => s.t).join('. Then: ')}.</p>`;
+    return `${read}${hit ? `<p>${p.take.some((g) => g.calc === hit.calc && g.t === hit.t && g.row === hit.row && g.col === hit.col) ? 'You need this number, but it is not the answer yet.' : 'This is not a number that you need here.'}</p>` : ''}<p><b>Take these numbers from the report:</b></p><ul>${p.take.map((g) => `<li>${esc(g.row)}: ${esc(g.col)} = ${num(cellOf(p, g), 3)}</li>`).join('')}</ul><p><b>Then:</b> ${p.hand || q.steps.map((s) => s.t).join('. Then: ')}.</p>`;
   } };
 }
 

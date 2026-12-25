@@ -131,6 +131,16 @@ html.workview .imalesson > :is(.imabar, .imatop, .exhead, .lecpath) { grid-colum
 @media (max-height: 420px) { :root[data-course="ima"] .fbbar { position: static; } }
 /* phones: three buttons in the bar (New numbers, Check again, Next) must not run out of the screen */
 @media (max-width: 700px) { .imalong { display: none; } :root[data-course="ima"] .fbbtns { flex-wrap: wrap; } :root[data-course="ima"] body.hasbar main { padding-bottom: 222px; } }
+@media (max-width: 700px) {
+  /* the 30 questions of the test: rows far enough apart, or a tap opens a question of the next row */
+  .imadots[role=group] { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 20px 6px; margin: 14px 0 22px; } .imadots[role=group] > * { max-width: none; }
+  /* the buttons over a question in one row to swipe: the question starts higher */
+  :root[data-course="ima"] .imalesson .exbtns { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -4px; padding: 4px; } :root[data-course="ima"] .imalesson .exbtns .btn { flex: none; padding: 8px 13px; font-size: .9rem; }
+}
+/* smaller letters make an iPhone zoom in */
+@media (max-width: 700px) and (pointer: coarse) { :root[data-course="ima"] .gridwrap table.grid input, :root[data-course="ima"] .finput { font-size: 16px; } }
+html.workview .imalesson .exbtns { flex-wrap: wrap; } @media (max-width: 1340px) { html.workview .imalesson .exbtns .btn { padding-inline: 9px; } }
+@media (max-width: 380px) { .imatw table.data { font-size: .8rem; } .imatw table.data td, .imatw table.data th { padding: 6px 4px; } }
 @media (max-width: 380px) { :root[data-course="ima"] .fbbar .btn.big { padding-inline: 8px; } }
 /* phone on its side: a lower card, so that its two buttons fit under it */
 @media (max-height: 500px) { .imacard { min-height: 130px; padding: 16px; gap: 10px; } }
@@ -157,3 +167,10 @@ html.workview .imalesson > :is(.imabar, .imatop, .exhead, .lecpath) { grid-colum
 .toolsw button:hover { color: var(--ink); } .toolsw button[aria-checked=true] { background: var(--sage); color: var(--paper); }
 @media (max-width: 420px) { .toolsw button { padding: 8px 10px; } }
 @media (forced-colors: active) { .toolsw button[aria-checked=true] { outline: 3px solid Highlight; } }
+
+/* on paper: only the question or the lesson, over the whole page */
+@media print {
+  :root[data-course="ima"] :is(.top, .fbbar, .foot, #recapDlg, .reportrow, .skip, .exbtns, .imadots, .lecpath, .colsplit, .drwsplit, .crumbs, .imanext, .xpbtn, #solBtn, .imafbtn, .toolsw, body > :not(main, script)) { display: none !important; }
+  :root[data-course="ima"] :is(body, main#app, .imalesson, .imalesson > #q, .exgrid, .left, .rightcol), :root[data-course="ima"] { display: block !important; width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important; position: static !important; margin: 0 !important; padding: 0 !important; }
+  :root[data-course="ima"] .panel { box-shadow: none !important; break-inside: avoid; margin-top: 12px !important; } :root[data-course="ima"] :is(.imadeep, .imatext, .imaq1) { break-inside: auto; }
+}
