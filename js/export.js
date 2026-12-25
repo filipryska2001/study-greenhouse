@@ -203,9 +203,11 @@ function workbook(sheets) {
 
 // ---------- content helpers ----------
 // HTML from the lecture files to plain text lines
-function htmlToLines(html) {
+// list: the name, the formula and the note of every formula in the short lists (js/sheetlist.js) on their own line
+function htmlToLines(html, list = false) {
   const d = document.createElement('div');
   d.innerHTML = html;
+  if (list) d.querySelectorAll('.frow').forEach((f) => { f.querySelector('b')?.append(': '); f.querySelectorAll('.fx, .fxl').forEach((e) => e.append('\n')); });
   d.querySelectorAll('sup').forEach((e) => e.replaceWith('^' + (e.textContent.length > 1 ? `(${e.textContent})` : e.textContent)));
   d.querySelectorAll('sub').forEach((e) => e.replaceWith('_' + e.textContent));
   d.querySelectorAll('td, th').forEach((e) => e.append('   '));
@@ -413,7 +415,7 @@ export async function downloadExerciseWorkbook(l, e, ex, st, notes) {
   const d = document.createElement('div'); d.innerHTML = l.recap || ''; d.querySelectorAll('svg').forEach((x) => x.remove());
   [...d.children].forEach((el) => {
     if (/^H\d$/.test(el.tagName)) { rr++; recap.set(0, rr++, el.textContent.trim(), S.section); }
-    else htmlToLines(el.outerHTML).forEach((line) => recap.set(0, rr++, line));
+    else htmlToLines(el.outerHTML, l.course?.unit === 'Unit').forEach((line) => recap.set(0, rr++, line));
   });
   await loadPics([ws]);
   const blob = workbook([ws, recap]);
