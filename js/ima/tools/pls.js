@@ -48,12 +48,17 @@ function plsProject(r, { cons, edges, n = 200, exo, se = {}, ht = {}, perf = {},
   const names = Object.keys(cons), C = corrOf(names, edges, exo), into = (y) => edges.filter((e) => e[1] === y).map((e) => e[0]), ends = names.filter((y) => into(y).length), last = names[names.length - 1];
   const ind = (c) => cons[c].map((_, i) => `${short(c)}_${i + 1}`), R = Object.fromEntries(ends.map((y) => [y, r2Of(C, y, into(y))]));
   const pairs = names.flatMap((a) => names.filter((y) => y !== a).map((y) => [a, y, routes(edges, a, y)])).filter((p) => p[2].length), ways = pairs.flatMap(([a, y, w]) => w.filter(([p]) => p.length > 2).map(([p, v]) => [p.join(AR), v]));
-  const K = Object.fromEntries(names.map((c) => [c, rel(cons[c])])), wOf = (c) => { const l = cons[c], A = sq(l), s = 1 / Math.sqrt(A * A + sum(l.map((x) => x * x * (1 - x * x)))); return l.map((x, i) => weights[ind(c)[i]] ?? x * s); };
+  const K = Object.fromEntries(names.map((c) => [c, rel(cons[c])])), wOf = (c) => { const l = cons[c], A = sq(l); return l.map((x, i) => weights[ind(c)[i]] ?? x / A); }; // loadings x weights add up to 1, as in real reports
   const htmt = (a, b) => ht[`${a}|${b}`] ?? ht[`${b}|${a}`] ?? Math.min(0.89, Math.abs(C[a][b]) / Math.sqrt(K[a].alpha * K[b].alpha));
   const isF = (c) => formative.includes(c), noF = formative.length ? { note: `${formative.join(', ')} is formative. This check is only for reflective constructs, so its cells are empty.` } : {};
   const low = (f) => ({ cols: names, rows: names.map((a, i) => row(a, ...names.map((b, j) => (j < i ? f(a, b) : j === i ? f(a, a) : null)))) });
   const perfs = names.slice(0, -1).map((c) => [c, perf[c]?.v ?? 45 + 35 * r.next()]), minP = Math.min(...edges.map((e) => Math.abs(e[2])));
   const T = (g, t, cols, rows, more) => ({ g, t, cols, rows, ...more }); // more: sub = a heading between g and t, note = a line under the table
+  // Bootstrapping: an indirect effect gets its STDEV from the paths it is made of (Sobel), so two strong paths never give a weak indirect effect.
+  // A total effect with only one way is that way, so its line is the same. (r.next() is still called for them: the later numbers stay as they were)
+  const paths = edges.map(([a, y, b]) => boot(r, a + AR + y, b, se[a + AR + y])), lineOf = (p) => paths.find((x) => x[0] === p.join(AR)) || inds.find((x) => x[0] === p.join(AR));
+  const inds = ways.map(([w, v]) => { const l = w.split(AR), on = l.slice(1).map((y, i) => lineOf([l[i], y])); r.next(); return boot(r, w, v, Math.sqrt(sq(on.map((x, i) => x[3] * on.reduce((m, o, j) => (j === i ? m : m * o[1]), 1))))); });
+  const totals = pairs.map(([a, y, w]) => { const t = boot(r, a + AR + y, sum(w.map((x) => x[1]))); return w.length > 1 ? t : row(t[0], ...lineOf(w[0][0]).slice(1)); });
   const run = {
     [PLS]: [
       T(FR, 'Path coefficients', ['Path coefficients'], edges.map(([a, y, b]) => row(a + AR + y, b))),
@@ -71,9 +76,9 @@ function plsProject(r, { cons, edges, n = 200, exo, se = {}, ht = {}, perf = {},
       T(QC, 'Collinearity statistics (VIF): Outer model', ['VIF'], names.flatMap((c) => (isF(c) ? vifs(cons[c].map((_, i) => cons[c].map((_, j) => (i === j ? 1 : RHO)))) : itemVif(cons[c], K[c].r)).map((v, i) => row(ind(c)[i], v))), { note: 'The outer model: do the questions of one construct say the same thing? You need this check for formative constructs.' }),
     ],
     [BT]: [
-      T(FR, 'Path coefficients', BOOT, edges.map(([a, y, b]) => boot(r, a + AR + y, b, se[a + AR + y]))),
-      ...(ways.length ? [T(FR, 'Specific indirect effects', BOOT, ways.map(([w, v]) => boot(r, w, v)))] : []),
-      T(FR, 'Total effects', BOOT, pairs.map(([a, y, w]) => boot(r, a + AR + y, sum(w.map((x) => x[1]))))),
+      T(FR, 'Path coefficients', BOOT, paths),
+      ...(ways.length ? [T(FR, 'Specific indirect effects', BOOT, inds)] : []),
+      T(FR, 'Total effects', BOOT, totals),
       T(FR, 'Outer weights', BOOT, names.flatMap((c) => wOf(c).map((w, i) => boot(r, `${ind(c)[i]} -> ${c}`, w, se[ind(c)[i]] ?? (cons[c].length < 2 ? 0 : undefined))))),
       T(FR, 'Outer loadings', BOOT, names.flatMap((c) => ind(c).map((k, i) => boot(r, `${k} <- ${c}`, cons[c][i], (0.04 + 0.06 * r.next()) * (1 - cons[c][i] ** 2))))), // the nearer to 1, the smaller: no interval goes over 1
     ],
