@@ -17,7 +17,7 @@ export function pathModel(nodes, arrows, { w = 560, h = 220, rx = 58, ry = 28, c
     const mx = (s[0] + e[0]) / 2 + (level ? 0 : up ? -8 : 8), my = (s[1] + e[1]) / 2 - 8;
     return `<line x1="${R(s[0])}" y1="${R(s[1])}" x2="${R(e[0])}" y2="${R(e[1])}" class="ln" marker-end="url(#${id})"/>${txt ? `<text x="${R(mx)}" y="${R(my)}" class="tx s" text-anchor="${level ? 'middle' : up ? 'end' : 'start'}">${esc(txt)}</text>` : ''}`;
   }).join('');
-  const circles = Object.values(nodes).map(([x, y, t]) => { const ls = t.split('|'); return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" class="nd"/>${ls.map((l, i) => `<text x="${x}" y="${y + 4.5 + (i - (ls.length - 1) / 2) * 17}" class="tx" text-anchor="middle">${esc(l)}</text>`).join('')}`; }).join('');
+  const circles = Object.values(nodes).map(([x, y, t]) => { const ls = t.split('|'); return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" class="nd"/>${ls.map((l, i) => `<text x="${x}" y="${y + 4.5 + (i - (ls.length - 1) / 2) * (ry > 30 ? 20 : 17)}" class="tx" text-anchor="middle">${esc(l)}</text>`).join('')}`; }).join('');
   // in words for a screen reader: a question may ask what the arrows show
   const nm = (k) => nodes[k][2].replace('|', ' '), says = arrows.map(([f, t, txt]) => `${nm(f)} to ${t.includes('>') ? `the arrow from ${t.split('>').map(nm).join(' to ')}` : nm(t)}${txt ? ` (${txt})` : ''}`).join('; ');
   return fig(w, h, arrowDef(id) + lines + circles, label || `Path model with these arrows: ${says}`, cap);
