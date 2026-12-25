@@ -7,6 +7,7 @@ export default String.raw`
 
 @13-logic ! Think of flour and cake.
 Q Flour is <b>necessary</b> for a cake. What does this mean?
+! Test each sentence in a real kitchen. Which one is always true?
 + No flour, no cake | Without it, the cake cannot happen.
 - Flour alone makes a cake | This would be sufficient. You also need eggs, sugar and an oven.
 - More flour gives a better cake | This is "more gives more". Necessary is something else.
@@ -25,13 +26,13 @@ Q Which sentence is the question of <b>regression</b>?
 - Is the upper left corner empty? | This is a look at the plot for NCA.
 Q "Speaking the language is necessary for this job." You speak it well. What do you know?
 + You may get the job, but it is not promised | Necessary makes it possible and does not promise it.
-- You will get the job, this is now certain | This would be sufficient.
+- You will get the job, because you have what is necessary | This would be sufficient.
 - You will not get the job | You have what is needed. It is possible.
 - The language does not matter | Without it you cannot get the job.
 Q What is another word for a necessary condition?
 ! Think of a bottle. What decides how fast the water comes out?
 + A bottleneck | If it is missing, the outcome is blocked.
-- A booster | This makes something stronger. It is "more gives more".
+- A strong driver | This makes the outcome go up on average. It is "more gives more".
 - A mediator | It stands in the middle and carries an effect.
 - An average | NCA does not look at the average.
 Q "Internet is necessary for online shopping." Which person would show that this is <b>wrong</b>?
@@ -56,7 +57,7 @@ Q What can a firm do if a necessary condition is <b>missing</b>?
 + First bring it up to the minimum level | Before this, nothing else helps.
 - Spend more on something else | Nothing else can make up for it.
 - Wait until it is not necessary | The outcome stays blocked.
-- Raise the average of all other things | Nothing else can make up for it.
+- Raise the average of all the other things | Nothing else can make up for it.
 Q Trust has <b>no significant path</b> to loyalty. Can it still be necessary?
 ! One method asks about the average. The other one asks what is not possible without it.
 + Yes, the two methods ask different questions | You may need a minimum, even if more does not help.
@@ -200,7 +201,7 @@ Q What does the <b>CR-FDH</b> line look like?
 ! The R stands for "regression". What does a regression line look like?
 + Like a straight line | R stands for regression, and a regression line is straight.
 - Like stairs | This is CE-FDH.
-- Like a U | No ceiling line looks like this.
+- Like a U that is turned around | No ceiling line looks like this.
 - Like a corner | The empty area is in the corner. The line is straight.
 Q Which line <b>never</b> has a dot above it?
 ! One line steps up at every top dot. The other one cuts through the top dots.
@@ -223,7 +224,7 @@ Q For which ceiling line is the accuracy <b>always 100%</b>?
 Q Your CR-FDH line has an accuracy of <b>71%</b>. What do you think?
 ! 29% of the dots lie above the line. Is this a good ceiling?
 + The straight line does not fit well, try the stairs | Too many dots lie above it.
-- This is very good | It should be close to 100%, for example above 95%.
+- This is very good, most of the dots lie under the line | Most is not enough. It should be close to 100%, for example above 95%.
 - 71% of the people in the sample are loyal | It is the share of dots on or below the line.
 - X explains 71% of Y | This would be R².
 Q You are not sure if your data has few or many levels. What do you do?
@@ -246,13 +247,15 @@ Q How can you remember which line is <b>straight</b>?
 
 @13-perm ! The computer mixes X and Y. So every real link is gone.
 Q The permutation test in NCA gives <b>p = 0.003</b>. What does it mean?
+! p is the share of mixed rounds with an empty corner as big as yours. Is this share big or small?
 + An empty corner this big is hardly luck | It came up in only 0.3% of the mixed rounds.
 - The corner is probably luck | Then p would be big.
 - 0.3% of the people are in the corner | p is not a share of people.
 - d is 0.003 | d is another number.
 Q The permutation test in NCA gives <b>p = 0.35</b>. What does it mean?
+! p is the share of mixed rounds with an empty corner as big as yours. Is this share big or small?
 + An empty corner like this comes up by luck quite often | So you cannot say that X is necessary.
-- X is surely necessary for a high value of Y | You need p below 0.05.
+- X is surely necessary for a high Y, because 0.35 is above 0.05 | It is the other way round: you need p below 0.05.
 - d is large | p does not tell you the size.
 - 35% of the area is empty | This would be d = 0.35.
 Q What does the computer do in the <b>permutation test</b> of NCA?
@@ -260,12 +263,12 @@ Q What does the computer do in the <b>permutation test</b> of NCA?
 + It gives the Y values to other people at random, again and again | So every real link is broken.
 - It asks new people | It only uses your data.
 - It deletes the dots in the corner | It deletes nobody.
-- It draws samples with putting back, 10,000 times or more | This is bootstrapping.
+- It draws new samples from your people with putting back, 10,000 times or more | This is bootstrapping.
 Q d = 0.25, but <b>p = 0.20</b>. Is X necessary?
 ! There are two numbers to check. Do both pass?
 + No, the corner can be luck | You need d of 0.1 or more <b>and</b> p below 0.05.
 - Yes, d is above 0.1 | This is only one of the things you need.
-- Yes, d is bigger than p | You do not compare these two.
+- Yes, because d is bigger than the p-value | You do not compare these two.
 - No, d must be 1 | 0.1 is enough for d.
 Q d = <b>0.04</b>, and p = 0.01. Is X necessary?
 ! There are two numbers to check. Is one of them too small?
@@ -282,7 +285,7 @@ Q Theory is good, d = 0.22 and p = 0.004. What do you say?
 Q Why is a <b>theory</b> also needed, not only d and p?
 ! Shoe size and reading go together in children. Can a pattern in the data have no good reason?
 + An empty corner can appear without a real reason | You must be able to explain why Y needs X.
-- Without theory the program does not start | It starts. But the result means little.
+- Without a theory the program cannot calculate the p-value | It can. But the result means little.
 - Theory makes d bigger | It does not change the numbers.
 - Theory replaces the p-value | You need both.
 Q Bootstrapping and permutation: what is the difference?
@@ -308,7 +311,7 @@ Q When is the corner in your plot <b>most</b> likely to be just luck?
 Q For 50% loyalty the table shows <b>NN</b> for trust and 10% for quality. What do you need?
 + At least 10% quality, trust can be at any level | NN = not necessary.
 - At least 10% of both | Trust is not necessary at this level.
-- No quality at all, but the full level of trust | You turned it around.
+- No quality at all, but the full level of trust (100%) | You turned it around.
 - 50% of both | 50% is the level of loyalty.
 Q Trust is NN for 40% loyalty and <b>45%</b> for 90% loyalty. What does this mean?
 + Trust becomes necessary only for high loyalty | For low loyalty you can do without it.
@@ -324,7 +327,7 @@ Q A row says: loyalty 80%, trust 35%, quality 30%. A customer has <b>trust 60% a
 Q A row says: loyalty 80%, trust 35%, quality 30%. A customer has <b>trust 40% and quality 30%</b>. What do you know?
 ! This customer has the minimum of both. What does NCA say about people who have the minimum?
 + 80% loyalty is possible, but not promised | Both minimum levels are reached.
-- 80% loyalty is sure for this customer | Necessary does not promise the outcome.
+- 80% loyalty is sure, because both levels are reached | Necessary does not promise the outcome.
 - 80% loyalty is not possible | Both minimum levels are reached.
 - The customer has 70% loyalty | You never add them.
 Q Trust goes from 1 to 5. What is the level <b>50%</b>?
@@ -337,12 +340,12 @@ Q What does a <b>bottleneck table</b> tell a manager?
 ! Read one row of the table from left to right. What does it start with, and what comes after?
 + How much of each condition is needed at least for a goal | It is the most useful table for a manager.
 - Which customers are the best | It is about conditions and not about single customers.
-- How much Y goes up on average when X goes up by 1 | This is a path or a coefficient.
+- How much loyalty goes up on average when trust goes up by one point | This is a path or a coefficient.
 - How many people answered | You do not see this there.
 Q In a bottleneck table, what does <b>0%</b> mean for a condition?
 ! The scale in the table goes from 0% to 100%. Where does it start?
 + The lowest value in the data | 0% to 100% is the way from the lowest to the highest.
-- Nobody has it | It is not a share of people.
+- Nobody in the data has this condition | It is not a share of people.
 - The data is missing | It is a real level.
 - It has no effect | It is a level and not an effect.
 Q All conditions are <b>NN</b> for a loyalty of 20%. What does this mean?
@@ -355,7 +358,7 @@ Q Your goal goes from 60% to 100% loyalty. What do you expect in the table?
 + The minimum levels get higher | A higher goal normally needs more.
 - The minimum levels get lower | A higher goal does not need less.
 - All levels become NN | This happens for low goals.
-- The table stays the same | Each goal has its own row.
+- The minimum levels stay the same | Each goal has its own row.
 Q Quality is NN at <b>every</b> level of loyalty. What do you say about quality?
 ! What do the two letters stand for? And they stand in every row.
 + It is not a necessary condition here | But more of it may still help on average.
@@ -374,7 +377,7 @@ Q What is the right <b>order</b>?
 ! NCA needs one number per person for each construct. Where do these numbers come from?
 + Run PLS-SEM, check the measures, save the scores, run NCA | The scores must be good before you use them.
 - Run NCA, save the scores, run PLS-SEM | The scores come from PLS-SEM.
-- Save the scores, check the measures, run PLS-SEM | First you must run PLS-SEM.
+- Save the scores, check the measures, run PLS-SEM, run NCA | First you must run PLS-SEM.
 - Run NCA, then ask the people | You need data first.
 Q Trust was measured with three questions. Which number for trust does NCA use for <b>Anna</b>?
 ! NCA needs one number for Anna. How do three answers become one number?
@@ -393,14 +396,14 @@ Q You run NCA only with people who are <b>very loyal</b>. What goes wrong?
 + You cannot see if low loyalty goes with low trust | You need low and high values of Y.
 - Nothing | The plot needs the full range.
 - The people are too many for this kind of test | You have fewer people now.
-- The people are offended | Nobody will know.
+- Loyal people never have low trust, so the plot has no meaning | You do not know this. It is just what you want to find out.
 Q Which file do you take from PLS-SEM to NCA?
 + A table with one row per person and one column per construct | These are the scores.
 - A table with all the paths and their p-values from the model | They are for the whole sample.
 - A picture of the model | NCA needs numbers.
 - A list of p-values | They are for the whole sample.
 Q What does NCA <b>not</b> need?
-! Remember the permutation test. Does it need the bell curve?
+! Three of these you need for the dots or for a good conclusion. Which one is left?
 + Data that follows a normal curve | It works without it.
 - A value of X for each person | It needs this. You had to find what it does <b>not</b> need.
 - A value of Y for each person | It needs this. You had to find what it does <b>not</b> need.
@@ -421,13 +424,13 @@ Q Why are scores of <b>single people</b> better for NCA than averages of countri
 + You see more dots and can judge the empty corner better | Three countries give only three dots.
 - Averages are always wrong | They are right, but there are only a few of them.
 - Countries have no trust | You can calculate their average.
-- NCA only works for people and never for firms | It also works with firms, if you have many of them.
+- NCA only works for people and never for firms or countries | It also works with them, if you have many.
 
 @13-replace ! Can more sugar replace the flour?
 Q Trust is necessary, and Anna's trust is just <b>below</b> the minimum. Which plan helps her loyalty most?
 ! A must-have is missing. Does anything else help as long as it is missing?
 + Raise her trust above the minimum | Before this, high loyalty is blocked.
-- Give her a bigger discount | It cannot make up for the missing trust.
+- Give her a much bigger discount than before | It cannot make up for the missing trust.
 - Give her two discounts | They cannot make up for the missing trust.
 - Send her more ads | They cannot make up for the missing trust.
 Q In a <b>regression</b>, low trust can be balanced by a low price. And in NCA?
@@ -438,18 +441,18 @@ Q In a <b>regression</b>, low trust can be balanced by a low price. And in NCA?
 Q A car has no fuel. The driver washes it and buys new tyres. What does this show?
 + Nothing can replace a necessary condition | Without fuel it does not run.
 - Fuel is sufficient | A car with fuel but no engine does not run.
-- Clean cars do not need any fuel | It still does not run.
+- A clean car with new tyres can run without fuel | It still does not run.
 - New tyres are not useful | They are useful, but they do not replace the fuel.
 Q The table says: 80% loyalty needs 35% trust and 30% quality. A firm has <b>10% trust and 100% quality</b>. What does it get?
 + No 80% loyalty, because trust is too low | Full quality cannot replace it.
-- 80% loyalty, because 100% is a lot | Each condition needs its own minimum.
+- 80% loyalty, because the full quality makes up for it | Each condition needs its own minimum.
 - 110% loyalty | You never add them.
 - 55% loyalty, the average | You never take the average of the conditions.
 Q After the minimum of trust is reached, the discount <b>helps</b>. Is this against NCA?
 ! Flour is in the bowl now. Does more sugar change the cake?
 + No, then the way is free for other things | A bottleneck blocks only as long as it is missing.
 - Yes, a discount may never help | It can help when nothing is blocked.
-- Yes, then trust is not necessary | It is still needed. It is just there now.
+- Yes, then trust was never a necessary condition | It is still needed. It is just there now.
 - No, because the discount is trust | A discount is not trust.
 Q Which advice comes from <b>NCA</b>?
 ! NCA thinks in must-haves, not in averages.
@@ -545,14 +548,14 @@ Q Which step helps you to find a strange dot <b>early</b>?
 - Use fewer people | A strange dot matters even more then.
 
 @13-necsuf
-* Without water no plant grows. But water alone is not enough. Water is … | 0 | The plant needs it, but it also needs light. | Sufficient means that it is enough alone. But a plant also needs light and earth.
-* If you jump into a lake, you get wet. But you can also get wet in the rain. Jumping is … | 1 | It is enough alone, but there are other ways. | Necessary means that you cannot get wet without it. But rain works too.
-* Without a ticket you cannot enter. But with a ticket you must also be on time. A ticket is … | 0 | You need it, but it is not enough. | Sufficient means that it is enough alone. But you must also be on time.
-* Without a driving licence you may not drive. But you also need a car. A licence is … | 0 | You need it, but it is not enough. | Sufficient means that it is enough alone. But you also need a car.
-* Cutting the cable turns the lamp off. But you can also press the button. Cutting the cable is … | 1 | It is enough alone, but there are other ways. | Necessary means that the lamp cannot go off without it. But the button works too.
-* No customer comes back who was treated badly. But being nice alone does not bring all of them back. Being nice is … | 0 | Without it nobody comes back, but it is not enough. | Sufficient means that it is enough alone. But some nicely treated customers do not come back.
-* If a shop burns down, it is closed. But it can also close for other reasons. The fire is … | 1 | It is enough alone, but there are other reasons. | Necessary means that the shop cannot close without it. But there are other reasons.
-* Without internet you cannot order online. But you also need a bank card. Internet is … | 0 | You need it, but it is not enough. | Sufficient means that it is enough alone. But you also need a bank card.
-* 90 points are enough to pass. But 60 points are enough too. Having 90 points is … | 1 | It is enough, but you can pass with less. | Necessary means that you cannot pass without 90 points. But 60 are enough.
-* Being born in Denmark means that you were born in Europe. But there are other countries in Europe. Being born in Denmark is … | 1 | It is enough to be born in Europe, but there are other ways. | Necessary means that it is not possible without it. But you can also be born in Spain, for example.
+* For a plant to grow, water is … | 0 | The plant needs it, but it also needs light. | Sufficient means that it is enough alone. But a plant also needs light.
+* To get wet, jumping into a lake is … | 1 | It is enough alone, but there are other ways. | Necessary means that you cannot get wet without it. But rain works too.
+* To win the lottery, having a ticket is … | 0 | Without a ticket you cannot win, but most tickets win nothing. | Sufficient means that it is enough alone. But most people with a ticket win nothing.
+* To drive a car on the road by law, a driving licence is … | 0 | You need it, but it is not enough. You also need a car. | Sufficient means that it is enough alone. But you also need a car.
+* To make a lamp go off, cutting its cable is … | 1 | It is enough alone, but there are other ways. | Necessary means that the lamp cannot go off without it. But the button works too.
+* For a fire to burn, oxygen is … | 0 | Without it there is no fire, but it is not enough. You also need something that burns. | Sufficient means that it is enough alone. But the air is full of oxygen, and it does not burn.
+* For a shop to be closed, a fire that burns it down is … | 1 | It is enough alone, but there are other reasons to close. | Necessary means that the shop cannot be closed without it. But it is also closed at night.
+* To order something online, internet is … | 0 | You need it, but it is not enough. You also need a way to pay. | Sufficient means that it is enough alone. But you also need a way to pay.
+* You pass a test with 60 points. To pass it, having 90 points is … | 1 | It is enough, but you can pass with less. | Necessary means that you cannot pass without 90 points. But 60 are enough.
+* To be born in Europe, being born in Denmark is … | 1 | If you were born in Denmark, you were surely born in Europe. But there are other countries too. | Necessary means that it is not possible without it. But you can also be born in Spain, for example.
 `;

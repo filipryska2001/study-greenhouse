@@ -11,7 +11,7 @@ Draw a map. From left to right: <b>importance</b> (how much it matters). From bo
 - <b>Not important and weak:</b> leave it. Getting better would change little.
 - <b>Not important and strong:</b> maybe you spend too much here.
 
-> <b>Example:</b> service has importance 0.40 and performance 55. If service goes up by 1 point, from 55 to 56, loyalty goes up by 0.40 points on its own 0 to 100 scale. For design with 0.05 it would be only 0.05 points.
+> <b>Example:</b> service has importance 0.40 and performance 55. If service goes up by 1 point, from 55 to 56, loyalty goes up by 0.40 points on its own 0 to 100 scale (with unstandardized effects, see the next text). For design with 0.05 it would be only 0.05 points.
 
 Why not just take the most important one? If it is already at 90, there are only 10 points left, and the last points are the most expensive ones.
 
@@ -24,6 +24,8 @@ You can also make the map for single <b>questions</b>. This is even more useful,
 <b>Performance</b> is the <b>average score</b> of the construct, changed to a scale from 0 to 100. Why change it? Some questions go from 1 to 5, others from 1 to 7. An average of 4 is very good on the first and only medium on the second. On 0 to 100 you can compare them.
 
 > <b>Example:</b> trust has a direct effect of 0.20 and an indirect effect of 0.15, so its importance is 0.35. Its average is 4.6 on a scale from 1 to 7, so its performance is 60. On the map trust is the point (0.35; 60).
+
+The IPMA normally takes the <b>unstandardized</b> total effect. Then you can say: one point more performance here gives so many points more there. Some articles show the standardized effect. Then this sentence does not work, so say in your report which one you used.
 
 To make the map easier to read, people often draw two lines: the average importance and the average performance of all the constructs. They cut the map into four fields.
 
@@ -49,7 +51,9 @@ Test your formula with the two ends. The lowest answer must give 0 and the highe
 
 The length of a scale is <b>highest minus lowest</b>. From 1 to 7 there are 7 numbers, but only 6 steps. Think of a fence: 7 posts, 6 gaps.
 
-The same formula comes back in unit 13. In the bottleneck table 0% is the lowest value in the data and 100% the highest.`],
+The same formula comes back in unit 13. In the bottleneck table 0% is the lowest value in the <b>data</b> and 100% the highest. This is the difference between the two: here you take the ends of the <b>scale</b>.
+
+<b>Watch out:</b> SmartPLS starts with the lowest and highest answer in your data. If nobody clicked 1, the performance is wrong. So first set the range of every question to the real scale, for example 1 and 7.`],
     mga: ['MGA: is the difference between two groups real?', `
 You run the model for Germany and for Poland. The path from trust to loyalty is 0.31 and 0.19. Is trust more important in Germany? Not so fast. Two numbers from two samples are almost never the same. The difference can be luck.
 
@@ -97,7 +101,7 @@ The steps go from easy to strict. You only go on when a step is passed.
 
 <b>Step 1, configural:</b> is everything set up in the same way? Same questions, same data cleaning, same settings. There is no number for it. You check it yourself.
 
-<b>Step 2, compositional:</b> are the scores built in the same way? The computer makes the scores once with the weights of group 1 and once with the weights of group 2. If both give nearly the same scores, their correlation is almost 1. A permutation test checks if it is really close enough.
+<b>Step 2, compositional:</b> are the scores built in the same way? The computer makes the scores once with the weights of group 1 and once with the weights of group 2. If both give nearly the same scores, their correlation is almost 1. A permutation test checks if it is really lower than 1. Here you want a p of <b>0.05 or higher</b>. So 0.985 with p = 0.30 is OK, and 0.97 with p = 0.01 is not.
 
 <b>Step 3, equal means and variances:</b> do both groups have about the same average and the same spread?
 
@@ -130,7 +134,7 @@ Some ideas are so big that they have sides, and each side is an idea too. "Servi
 Why do this?
 
 - <b>Fewer arrows.</b> The model is easier to read, and each arrow says more.
-- <b>Less overlap.</b> If the three sides are strongly linked, they give high VIF values as three predictors. As one construct the problem is gone.
+- <b>Less overlap.</b> If the three sides are strongly linked, they give high VIF values as three predictors. As one construct they no longer fight each other as predictors of loyalty. But if the big construct is formative, check the VIF of its parts too: high overlap makes the weights hard to trust.
 - <b>It fits the theory.</b> People often think of "the service" as one thing.
 
 > <b>Example:</b> 4 sides of brand image point at 3 outcomes: 12 arrows. With one big construct there are 3 arrows, plus the links from the 4 sides to the big one.
