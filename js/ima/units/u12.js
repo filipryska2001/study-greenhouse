@@ -6,7 +6,7 @@ const apart = (m) => {
   const far = (a, b, k) => Math.abs(a - b) > Math.max(1.7 * 10 ** -k, 0.004 * Math.max(Math.abs(a), Math.abs(b))), half = runSteps(m.steps).slice(0, -1);
   return m.mist.every(([a], i) => m.mist.slice(i + 1).every(([b]) => far(a, b, Math.max(m.dp, 2))) && half.every((s) => far(a, s.v, 3)));
 };
-const clean = (make) => (r) => { let m; for (let i = 0; i < 80; i++) { m = make(r); if (apart(m)) break; } return m; };
+const clean = (make) => (r, k) => { let m; for (let i = 0; i < 80; i++) { m = make(r, k); if (apart(m)) break; } return m; };
 
 export default {
   n: 12, id: 'more', title: 'Extra tools in PLS-SEM', blurb: 'Importance and performance, comparing countries, big constructs and hidden groups.',

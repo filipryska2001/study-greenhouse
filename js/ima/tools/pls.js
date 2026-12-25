@@ -147,7 +147,7 @@ export function project(q, id) {
   if (q.base) { p = reword(project(q.base, id), q.words); cache.set(q, p); return p; } // a version with other constructs (variations.js)
   const D = q.sheet[0].map((x) => x.slice(1)), r = rng(Math.abs(Math.round(q.value * 1e6) + D.flat().reduce((a, x, i) => a + Math.round(+x * 1000) * (i + 3), 7)) + 1);
   try {
-    if (Object.hasOwn(P, id)) {
+    if (Object.hasOwn(P, id) && !q.task) { // another task with the same id (cal in kit.js): its answer is not in the report
       p = P[id](q, r, D);
       if (p.data) p.run = { [DATA]: [{ g: MD, t: 'Indicators', cols: ['Mean', 'Median', 'Observed min', 'Observed max', 'Standard deviation'], rows: p.data.map(([n, v]) => row(n, ...describe(v.map(Number)))) }, { g: MD, t: 'Indicator data (original)', cols: p.data.map((d) => d[0]), rows: p.data[0][1].map((_, i) => row(`Person ${i + 1}`, ...p.data.map((d) => +d[1][i]))) }] };
       if (p.goal && !(Math.abs(cellOf(p, p.goal) - q.value) < 1e-6)) p = null;

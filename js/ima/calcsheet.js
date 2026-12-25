@@ -26,9 +26,14 @@ export function leaveSheet() {
 // The work on a question stays in this browser, as in the other courses: the sheet, the answer box and the open hints.
 // One place per question type, one for the round and one for the lessons (these two only keep their last question).
 export const WORK = 'rfl-ima-work-v1';
-export function workOf(slot, seed, text) { // text = the question: after an update the same seed can give another one, and then the old work does not fit
+// After an update the same seed can give another question, and then the old work does not fit. What counts are the numbers, not the
+// words: k = the numbers of the sheet and the answer. Work from before k was there has only the text: the same numbers in the same order.
+export const workKey = (q) => JSON.stringify([q.sheet[0].map((row) => row.slice(1).map(Number)), +q.value.toFixed(9)]);
+const numbersIn = (t) => (String(t).replace(/<[^>]+>/g, ' ').match(/\d+(?:\.\d+)?/g) || []).join(' ');
+export const fitsWork = (w, q) => (w.k ? w.k === workKey(q) : w.q === q.q || (!!numbersIn(q.q) && numbersIn(w.q) === numbersIn(q.q)));
+export function workOf(slot, seed, q) { // q = the question that this seed gives today
   const w = loadObj(WORK)[slot];
-  return w && typeof w === 'object' && (seed === undefined || w.seed === seed) && (text === undefined || w.q === text) ? w : null;
+  return w && typeof w === 'object' && (seed === undefined || w.seed === seed) && (q === undefined || fitsWork(w, q)) ? w : null;
 }
 export const keepWork = (slot, st) => { const all = loadObj(WORK); if (st) all[slot] = st; else delete all[slot]; saveObj(WORK, all); };
 export const hasWork = (st) => !!st && (!!String(st.num || '').trim() || Object.keys(st.raw || {}).length > 0 || !!st.r?.script || !!st.spss?.vars?.length || !!st.pls?.calc);
@@ -44,7 +49,7 @@ const text = (h) => h.replace(/<[^>]+>/g, ' ');
 export function explainWith(explain, SheetModel, q, model, typed) {
   const raw = model.raw, p = place(q, raw, SheetModel), home = homeData(q), moved = p.found && !p.home;
   // the solution moves to the cells where the student has the numbers. With a number missing there, the engine cannot follow
-  const at = q.xl.map((x) => (moved ? p.ref[x.cell] : x)), cells = Object.fromEntries(at.map((x) => [x.cell, x.f])), names = Object.fromEntries(at.map((x, i) => [x.cell, q.steps[i].t.split(/\. /)[0].replace(/\.$/, '')]));
+  const at = q.xl.map((x) => (moved ? p.ref[x.cell] : x)), cells = Object.fromEntries(at.map((x) => [x.cell, x.f])), names = Object.fromEntries(at.map((x, i) => [x.cell, q.steps[i].n || q.steps[i].t.split(/\. /)[0].replace(/\.$/, '')]));
   if (!moved || p.whole) try {
     let h = explain(asExercise(q), 0, model, typed, moved ? p.data : home, { cells, names, answers: [at[at.length - 1].cell], lib: [], alts: [] });
     // the engine knows squares from the variance. In a question about loadings that reason is wrong

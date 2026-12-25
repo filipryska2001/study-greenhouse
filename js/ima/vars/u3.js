@@ -16,46 +16,55 @@ Q Which kind of scale is a Likert scale from 1 to 5, if you are very strict?
 - Ratio | Ratio needs a true zero. This scale starts at 1.
 - None, it has no order | It has a clear order: 1 is the lowest and 5 is the highest.
 Q When do researchers take the mean of a Likert scale?
+! A mean needs a scale that is made well. Think of the good and the bad answers on both sides of the middle.
 + When it is balanced and the steps look equal | Then they treat it like an interval scale. This is normal in business research.
 - When most people pick the highest number | What people pick does not change the kind of scale.
 - When the sample has more than 1,000 people | The size of the sample does not change the kind of scale.
 - Never, it is always wrong | It is common and accepted, if the scale is well made.
 Q Which scale is <b>balanced</b>?
+! Find the middle answer. Count the good and the bad answers around it.
 + Very bad, bad, in the middle, good, very good | Two steps below the middle and two above it.
 - Bad, good, very good, great, perfect | One bad answer and four good ones. This pushes people up.
 - In the middle, good, very good | There is no way to say that something is bad.
 - Terrible, very bad, bad, good | Three bad answers and one good one. This pushes people down.
 Q A scale goes: bad, OK, good, very good, great. Why should you <b>not</b> take the mean?
+! Count the answers that are bad and the answers that are good.
 + It is not balanced | Only one answer is bad and three are good. So the middle of the scale is not a real middle.
 - It has five steps | Five steps are fine. The problem is which steps they are.
 - It has words and not numbers | You can give each word a number. The problem is that most answers are positive.
 - It is nominal | There is an order from bad to great. The problem is that the steps are not even.
 Q You report the mean of a 1 to 7 satisfaction scale. What do you <b>assume</b>?
+! To calculate a mean, you treat the distance from 2 to 3 like the distance from 5 to 6.
 + That the steps are about equally big | From 2 to 3 should be as much as from 5 to 6. Only then does a mean make sense.
 - That 0 means no satisfaction | The scale has no 0, and you do not need one for a mean.
 - That everybody is satisfied | The mean can be low. You do not assume anything about the result.
 - That 6 is twice as much as 3 | This needs a true zero, and this scale has none. You do not need it for a mean.
 Q A guest rates the room with 6, another with 3. What can you say for sure?
+! The order is clear. Are you also sure about the distance between the numbers?
 + The first guest is more satisfied | The order is clear: 6 is more than 3.
 - The first guest is twice as satisfied | "Twice" needs a true zero. This scale has none.
 - The first guest is 3 euro more satisfied | The scale has points and not euro.
 - Nothing, the numbers are only names | They are more than names, because 6 means more than 3.
 Q What makes a 1 to 7 scale better for taking a mean?
+! Think of what you need for a mean: equal steps, and as many good as bad answers.
 + Clear labels and the same distance on both sides of the middle | Then people see it as equal steps.
 - Labels that only praise the product | Then the scale is not balanced, and people are pushed up.
 - A different scale for each person, so that everybody feels fine | Then you cannot put the answers together.
 - No middle and no labels at all | Then each person understands the numbers in another way.
 Q Is the step from 1 to 2 on an agree scale <b>surely</b> as big as the step from 6 to 7?
+! Is "fully disagree" as far from "disagree" as "agree" is from "fully agree"? Can anybody measure that?
 + No, we only treat it like that | Strictly you know only the order. With a well-made scale, researchers treat the steps as equal.
 - Yes, both steps are one point | On paper yes. But in the head of a person one step can feel bigger than another.
 - Yes, because it is a ratio scale | It has no true zero, so it is not a ratio scale.
 - No, and so nobody may use the numbers | People do use them, and it is accepted if the scale is well made.
 Q You have answers from 1 (not at all) to 7 (fully), well made and balanced. Which number may you use for the middle?
+! The scale is well made, so you may treat the steps as equal. What does this allow?
 + The mean or the median | The median always works with an order. The mean is fine too, because the scale is well made.
 - Only the mode | The mode works, but you may use more here. Only names (nominal) leave you with the mode alone.
 - Only the range | The range shows the spread and not the middle.
 - None, it is not a number | The answers have an order and nearly equal steps. So you can use them.
 Q Somebody says: "A Likert scale is nominal, so no mean!" What is wrong with this?
+! Is there an order from 1 to 7? What does nominal say about order?
 + It has an order, so it is at least ordinal | 7 means more agreement than 1. Nominal would be only names.
 - Nothing, it is right | Nominal means names without an order. Here the numbers have an order.
 - It has a true zero, so it is ratio | It starts at 1. There is no zero that means "nothing".
@@ -68,16 +77,19 @@ Q Which of these is a <b>ratio</b> scale?
 - Place in a race | There is an order, but no equal steps. So this is ordinal.
 - Name of a city | This is only a name. So this is nominal.
 Q Why can you say "40 euro is twice as much as 20 euro"?
+! What do you have when you have 0 euro? Compare it with 0 °C.
 + Because 0 euro means no money | This is a true zero. Only then does "twice" make sense.
 - Because euro is written with numbers | °C is also written with numbers, but 20 °C is not twice as warm as 10 °C.
 - Because euro has an order | An order is not enough. 2nd place is not "twice" 1st place.
 - Because the steps are equal | °C also has equal steps, but no "twice". You also need a true zero.
 Q It is 20 °C today and it was 10 °C yesterday. Why is "twice as warm" wrong?
+! Is there no warmth at all at 0 °C?
 + 0 °C is not the point of "no warmth" | People chose this zero, it is where water freezes. So you may not say "twice".
 - 20 is not twice 10 | The number 20 is twice 10. But the warmth is not twice as much.
 - The steps in °C are not equal | They are equal. What is missing is a true zero.
 - °C is only a name | °C has an order and equal steps. It is much more than a name.
 Q What is a <b>true zero</b>?
+! Think of 0 euro and of 0 °C. What is the difference between them?
 + A zero that means "nothing at all" | 0 euro is no money, and 0 customers are no customers.
 - A zero that stands in the middle of the scale | This is a middle point. A true zero is the lowest possible value: nothing.
 - A zero that people can click in a survey | You can put a 0 on any scale. It is only true if it means "nothing".
@@ -93,11 +105,13 @@ Q Which sentence needs a <b>ratio</b> scale to be right?
 - "This firm is from Spain." | A country is only a name. Nominal is enough.
 - "It is 5 °C warmer than yesterday." | For a difference you need equal steps. Interval is enough.
 Q Interval and ratio have one thing in common. Which one?
+! Think of °C and of euro. What is the same when you go from 10 to 20 and from 20 to 30?
 + Equal steps | From 3 to 4 is as much as from 8 to 9 in both.
 - A true zero | Only ratio has a true zero. That is the difference between them.
 - Only names | This is nominal, the simplest scale.
 - No order | Both have an order.
 Q You can turn an answer on a ratio scale into groups like low, middle, high. What do you lose?
+! Two people are 31 and 49 years old, and both are now "middle". What do you no longer know?
 + The exact steps between the numbers | "High" can be 100 or 1,000. Now you only have an order.
 - The order of the groups from low to high | Low, middle and high still have an order.
 - Nothing | You do lose something. Two people in the same group can have very different numbers.
@@ -108,6 +122,7 @@ Q Which question gives you a <b>ratio</b> scale?
 - "Which airline did you fly with?" | The answers are only names. This is nominal.
 - "How much do you agree, from 1 to 7?" | This scale has no true zero, so you cannot say "twice as much".
 Q A firm has 0 complaints this week. What kind of zero is this?
+! How many complaints are there when the number is 0?
 + A true zero | It means "no complaints at all". So the number of complaints is a ratio scale.
 - A zero that people chose, like 0 °C | 0 °C does not mean "nothing". 0 complaints does.
 - A missing answer | You know the answer: there were none.
@@ -120,6 +135,7 @@ Q You ask 80 people for the <b>country</b> they come from. Which number tells yo
 - The median |
 - The standard deviation | This shows how far numbers are from the mean. Countries have no mean.
 Q The answers are: blue, blue, red, green, blue. What is the mode?
+! Count how often each answer comes.
 + Blue | It comes three times, more than every other colour.
 - Red | It comes only once. The mode is the most common answer.
 - Green | It comes only once. The mode is the most common answer.
@@ -135,11 +151,13 @@ Q Why can you <b>not</b> take the median of favourite brands?
 - The median is only for money | The median works for everything that you can sort.
 - You can, it is the first brand in the ABC | The ABC is an order of letters. It does not say that one brand is "more" than another.
 Q The answers are 2, 5, 5, 5, 6, 7. Which number is the <b>mode</b>?
+! Count how often each number comes. Do not add and do not sort.
 + 5 | It comes three times. No other number comes so often.
 - 7 | This is the highest answer. The mode is the most common one.
 - 6 | It comes only once. The mode is the most common answer.
 - 3 | This is how many times 5 comes. The mode is the answer itself.
 Q A shop wants to know which payment people use most: card, cash or phone. Which number does it need?
+! "Use most" is the important part of the question.
 + The mode | "Most used" is exactly what the mode tells you.
 - The mean |
 - The range |
@@ -150,6 +168,7 @@ Q You coded the answers: 1 = bus, 2 = train, 3 = car. The program says: mean 2.1
 - Round it to 2, so train | You cannot take a mean of names, also not when you round it.
 - Take the median in its place | You cannot sort bus, train and car from low to high.
 Q What does the mode tell you about 200 people who named their favourite app?
+! Think of 200 names on paper. What can you count?
 + Which app was named most often | This is the typical answer when you only have names.
 - How many apps there are in all | This is only a count of the different answers.
 - How different the people are | This would be a number for the spread.
@@ -160,6 +179,7 @@ Q Which data fits this rule? "Only the mode works, no mean and no median."
 - Small, medium, large | These have an order, so the median works too.
 - Number of children | This is a real number. You can use all three.
 Q In a survey on favourite sport: football 40, tennis 40, running 20. What is special here?
+! Which answer comes most often? Look at the first two numbers.
 + There are two modes | Football and tennis come equally often. Both are the most common answer.
 - There is no mode | There is a most common answer. Here two answers share this place.
 - The mode is 40 | 40 is how often they come. The mode is the answer itself.
@@ -177,16 +197,19 @@ Q One very rich person walks into a small café. What happens to the income of t
 - Both jump up in the same way | Only the mean uses the size of every number. The middle person stays nearly the same.
 - Both stay the same | The mean goes up a lot, because one very high number is added.
 Q The numbers are 2, 3 and 10. What are the median and the mean?
+! For the median, take the number in the middle. For the mean, add all three and divide by 3.
 + Median 3, mean 5 | 3 is in the middle. The sum is 15, and 15 ÷ 3 = 5. The 10 pulls the mean up.
 - Median 5, mean 3 | You turned it around. 3 stands in the middle of the sorted list.
 - Median 3, mean 3 | The median is right. For the mean you add 2 + 3 + 10 = 15 and divide by 3.
 - Median 10, mean 5 | The mean is right. The median is the number in the middle, and not the last one.
 Q Flight delays in minutes: 5, 5, 10, 10, 15 and 300. A newspaper writes "average delay about 58 minutes". Why is this a bit unfair?
+! Look at the six delays. How many of them are near 58?
 + One flight pulls the average up | Five of six flights were at most 15 minutes late. The median, 10, tells you more.
 - The average is wrong | It is right: 345 ÷ 6 = 57.5. It just does not describe a normal flight.
 - Delays cannot be averaged | They can, minutes are real numbers. But one flight is very different.
 - The average should be 300 | 300 is the one flight that was very late.
 Q When are the mean and the median <b>about the same</b>?
+! One very low or very high number pulls the mean away. When does nothing pull it?
 + When the numbers lie evenly around the middle | Then nothing pulls the mean to one side.
 - When there is one very high number in the data | Then the mean goes up and the median stays.
 - When there is one very low number | Then the mean goes down and the median stays.
@@ -197,21 +220,25 @@ Q House prices in a town: most cost about 300, and three cost over 5,000 (thousa
 - The highest price | A normal buyer does not buy this house.
 - The range | It only shows the gap between the cheapest and the most expensive house.
 Q You take the one very high number out of your data. Which number changes most?
+! Which number uses the size of every value? Which ones only use the place in the row?
 + The mean | It used this high number in the sum. Now it drops.
 - The median | It only looks at the middle, so it hardly changes.
 - The mode | The most common answer stays the same.
 - None | One very high number does change something. Think about which one uses the size of every number.
 Q Salaries in a firm: nine people get 30, the boss gets 530. The mean is 80. How many people get 80?
+! Look at the pay of each person. Do not calculate anything.
 + Nobody | Nine get 30 and one gets 530. The mean does not describe anybody here.
 - Everybody | They get 30 or 530. 80 is only the sum (800) divided by 10.
 - Nine people | Nine people get 30.
 - One person | The one other person gets 530.
 Q What is a <b>plus</b> of the median?
+! Think of the row 30, 32, 33, 35, 400. Change the 400 to 40. What stays the same?
 + One strange value hardly changes it | It only looks at the middle of the sorted list.
 - It uses the size of every number | This is what the mean does. That is why one strange value can pull it.
 - It works for names like brands | You must be able to sort the answers. Names have no order.
 - It shows how different people are | This is the spread. The median shows the middle.
 Q Ratings of a café: 1, 5, 5, 5, 5. The mean is 4.2. What does the median say?
+! Sort the five ratings and take the one in the middle.
 + 5 | Sorted, the third of five numbers is 5. One angry guest does not move it.
 - 1 | This is the lowest number. The median is the one in the middle.
 - 4.2 | This is the mean. The 1 pulled it down.
@@ -239,11 +266,13 @@ Q One person skipped 2 of 40 questions. For both questions, only 1% of all peopl
 - Take out both questions for all people | Nearly everybody has answered them. They are good questions.
 - Ask the person's friend | You cannot take the answers of another person.
 Q Which two things do you check when answers are missing?
+! In the data table, people are the rows and questions are the columns. Where can there be many gaps?
 + How much is missing for each person and for each question | The limits are about 15% for a person and 5% for a question.
 - How old and how rich the people are | This can be useful, but it does not tell you how much is missing.
 - The mean and the median of the full data | They show the middle and not the gaps.
 - The name and the address of each person who has a gap | People should be anonymous. And this does not tell you how much is missing.
 Q What does <b>casewise deletion</b> mean?
+! What is one "case" in your data table: a row or a column?
 + You leave out the full person | One case is one person. All answers of this person go.
 - You leave out the full question | "Case" means person and not question.
 - You put in the mean | This is mean replacement. Nobody is deleted there.
@@ -254,6 +283,7 @@ Q You have 200 people. 4 of them did not answer the question about service. How 
 - 20%, so delete the question | 20% of 200 would be 40 people. Here only 4 are missing.
 - 50%, so stop the study | 50% of 200 would be 100 people. Here only 4 are missing.
 Q Many <b>rich</b> people skipped the question on income. Why must you be careful when you delete all people with a gap?
+! Who is left in your data after you delete them?
 + You would lose one special group | Then your sample has fewer rich people than before, and this is bias.
 - Rich people are always outliers | Being rich is not a mistake. The problem is that this group would be missing.
 - Income is a nominal scale | Income is a number with a true zero. That is a ratio scale.
@@ -291,6 +321,7 @@ Q Real answers: 2, 4, 6, 8. One more person has a gap. You fill in the mean, 5. 
 - The number of people | There are 5 people, and that is right.
 - The mean | The mean was 5 and it is still 5.
 Q Which sentence about mean replacement is right?
+! Look at the number of people and at the spread after you fill in the gaps.
 + Everybody stays in the sample | You fill the gap and keep all the other answers of this person. That is its big plus.
 - It makes people look more different | It is the opposite. All filled-in answers are the same.
 - It is the best way for 30% gaps | The limit is 5% for one question.
@@ -301,6 +332,7 @@ Q A student fills 25% of the answers with the mean and says: "People agree a lot
 - The mean was too low | How high the mean is does not matter here. Look at the spread.
 - Nothing went wrong | One quarter of the answers is invented, and all of them are equal.
 Q Two ways to handle a gap: A keeps the person but makes the spread smaller, B loses the person. Which one is A?
+! Which of the names says that you fill something in, so that the person can stay?
 + Mean replacement | You fill the gap with the mean, so nobody is lost.
 - Casewise deletion | This is B: the full person is left out.
 - Straight-lining | This is when a person clicks the same number everywhere. It is not a way to handle gaps.
@@ -316,6 +348,7 @@ Q When you put in the mean, what do you pretend?
 - That the person gave the lowest answer | You put in the mean and not the lowest number.
 - That the question does not count | The question counts, and you even fill its gaps.
 Q 1% is missing, and you use the mean. Your friend says the spread gets smaller. Who is right to worry?
+! Compare the size of the problem at 1% and at 30%.
 + It gets a bit smaller, but with 1% this is no problem | That is why there is a limit of 5%.
 - Your friend, you must never fill in a mean for a gap | Below 5% it is accepted.
 - Nobody, the spread does not change at all | It does change a little. With 1% you can hardly see it.
@@ -328,11 +361,13 @@ Q A person clicks 7 on "The staff is kind" and 7 on "The staff is rude", and on 
 - Turn half of the answers into 1 | If you change answers, you invent data.
 - Fill in the mean for this person | This is for gaps. Nothing is missing here.
 Q What is <b>straight-lining</b>?
+! Think of a straight line down the same column of the survey.
 + Clicking the same number for every question | If you draw a line through the answers, it is straight.
 - Drawing a line through the dots in a plot | This is regression, a method from later. Straight-lining is about answers.
 - Skipping many questions | These are missing answers. A straight-liner answers everything.
 - Answering very slowly | Slow is no problem. A straight-liner is often very fast.
 Q Which trick helps you to <b>find</b> straight-liners?
+! What will a person who does not read say to "The staff is kind" and to "The staff is rude"?
 + Ask one thing in two opposite ways | "I like it" and "I do not like it" cannot both get a 6.
 - Ask only easy questions | Straight-liners do not read easy questions either.
 - Use the mean of all people | The mean of all does not show you one single person.
@@ -343,31 +378,37 @@ Q One person needed 50 seconds for 60 questions. What does this tell you?
 - The survey was too long | Maybe. But these answers are still only clicks.
 - The person needs more time to answer | The person has finished already. The answers cannot be trusted.
 Q Answers of four people to ten questions. Who is the straight-liner?
+! Look for the row where the numbers do not change at all.
 + 5 5 5 5 5 5 5 5 5 5 | The same number ten times.
 - 5 6 5 4 6 5 5 6 4 5 | These answers are close to each other, but they go up and down. That is normal.
 - 7 1 6 2 7 1 6 2 7 1 | These jump a lot. Look at the questions, maybe half of them are opposite ones.
 - 1 2 4 5 7 3 2 6 5 4 | These are different answers. There is no straight line.
 Q Why are straight-line answers <b>bad</b> for your study?
+! These people give the same number to trust and to price. What will the program think about trust and price?
 + They make questions look linked that are not | The same number everywhere looks like everything goes together.
 - They make the sample smaller | The person is still in the data. That is the problem.
 - They leave too many gaps in the data for a test | They have no gaps at all.
 - They are always low | They can be low, middle or high. The problem is that they are all the same.
 Q "I never fly." And later: "I flew three times this year." What do you see in this person's answers?
+! Can both sentences be true for the same person?
 + A contradiction | Both cannot be true. This person did not read well.
 - An outlier | An outlier is one value far away from the others. Here two answers do not fit together.
 - A gap | Both questions have an answer.
 - A normal answer | Both sentences cannot be true for one person.
 Q A person gave a 4 to 5 questions about trust, and different numbers to the 30 others. What do you do?
+! Look at the 30 other answers. Did this person read them?
 + Keep the person | Trust questions are alike, so the same number there is normal. The others show that the person has read them.
 - Take the person out as a straight-liner | A straight-liner clicks the same number everywhere, not only on questions that are alike.
 - Change one of the 4s | You may never change what people answered.
 - Delete the trust questions | They are fine. All other people have answered them too.
 Q You take out 6 straight-liners from 250 people. What do you write in the report?
+! The reader should be able to check what you did.
 + That you took them out, and why | Others must be able to see what you did with the data.
 - Nothing, so that nobody asks | You must be open about this. Otherwise nobody can check your work.
 - That 250 people gave good answers | It was 244. Six did not read the questions.
 - The names of the 6 people | People stay anonymous. The number and the reason are enough.
 Q You find that a straight-liner is also your best customer. What do you do with the survey answers?
+! Does it matter for your data who the person is, or how the person answered?
 + Take them out | A good customer can still click without reading. The answers carry no information.
 - Keep them, good customers count more | In a survey each person counts the same, and this person has not read the questions.
 - Count them two times | This makes the problem bigger.
@@ -380,6 +421,7 @@ Q One guest writes that they stayed 4,000 nights in the hotel this year. What is
 - Keep it, more nights are better | It cannot be true, and it would pull the mean up very far.
 - Take the mean, it will even out | One number like 4,000 pulls the mean up. It does not even out.
 Q What is an <b>outlier</b>?
+! "Out" and "lie": where does this value lie?
 + A value far away from the others | It can be a mistake or a real but unusual person.
 - A person who lives far away | It is about the number and not about the place.
 - A question that nobody answered | This is a question with missing answers.
@@ -390,16 +432,19 @@ Q Monthly pay: 2,900, 3,100, 3,000, 3,200 and 30. What is most likely?
 - The four others are wrong | They fit well together. The 30 does not fit.
 - The mean is 30 | The mean is the sum divided by 5. That is about 2,450.
 Q You cannot find out what the right number is. The age says 340. What do you do with it?
+! You know that the number is wrong, and you do not know the right one. What is honest?
 + Treat it as missing | You know that it is wrong, but not what is right. So this one answer is a gap.
 - Write 34 and tell nobody | You would guess. It could also be 40 or 30.
 - Leave 340 in the data | You know that it is wrong. It would pull the mean up.
 - Write the oldest age that is possible | You would invent a number.
 Q What do you <b>not</b> do first when you see an outlier?
+! Three of these help you to find out what happened. One of them does not.
 + Delete it without looking | First find out why it is there. It can be a mistake or an important customer.
 - Look at the other answers of this person | This is a good step. You see if the person makes sense.
 - Check for a typing mistake | This is a good step. Many outliers are typing mistakes.
 - Ask if the number can be true | This is the best first question.
 Q A survey says: number of children = 22. How can you check if it is a mistake?
+! The number is strange. What could make it more believable, or less?
 + Look at the other answers of this person | If the person is 19 years old, it is surely a mistake.
 - Look at the mean of the other people | The mean does not tell you if this one is true.
 - Ask more people | New people do not tell you if this answer is true.
@@ -410,16 +455,19 @@ Q In a plot of price and weight, one phone weighs 180 kg. What happened most lik
 - The plot is upside down | Only one dot is strange, all the others are fine.
 - The price is wrong | You see a strange weight and not a strange price.
 Q Why can one typing mistake be dangerous for the <b>mean</b>?
+! How do you calculate a mean? Which part does a very big number change?
 + The mean uses the size of every number | One 9,000 in place of 90 pulls the full result up.
 - The mean only uses the middle number | This is the median. It would hardly change.
 - The mean only counts names | The mean needs numbers.
 - It is not dangerous | One very high number can change the mean a lot.
 Q You found and repaired two typing mistakes. What do you do now?
+! The reader should be able to follow what you did with the data.
 + Write in the report what you changed and why | Then others can follow what you did.
 - Hide it, mistakes look bad | You must be open about it. Mistakes happen in every survey.
 - Add two more people to make up for it | You do not need this. The mistakes are repaired.
 - Delete these two questions for everybody | The questions are fine. Only two answers were wrong.
 Q Ages in your data: 25, 31, 28, 199, 40. Which rule do you use for the 199?
+! Can a person be 199 years old? Then ask what this means for the number.
 + A clear mistake must be repaired or removed | Nobody is 199. Find the right number or treat it as missing.
 - Real unusual people stay in the data | This is a good rule, but nobody is 199. So it is not a real person's age.
 - All data must stay as it is | A clear mistake must not stay.
@@ -432,11 +480,13 @@ Q Three hotel guests stay 200 nights a year. You checked: it is true. What is th
 - Write 10 nights for each of them | You would change true numbers. That is never allowed.
 - Leave out the question about nights | It is a good question. It even showed you a special group.
 Q A bank has 1,000 private customers and 4 that move millions. The numbers are right. What can you do in the report?
+! Is there an honest way that lets the reader see what the 4 do?
 + Show the results with and without the 4 | Then readers see how much these few people change the result.
 - Show only the result that you like more | This is not honest. Readers must know both.
 - Say nothing about the 4 | They change the result, so readers must know about them.
 - Say that all customers move millions | Only 4 of about 1,000 do.
 Q When is it <b>right</b> to delete an outlier?
+! Real people stay in the data. So what is left?
 + When it is a mistake that you cannot repair | Then the number is not true and not useful.
 - When it makes the result of your study look worse | You may not delete data because you do not like it.
 - When it is higher than the mean | About half of all numbers are higher than the mean.
@@ -447,16 +497,19 @@ Q A few shoppers spend ten times more than all others. What could you learn from
 - That the mean is always wrong | The mean is right, but it is pulled up by these few.
 - Nothing, they are too few | A few people can be very important for a firm.
 Q Real but unusual people pull the mean up a lot. Which number can you show <b>next to</b> the mean?
+! Which number does not move much when one value is very high?
 + The median | It is not moved by a few very high numbers.
 - The highest number | This only shows the most unusual person.
 - The number of questions | This has nothing to do with the people.
 - A new mean without all people above it | You would delete about half of the people.
 Q You study how far people cycle. Two people cycle 300 km a week, and it is true. What is a fair choice?
+! It is true, so you should not change it. What does the reader need to know?
 + Keep them and say that they are special | They may be sports cyclists. Tell the reader about them.
 - Change them to 30 km | You would change a true number. That is inventing data.
 - Remove them and tell nobody | You must always say if you take somebody out.
 - Remove everybody who cycles more than 10 km | Then you lose many normal cyclists as well.
 Q What is the difference between the age 340 and a customer who really buys 20 bikes?
+! For each of the two, ask: can this be true?
 + The first is a mistake, the second is real | A mistake is repaired or removed. A real person mostly stays.
 - Both are mistakes | You checked the customer with 20 bikes, and it is true.
 - Both are real | Nobody is 340 years old.
@@ -472,6 +525,7 @@ Q An airline sees 5 passengers with 150 flights a year. The staff say: "These ar
 - Ask them to fly less | You study what people do. You do not change it.
 - Stop the study | Five special people do not break a study. All other answers are fine.
 Q You show your results with and without 3 unusual firms, and both are nearly the same. What do you learn?
+! You did it two ways and got the same answer. How much do the 3 firms matter?
 + The 3 firms do not change your result | That is good news. You can keep them and say so.
 - The 3 firms are mistakes | You cannot see this here. You only see that they do not matter much.
 - Your sample of firms is too small to use | If a few firms do not change the result, this is a good sign.

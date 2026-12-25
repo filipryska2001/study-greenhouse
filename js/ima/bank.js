@@ -26,7 +26,7 @@ export const makeQ = (id, seed) => make(byId[id], seed); // load() of variations
 
 // ---- saved progress ----
 export const KEY = 'rfl-ima-v1';
-const VER = 3; // raise it when an update changes the answers of questions: a mock exam that is open at that moment no longer fits and is dropped
+const VER = 4; // raise it when an update changes the answers of questions: a mock exam that is open at that moment no longer fits and is dropped
 const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 export let dropped = false; // an open test was thrown away because of an update: the exam page says so
 function read() {
@@ -68,10 +68,16 @@ export function freshSeed(id, x) {
   const it = byId[id], now = x ? versionOf(it, x.seed) : -1, had = S.vs[id] || (S.items[id]?.n ? 1 : 0), all = Array.from({ length: versions(it) }, (_, v) => v).filter((v) => v !== now);
   if (!had && !x) return seedFor(it, 0); // the very first time: the question of the lesson
   let left = all.filter((v) => !(had & (1 << v)));
-  if (!left.length) { left = all; S.vs[id] = 0; } // all seen: start again
+  if (!left.length) { left = all; S.vs[id] = now < 0 ? 0 : 1 << now; } // all seen: start again, but the one on the screen was just there
   return seedFor(it, left[Math.floor(Math.random() * left.length)]);
 }
-export const newNumbers = (x) => seedFor(byId[x.id], versionOf(byId[x.id], x.seed));
+// what the student sees of a question: for a small range of numbers, a new seed can give the same ones again
+const faceOf = (x) => { const q = makeQ(x.id, x.seed); return [q.q, q.table, String(q.fig || '').replace(/ima-a\d+/g, ''), q.label, ...(q.o || []).map((o) => o.t).sort(), ...(q.parts || []).map((p) => p.label).sort()].join('|'); };
+export function newNumbers(x) {
+  const it = byId[x.id], v = versionOf(it, x.seed), was = faceOf(x); let s;
+  for (let i = 0; i < 20; i++) { s = seedFor(it, v); if (faceOf({ id: x.id, seed: s }) !== was) break; }
+  return s;
+}
 
 // ---- how well does the student know a question type? 0 new, 1 tried, 2 right once, 3 right three times in a row ----
 export const level = (id) => { const p = S.items[id]; return !p || !p.n ? 0 : p.miss || !p.ok ? 1 : p.run >= 3 ? 3 : 2; };
@@ -110,7 +116,7 @@ export function buildTest(n) {
   return r.shuffle(out).slice(0, n).map((id) => ({ id, seed: newSeed(), part: r.int(0, 30), a: null }));
 }
 // The lessons put a tip or a limit into some questions. The real test does not, so the mock exam leaves these words out.
-const TIPS = [[', so the arrows between a construct and its questions do not count.', '.'], [', so all reliability numbers must be 0.70 or higher.', '.'], [' Here "important" means f² of 0.15 or more, and "tiny" means f² below 0.02.', ''], [' (drawn as a model)', ''], [' (a latent variable)', ''], [' (chance decides)', ''],
+export const TIPS = [[', so the arrows between a construct and its questions do not count.', '.'], [', so all reliability numbers must be 0.70 or higher.', '.'], [' Here "important" means f² of 0.15 or more, and "tiny" means f² below 0.02.', ''], [' (drawn as a model)', ''], [' (a latent variable)', ''], [' (chance decides)', ''],
   ['Look at the last short sentence in each line, just before the dots. Is the thing named there a mediator or a moderator?', 'Is the last thing named a mediator or a moderator?'], [' The percentages go from the lowest value in the data (0%) to the highest (100%).', ''], [' (better than guessing the mean)', ''], [', so you use RMSE.', '.'], [', so you use the strict limit <b>0.85</b>.', '.']];
 const noTips = (q) => (q.q ? { ...q, q: TIPS.reduce((t, [a, b]) => t.replace(a, b), q.q) } : q);
 export const testQ = (x) => noTips(asTest(x));
@@ -118,6 +124,6 @@ export const testQ = (x) => noTips(asTest(x));
 function asTest(x) {
   const q = makeQ(x.id, x.seed), r = rng(x.seed + 7);
   if (q.kind === 'calc') return asChoice(q, r);
-  if (q.kind === 'read') { const p = q.parts[x.part % q.parts.length]; return { kind: 'mc', q: `${q.q}<br><b>${p.label}</b>`, table: q.table, fig: q.fig, why: p.why, o: p.o.map((t, i) => ({ t, ok: i === p.a, why: (i !== p.a && p.no?.[i]) || '' })) }; }
+  if (q.kind === 'read') { const p = q.parts[x.part % q.parts.length]; return { kind: 'mc', q: q.one ? q.one.replace('{x}', () => p.label) : `${q.q}<br><b>${p.label}</b>`, table: q.table, fig: q.fig, why: p.why, o: p.o.map((t, i) => ({ t, ok: i === p.a, why: (i !== p.a && p.no?.[i]) || '' })) }; }
   return q;
 }

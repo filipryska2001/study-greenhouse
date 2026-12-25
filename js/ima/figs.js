@@ -62,5 +62,5 @@ export function scree(vals, cap = '') {
 export function slopes(lo, hi, cap = '') {
   const w = 440, h = 250, X = (x) => 70 + x * (w - 200), Y = (y) => h - 40 - y * (h - 62);
   const line = (a, c, t1, t2) => `<line x1="${X(0)}" y1="${Y(a[0])}" x2="${X(1)}" y2="${Y(a[1])}" class="${c}"/><text x="${X(1) + 8}" y="${Y(a[1])}" class="tx s">${t1}</text><text x="${X(1) + 8}" y="${Y(a[1]) + 15}" class="tx s">${t2}</text>`;
-  return fig(w, h, frame(w, h, 'Satisfaction, from low to high', 'Loyalty') + line(lo, 'ln2 alt', 'Low switching', 'costs') + line(hi, 'ln2', 'High switching', 'costs'), 'Two lines with different slopes', cap);
+  return fig(w, h, frame(w, h, 'Satisfaction, from low to high', 'Loyalty') + line(lo, 'ln2 alt', 'Low switching', 'costs') + line(hi, 'ln2', 'High switching', 'costs'), `Slope plot, from low to high satisfaction. 0 is the bottom, 1 is the top. The line for low switching costs goes from ${lo[0]} to ${lo[1]}, the line for high switching costs from ${hi[0]} to ${hi[1]}`, cap);
 }

@@ -22,6 +22,8 @@ const js = (f) => import(new URL('js/' + f, root));
 const read = (f) => readFileSync(new URL(f, root), 'utf8');
 const bad = new Map();
 const fail = (what, example = '') => { const b = bad.get(what) || { n: 0, example }; b.n++; bad.set(what, b); };
+// a warning is shown at the end, but the check stays green. Change warn to fail when the last one is repaired
+const warned = new Map(), warn = (what, example = '') => warned.set(what, example);
 const c = await js('core.js');
 
 // ---- texts must never show NaN, undefined and the like ----
@@ -101,32 +103,34 @@ const toolsOK = (q, name, seed, id) => {
   q.steps.forEach((_, i) => { if (!right(i, E.env.get(r.N.steps[i]).v[0])) fail(`${name}: step ${i + 1} is different in R`, `seed ${seed}: ${r.code[i]}`); }); if (r.short && !near(E.last.v[0], q.value)) fail(`${name}: the short form in R gives another answer`, `seed ${seed}: ${r.short}`);
   const s = inSpss(q), X = new Spss(); X.load(s.vars); const out = X.run(`${s.code.join('\n')}\nEXECUTE.`), es = out.find((x) => x.err); if (es) return fail(`${name}: the solution in SPSS stops: ${es.err}`, `seed ${seed}`);
   if (s.raw) { if (!out.find((x) => x.t).rows[0].some((c) => c && near(c.v, q.value))) fail(`${name}: the SPSS table does not have the answer`, `seed ${seed}`); } else q.steps.forEach((_, i) => { if (!right(i, X.rows[0][X.at(s.N.steps[i])])) fail(`${name}: step ${i + 1} is different in SPSS`, `seed ${seed}: ${s.code[i]}`); });
-  const p = PLS.project(q, id); if (p.general && PLS.PLS_IDS.includes(id)) fail(`${name}: the SmartPLS project does not fit the numbers of the question (js/ima/tools/pls.js)`, `seed ${seed}`);
+  const p = PLS.project(q, id); if (p.general && !q.task && PLS.PLS_IDS.includes(id)) fail(`${name}: the SmartPLS project does not fit the numbers of the question (js/ima/tools/pls.js)`, `seed ${seed}`);
   for (const l of Object.values(p.run)) for (const t of l) for (const row of t.rows) if (row.slice(1).some((v) => v !== null && !Number.isFinite(v))) fail(`${name}: a number is missing in the SmartPLS table ${t.t}`, `seed ${seed}`);
   for (const t of ['spss', 'pls', 'r']) { const w = toolText.solution(q, id, t); scan([toolText.howHTML(q, id, t), w.head || '', w.foot || ''], `${name} in ${t}`, seed); }
 };
 // every question has at least 10 other versions, and all of them are looked at
 const vary = await js('ima/variations.js'); try { await vary.load(bank.UNITS.map((u) => u.n)); } catch (err) { fail(`Market Analytics: the texts in js/ima/vars cannot be read: ${err.message}`); }
-const strip = (t) => t.replace(/<[^>]+>/g, ''), texts = { n: 0, long: 0 };
+const strip = (t) => t.replace(/<[^>]+>/g, ''), texts = { n: 0, long: 0 }, drawn = new Set();
 for (const u of bank.UNITS) for (const [id, x] of Object.entries(kitText.parse((await js(`ima/vars/u${u.n}.js`)).default))) {
   const w = `Market Analytics ${u.n}/${id} in js/ima/vars`, it = bank.byId[id]; if (!it || it.u !== u.n) { fail(`${w}: no such question in this unit`); continue; }
   if ((x.list.length || x.lines.length) < 10) fail(`${w}: fewer than 10 versions`);
   if (x.list.length && !x.hint) fail(`${w}: no hint`);
+  x.list.forEach((q, i) => { if (q.fig) drawn.add(`${id} ${i + 1}`); });
   for (const q of x.list) {
     if (!q.right || !q.why || q.wrong.length !== 3) fail(`${w}: a version needs one right option with its reason and three wrong ones`, q.q);
     texts.n++; if (strip(q.right || '').length > 1.25 * Math.max(...q.wrong.map(([o]) => strip(o).length)) + 5) texts.long++;
   }
 }
 if (texts.long > 0.1 * texts.n) fail(`Market Analytics: in ${texts.long} of ${texts.n} versions the right option is clearly the longest. Students see that`);
-let made = 0;
+let made = 0; const asked = [];
 if (new Set(bank.ITEMS.map((it) => it.id)).size !== bank.ITEMS.length) fail('Market Analytics: two questions have the same id');
-for (const it of bank.ITEMS) { const n = vary.versions(it), shown = new Map(); if (n < 11) fail(`Market Analytics ${it.u}/${it.id}: only ${n} versions`);
+for (const it of bank.ITEMS) { const n = vary.versions(it), shown = new Map(), longest = Array(n).fill(0); if (n < 11) fail(`Market Analytics ${it.u}/${it.id}: only ${n} versions`);
 for (let s = 1; s <= Math.max(SEEDS, n); s++) {
   const x = seedOf(s), v = s % n, seed = x - (x % n) + v || n, id = `Market Analytics ${it.u}/${it.id} version ${v}`;
   try {
-    const q = bank.makeQ(it.id, seed); made++; scan(q, id, seed);
+    const q = bank.makeQ(it.id, seed); made++; scan(q, id, seed); asked.push(q.q, ...(q.parts || []).map((p) => p.label));
+    if (q.o && it.kind !== 'order') { const len = (o) => strip(o.t).length, a = q.o.find((o) => o.ok); longest[v] += q.o.every((o) => o === a || len(o) < len(a)) ? 1 : -1; }
     // two versions must never look the same, apart from the numbers and the order of the options
-    const face = [strip(q.q), ...(q.o || []).map((o) => strip(o.t)).sort(), ...(q.parts || []).map((p) => strip(p.label)), q.fig || ''].join('|').replace(/[\d.,−]+/g, '#'), other = shown.get(face);
+    const face = [strip(q.q), ...(q.o || []).map((o) => strip(o.t)).sort(), ...(q.parts || []).map((p) => strip(p.label)), q.fig || ''].join('|').replace(/[\d.,−]+/g, '#') + (drawn.has(`${it.id} ${v}`) ? q.fig.replace(/ima-a\d+/g, '') : ''), other = shown.get(face);
     if (other !== undefined && other !== v && !q.parts) fail(`${id}: the same as version ${other}`, face.slice(0, 120)); shown.set(face, v);
     if (q.o?.some((o) => !o.why) || q.parts?.some((p) => !p.why || p.o.some((_, i) => i !== p.a && !p.no?.[i]))) fail(`${id}: an option has no reason`, `seed ${seed}`);
     if (q.parts && new Set(q.parts.map((p) => p.label)).size !== q.parts.length) fail(`${id}: two lines are the same`, `seed ${seed}`);
@@ -138,7 +142,26 @@ for (let s = 1; s <= Math.max(SEEDS, n); s++) {
     if (q.kind === 'calc' && !kit.checkCalc(q, [parseFloat(kit.fmt(q).replace('−', '-'))]).ok) fail(`${id}: the shown answer is refused`, `seed ${seed}: ${q.value}`);
     const t = bank.testQ({ id: it.id, seed, part: s }); scan(t, `${id} in the mock exam`, seed);
   } catch (err) { fail(`${id}: ${err.message}`, `seed ${seed}`); }
-} }
+}
+const long = longest.filter((x) => x > 0).length; // questions with numbers: in most of the draws of this version
+if (long > 4) warn(`Market Analytics ${it.u}/${it.id}: the right option is the longest one in ${long} of ${n} versions (at most 4). Make one wrong option longer`); }
+// the mock exam takes some tips out of the questions (TIPS in bank.js): it only finds them when the words are exactly the same
+for (const [t] of bank.TIPS) if (!asked.some((q) => q.includes(t))) warn(`Market Analytics: no question has this tip of TIPS in js/ima/bank.js any more`, t);
+
+// ---- Market Analytics: things that were wrong once ----
+{
+  const sheet = await js('ima/calcsheet.js'), { explain } = await js('explain.js'), is = (ok, what, example) => { if (!ok) fail(`Market Analytics: ${what}`, example); };
+  // 4, 2, 2, 4 with one answer left out of the mean: the mean of the first two is right by chance, but the advice must take all four
+  const q = bank.makeQ('3-sd', 78), raw = Object.fromEntries(q.xl.map((x) => [x.cell, x.f])); q.sheet[0].forEach((row, i) => row.forEach((v, k) => { raw['ABCDEFGH'[k] + (i + 1)] = String(v); })); raw.B2 = '=AVERAGE(B1:D1)';
+  const m = new SheetModel(raw), end = q.xl[q.xl.length - 1].cell, told = strip(sheet.explainWith(explain, SheetModel, q, m, `=${end}`));
+  is(q.sheet[0][0].slice(1).join() !== '4,2,2,4' || (told.includes('=AVERAGE(B1:E1)') && !told.includes('=AVERAGE(B1:C1)')), 'a wrong range in 3-sd gets wrong advice', told);
+  // the right answer with too few decimals is not counted, and no mistake is named that nobody made
+  const f = kit.checkCalc({ dp: 3, value: 0.2236, steps: [{ t: 'Multiply', v: 0.2236, open: '' }], mist: [[0.22, 'the direct effect']] }, [0.22]); is(!f.ok && /too few decimals/.test(f.msg), 'a right answer with 2 decimals gets a wrong reason', f.msg);
+  // saved work: other words in the question do not matter, other numbers do. Also for work from before the field k was there
+  const k = { seed: 1, k: sheet.workKey(q), q: 'x' }, o = { seed: 1, q: q.q.replace(/[a-z]{4,}/g, 'word') }, other = bank.makeQ('3-sd', 79);
+  is(sheet.fitsWork(k, q) && sheet.fitsWork(o, q), 'saved work is thrown away when only the words of its question change', q.q);
+  is(!sheet.fitsWork(k, other) && !sheet.fitsWork({ q: other.q }, q), 'saved work opens with other numbers', other.q);
+}
 // the longer explanation after an answer: every question from unit 4 on has one, and every text is used
 const deep = await js('ima/deep.js'), used = new Set();
 for (const it of bank.ITEMS) if (it.u >= deep.FROM) try {
@@ -170,6 +193,7 @@ for (const f of readdirSync(new URL('js/', root), { recursive: true })) if (Stri
   console.log(`Typical mistakes: ${lists} lists.`);
 }
 
+for (const [what, example] of warned) console.log(`WARNING ${what} ${example}`);
 for (const [what, b] of bad) console.log(`PROBLEM ${what} (${b.n}x) ${b.example}`);
-console.log(bad.size ? `${bad.size} problems.` : 'All good.');
+console.log(bad.size ? `${bad.size} problems.` : `All good${warned.size ? `, with ${warned.size} warnings` : ''}.`);
 process.exit(bad.size ? 1 : 0);

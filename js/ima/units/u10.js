@@ -8,7 +8,7 @@ const apart = (m) => {
   const far = (a, b, k) => Math.abs(a - b) > Math.max(1.7 * 10 ** -k, 0.004 * Math.max(Math.abs(a), Math.abs(b))), half = runSteps(m.steps).slice(0, -1);
   return m.mist.every(([a], i) => m.mist.slice(i + 1).every(([b]) => far(a, b, Math.max(m.dp, 2))) && half.every((s) => far(a, s.v, 3)));
 };
-const clean = (make) => (r) => { let m; for (let i = 0; i < 80; i++) { m = make(r); if (apart(m)) break; } return m; };
+const clean = (make) => (r, k) => { let m; for (let i = 0; i < 80; i++) { m = make(r, k); if (apart(m)) break; } return m; };
 // why a wrong name for the f² value v of predictor x is wrong
 const f2No = (x, v) => {
   const a = f2lv(v), s = f3(v), zeros = a === 0 ? ' Look at the zeros after the point.' : '', no = {

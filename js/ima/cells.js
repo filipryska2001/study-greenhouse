@@ -69,7 +69,7 @@ function build(q, raw, SheetModel, S, val, used, map, home) {
   const write = (f) => f.replace(REF, (ref) => { if (!ref.includes(':')) { const t = one(ref); return t[0] === '-' ? `(${t})` : t; } const l = cellsOf(ref).map(one); return (l.every((c) => /^[A-Z]/.test(c)) && block(l)) || l.join(','); });
   // which steps are done already: the cell must also follow the step when the numbers of the question change
   const homes = homeData(q), sol = Object.fromEntries(q.xl.map((x) => [x.cell, x.f])), tests = [0, 1, 2].map((k) => {
-    const alt = Object.fromEntries(Object.keys(used).map((c, i) => [c, String(+(used[c] * (1 + k * (0.013 + 0.007 * ((i * 5) % 7)))).toPrecision(12))]));
+    const alt = Object.fromEntries(Object.keys(used).map((c, i) => [c, String(+(used[c] * (1 + k * [0.0131, 0.0477, 0.0293, 0.0719, 0.0557, 0.0389, 0.0613][i % 7])).toPrecision(12))]));
     return [new SheetModel({ ...homes, ...(k ? alt : {}), ...sol }), new SheetModel({ ...raw, ...(k ? Object.fromEntries(Object.keys(map).map((c) => [map[c], alt[c]])) : {}) })];
   });
   const get = (X, c) => { try { return X.value(c); } catch (_) { return NaN; } }, mine = Object.keys(raw).filter((c) => isF(raw[c])), taken = new Set();

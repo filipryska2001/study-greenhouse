@@ -28,16 +28,19 @@ Q A hotel asks 120 of its guests from last year. What are the 120 guests?
 - The sampling frame |
 - The response rate |
 Q What does a <b>representative</b> sample look like?
+! Think of a small photo of a big group. What should be the same?
 + Like the population, only smaller | If 30% of your customers are over 60, about 30% of the sample should be too.
 - Like the best customers of the firm | Then you only hear the happy ones. The sample must look like all customers.
 - Like a very big group of people | Big is not enough. A big sample can still be very different from the population.
 - Like the people who made the survey | Their view does not matter. The sample must look like the population.
 Q You want to say something about all students in Denmark. You ask 200 students in Odense. What is the population?
+! Do not look at who is asked. Look at who you want to say something about.
 + All students in Denmark | You want to speak about them. The 200 in Odense are your sample.
 - The 200 students in Odense | You really ask these 200. That makes them the sample.
 - All people in Odense | You do not want to speak about all people there, only about students in Denmark.
 - All students in the world | This is too wide. Your question is only about Denmark.
 Q Why do you ask a sample and not the full population?
+! Imagine you must ask 80,000 people. What stops you?
 + Asking everybody takes too much time and money | A good sample gives you nearly the same picture for much less work.
 - A sample is always more correct | If you could ask everybody, that would be more exact. A sample is just much cheaper.
 - The population does not want to be asked | Some people may say yes and some no. The reason is time and money.
@@ -48,6 +51,7 @@ Q "Like tasting one spoon of soup." What is the pot of soup in a study?
 - The survey | The survey is how you ask. The pot stands for all the people.
 - The result | The result is what you learn from the spoon. The pot stands for all the people.
 Q An airline asks 900 of its 2 million passengers. What does it hope to learn?
+! Nobody pays for a survey only to know about the few people who were asked.
 + Something about all 2 million | The 900 are only the way to get there. You want to speak about the population.
 - Something about the 900 only | You do not ask a sample to learn about the sample. You want to speak about all passengers.
 - Something about other airlines | The 900 are passengers of this airline. They cannot tell you about others.
@@ -58,6 +62,7 @@ Q A firm sells to 60 other firms. It asks all 60. What is special here?
 - The sample is bigger than the population | A sample can never be bigger than the group you want to speak about.
 - Firms can never be asked | They can. A person in the firm answers.
 Q You want to speak about all owners of an e-bike in Spain. Your 300 answers all come from Madrid. What is the problem?
+! Is an e-bike in a big city used in the same way as in a small village?
 + The sample may not look like the population | People in a big city may use their bike in another way than people in a village.
 - The sample is not a part of the population | It is a part of it: people in Madrid live in Spain. But it is only one special part.
 - The population is too big | A big population is normal. The problem is who is in your sample.
@@ -75,6 +80,7 @@ Q You draw 200 names from the list of all members of a gym. What is the list?
 - The population | The population is the group of members itself. The list is your tool to reach them.
 - The response rate |
 Q The customer list of a shop has no one who paid in cash. What can happen?
+! Imagine drawing names from this list. Who is on it?
 + Cash customers can never be in the sample | If people are missing in the sampling frame, chance cannot pick them.
 - Cash customers are picked more often | They are not on the list, so they cannot be picked at all.
 - The sample gets too big | The list decides who can be picked, not how many you pick.
@@ -85,26 +91,31 @@ Q Which of these can be a sampling frame for a study of Danish export firms?
 - The number of firms that answered | This is known only at the end. You need the frame at the start.
 - The average export per firm | This is a result. You cannot pick firms from an average.
 Q When do you need the sampling frame?
+! Imagine a hat with names. When do you need the hat?
 + Before you pick the people | Without a list you do not know who can be picked.
 - After you have all the answers | Then the people are already picked.
 - When you write the report | You describe the frame there, but you need it much earlier.
 - When you calculate the mean | For a mean you need answers. The frame is there to find people.
 Q A list of e-mail addresses is three years old. What is the risk?
+! What has happened in the last three years that this list does not know?
 + New customers are missing | The frame is out of date. New customers cannot get into your sample.
 - Old customers answer too often | An old address may not work any more. So old customers answer less, not more.
 - The survey gets too long | The list has nothing to do with the number of questions.
 - The scale is no longer balanced | The scale belongs to the questions, not to the list.
 Q For which kind of sampling do you need a full sampling frame?
+! In which method must every person have the same chance to be drawn?
 + Simple random sampling | Chance can only draw from a full list, like names from a hat.
 - Snowball sampling | Here each person sends you on to the next. It is made for groups without a list.
 - Convenience sampling | Here you take whoever is easy to reach. You need no list.
 - Judgement sampling | Here you choose people by your own opinion. You need no full list.
 Q A phone book is used as a sampling frame. Who is missing?
+! Who can you not find when you look into this book?
 + People without a number in the book | They are not on the list, so they can never be picked.
 - People with a long name | A long name is on the list like a short one.
 - People who like phones | They are not missing for this reason.
 - Nobody, a phone book has everybody | Many people have no number in it, for example young people with only a mobile phone.
 Q What is a <b>good</b> sampling frame?
+! The sample can only come from this list. So what must the list have?
 + A list with everybody in the population | Then each person can be picked, and nobody is left out.
 - A list with only the best customers | Then all others are left out, and your sample is one-sided.
 - A list that is as short as possible | A short list may miss many people.
@@ -115,6 +126,7 @@ Q You want to ask all nurses in Aarhus, but nobody has a list of them. What is m
 - A hypothesis | You may have one. What stops you from drawing names is the missing list.
 - A scale | A scale is for the answers. You first need a way to reach the nurses.
 Q Somebody uses the followers of a shop on social media as the list. The study is about <b>all</b> customers. What is wrong?
+! Think of the customers who never look at the social media page of the shop.
 + Many customers do not follow the shop | The list does not fit the population. Older customers are probably missing.
 - Followers never answer surveys | Some do. The problem is who is <b>not</b> on the list.
 - A list must be on paper | A list on a screen is fine.
@@ -132,11 +144,13 @@ Q A bank has young, middle and old customers. It draws 100 names at random from 
 - Cluster sampling |
 - Convenience sampling |
 Q Why would you use stratified sampling and not one simple random draw?
+! Think of a very small group. What can happen to it in one single random draw?
 + So that small groups are in the sample for sure | In one big draw a small group could be missing by bad luck.
 - So that you need no list | You need a list for each group.
 - So that you only visit a few places | This is a plus of cluster sampling.
 - So that people send you to their friends | That is snowball sampling.
 Q What happens <b>inside</b> each group in stratified sampling?
+! Stratified sampling is a probability sample. What does this say about the draw?
 + Chance picks the people | That makes it a probability sample.
 - You take the first ones who come | This is quota sampling.
 - You ask everybody | Then it would not be a sample of the group. You draw some people from each group.
@@ -147,6 +161,7 @@ Q A firm sells in 5 countries. It draws customers at random in <b>all 5</b>. Its
 - Both use stratified | The friend uses only 2 of the 5 groups. So this is not stratified.
 - Both use cluster | The firm uses all 5 groups. So this is not cluster.
 Q You split shops into small, medium and large, and draw 20 at random from each. What are "small, medium and large" here?
+! The shops are sorted before the draw. What do you call the parts you get?
 + The strata, the groups you draw from | Strata is the word for these groups. You draw from every one of them.
 - The sampling frame | The frame is the list with the shops. The sizes are the groups that you make from it.
 - The sample, so all the shops that you ask | The sample is the 60 shops that you draw.
@@ -157,11 +172,13 @@ Q Which one is stratified sampling?
 - The first 50 members who walk in | You take who comes first. Chance does not draw anybody.
 - Every 20th name on one long list | This is systematic sampling. No groups are made.
 Q Stratified sampling is a <b>probability</b> sample. Why?
+! What makes a sample a probability sample: how big it is, or how the people are picked?
 + Chance picks people inside each group | Everybody has a known chance to be picked. That is what probability sample means.
 - You choose the groups yourself | You do choose the groups, but this is not the reason. The random draw is.
 - It has many people | The size does not matter here. What counts is who picks the people.
 - It is cheap | It is not cheap: you need lists for all groups. And the price does not decide this.
 Q 5% of the guests of a hotel are families, and you need to learn about them too. What helps?
+! In one draw from the full list, 100 guests bring only about 5 families. How do you get more of them?
 + Draw from families and from other guests separately | This is stratified sampling. Then you surely have enough families.
 - Draw one small sample from the full list of all guests | Then you may get only one or two families, or none.
 - Ask only guests who are easy to reach | You do not know if families are among them.
@@ -184,11 +201,13 @@ Q A hotel chain has 60 hotels. It draws 6 hotels by chance and asks all guests i
 - Stratified sampling | Stratified would draw guests from all 60 hotels. Here only 6 are used.
 - Judgement sampling |
 Q What is the big plus of cluster sampling?
+! Think of the way to the people. Is it easier to visit 15 shops or 200?
 + You save travel and money | You only go to a few places and not to the whole country.
 - Every group is in the sample | This is the plus of stratified sampling. In cluster sampling many groups are left out.
 - You do not need chance | Chance picks the groups, so you do need it.
 - It has no sampling error | Every sample has some error. With few clusters it can even be bigger.
 Q What is picked at random in cluster sampling?
+! Think of a chain with 200 shops. What do you draw first?
 + Whole groups, like shops or streets | Then you ask the people in the groups that were picked.
 - Single people from every group | This is stratified sampling.
 - The questions of the survey | The questions are the same for all people.
@@ -204,11 +223,13 @@ Q A chain has 40 cafés. Which plan is cluster sampling?
 - Ask the guests in the café next to your home | You choose what is easy to reach. That is convenience sampling.
 - Ask guests until you have 50 men and 50 women | This is quota sampling.
 Q What is a <b>risk</b> of cluster sampling?
+! You visit only a few places. How well can they show the whole population?
 + The few groups may be special | If you draw 3 shops and all are in rich areas, your picture is wrong.
 - You must visit every group | You only visit the groups that were drawn. That is why it is cheap.
 - People send you to their friends | This is snowball sampling.
 - You need the names of all people first | You only need a list of the groups. That makes it easy.
 Q In cluster sampling you use only <b>some</b> groups. What do you do in stratified sampling?
+! In stratified sampling you want every group to be in the sample for sure.
 + Use all groups | You draw people from every single group.
 - Use no groups | Then it would be a simple random sample.
 - Use only the biggest group | Then all the others would be missing.
@@ -219,6 +240,7 @@ Q A firm wants to ask people at home in a big city. It draws 30 streets by chanc
 - Simple random sampling | Then chance would pick single people from one list of the whole city. Here it picks whole streets.
 - Quota sampling |
 Q Is cluster sampling a probability sample?
+! What makes a sample a probability sample? Look at how the groups are picked.
 + Yes, because chance picks the groups | You do not choose the groups yourself, and everybody has a known chance.
 - No, because you do not use all groups | You do not have to use all. It is enough that chance decides which ones.
 - No, because it is cheap | A cheap sample can still be random.
@@ -231,11 +253,13 @@ Q You study people with a rare illness. One patient gives you the name of the ne
 - Cluster sampling |
 - Systematic sampling |
 Q When is snowball sampling a good choice?
+! You start with one person and ask for names. When do you have no better way?
 + When people are hard to find and there is no list | Somebody in the group often knows others in it.
 - When you have a full customer list | Then you can draw at random, and that is much better.
 - When you need a random sample | Snowball is not random. People bring their friends.
 - When you want exactly 50 men and 50 women | Fixed numbers for groups are quota sampling.
 Q What is the main <b>weak point</b> of snowball sampling?
+! Think of your own friends. Are they a mix of all people?
 + People bring others who are like them | Friends often think alike. So the sample can be one-sided.
 - You need a list of all people | You need no list. That is a plus of this method.
 - Every group must be used | This is a rule of stratified sampling.
@@ -246,11 +270,13 @@ Q You ask one street artist. She knows two others, and they know five more. What
 - Quota sampling |
 - Simple random sampling |
 Q Is snowball sampling a probability sample?
+! In a probability sample, chance picks. Who picks the next person here?
 + No, people pick the next person | Chance does not decide. Somebody without friends in the group can never be found.
 - Yes, because you never know who comes | "You never know" is not the same as chance. People choose whom they name.
 - Yes, because it grows fast | How fast it grows does not matter.
 - No, because it is always too small | It can get big. The reason is that people name people they know.
 Q Which group would you reach best with snowball sampling?
+! For which group is there no list, but the members know each other?
 + Owners of very old racing bikes | There are few of them and there is no list. But they know each other.
 - Customers of a big supermarket | They are easy to find. You can ask them at the door or use a list.
 - All students at a university | The university has a list. So you can draw at random.
@@ -261,16 +287,19 @@ Q "Do you know somebody else I could talk to?" In which kind of sampling do you 
 - Systematic | There you take every 10th name on a list. Nobody has to name others.
 - Cluster | There chance picks some groups. Nobody has to name others.
 Q You study founders who left their firm after one year. Your first three founders each name two others. How does the sample grow?
+! Look at who brings the new people into the sample.
 + From person to person | That is why it is called a snowball.
 - By chance from a list | There is no list. The founders name the next ones.
 - By groups with fixed numbers | This is quota sampling.
 - It does not grow | It does: 3 founders name 6 more, so you have 9.
 Q A student uses snowball sampling. What must stand in the report?
+! Be honest with the reader. What can this sample not promise?
 + That the sample is not random | Then readers know that the results may not hold for the whole group.
 - That the sample is random | This would be wrong. People named other people.
 - That there are no limits | Every study has limits. This one has a clear one: friends bring friends.
 - The names of all people | People must stay anonymous. You only explain how you found them.
 Q What do snowball and convenience sampling have in common?
+! Is there a random draw in one of the two?
 + Chance does not pick the people | Both are non-probability samples.
 - Both use a full list | None of them needs a list.
 - Both are the best way to speak for everybody | Both are weak for this. A random sample is better.
@@ -283,21 +312,25 @@ Q You need 100 people under 30 and 100 over 30. You stand in a mall and take the
 - Cluster sampling |
 - Snowball sampling |
 Q What do quota and stratified sampling have in common?
+! What is the first step in both, before anybody is asked?
 + Both use groups | For example men and women, or countries. The difference is how you pick people inside.
 - Both are random inside the groups | Only stratified is random inside the groups.
 - Both need a full list of names | Only stratified needs it. For quota you take who comes.
 - Both use only some of the groups | Both use all the groups. Only some groups would be cluster sampling.
 Q Why is quota sampling cheaper than stratified sampling?
+! What do you need for a random draw that you do not need in the street?
 + You need no list to draw from | You just ask people until each group is full.
 - You ask fewer groups | You use all groups in both. What you save is the list and the random draw.
 - You need no survey | You need a survey in both.
 - People get no numbers | This has nothing to do with the cost.
 Q What is the <b>risk</b> of quota sampling?
+! You stand in a mall. Whom do you never meet there?
 + You only get people who are easy to reach | The numbers per group are right, but shy or busy people are missing.
 - One group can be missing fully | The quota makes sure that every group is filled.
 - The groups get too big | You decide how big they are.
 - You must travel to all shops of a chain | You ask where you want. That is not the problem.
 Q You stop when 60 locals and 40 tourists have answered. What is the "60 and 40"?
+! It is a number that you want to fill for each group. When it is full, you stop.
 + A quota | It is a fixed number for each group.
 - A cluster | A cluster is a whole group that chance picks, like one shop.
 - A sampling frame | A frame is a list of people. You have no list here.
@@ -308,6 +341,7 @@ Q You change a quota sample into a stratified sample. What must you add?
 - More questions | The questions have nothing to do with how you find the people.
 - People who name their friends | That would be snowball sampling.
 Q A quota sample has 50% women, like the population. Is it now sure to be representative?
+! Which thing did you fix with the quota? Which things did you not fix?
 + No, it may differ in other things | You only fixed one thing. The people may still be younger or richer than the rest.
 - Yes, one right group is enough | The sample can be right for gender and wrong for age, income and much more.
 - Yes, because chance picked the people | In a quota sample chance does not pick the people.
@@ -335,16 +369,19 @@ Q You ask only people at the gym how healthy the country is. You go from 100 to 
 - It gets ten times smaller | A bigger sample only makes the chance error smaller, not the bias.
 - It turns into sampling error | Sampling error comes from chance. This error always goes to the same side.
 Q Only happy customers fill in your survey. What repairs this?
+! Who is missing in your data? Which option brings these people in?
 + Reach the unhappy ones too | Bias comes from <b>who</b> answers. So you must change how you reach people.
 - Send it to more happy customers | Then you get even more of the same.
 - Use a longer scale | The scale does not bring in the people who are missing.
 - Take the median and not the mean | You still have only answers from happy people.
 Q Which error gets <b>smaller</b> with a bigger sample?
+! Three of these come from the way you ask or from whom you ask. One is only chance.
 + Sampling error | It comes from chance, and with more people chance evens out.
 - Bias from a leading question | Every person gets the same push. More people do not help.
 - Bias from a wrong list | People who are not on the list are still missing.
 - Bias from people who do not answer | The same kind of people still does not answer.
 Q What is <b>bias</b>?
+! Think of a scale that always shows 1 kg too much. How is this different from bad luck?
 + Something that pushes the result to one side again and again | It does not go away when you repeat the study in the same way.
 - A small difference between samples that comes only from chance | This is sampling error.
 - A person who answers too fast | This is a problem with one person. Bias pushes the whole result.
@@ -355,6 +392,7 @@ Q You call people at home at 10 in the morning. Workers do not pick up. You call
 - The bias gets half as big | A bigger sample does not make bias smaller.
 - You no longer need the workers | If you want to speak about everybody, you do need them.
 Q A scale at the doctor shows 1 kg too much. 5 people or 500 people step on it. What is true for the average?
+! Every person steps on the same wrong scale. Do the mistakes cancel out?
 + It is 1 kg too high in both cases | A steady error does not go away with more people. That is what bias means.
 - It is right with 500 people | Each of the 500 gets 1 kg too much. So the average does too.
 - It is right with 5 people | Each of the 5 gets 1 kg too much. So the average does too.
@@ -370,11 +408,13 @@ Q You add 500 answers from the same online group that you used before. Which pro
 - The chance error is too big in a small sample | This gets better with more answers.
 - You have no answers | You had some and now you have 500 more.
 Q Your questions say "our great service". How can you remove this bias?
+! The problem is in the words. Would more people, or other people, change the words?
 + Write neutral questions | The push comes from the words. So you must change the words.
 - Ask three times as many people | All of them read the same words and get the same push.
 - Draw the people at random | A random sample is good, but everybody still reads the push.
 - Send a reminder | This brings more answers, but the words stay the same.
 Q Sampling error or bias: which one can you see as "bad luck"?
+! One of them changes from sample to sample. The other one always pushes the same way.
 + Sampling error | By chance your sample is a bit different. With more people this gets smaller.
 - Bias | Bias is not luck. It pushes the result to the same side every time.
 - Both | Only one comes from chance. Bias has a fixed reason.
@@ -392,31 +432,37 @@ Q Two random samples of 50 guests give 4.8 and 5.2 for the same hotel. Why are t
 - Non-response bias | This would push both samples to the same side.
 - A mistake in the mean | You are not told that anybody made a mistake. Two samples are never exactly alike.
 Q Which sample has the <b>smallest</b> sampling error? All are random.
+! Think of tossing a coin 10 times and 1,000 times. When is the share of heads closest to 50%?
 + 2,000 people | The more people you draw at random, the less chance can do.
 - 20 people | With few people, one strange person changes a lot.
 - 200 people | This is better than 20, but there is a bigger one.
 - All the same | The size matters: a bigger random sample has a smaller error.
 Q What is sampling error?
+! The sample was drawn in the right way. Why is it still not exactly like the population?
 + The gap between sample and population that comes from chance | You asked only some people. By chance they are a bit different from all.
 - A mistake that you made while typing the answers into the computer | This is a typing mistake. Sampling error happens also when you do everything right.
 - A question that pushes people | This is a leading question. It gives bias.
 - A person who did not answer | This is non-response.
 Q Can you bring the sampling error to <b>zero</b>?
+! The error comes from asking only a part of the people. When is it gone?
 + Only if you ask the whole population | Then there is no sample any more, and chance has nothing to pick.
 - Yes, with a careful pretest | A pretest makes the questions better. It does not remove chance.
 - Yes, with anonymous answers | This makes people more honest. It does not remove chance.
 - Yes, with a sample of exactly 100 | There is no magic number. 100 people still have some error from chance.
 Q You did everything right, and still your sample mean is a bit off. Why?
+! You drew the people at random. Does a random sample look exactly like the population?
 + Chance picked the people | Every random sample is a little different from the population. That is sampling error.
 - You used the wrong scale | You did everything right, so the scale was fine too.
 - The population is wrong | The population is what it is. Your sample is only a part of it.
 - People lied to you | This can happen, but also with honest people the sample is a bit off.
 Q Your budget allows more people <b>or</b> a nicer layout. What makes the sampling error smaller?
+! Sampling error depends on how many you ask. Which choice changes that?
 + More people | Chance evens out with more people.
 - A nicer layout | It may help people to finish. It does not change what chance does.
 - Both do the same | Only the number of people changes the sampling error.
 - None of the two | More people drawn at random do make it smaller.
 Q A random sample of 400 has some sampling error. What happens with 1,600?
+! Does chance matter more with a few people or with many?
 + The error gets smaller | More people, less room for chance.
 - The error gets bigger | It is the other way round. More people make the result more steady.
 - The error stays the same | This is true for bias. Sampling error gets smaller.
@@ -427,6 +473,7 @@ Q Which one is an example of sampling error?
 - Your question says "our wonderful shop" | It pushes everybody in the same direction. That is bias.
 - Angry customers never answer | They are missing every time. That is non-response bias.
 Q Does a big <b>convenience</b> sample have a small total error?
+! There are two kinds of error. Which one gets smaller with size, and which one stays?
 + Not for sure, it can still be biased | More people make the chance error smaller. But friends of friends are still not like everybody.
 - Yes, big samples are always right | A big sample can be big and one-sided.
 - Yes, bias goes away with size | Only the chance error gets smaller with size.
@@ -444,6 +491,7 @@ Q Which question is <b>double-barrelled</b>?
 - "How many years have you worked here?" | It asks for one number.
 - "Is your great boss a good person?" | It pushes you ("great"), so it is leading. But it asks about one person.
 Q How do you repair this? "The food was warm and tasty."
+! Every question should ask about one thing. How many things are in this one?
 + Make two questions out of it | One about warm, one about tasty. Then each answer is clear.
 - Add "Do you agree that" at the start | The sentence still has two things in it.
 - Use a longer scale | With 7 or 10 steps people still do not know which of the two things to rate.
@@ -459,6 +507,7 @@ Q Somebody answers 4 of 7 to "Delivery is fast and cheap". What do you know?
 - Delivery is a bit fast and a bit cheap | This is one possible reading. You cannot know if it is the right one.
 - The person did not read the question | You cannot know this. The question itself is the problem.
 Q Which little word is often a sign of a double-barrelled question?
+! Think of "friendly … fast" and "clean … big". Which word joins the two things?
 + and | It often joins two things that need two questions.
 - how | "How" is a good start for a question.
 - you | Most survey questions have the word "you".
@@ -474,6 +523,7 @@ Q A survey asks: "Do you eat healthy food and do sport?" A person does sport but
 - A clear yes | Some people will say yes and some will say no. You cannot tell what they mean.
 - A missing answer every time | Some people will skip it, but most will click something.
 Q What does "double-barrelled" mean?
+! Think of the question "Our staff are friendly and fast."
 + One question asks two things | Like a gun with two barrels: two shots at the same time.
 - One question is asked two times | This is a repeated question. Double-barrelled is about two things in one question.
 - Two people answer the same survey | This has to do with who answers, not with the question.
@@ -501,26 +551,31 @@ Q How do you repair this? "Do you agree that our kind staff helped you well?"
 - "Do you agree that our staff was the best?" | This pushes even more.
 - "Our staff helped you well, right?" | "Right?" asks people to say yes.
 Q What does a leading question do to your results?
+! The question pushes everybody. Is it a different push for each person, or always the same?
 + It moves them to one side | People follow the push. So the numbers look better (or worse) than the truth.
 - It makes them jump up and down by chance | This is sampling error. A leading question always pushes in the same direction.
 - It makes the sample bigger | The words do not change how many people you ask.
 - It has no effect | Many studies show that words change answers.
 Q "Most people love this phone. What do you think of it?" Why is this leading?
+! Read only the first sentence. What does it do to you before you answer?
 + It tells what others think | People like to be like the others. So they give a better answer.
 - It asks for an opinion | Asking for an opinion is fine. The first sentence is the problem.
 - It has two sentences | Two sentences are fine if the first one does not push.
 - It is about a phone | The topic is not the problem.
 Q Which word makes this question leading? "How often do you use our <b>helpful</b> new hotline each month?"
+! Take out one word at a time. Which word praises the hotline?
 + helpful | It already says that the hotline is good.
 - often | "How often … each month" asks for a number. It does not push.
 - hotline | This is only the name of the thing.
 - month | This makes the question more exact.
 Q A question says: "Do you also find the dirty trains terrible?" In which direction does it push?
+! Look at the words "dirty" and "terrible". What does the writer want to hear?
 + To a bad answer | "Dirty" and "terrible" tell people that the trains are bad. A push down is also leading.
 - To a good answer | The words "dirty" and "terrible" are not positive.
 - It does not push | "Do you also" and "terrible" push strongly.
 - To the middle | The words are strong, so people move to one end and not to the middle.
 Q Can more people in the sample repair a leading question?
+! Imagine 1,000 more people open the survey. What do they see?
 + No, everybody reads the same push | You must change the words. The size of the sample does not help.
 - Yes, with 1,000 people it evens out | Only chance evens out. This push is the same for all people.
 - Yes, if they are drawn at random | Also people who are drawn at random read the push.
@@ -538,6 +593,7 @@ Q You want to know if people like a new taste. Which question is best?
 
 @2-pretest ! What can you still change at this point?
 Q What is a pretest?
+! "Pre" means before. Before what?
 + A few people try the survey before you send it out | They show you which questions are hard to understand.
 - A test of your hypotheses with all the data | This comes at the end. A pretest comes before you send the survey.
 - A check of the answers that came late | This is a check for non-response bias, after the survey.
@@ -548,16 +604,19 @@ Q In your pretest, 6 of 8 people ask what "after-sales service" means. What do y
 - Take those 6 people out | They are not the problem. Your customers will not understand it either.
 - Report it as a result | This is not a result about your customers. It is a hint to repair the question.
 Q When do you do the pretest?
+! You need finished questions for it, and you must still be able to change them.
 + After the questions are written and before you send them out | Then you have something to test, and you can still change it.
 - Before you write the questions | Then there is nothing to test yet.
 - After you have all the answers | Then it is too late to change a question.
 - At the same time as the full survey, with the same people | Then people already get the questions with mistakes.
 Q Which problem can a pretest find?
+! What can you see when only a few people fill in the survey?
 + The survey takes 40 minutes | You see that people get tired, and you can make it shorter.
 - The p-value is above 0.05 | A pretest has too few people for this. You see it only at the end.
 - The hypothesis is wrong | You need the full data to test a hypothesis.
 - The population is too big | The size of the population has nothing to do with your questions.
 Q Who should take part in a pretest?
+! You want to know if people will understand the survey. Who can show you that?
 + A few people who are like your real customers | They read the questions in the same way as the people you will ask later.
 - Only the people who wrote the survey | They know what they mean. So they do not see what is unclear.
 - All your customers | This is the real survey. For the pretest a few people are enough.
@@ -568,21 +627,25 @@ Q You skip the pretest. After 500 answers you see that one question was unclear.
 - You guess what people wanted to say | This is inventing data. It is never allowed.
 - You raise the sample to 1,000 | 500 more people would not understand it either.
 Q The survey runs in Danish and Spanish. In which language do you pretest?
+! A mistake can sit in every version that people will read.
 + In both | Each text can have its own unclear words.
 - Only in Danish | Then nobody tests the Spanish text, and mistakes in it stay hidden.
 - Only in English | Your customers will not see the English text.
 - In none, a translation is enough | Also a right translation can be hard to understand.
 Q What do you normally do with the <b>answers</b> from the pretest?
+! After the pretest you change the questions. Do both groups then answer the same survey?
 + You do not mix them with the real results | The survey may change after the pretest. So the answers do not fit together.
 - You report them as your main result | A few people cannot stand for all customers.
 - You use them to test your hypotheses | There are far too few of them.
 - You send them to the customers | There is no reason for this. You use them to repair the survey.
 Q Which question is best to ask people in a pretest?
+! You want to test the question, not the person and not the firm.
 + "What do you think this question means?" | If people tell you something else than you meant, the question is unclear.
 - "Do you like our firm?" | This does not tell you if the questions are clear.
 - "Can you bring ten friends who also answer?" | This would be snowball sampling. A pretest needs only a few people.
 - "Is our hypothesis right?" | People cannot tell you this. You test it with data.
 Q A friend says: "A pretest costs a week. Leave it out." What is the best answer?
+! Compare one week with what happens if 500 people read an unclear question.
 + A mistake in the survey costs much more | After you send it, you cannot take the questions back.
 - You are right, a pretest has no use | It has a big use: you find unclear questions in time.
 - A pretest gives us 20 more answers | You do not do it to get more answers.
@@ -595,6 +658,7 @@ Q A worker rates the boss and also his own work, in one survey, on one day. Both
 - Non-response bias |
 - A leading question | You are not told that the words push. The problem is that both come from the same person.
 Q What does common method bias do to the link between two things?
+! A part of both answers comes from the same mood or habit. What does this usually do to the link? Think of two people in one photo who both look red because of the light.
 + It makes it look stronger than it is | The answers go together partly because of the method, not because of the things.
 - It makes it always zero | It normally adds something to the link. It does not remove it.
 - It turns plus into minus | A shared mood pushes both answers in the same direction. So the link looks stronger.
@@ -605,6 +669,7 @@ Q Which plan has the <b>biggest</b> risk of common method bias?
 - Boss rates the worker, worker rates the boss | Two different people answer. That lowers the risk.
 - Survey in May, orders counted in August | Two times and two sources. That lowers the risk.
 Q A person is in a very good mood and clicks high numbers everywhere. What happens to trust and loyalty in your data?
+! Both numbers go up for the same person, for the same reason. What will the program see?
 + They seem to be linked | Both are high because of the mood, not because trust makes loyal.
 - They seem to have no link | The mood lifts both numbers. So they go up together.
 - Only trust goes up | The mood changes all the answers, not only one.
@@ -615,6 +680,7 @@ Q "Everything in my study comes from one survey." Which problem should you name 
 - A too high response rate | A high response rate is good.
 - Secondary data | You collected the data yourself, so it is primary.
 Q What is the "method" in "common method bias"?
+! The bias comes from how you get the answers, not from whom you ask.
 + The way you measure, for example one survey | All answers share it. This alone can make them go together.
 - The way you pick the people | This is sampling. Here it is about how you measure.
 - The test you do in the program at the end | The bias is already in the answers, before you test anything.
@@ -630,11 +696,13 @@ Q Which one is <b>common method bias</b> and not another problem?
 - Angry customers do not reply | This is non-response bias.
 - By luck you asked more women | This is sampling error.
 Q You measure stress and sleep in one survey and find a very strong link. What should you ask yourself?
+! The same person gave both answers on the same day. What else could make them go together?
 + Is a part of it only the shared survey? | People who feel bad today rate both things badly. So the real link may be weaker.
 - Is the sample a cluster sample? | How you picked people is another question. Here all answers come from one survey.
 - Should I leave out sleep? | You need it, it is a part of your question. You should think about the method.
 - Is strong always true? | No. A strong link can partly come from the method.
 Q Which two things together make common method bias likely?
+! When can the same mood or habit get into all the answers?
 + Same person and same time | Then mood and habit go into all the answers.
 - Different people and different times | This makes it less likely.
 - A small sample and a short survey | These are other problems. What counts is that one person answers everything.
@@ -652,11 +720,13 @@ Q Which one is a second <b>source</b> for customer loyalty?
 - The same question in other words | It is still the same person in the same survey.
 - A bigger scale from 1 to 10 | The scale changes, but the source is the same.
 Q You cannot get another source. What still helps <b>a bit</b>?
+! You still have only one survey. What makes people answer more honestly in it?
 + Promise that answers are anonymous | People are more honest and do not try to look good.
 - Ask for the name first | Then people give nice answers. This makes it worse.
 - Put the same scale on every question | Then people repeat their last answer. Different scales help more.
 - Tell people your hypothesis | Then they answer so that it fits. This makes it worse.
 Q Why does it help to <b>mix</b> the order of the questions?
+! What do people do when ten similar questions stand in a row?
 + People think again and do not just repeat their last answer | It breaks the habit of clicking the same number.
 - People finish the whole survey faster and with fewer mistakes | It does not make the survey shorter.
 - People cannot see the questions | They see all of them, just in another order.
@@ -672,6 +742,7 @@ Q You ask about trust in March and count the visits until June. What do you lowe
 - The response rate | You do not make it lower on purpose, and this would not help.
 - The need for a theory | You still need a theory that explains the link.
 Q Why do <b>names</b> on a survey make common method bias worse?
+! Would you write a bad mark for your boss with your name on it?
 + People want to look good | They give nice answers everywhere, and these nice answers go together.
 - People forget their answers | A name does not change what people remember.
 - Names are not numbers | You do not calculate with the names. The problem is what people answer.
@@ -682,6 +753,7 @@ Q Four students want to lower common method bias. Who has the best plan?
 - Mia: "The same survey, but in nicer colours" | Colours do not change the method.
 - Per: "All loyalty questions right after the trust questions" | Then people see the link and try to give answers that match.
 Q What do anonymous answers, mixed order and other scale types have in common?
+! Do these tricks change who gives the answers?
 + They help a bit, but one person still answers everything | The best help is another source for the outcome.
 - They remove the bias fully, so you never have to check it | They only make it smaller. All answers still come from one person.
 - They make the bias bigger | They make it smaller, but they do not remove it.
@@ -694,11 +766,13 @@ Q A hotel wants to know if friendly staff bring guests back. What is the best me
 
 @2-nonresp ! Which people are most like those who never answer?
 Q 1,000 guests got the survey and 200 answered. Which question should you ask yourself?
+! You only hear from 200. What do you not know about all the others?
 + Are the 800 different from the 200? | If only happy guests answer, your result is too good. This is non-response bias.
 - Are 200 answers a random number? | The number is not the problem. The problem is who answered.
 - Did the 200 answer too slowly? | How fast they were does not tell you who is missing.
 - Is 1,000 an even number? | This does not matter at all.
 Q What is <b>non-response bias</b>?
+! The problem starts when the silent people are not like the others.
 + People who do not answer are different from those who do | Then your answers do not show the whole group.
 - People answer with "I do not know" | They did answer. The problem is the people who send nothing back.
 - People who answer give the same number for every question | This is called straight-lining.
@@ -714,31 +788,37 @@ Q Early answers: mean 5.6. Late answers: mean 4.1. What does this tell you?
 - Late people made mistakes when they answered | They only answered later. Their answers count too.
 - The scale is broken | The same scale was used for both. The people are different.
 Q Early and late answers look the <b>same</b>. What can you say?
+! Late people are only a bit like those who never answer. How sure can you be?
 + It is a good sign, but no proof | You still have no answer from the silent ones. But there is no sign of a problem.
 - Non-response bias is proven | It is the other way round. You see no sign of it.
 - Everybody has answered | Some people never answered. You only compared early and late.
 - You may delete the late ones | There is no reason for this. You would lose good answers.
 Q What can you do to make non-response bias <b>smaller</b>?
+! You want answers from more of the silent people. What brings them in?
 + Send a friendly reminder | Then more of the silent people answer, and your picture gets more complete.
 - Ask only people who always answer | Then you leave out the silent ones on purpose.
 - Make the survey longer | Then even fewer people answer.
 - Stop after the first ten answers | Then nearly everybody is missing.
 Q An airline asks about its service. Mostly very angry and very happy passengers answer. Who is missing?
+! Think of a passenger who had a normal flight. Does this person write to the airline?
 + The people in the middle | They do not care enough to answer. So the result shows only the two ends.
 - The passengers | Passengers did answer. But only some kinds of them.
 - The people who fly | All of them fly. The question is who takes the time to answer.
 - Nobody | The normal passengers without a strong feeling are missing.
 Q Your response rate is 90%. What does this mean for non-response bias?
+! How many people are silent here? Can they change the result much?
 + The risk is small, few people are missing | Only 10% stayed silent. They cannot change the picture much.
 - The risk is big, 90% is too much | A high response rate is good.
 - The bias is exactly 10% | 10% is the share of silent people. You do not know how different they are.
 - You must do the survey again | There is no reason for this. 90% is very good.
 Q You know the age of all people on your list. How can this help you?
+! You know something about everybody, also about the silent ones. What can you compare?
 + Compare the age of those who answered with the full list | If the ones who answered are much younger, you know who is missing.
 - Delete everybody over 60 | Then you make the problem worse.
 - Ask only people of the same age, so that everybody is alike | Then you no longer have a picture of all people.
 - Take the average age as a result | One average tells you nothing about who is missing.
 Q Which survey has a problem with non-response bias?
+! In which survey does the topic itself stop some people from answering?
 + A survey on stress, and the most stressed have no time to answer | The people you need most are missing. So stress looks lower than it is.
 - A survey at a small firm where all of the 50 workers answer | Nobody is missing here.
 - A survey with an unclear question | This is a problem with the question, not with who answers.

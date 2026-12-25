@@ -17,6 +17,7 @@ Q You test if age is linked to spending. What does H0 say?
 - Age and spending are linked | This says that there is an effect. That is H1.
 - Age cannot be asked in a survey | It can. H0 is about the link that you test.
 Q Which sentence is an <b>alternative</b> hypothesis (H1)?
+! Careful: here you look for the other one. It is the sentence that says "there is something".
 + Members and non-members differ in loyalty | It says that there is a difference. This is normally what you hope to show.
 - Members and non-members have the same loyalty | "The same" is the null hypothesis.
 - There is no effect of being a member | "No effect" is the null hypothesis.
@@ -27,6 +28,7 @@ Q A test starts like a court: "innocent until shown guilty". What is "innocent" 
 - The p-value | The p-value is like the evidence that you look at.
 - The sample | The sample gives you the evidence. It is not one of the two statements.
 Q What does it mean to <b>reject H0</b>?
+! What does H0 say? And what do you think of this sentence after the test?
 + You no longer believe that nothing is going on | Your data would be very strange if H0 were true.
 - You have proven that H1 is true for all time | A test never proves anything for all time. It only makes H0 hard to believe.
 - You throw away your data | The data stays. You only stop believing in H0.
@@ -42,11 +44,13 @@ Q H1 is: "Germans and Poles spend different amounts on travel." What is the H0 f
 - Poles spend more than Germans | This is still a difference.
 - Nobody spends money on travel | H0 is not about zero money. It is about zero difference.
 Q Why do you start with H0 and not with the thing you hope for?
+! The p-value needs a starting point. What do you pretend at first, and what do you then look at?
 + So that you ask how strange the data would be if nothing was going on | Then you do not believe in an effect too fast.
 - Because H0 is always true, and H1 is only a wish that you cannot test | It is not always true. You often reject it.
 - Because H1 cannot be written down | You write down both. But the test starts from H0.
 - Because it makes the sample smaller | It does not change the sample.
 Q The word <b>effect</b> in a test means …
+! H0 says "no effect". So what would an effect be?
 + a difference or a link that is really there | For example, two groups differ, or two things move together.
 - the size of the sample that you need for the test | This is n, the number of people.
 - the limit of 0.05 | This is the significance level.
@@ -64,6 +68,7 @@ Q What does p = 0.01 tell you?
 - The effect is very small: it is as small as 1% of the full scale | p does not tell you the size of the effect.
 - 1% of the people changed their mind | p is not a share of people.
 Q What does p = 0.40 tell you?
+! Is 0.40 small or big? How often would luck alone give a result like this?
 + If nothing is going on, a result like this is quite normal | It comes up in 40% of samples. So it can easily be luck.
 - The chance that your hypothesis is right is 40% | p says nothing about how likely your own hypothesis is.
 - 40% of the difference is real | p does not cut the difference into parts.
@@ -79,6 +84,7 @@ Q Your friend says: "p = 0.04, so H0 is true with a chance of 4%." What is the r
 - It must be 5% | 5% is the limit that you chose. p is still not the chance for H0.
 - p is about the size of the effect | p does not tell you the size. It tells you how rare such data is, if H0 is true.
 Q Study A has p = 0.001, study B has p = 0.04. What can you say?
+! A smaller p means that the data fits less well with "nothing is going on". It says nothing about size.
 + The data of A speaks more strongly against H0 | Such a result would be even rarer if nothing was going on.
 - The effect in study A is bigger than in study B | You cannot see this. A may just have many more people.
 - H0 is more likely in A | It is the opposite: the data of A speaks more against H0.
@@ -89,6 +95,7 @@ Q You throw a coin and get 10 heads in a row. How does the p-value way of thinki
 - The next throw must be tails | A coin does not remember. And this is not what p asks.
 - 10 throws prove nothing at all | They do not prove it for all time. But 10 in a row is very rare with a fair coin.
 Q What does a p-value <b>not</b> tell you?
+! You can have a tiny p for a tiny gap when the sample is huge. So what can you not read from p?
 + How big the difference is | For the size you look at the two means.
 - How rare your data is, if H0 is true | This is exactly what p tells you. You had to find what it does <b>not</b> tell.
 - If you reject H0 at the 5% level | You compare p with 0.05. So p does help with this.
@@ -99,11 +106,13 @@ Q p = 0.02 means: in 100 studies where <b>nothing</b> is going on, how many woul
 - About 20 | 20 of 100 would be p = 0.20.
 - None | Luck can always give a strong result now and then. That is why p is never 0.
 Q When is a p-value called <b>small</b> in this course?
+! Think of the usual level in a test.
 + Below 0.05 | This is the normal significance level.
 - Below 0.50 | 0.49 would mean that every second study shows this by luck. That is not rare.
 - Below 1 | Every p-value is below 1.
 - Above 0.95 | This is a very big p. The data fits well with "nothing going on".
 Q A big p-value (0.60) can have two reasons. Which two?
+! Think of the sentence "I did not see it". Why can that happen?
 + There is no effect, or the sample is too small to see it | That is why a big p does not prove H0.
 - The effect is huge, or the sample is huge | Both would make p small and not big.
 - H0 is proven, or H1 is proven | A test does not prove one of them.
@@ -126,11 +135,13 @@ Q Which 95% interval says "this can still be nothing"?
 - [−0.40; −0.05] | Both ends are below zero. So "nothing" is not a likely value.
 - [0.40; 0.95] | It is far above zero. So "nothing" is not a likely value.
 Q What does a 95% confidence interval show?
+! Your sample gives one number, but the true number may be a bit lower or higher.
 + A range of likely values for the true result | Your sample gives one number. The interval shows how far the truth can be from it.
 - The answers of 95% of the people | It is not about single people. It is about the true result, for example the true difference.
 - The chance that H0 is true | It does not give you a chance for H0.
 - The lowest and the highest answer in the data | This is about the range of the data.
 Q Two studies: A has the interval [0.10; 0.90], B has [0.45; 0.55]. Which one is more exact?
+! Think of a weather report: "between 10 and 30 degrees" or "between 19 and 21 degrees". Which one tells you more?
 + B, its range is much smaller | In B you know the true value quite well. B probably had more people.
 - A, its range is bigger | A big range means that you are less sure.
 - Both, the middle is 0.50 | The middle is the same, but A leaves much more room.
@@ -146,16 +157,19 @@ Q p = 0.03 for a difference. What do you expect for the 95% interval?
 - It goes from 0 to 0.03 | p is not an end of the interval.
 - It is empty | An interval always has a lower and an upper end.
 Q What makes a confidence interval <b>smaller</b>?
+! The interval is small when you know the true value well. What helps you to know it well?
 + More people in the sample | Less noise means that you know the true value better.
 - Fewer people in the sample | Then there is more noise, and the range gets bigger.
 - A longer survey | More questions do not make this one result more exact.
 - A bigger effect | The effect moves the range up or down. It does not make it smaller.
 Q You write [0.12; 0.48]. What is the best sentence for a manager?
+! Is zero inside? If not, what can you say, and between which numbers?
 + The effect is probably between 0.12 and 0.48, so it is there | Zero is not inside. And the manager sees how big it can be.
 - The effect is exactly 0.48 | This is only the upper end of the range.
 - There may be no effect | Zero is not inside, so "no effect" is not a likely value.
 - Between 12% and 48% of all our customers like it | The numbers are about the effect and not about a share of customers.
 Q For a <b>difference</b> between two groups, why do you look for zero in the interval?
+! Two groups have the same mean. What do you get when you subtract one from the other?
 + Zero would mean "no difference" | If zero is a likely value, you cannot say that the groups differ.
 - Zero would mean "no people" | The interval is about the difference and not about the number of people.
 - Zero is always the lower end | The lower end can be any number.
@@ -173,11 +187,13 @@ Q The smoke alarm rings, but nothing burns. Which error is this like?
 - A right decision | It would be right if the alarm rang and something burned.
 - A too small sample | A small sample can lead to errors. But here the question is which kind of error this is.
 Q What is the normal <b>risk</b> of a Type I error, if you use the usual level?
+! It is the same number as the usual level of a test.
 + 5% | This is alpha, the level that you choose.
 - 80% | This is the usual goal for power, the chance to find a real effect.
 - 95% | This is the usual size of a confidence interval.
 - 0% | There is always a small risk of a false alarm.
 Q How can you make a false alarm <b>less</b> likely?
+! The level decides how easily the alarm rings.
 + Use a stricter level, like 1% | Then you need stronger data before you say "there is an effect".
 - Use a softer level, like 10% | Then false alarms get more likely.
 - Test the same thing again and again until it works | Then you will find a false alarm sooner or later.
@@ -193,11 +209,13 @@ Q In a study, H0 is <b>true</b>, but you reject it. What did you do?
 - A right decision |
 - Nothing, this cannot happen | It can. With a 5% level it happens in 5 of 100 studies where H0 is true.
 Q A firm tests 20 ads that all do nothing, each at the 5% level. How many will look good by luck?
+! At the 5% level, luck gives an alarm in 5 of 100 tests. How many is that for 20 tests?
 + About 1 | 5% of 20 is 1. That is a false alarm.
 - About 10 | This would be 50%. The level is 5%.
 - All 20 | They do nothing. Only luck can make one look good.
 - Surely none | Luck can fool you. With 20 tests you expect about one false alarm.
 Q Why is a Type I error a problem for a manager?
+! The study says "it works", but it does not. What will the manager do now?
 + The firm pays for something that does not work | The study said "it works", but it was a false alarm.
 - The firm misses something that works | This would be a Type II error.
 - The firm asks too many people | The error is in the conclusion and not in the number of people.
@@ -208,6 +226,7 @@ Q Which story is a Type I error?
 - "Training helps!" says the study, and it does | This is a right decision.
 - "Training does not help," says the study, and it does not | This is a right decision.
 Q What is the name for the risk of a <b>false alarm</b>?
+! It is also the name of the level that you choose, for example 5%.
 + Alpha | It is the level that you choose, normally 5%.
 - Beta | Beta is the risk of missing a real effect.
 - Power | Power is the chance to find a real effect. It is something good.
@@ -230,11 +249,13 @@ Q In a study, H0 is <b>false</b>, but you do not reject it. What did you do?
 - A right decision |
 - You proved H0 | You can never prove H0. And here it is even false.
 Q What is the name for the risk to <b>miss</b> a real effect?
+! It is a Greek letter. The other one belongs to the false alarm.
 + Beta | Power is 1 − beta. So a small beta means a lot of power.
 - Alpha | Alpha is the risk of a false alarm.
 - The p-value | p is calculated from your data. It is not the name of this risk.
 - The standard error | It shows how much a result jumps around by luck.
 Q How can you make a Type II error <b>less</b> likely?
+! You look for something small in a dark room. What gives you more light?
 + Ask more people | Less noise makes a real effect easier to see.
 - Ask fewer people | More noise hides the effect even better.
 - Use a stricter level, like 1% | Then you need stronger data, and you miss real effects more often.
@@ -245,11 +266,13 @@ Q A doctor's test says "healthy", but the person is ill. "Ill" is the effect. Wh
 - A right decision |
 - Both errors at the same time | One result can only be one kind of error.
 Q Why is a Type II error a problem for a firm?
+! The idea works, but the study says "no effect". What will the firm do now?
 + It drops a good idea | The idea works, but the study did not see it.
 - It pays for a bad idea | This is what happens after a Type I error.
 - It gets too many customers | The error is about a conclusion and not about customers.
 - It has too much power | Too little power is the problem. That is why the effect was missed.
 Q Beta is 20%. How often do you <b>find</b> an effect that is really there?
+! You miss it in 20 of 100 studies. What happens in the others?
 + In 80% of studies | Power = 1 − beta = 1 − 0.20 = 0.80.
 - In 20% of studies | This is how often you miss it.
 - In 5% of studies | 5% is the usual level alpha, the risk of a false alarm.
@@ -260,6 +283,7 @@ Q Which story is a Type II error?
 - "Music makes people buy," says the study, and it does | This is a right decision.
 - "Music changes nothing," says the study, and it does not | This is a right decision.
 Q A very small study finds p = 0.30 for a new price. Which sentence is best?
+! A small study can miss a real effect. Which sentence keeps this door open?
 + We found no effect, but the study may be too small to see it | A big p in a small study can be a Type II error.
 - The price has no effect, and this small study has proven it | A big p never proves that there is no effect.
 - The price has a strong effect | p = 0.30 does not show an effect.
@@ -267,11 +291,13 @@ Q A very small study finds p = 0.30 for a new price. Which sentence is best?
 
 @4-power ! Power is a good thing. You want a lot of it.
 Q A study has 80% power. What does this mean?
+! Think of 10 studies of the same real effect. In how many do you see it?
 + If the effect is real, you find it in 8 of 10 studies | Power is the chance to find an effect that is there.
 - 80% of the people have answered | This is the response rate.
 - The effect is real with a chance of 80% | Power starts from the idea that the effect <b>is</b> there. Then it says how often you find it.
 - p must be below 0.80 before you can call an effect real | p must be below 0.05. Power is another number.
 Q Power = 1 − beta. Beta is 0.10. How much power do you have?
+! Put 0.10 into the formula and calculate.
 + 0.90 | 1 − 0.10 = 0.90. You find a real effect in 9 of 10 studies.
 - 0.10 | This is beta, the risk to miss the effect.
 - 1.10 | You added. Power is a chance, so it is never above 1.
@@ -282,36 +308,43 @@ Q Study A has 40% power, study B has 85%. Both look for the same real effect. Wh
 - Both find it for sure | No study has 100% power.
 - A is stricter, so it is better | Low power does not mean strict. It means that you see little.
 Q Which thing in daily life is most like <b>power</b>?
+! The effect is there. What decides if you can see it?
 + How good your glasses are | With good glasses you see small things that are really there.
 - How often you see ghosts | Seeing something that is not there is a false alarm (alpha).
 - How many friends you have | This would be like the number of people, not like the chance to see something.
 - How big a house is | This would be like the size of the effect.
 Q What is the <b>usual goal</b> for power?
+! You want to find a real effect most of the time, but not at any price.
 + 80% | Then the risk to miss a real effect (beta) is 20%.
 - 5% | This is the usual level alpha. With 5% power you would miss nearly everything.
 - 20% | This is the usual beta, the risk to miss a real effect.
 - 50% | Then finding a real effect would be like tossing a coin.
 Q You have very <b>low</b> power and find nothing. What do you know?
+! Think of bad glasses. You see nothing. Does this mean that there is nothing?
 + Very little, the effect may still be there | Your study could hardly see it.
 - There is surely no effect in the population | You would probably have missed it, even if it was there.
 - There is surely an effect | You found nothing. So you cannot say this either.
 - Your level was 80% | 80% is the usual goal for power, and yours was low.
 Q Which error gets less likely when power goes up?
+! With more power you see more of the effects that are really there.
 + Type II, missing a real effect | More power means that you find real effects more often.
 - Type I, a false alarm | Its risk is alpha. You choose it yourself, and power does not change it.
 - Both in the same way | Power is only about effects that are really there.
 - None of the two | Power is 1 minus the risk of one of these errors.
 Q When should you think about power?
+! When can you still change the number of people?
 + Before you collect the data | Then you can still decide to ask more people.
 - After you have written the report | Then you cannot ask more people any more.
 - Only when p is below 0.05 | If you found the effect, you had enough power. You need to plan it before.
 - Never, the program does it | The program cannot ask more people for you.
 Q Power is a <b>chance</b>. A chance for what?
+! Which of the two errors gets smaller when you have more power?
 + To get a significant result when there is a real effect | So high power is good.
 - To get a significant result when there is no effect | This is alpha, the risk of a false alarm.
 - To get people to answer | This is about the response rate.
 - To get a big effect | How big the effect is does not depend on your study.
 Q Effect size, sample size, power. Which one tells you <b>how good your study is at seeing</b> an effect?
+! One is about how big the thing is, one is about how many people you ask. What is left?
 + Power | It joins the other two: big effects and many people give more power.
 - Effect size | This says how big the effect is.
 - Sample size | This says how many people you asked. It helps power, but it is not the same.
@@ -324,6 +357,7 @@ Q You plan 60 people and have only 45% power. What helps most?
 - Use a 1% level | A stricter level makes it harder to find an effect.
 - Use more colours in the survey | This does not change the noise in your result.
 Q What happens to power when you go from a 5% to a 1% level?
+! A stricter limit is harder to pass. Is it now easier or harder to find a real effect?
 + It goes down | You need stronger data now. So you miss real effects more often.
 - It goes up | A stricter rule makes it harder to say "there is an effect".
 - It stays the same | The level is one of the things that power depends on.
@@ -344,11 +378,13 @@ Q Why do more people give more power?
 - The level gets softer | The level stays where you set it.
 - The people try harder | It is not about how hard people try.
 Q A friend wants more power and says: "I will just use a 10% level." What is the price for this?
+! A softer level makes the alarm ring more easily. Also when there is no fire?
 + More false alarms | You find more real effects, but you also believe in more effects that are not there.
 - Fewer false alarms | A softer rule lets more false alarms through.
 - A smaller sample | The level does not change the number of people.
 - Nothing, it is free | A softer level always means a higher risk of a false alarm.
 Q You look for a very <b>small</b> effect. What does this mean for your plan?
+! Think of something very small that you want to see. What do you need?
 + You need many people | Small effects are hard to see. So you must make the noise small.
 - You need few people | Then the small effect gets lost in the noise.
 - You need a stricter level | This makes it even harder to see.
@@ -364,6 +400,7 @@ Q Two studies look for the same effect at the same level. A has 80 people, B has
 - Both have the same power | The number of people makes a big difference.
 - Power has nothing to do with people | The number of people is the main thing you can change.
 Q It is hard to hear a friend in a loud room. What is "asking more people" like?
+! The voice of your friend is the effect. What disturbs you?
 + Turning down the noise in the room | The voice (the effect) stays the same, but now you can hear it.
 - Making the room louder | This would hide the voice even more.
 - Going home | Then you never hear the voice.
@@ -381,11 +418,13 @@ Q 30 people tested a new chair. The gap in comfort is 1.4 of 7 points, p = 0.09.
 - It is real and big | p is above 0.05, so you cannot say yet that it is real.
 - It is real but tiny, so forget about it | It is not shown to be real, and 1.4 of 7 points is not tiny.
 Q Which number tells you if an effect is <b>big enough</b> to matter?
+! One number is about luck. Which one is about how much?
 + The effect size | For example the gap between the two means.
 - The p-value | It tells you if the effect is likely to be real, but not how big it is.
 - The number of people | It tells you how much data you have.
 - The significance level | This is the rule that you choose before.
 Q With a <b>very big</b> sample, what happens to tiny differences?
+! With 50,000 people there is almost no noise. What can you see then?
 + They can become significant | There is so little noise that the test sees even tiny gaps.
 - They become big | The gap stays tiny. Only the p-value gets small.
 - They go away | They stay as they are.
@@ -396,6 +435,7 @@ Q A shop finds that blue bags sell 0.1% better than red ones, p < 0.001. Changin
 - Test again, it must be luck | p < 0.001 makes luck a bad explanation.
 - Sell no bags any more | Nothing in the result says this.
 Q What does "significant" mean in statistics?
+! In daily life the word means "important". In a test it answers another question. Which one?
 + Probably not just luck | It does not mean "important" or "big".
 - Very important | In daily language yes, but not in statistics. A tiny effect can be significant.
 - Very big | The size is another question.
@@ -406,6 +446,7 @@ Q Two results: A has a gap of 0.9 points and p = 0.01. B has a gap of 0.04 point
 - Both the same | Both are significant, but the gaps are very different.
 - None, both are luck | Both p-values are far below 0.05.
 Q Why should you always write the <b>size</b> next to the p-value?
+! The p-value answers "is it real?". What else does a manager want to know?
 + Readers need to know if the effect matters | "p < 0.001" alone can hide a gap that is almost nothing.
 - The p-value is always wrong | It is not wrong. It just answers only one of two questions.
 - The size makes p smaller | Writing it down does not change p.
@@ -428,36 +469,43 @@ Q You compare three hotels and get p = 0.002 in the ANOVA. What do you know?
 - All three hotels are different from each other | Maybe only one is different. ANOVA cannot tell you.
 - All three hotels are the same | This is H0, and p = 0.002 speaks against it.
 Q You compare five shops, p = 0.62. What do you know?
+! Is 0.62 small? And if you do not find a difference, have you proven that there is none?
 + There is no sign that the shops differ | p is above 0.05, so you do not reject H0.
 - At least one shop is different | For this p must be below 0.05.
 - All five shops are different | For this p must be below 0.05, and even then you do not know which ones differ.
 - The shops are proven to be the same | A big p never proves H0.
 Q The ANOVA is significant. You want to know <b>which</b> countries differ. What do you do?
+! ANOVA only says that something is different somewhere. What finds the place?
 + A post hoc test | It compares the countries two by two.
 - Another ANOVA with the same data | You get the same result again.
 - A scale check | The scale is not the question. You want to know which countries differ.
 - Nothing, ANOVA already told you | ANOVA only says that not all are the same.
 Q What is the H0 of an ANOVA with four age groups?
+! H0 always says "nothing is going on". What is that for four means?
 + All four groups have the same mean | "Nothing going on" for more than two groups.
 - All four groups have different means | This is a difference. It belongs to H1.
 - The oldest group has the highest mean | This is a difference. It belongs to H1.
 - At least one group is different | This is H1. You believe it when p is small.
 Q Three groups: 5.1, 5.2 and 6.4. The ANOVA is significant. What is the best guess, and how do you check it?
+! Look at the three numbers. Then ask: does ANOVA tell you which one it is?
 + The third group differs, check it with a post hoc test | The means give you an idea. The post hoc test tells you if it is more than luck.
 - All three groups differ, so no check is needed any more | 5.1 and 5.2 are very close. And you do need a check.
 - The first group is the best | 5.1 is the lowest mean.
 - No group differs | The ANOVA is significant, so at least one does.
 Q When do you use an ANOVA and not a t-test?
+! Count the groups.
 + When you have three or more groups | A t-test can compare only two means.
 - When you have two groups | Then the t-test is the normal choice.
 - When you have only names and no means | Then you need a chi-square test.
 - When the sample is small | The size does not decide this. The number of groups does.
 Q You do a <b>post hoc</b> test. What does "post hoc" mean?
+! It is Latin. Think of when you do this test.
 + Afterwards | You do it after the ANOVA, and only if the ANOVA was significant.
 - Before | First comes the ANOVA. The post hoc test follows.
 - Very exact | It has to do with time and not with how exact it is.
 - For two countries only | It is for three or more groups. It compares them two by two.
 Q The ANOVA for four brands gives p = 0.30. Your friend wants to do a post hoc test now. What do you say?
+! A post hoc test looks for the place of a difference. Did the ANOVA find one?
 + There is no need, no difference was shown | You search for the different group only when the ANOVA is significant.
 - Yes, it will show the best brand | The ANOVA showed no clear difference. So there is nothing to search for.
 - Yes, a big p means a big difference | A big p means that the result can easily be luck.
@@ -485,16 +533,19 @@ Q Two-sided p = 0.08. A student now changes to a one-sided test and gets 0.04. W
 - Fine, both tests are the same | They are not. The one-sided test is easier to pass.
 - The student should also try a 20% level | This would bend the rules even more.
 Q What does a <b>two-sided</b> test look for?
+! The other test looks only for "higher" or only for "lower".
 + A difference in both directions | Higher or lower, both count.
 - A difference in one direction | This is the one-sided test.
 - Two different samples | You can use it for many things. "Two-sided" is about the direction.
 - Two p-values | You get one p-value.
 Q Why is a one-sided test <b>easier</b> to pass?
+! Think of the t-value that you need in each of the two tests.
 + Its limit is lower: 1.65 and not 1.96 | At the 5% level, a smaller t is already enough.
 - It needs no data | It needs data like every test.
 - Its limit is higher: 2.58 | 2.58 is the limit for the 1% level in a two-sided test.
 - It always has a bigger sample of people | The sample is the same.
 Q You have <b>no idea</b> if the new price brings more or fewer guests. Which test do you use?
+! You must be ready for more and for fewer guests.
 + A two-sided test | It looks in both directions. This is the normal choice.
 - A one-sided test for "more" | You have no reason to expect "more".
 - A one-sided test for "fewer" | You have no reason to expect "fewer".
@@ -510,6 +561,7 @@ Q You test one-sided for "higher". The result is clearly <b>lower</b>. What is t
 - You now say that it is higher | The data shows the opposite.
 - There is no problem, you turn the test around | You may not change the direction after you have seen the data.
 Q When do you decide between one-sided and two-sided?
+! If you know the result, you can always choose the side that wins. How do you stop this?
 + Before you see the data | The rule comes first. Otherwise you could bend it to fit the result.
 - After you see the p-value | Then you could always choose the test that you like.
 - When you write the conclusion | This is much too late.
@@ -520,6 +572,7 @@ Q What is a <b>good</b> reason for a one-sided test?
 - The sample has only 20 people | A small sample does not give you a direction. You need more people.
 - It is quicker to calculate | The computer needs the same time.
 Q You are not sure which one to use. What is the <b>safe</b> choice?
+! Which test needs no promise about the direction?
 + Two-sided | It is the normal choice and a bit stricter. Nobody can say that you made it easy for yourself.
 - One-sided | It is easier to pass, and you need a good reason from theory.
 - Both, and report the better one | This is cheating. You choose one before you start.
