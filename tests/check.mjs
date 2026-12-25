@@ -181,6 +181,22 @@ for (const [t] of bank.TIPS) if (!asked.some((q) => q.includes(t))) fail(`Market
   is(sheet.fitsWork(k, q) && sheet.fitsWork(o, q), 'saved work is thrown away when only the words of its question change', q.q);
   is(!sheet.fitsWork(k, other) && !sheet.fitsWork({ q: other.q }, q), 'saved work opens with other numbers', other.q);
 }
+// extra questions (extra: 1) never come in the mock exam, and the saved progress keeps the marks of an open test and the oral answers, but nothing strange
+{
+  const put = (x) => { store[bank.KEY] = JSON.stringify(x); bank.reload(); return bank.S; };
+  for (let i = 0; i < 60; i++) for (const x of bank.buildTest(i % 2 ? 30 : 10)) if (bank.byId[x.id].extra) fail(`Market Analytics ${x.id}: an extra question is in the mock exam`);
+  for (const it of bank.UNITS[4].items) if (!['5-vif', '5-predict'].includes(it.id)) { it.was = [it.extra]; it.extra = 1; } // also when a unit has nearly only extra questions
+  for (let i = 0; i < 20; i++) for (const x of bank.buildTest(30)) if (bank.byId[x.id].extra) fail(`Market Analytics ${x.id}: marked as extra, but still in the mock exam`);
+  for (const it of bank.UNITS[4].items) if (it.was) { if (it.was[0]) it.extra = it.was[0]; else delete it.extra; delete it.was; }
+  const l = bank.buildTest(10); l[2].f = 1; put({}); bank.S.exam.cur = { list: l, start: Date.now(), min: 20, i: 3, done: 0, late: 0 }; bank.save(); bank.reload();
+  if (bank.S.exam.cur?.list.map((x) => x.f || 0).join('') !== '0010000000') fail('Market Analytics: "Mark for later" is lost after a reload');
+  const s = put({ oral: { box: { 0: { box: 9, last: 5 }, '<b>': { box: 1 }, 3: 7 }, me: { load: '0.64', n: 212, long: 'x'.repeat(200), 'a b': 'no' } } });
+  if (JSON.stringify(s.oral) !== JSON.stringify({ box: { 0: { box: 4, last: 5 } }, me: { load: '0.64', long: 'x'.repeat(80) } })) fail('Market Analytics: the saved oral answers are not read well', JSON.stringify(s.oral));
+  // a question starts again only when all its versions were seen
+  const it = bank.byId['8-ave'], n = vary.versions(it); let x = { id: it.id, seed: n * 5 }; put({}); bank.sawVersion(x);
+  for (let k = 1; k <= n; k++) { x = { id: it.id, seed: bank.freshSeed(it.id, x) }; bank.sawVersion(x); if (bank.again !== (k === n)) fail('Market Analytics: the versions start again at the wrong moment', `after ${k} of ${n}`); }
+  put({});
+}
 // the longer explanation after an answer: every question from unit 4 on has one, and every text is used
 const deep = await js('ima/deep.js'), used = new Set();
 for (const it of bank.ITEMS) if (it.u >= deep.FROM) try {
