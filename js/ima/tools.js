@@ -32,6 +32,7 @@ const spssRaw = (s, q) => `<ol><li>Open <b>Analyze â†’ Descriptive Statistics â†
 const plsHow = (q, id, full) => {
   const p = project(q, id), g = p.goal, val = (x) => (full ? ` = <b>${num(cellOf(p, x), 3)}</b>` : '');
   if (g) return `<ol><li>${esc(wayTo(p, g))}</li><li>Find the line <b>${esc(g.row)}</b> and the column <b>${esc(g.col)}</b>${val(g)}.</li></ol>${p.extra ? `<p class="muted small">${p.extra}</p>` : ''}`;
+  if (p.general) return '<ol><li>SmartPLS has no report for this question. Press <b>Data</b> to see the numbers.</li><li>Do the steps with <b>Your calculator</b> under the program.</li></ol>';
   const ways = p.take ? [...new Set(p.take.map((x) => wayTo(p, x)))] : [];
   return `<ol>${ways.map((w) => `<li>${esc(w)}. Read: ${p.take.filter((x) => wayTo(p, x) === w).map((x) => `<b>${esc(x.row)}</b>${p.take.filter((y) => y.row === x.row).length > 1 || x.col !== x.t ? `, ${esc(x.col)}` : ''}${val(x)}`).join('; ')}.</li>`).join('')}<li>SmartPLS stops here. Finish with <b>Your calculator</b> under the program${p.hand ? `: ${p.hand.replace(/^./, (c) => c.toLowerCase())}` : ''}.</li></ol>`;
 };

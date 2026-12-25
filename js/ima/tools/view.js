@@ -272,7 +272,7 @@ function modelSVG(d, done) {
 }
 const SETS = { [CALCS.PLS]: 'Path weighting scheme, standardized results, 3,000 iterations', [CALCS.BT]: '10,000 subsamples, percentile bootstrap, two tailed test, significance level 0.05', [CALCS.IPMA]: 'All predecessors of the last construct', [CALCS.NCA]: 'Ceiling line CE-FDH, standard settings', [CALCS.REG]: 'Two tailed test, significance level 0.05, with intercept', [CALCS.PCA]: 'Standardized results' };
 const USE = { [CALCS.PLS]: 'paths, loadings, reliability, R², f², VIF', [CALCS.BT]: 'standard errors, t-values and p-values', [CALCS.IPMA]: 'importance and performance from 0 to 100', [CALCS.NCA]: 'which conditions are necessary', [CALCS.REG]: 'coefficients, R² and VIF', [CALCS.PCA]: 'eigenvalues and loadings' };
-function smartpls({ el, q, id, st, keep, put }) {
+function smartpls({ el, q, id, st, keep, put, undo }) {
   const S = st.pls = obj(st.pls), p = project(q, id), DV = CALCS.DATA, calcs = Object.keys(p.run).filter((c) => c !== DV); let ask = '';
   if (!Object.hasOwn(p.run, S.calc)) S.calc = ''; S.sum = text(S.sum);
   el.innerHTML = frame('SmartPLS', btn('clear', 'Start again'), `<div class="pgmenu" role="group" aria-label="Toolbar"><button type="button" data-a="model">${p.draw ? 'Model' : 'Project'}</button>${p.run[DV] ? '<button type="button" data-a="data">Data</button>' : ''}${calcs.length ? '<div><button type="button" data-menu aria-expanded="false">Calculate</button><div class="pgdrop hidden">' + calcs.map((c, i) => `<button type="button" data-calc="${i}"><b>${esc(c)}</b><small>${USE[c]}</small></button>`).join('') + '</div></div>' : ''}<span class="pgstat" role="status"></span></div><div class="pgdlg hidden"></div><div class="pgbody"></div>`,
@@ -310,25 +310,30 @@ function smartpls({ el, q, id, st, keep, put }) {
     const c = g('[data-calc]'); if (c) { ask = calcs[+c.dataset.calc]; box.innerHTML = `<h4>${esc(ask)}</h4><p class="small">Settings: ${SETS[ask]}.</p><div class="pgfeet">${btn('start', 'Start calculation', 'primary')}${btn('cancel', 'Cancel')}</div>`; box.classList.remove('hidden'); box.querySelector('button').focus({ preventScroll: true }); return; }
     const t = g('[data-tb]'); if (t) { S.at = +t.dataset.tb; keep(); report(); body.querySelector(`[data-tb="${S.at}"]`).focus({ preventScroll: true }); return; }
     const a = g('[data-a]')?.dataset.a; if (!a) return;
-    if (a === 'start') { S.calc = ask; S.at = 0; if (ask === CALCS.PLS) S.did = 1; shut(); } else if (a === 'cancel') return shut(); else if (a === 'model') S.calc = ''; else if (a === 'data') { S.calc = DV; S.at = 0; } else if (a === 'clear') { S.calc = ''; S.did = 0; S.at = 0; sumIn.value = ''; work(); shut(); }
+    if (a === 'start') { S.calc = ask; S.at = 0; if (ask === CALCS.PLS) S.did = 1; shut(); } else if (a === 'cancel') return shut(); else if (a === 'model') S.calc = ''; else if (a === 'data') { S.calc = DV; S.at = 0; } else if (a === 'clear') {
+      const was = { calc: S.calc, did: S.did, at: S.at, sum: S.sum }, fill = (o) => { Object.assign(S, o); sumIn.value = o.sum; work(); shut(); };
+      fill({ calc: '', did: 0, at: 0, sum: '' }); if (was.calc || was.did || was.sum) undo?.('SmartPLS is back at the start.', () => { if (el.isConnected) { fill(was); keep(); draw(); } });
+    }
     keep(); draw(); if (a === 'start') say('Calculation finished. The report is open.');
   });
   el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { menu(false); shut(); } });
   const outside = (ev) => { if (!el.isConnected) document.removeEventListener('click', outside); else if (!el.contains(ev.target)) menu(false); }; document.addEventListener('click', outside);
   draw();
+  const onlyLine = (f) => { const g = p.goal; return !!g && f.calc === g.calc && f.t === g.t && f.col === g.col && f.row !== g.row; }; // the right column, but another line
   return { take: P.take,
     // the student took a cell of the report, but not the one of the question: which one it was. For the page, before it judges the number
-    misread: (v) => { const f = obj(S.from), g = p.goal; return !g || f.v !== v || (f.calc === g.calc && f.t === g.t && f.row === g.row && f.col === g.col) ? '' : `You took <b>${esc(f.col)}</b> of <b>${esc(f.row)}</b>. The question asks for another number: <b>${esc(q.label)}</b>.`; },
+    misread: (v) => { const f = obj(S.from), g = p.goal; return !g || f.v !== v || (f.calc === g.calc && f.t === g.t && f.row === g.row && f.col === g.col) ? '' : onlyLine(f) ? `This is the right column, but you took the line <b>${esc(f.row)}</b>. The question asks for the line <b>${esc(g.row)}</b>.` : `You took <b>${esc(f.col)}</b> of <b>${esc(f.row)}</b>. The question asks for another number: <b>${esc(q.label)}</b>.`; },
     explain: (v) => {
     const go = (g) => `<p><b>Go here:</b> ${esc(wayTo(p, g))}. Line <b>${esc(g.row)}</b>, column <b>${esc(g.col)}</b>.</p>`;
     // first the cell that was clicked, then the typical mistakes of the question, then the table of the answer. A number that only
     // looks like one of another report is not named: that would be a guess
     const own = p.goal, tol = 0.55 * 10 ** -Math.min(4, Math.max(1, q.dp)), from = obj(S.from).v === v && cellOf(p, S.from) !== undefined ? S.from : null, slip = from || !isFinite(v) ? null : (q.mist || []).find(([m]) => isFinite(m) && Math.abs(m - v) <= tol);
     const near = [own, ...(p.take || [])].filter(Boolean), hit = from || (slip || !isFinite(v) ? null : placesOf(p, v, q.dp).find((x) => near.some((g) => g.calc === x.calc && g.t === x.t)));
-    const read = hit ? `<p>Your number is <b>${esc(hit.col)}</b> of <b>${esc(hit.row)}</b> (${esc(wayTo(p, hit))}).</p>` : slip ? `<p>${slip[1]}</p>` : isFinite(v) ? '<p>I do not find your number in this report.</p>' : '';
-    if (own) return `${read}<p>The question asks for: <b>${esc(q.label)}</b>.</p>${go(own)}`;
-    if (!p.take) return `${read}<p>Work it out with <b>Your calculator</b>. Step 1: ${q.steps[0].t}</p><p><code>${esc(q.steps[0].open)}</code></p>`;
-    return `${read}${hit ? `<p>${p.take.some((g) => g.calc === hit.calc && g.t === hit.t && g.row === hit.row && g.col === hit.col) ? 'You need this number, but it is not the answer yet.' : 'This is not a number that you need here.'}</p>` : ''}<p><b>Take these numbers from the report:</b></p><ul>${p.take.map((g) => `<li>${esc(g.row)}: ${esc(g.col)} = ${num(cellOf(p, g), 3)}</li>`).join('')}</ul><p><b>Then:</b> ${p.hand || q.steps.map((s) => s.t).join('. Then: ')}.</p>`;
+    const read = hit ? `<p>Your number is <b>${esc(hit.col)}</b> of <b>${esc(hit.row)}</b> (${esc(wayTo(p, hit))}).</p>` : slip ? `<p>${slip[1]}</p>` : own && isFinite(v) ? '<p>I do not find your number in this report.</p>' : ''; // finished by hand: it cannot stand there
+    if (own) return `${read}<p>${hit && onlyLine(hit) ? 'The column is right, but this is the wrong line' : `The question asks for: <b>${esc(q.label)}</b>`}.</p>${go(own)}`;
+    const byHand = `<ol>${q.steps.map((s) => `<li>${s.t}<br><code>${esc(s.open)}</code></li>`).join('')}</ol>`;
+    if (!p.take) return `${read}<p><b>Do ${q.steps.length > 1 ? 'these steps' : 'this step'} again with Your calculator</b> and compare:</p>${byHand}`;
+    return `${read}${hit ? `<p>${p.take.some((g) => g.calc === hit.calc && g.t === hit.t && g.row === hit.row && g.col === hit.col) ? 'You need this number, but it is not the answer yet.' : 'This is not a number that you need here.'}</p>` : ''}<p><b>Take these numbers from the report:</b></p><ul>${p.take.map((g) => `<li>${esc(g.row)}: ${esc(g.col)} = ${num(cellOf(p, g), 3)}</li>`).join('')}</ul>${p.hand ? `<p><b>Then:</b> ${p.hand}.</p>` : `<p><b>Then work it out with Your calculator:</b></p>${byHand}`}`;
   } };
 }
 

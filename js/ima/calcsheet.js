@@ -111,7 +111,9 @@ export function explainWith(explain, SheetModel, q, model, typed) {
     const end = String(typed).replace(/[=$\s]/g, '').toUpperCase(), one = t && t.match(/Click cell ([A-Z]\d+)[^]*?Type this formula instead:\s*(=\S+)/);
     // A question with one step has only one good formula: the engine must not build another one around the student's.
     const odd = one && at.length === 1 && parts(unesc(one[2])) !== parts(at[0].f);
-    if (one && p.holds && !/Mistake 1 of/.test(t) && (odd || !p.holds({ [one[1]]: unesc(one[2]) }, end))) {
+    // =-(B2-B1) is right, but =B1-B2 is what the student should learn
+    const flip = one && /^=-\(/.test(unesc(one[2]));
+    if (one && p.holds && !/Mistake 1 of/.test(t) && (odd || flip || !p.holds({ [one[1]]: unesc(one[2]) }, end))) {
       const k = at.findIndex((x) => p.holds({ [one[1]]: x.f }, end));
       if (k >= 0) return `<div class="xp"><p><b>Look at cell ${one[1]}.</b> It must do step ${k + 1}: ${q.steps[k].t.replace(/\.$/, '')}.</p><p>You typed <code>${esc(raw[one[1]])}</code>. Type this formula instead: <code>${esc(at[k].f)}</code></p></div>`;
     }
