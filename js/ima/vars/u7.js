@@ -42,7 +42,7 @@ Q What is a <b>path coefficient</b> close to?
 - The mean of all the answers to a question | A mean shows the middle of the answers.
 - A sample size | It counts people.
 - A p-value | It tells you if a link could be just luck.
-Q You could test the chain with three separate regressions. What is the advantage of SEM?
+Q Quality and service explain satisfaction, and satisfaction explains loyalty. You could test this with <b>two separate</b> regressions. What is the advantage of SEM?
 + It tests all links at once and works with constructs | It also takes into account that answers are never perfect.
 - It needs no data | Every method needs data.
 - It proves which construct is the cause of the others | The arrows come from your theory. SEM does not prove them.
@@ -56,8 +56,8 @@ Q What can SEM work with that you <b>cannot see</b> directly?
 Q What do the letters <b>PLS</b> stand for?
 ! Remember OLS from regression. The last two letters mean the same here.
 + Partial least squares | It is one kind of SEM. It wants to explain as much of the outcomes as possible.
-- Perfect line system | This does not exist. Think of "least squares" from regression.
-- People like surveys | This is a joke. Think of "least squares" from regression.
+- Partial linear system | This is not the name. Think of "least squares" from regression.
+- Path and loading scores | PLS gives you all of these, but this is not the name. Think of "least squares" from regression.
 - Path level significance | This does not exist. Think of "least squares" from regression.
 Q In which case is one normal regression <b>enough</b>?
 + You explain sales with price and ads | There is one outcome and no chain.
@@ -67,6 +67,7 @@ Q In which case is one normal regression <b>enough</b>?
 
 @7-goal ! Think of R².
 Q PLS-SEM gives a high R² for loyalty. Why is this no surprise?
+! R² is the explained part. What does PLS-SEM want to do with this part?
 + Its goal is to explain as much of the outcomes as possible | A high R² means that a lot is explained.
 - R² is always 1 in PLS-SEM | It can be any number from 0 to 1.
 - It deletes all the people who do not fit into the model | It uses all people.
@@ -98,7 +99,7 @@ Q Which programs are known for <b>CB-SEM</b>?
 ! One of the two methods has its own program in this course. Which names belong to the other method?
 + AMOS and LISREL | They test how well the theory fits the data.
 - SmartPLS and SPSS Statistics | SmartPLS is known for PLS-SEM. SPSS Statistics is for general statistics.
-- Word and PowerPoint | You use them for the report.
+- Excel and Power BI | They are for tables and charts, not for path models.
 - Google Forms and Qualtrics | You use them to collect answers.
 Q Which word fits PLS-SEM best?
 ! What does PLS-SEM want to do with the outcomes?
@@ -107,12 +108,13 @@ Q Which word fits PLS-SEM best?
 - Group | This fits cluster analysis.
 - Delete | It does not delete anything.
 Q Which program is known for <b>PLS-SEM</b>?
-! Look at the name of the program.
+! It is the program that you practise with in this course.
 + SmartPLS | You draw the model and press start.
 - AMOS | It is known for CB-SEM.
 - LISREL | It is known for CB-SEM.
-- Word | You write your report there.
+- SPSS Statistics | It is for general statistics. It has no PLS-SEM.
 Q A boss asks: "What drives loyalty the most?" Why does PLS-SEM fit?
+! A driver is a reason for an outcome. Which numbers in the model let you compare the reasons?
 + It explains the outcome and shows how strong each driver is | You can compare the paths.
 - It shows which customers are alike and puts them into groups | This is cluster analysis.
 - It shows that the theory is true | No method can prove a theory.
@@ -191,7 +193,7 @@ Q The construct "quality of the hotel" is built from: clean room, good food, nea
 + Formative | The three are different parts. The food can be good and the beach far away.
 - Reflective |
 - Nominal | This is a type of scale. Here you are asked how the parts belong to the construct.
-- Exogenous | This means that no arrow points at it. It does not say how you measure.
+- Exogenous | This means that no arrow from another construct points at it. It does not say how you measure.
 Q In a <b>reflective</b> measure, what causes what?
 ! "Reflective" is like a mirror. What comes first: the face or the picture in the mirror?
 + The construct causes the answers | A person with a lot of trust says yes to all trust questions.
@@ -228,11 +230,11 @@ Q What do you expect from the answers to three <b>reflective</b> questions on jo
 - One goes up when the others go down | Joy would push them all in the same direction.
 Q Which set is <b>reflective</b>?
 + "I like this shop", "This shop makes me happy", "I enjoy this shop" | All three say nearly the same.
-- Low prices, long opening hours, big car park | Three different parts. This is formative.
-- Number of e-mails, letters and calls | Three different parts. This is formative.
-- The size of the house, the number of cars, the money you have saved | Three different parts. This is formative.
+- "The prices are low", "The shop is open long", "The car park is big" | Three different parts. This is formative.
+- "I got many e-mails", "I got many letters", "I got many calls" | Three different parts. This is formative.
+- "My house is big", "I have two cars", "I have saved money" | Three different parts. This is formative.
 Q Which set is <b>formative</b>?
-+ Fast Wi-Fi, quiet room, good breakfast | Three different parts that build a good stay.
++ "The Wi-Fi was fast", "The room was quiet", "The breakfast was good" | Three different parts that build a good stay.
 - "I trust them", "I can rely on them", "They are honest" | All go up together. This is reflective.
 - "I feel sad", "I feel down", "I feel unhappy" | All go up together. This is reflective.
 - "I will stay", "I will not leave", "I plan to buy again" | All go up together. This is reflective.
@@ -258,7 +260,7 @@ Q How can you see in a drawing which kind of measure it is?
 + By the direction of the arrows between circle and boxes | Out = reflective. In = formative.
 - By the number of boxes | Both kinds can have many boxes.
 - By the size of the circle | The size means nothing.
-- By the colour of the arrows between the circles | The direction counts, not the colour.
+- By the arrows between the circles | These arrows show the hypotheses. They do not tell you how you measure.
 Q Two constructs: at A the arrows go in from the boxes, at B they go out to the boxes. Which one is right?
 + A is formative, B is reflective | In = formative. Out = reflective.
 - A is reflective, B is formative | You turned it around.
@@ -276,13 +278,13 @@ Q May one model have reflective <b>and</b> formative constructs?
 - Only if you have two samples | One sample is enough.
 - Only without arrows | You need arrows for both kinds.
 Q "The questions <b>form</b> the construct." Which word belongs to this?
-! "Form" means build. Look for the same word.
+! Do the questions build the construct, or do they show it?
 + Formative | The word comes from "form".
 - Reflective | Here the answers are like a mirror of the construct.
 - Endogenous | This is about arrows from other constructs.
 - Structural | This is about the model between the constructs.
 Q "The answers are like a <b>mirror</b> of the construct." Which word belongs to this?
-! What does a mirror do with your face? Look for the same word.
+! A mirror shows what is already there. So what comes first, the construct or the answers?
 + Reflective | The answers show ("reflect") the construct.
 - Formative | Here the parts build the construct.
 - Exogenous | This is about arrows from other constructs.
@@ -374,12 +376,12 @@ Q You have 40 people and want to find a small path of 0.10. Is PLS-SEM the solut
 - Yes, PLS-SEM finds every small path | With 40 people you would easily miss it.
 - Yes, if you leave out the p-value | Then you could not tell an effect from luck.
 - No, you need CB-SEM with 40 people | The sample is too small there too.
-Q "My data is not normal." Is this a reason for PLS-SEM?
-! Remember how PLS-SEM finds its p-values. Does it need the bell curve?
-+ Yes, it is one of the reasons in this unit | PLS-SEM does not need normal data.
-- No, PLS-SEM works only with normal data | It does not.
-- No, then you need a t-test | A t-test does not test a path model.
-- No, you must delete the data | Data that is not normal is common.
+Q "Our data is not normal. We have no other reason for PLS-SEM." What do you say?
+! What should come first: the goal and the model, or the shape of the data?
++ It is a weak reason when it stands alone | PLS-SEM does not need normal data, but the other method can often handle such data too. Start with your goal and your model.
+- It is the best of all reasons for PLS-SEM | Your goal and your model come first. The shape of the data is only an extra point.
+- It is wrong, PLS-SEM needs normal data | PLS-SEM does not need normal data.
+- It is wrong, you must first delete the data that is not normal | Data that is not normal is common, and you do not delete it for this.
 Q Which sentence sounds like an <b>excuse</b> and not like a reason?
 + "We had no time to find more people" | This does not say why the method fits.
 - "The model is big, with many constructs" | This is a real reason for PLS-SEM.
@@ -433,8 +435,8 @@ Q Why do you need <b>more</b> people for a small path?
 - Small paths are always negative | Small and negative are two different things.
 Q What does the number <b>2.486</b> in the formula stand for?
 ! It stays the same when you change the path. Which choices did you make before that?
-+ A fixed number for a 5% level and 80% power | With another level, you use another number.
-- The smallest path that you expect in the model | This is the number that you divide by.
++ A fixed number for a 5% level (one-sided) and 80% power | With another level, you use another number.
+- The smallest path that you expect to find in your own model | This is the number that you divide by.
 - The number of arrows | You need the arrows for the 10-times rule.
 - The mean of the answers | The formula does not use any answers.
 Q You have 100 people. Is this enough to find a path of 0.10?
@@ -469,7 +471,7 @@ Q Why is this method better than the <b>10-times rule</b>?
 Q A friend starts with the path coefficients and loves them. What did your friend forget?
 + To check first if the questions measure well | Bad questions make the paths useless.
 - To delete all the small paths from the model | You never delete results because they are small.
-- To ask the boss | You can check the results without the boss.
+- To bootstrap the paths first | This tests the arrows. First you must know if the questions are good.
 - To draw the model again | It is drawn already. First check the measurement.
 Q The loadings of trust are terrible. What about the path "trust → loyalty" = 0.60?
 + You cannot trust it yet | You do not know what you have measured.
@@ -486,17 +488,17 @@ Q What does "check the <b>measurement</b> model" mean?
 + Look if the questions measure the constructs well | This is the first check.
 - Look if the arrows between constructs are strong | This is the second check.
 - Look if enough people opened the e-mail | This is about the survey.
-- Look if the drawing is nice | It is about numbers and not about how it looks.
+- Look if the outcomes have a high R² | R² belongs to the structural model. This is the second check.
 Q PLS repeats its steps until the numbers <b>almost stop changing</b>. What is this called?
 ! The numbers come closer and closer to one point and then stay there.
-+ Convergence | It must happen before 300 rounds.
++ Convergence | It must happen before the limit of rounds (3,000 in SmartPLS 4).
 - Confirmation | This is testing a theory that you already have.
 - Correlation | This shows how two things move together.
 - Rotation | You know this from factor analysis.
-Q The algorithm did <b>not</b> stop before 300 rounds. What do you do?
+Q The algorithm did <b>not</b> stop before the limit of 3,000 rounds. What do you do?
 ! The numbers were still moving when the program had to stop. Are they finished?
 + Do not use the results, look for the problem | The numbers were still changing.
-- Use the results, because 300 rounds are a lot | The numbers are not stable yet.
+- Use the results, because 3,000 rounds are a lot | The numbers are not stable yet.
 - Take the mean of all the rounds | You need the stable end result.
 - Set the limit to 10 | Then it stops even earlier, but nothing is solved.
 Q What does the PLS algorithm make for each person and each construct?
@@ -540,18 +542,18 @@ Q For which one should you use <b>several</b> questions?
 ! Three of these are simple facts. Which one is a feeling?
 + How much people like the brand | This is a feeling. Several questions show if the answers agree.
 - The year of birth | This is a fact. One question is enough.
-- The number of shops of a firm | This is a fact. One question is enough.
+- The number of shops that a firm has | This is a fact. One question is enough.
 - The country people live in | This is a fact. One question is enough.
 Q A person misunderstands one question. When is this <b>less</b> bad?
 + When the construct has four questions | The other three still show the right picture.
 - When the construct has one question | Then the only answer is wrong.
 - It is always the same | More questions make one mistake less important.
-- When the question is about a feeling | Feelings are easy to misunderstand. You need more questions there.
+- When the question is about a strong feeling | Feelings are easy to misunderstand. You need more questions there.
 Q What does "reliable" mean here?
 ! A reliable measure gives a steady picture. Where do you see this when there are several questions?
 + The answers to the questions agree with each other | You need at least two questions to see this.
 - The people are honest | You cannot see this from one number.
-- The result is good for the firm and its boss | Reliable is not the same as good news.
+- Most people gave high numbers, so the result is good | Reliable is not the same as high. All the answers can be low and still agree.
 - The construct has a strong effect | This is the path and not the measure.
 Q You used one question for the sales of a firm last year. Is this a problem?
 ! Is this a feeling or a number from the books of the firm?
@@ -567,7 +569,7 @@ Q Your survey is too long. Where can you save questions <b>without</b> much risk
 - Ask only once about stress | Then you cannot check how good the measure is.
 Q "Our construct 'love for the brand' has one question. It works, the program shows a loading of 1." What do you say?
 + With one question the loading is always 1, so it tells you nothing | There is nothing to compare it with.
-- Perfect, 1 is the highest loading, so this is the best measure | It is only 1 because there is no other question.
+- Perfect, 1 is the highest loading, so this is the best measure you can have | It is only 1 because there is no other question.
 - 1 is too low | A loading can never be above 1.
 - The program has a mistake | This is normal with one question.
 Q Three questions on joy: two people give 6, 6, 7 and 2, 1, 2. What do you see that you could not see with <b>one</b> question?
@@ -579,20 +581,20 @@ Q What is the best plan for a <b>feeling</b> like satisfaction?
 ! You want to be able to check if the answers agree. What do you need for that?
 + Use several questions that mean nearly the same | Then you can check if the answers agree.
 - Use one very long question | It is still one question. And a long one is hard to understand.
-- Use one question, but ask more people | More people do not show you if the question is good.
+- Use one question, but ask a lot more people to answer it | More people do not show you if the question is good.
 - Do not measure feelings | You can measure them if you do it carefully.
 
 @7-refform
 * Joy: "I smile here", "I have fun here" | 0 | Joy causes both answers. They go up together. | In a formative measure the questions are different parts. Here both say nearly the same.
-* Good hotel stay: bed, breakfast, location | 1 | Three different parts that build the stay. | In a reflective measure all answers go up together. But the bed can be good and the location bad.
+* Good hotel stay: "The bed was good", "The breakfast was good", "The location was good" | 1 | Three different parts that build the stay. | In a reflective measure all answers go up together. But the bed can be good and the location bad.
 * Being drunk: number of beers, number of wines | 1 | The drinks build it. One can be high and the other 0. | In a reflective measure all go up together. But many people drink only beer.
 * Being drunk: "I walk strangely", "I speak unclearly" | 0 | Being drunk causes both. They are signs of the same thing. | In a formative measure the parts build the construct. But walking strangely does not make a person drunk.
 * Fear of risk: "I like to play it safe", "I avoid risks" | 0 | The fear causes both answers. | In a formative measure the questions are different parts. Here both say nearly the same.
 * Wealth: house, savings, car | 1 | Three different parts that build wealth. | In a reflective measure all go up together. But a person can have savings and no car.
-* Healthy life: sport, sleep, food | 1 | Three different parts that build a healthy life. | In a reflective measure all go up together. But a person can sleep well and eat badly.
-* Brand love: "I love this brand", "This brand is special to me" | 0 | The love causes both answers. | In a formative measure the questions are different parts. Here both say nearly the same.
-* Quality of an app: speed, look, safety | 1 | Three different parts that build the quality. | In a reflective measure all go up together. But an app can look nice and still be slow.
-* Tiredness: "I feel tired", "I have no energy" | 0 | Tiredness causes both answers. | In a formative measure the questions are different parts. Here both say nearly the same.
+* Healthy life: "I do sport", "I sleep long enough", "I eat fresh food" | 1 | Three different parts that build a healthy life. | In a reflective measure all go up together. But a person can sleep well and eat badly.
+* Brand love: loving the brand, feeling close to it | 0 | The love causes both. | In a formative measure the questions are different parts. Here both say nearly the same.
+* Quality of an app: "It is fast", "It looks nice", "It is safe" | 1 | Three different parts that build the quality. | In a reflective measure all go up together. But an app can look nice and still be slow.
+* Tiredness: feeling sleepy, having no energy | 0 | Tiredness causes both. | In a formative measure the questions are different parts. Here both say nearly the same.
 
 @7-cbsem
 * A boss asks what makes customers buy again next year | 0 | Predicting and finding the drivers: PLS-SEM. | CB-SEM is made to test if a whole theory fits the data. Here the boss wants to predict.

@@ -2,7 +2,7 @@
 export default {
   texts: {
     sem: ['What SEM adds to regression', `
-A regression has one outcome on the right side and some predictors on the left. But many ideas in marketing are chains: good quality makes people satisfied, satisfied people trust the firm, and people who trust it stay loyal. Here satisfaction is an outcome <b>and</b> a predictor.
+A regression has one outcome and one or more predictors. But many ideas in marketing are chains: good quality makes people satisfied, satisfied people trust the firm, and people who trust it stay loyal. Here satisfaction is an outcome <b>and</b> a predictor.
 
 You could run three regressions one after the other. <b>Structural equation modeling (SEM)</b> puts everything into one model. This has three advantages:
 
@@ -11,6 +11,8 @@ You could run three regressions one after the other. <b>Structural equation mode
 - <b>It takes measurement error into account.</b> Nobody answers a survey perfectly. A regression with one question acts as if every answer was exact. SEM uses several questions and gives more weight to the better ones.
 
 > <b>Example:</b> Solsikke Bikes draws four circles: quality, service, satisfaction and loyalty. Three arrows are three hypotheses. One run of the program gives a number for each arrow and an R² for satisfaction and for loyalty.
+
+The number on an arrow is the <b>path coefficient</b>. You read it like a beta in regression. Close to 0 is weak, 0.50 is strong. A minus means that one goes down when the other goes up, for example price and satisfaction.
 
 What SEM cannot do: it does not prove that the arrows go in the right direction. You draw them from theory. The program only tells you how strong the links are <b>if</b> your drawing is right.`],
     goal: ['What PLS-SEM tries to do', `
@@ -55,7 +57,7 @@ A path model is really two models in one drawing.
 
 Think of a scale in the kitchen. The measurement model asks if the scale works. The structural model uses the numbers from the scale to bake a cake. A good recipe does not help when the scale is wrong.
 
-Different numbers belong to the two parts:
+Different numbers belong to the two parts. You do not have to know these names yet. You learn them in units 8 to 10. Look only at which part they belong to:
 
 - <b>Measurement:</b> loadings, weights, reliability, AVE, HTMT.
 - <b>Structure:</b> path coefficients, R², f², PLSpredict.
@@ -115,6 +117,8 @@ Both methods draw circles, boxes and arrows. They differ in what they want.
 
 <b>PLS-SEM</b> asks: how well can I explain and predict the outcome? It looks for the strongest drivers. So it is made for <b>prediction</b> and for theories that are still growing.
 
+Known programs: <b>SmartPLS</b> for PLS-SEM, <b>AMOS</b> and <b>LISREL</b> for CB-SEM.
+
 > <b>Example:</b> a professor wants to test if a famous model of trust is also true in Denmark: CB-SEM. A firm wants to know which of eight things it should improve to get more loyal customers: PLS-SEM.
 
 Some technical points follow from this:
@@ -167,6 +171,10 @@ The formula is <b>n > (2.486 ÷ smallest path)²</b>. Where does it come from? T
 
 And 2.486? It has two parts: about 1.645 for the 5% level (one-sided) and about 0.841 for the 80% power. Other levels have other numbers: 2.123 for 10% and 3.168 for 1%.
 
+For a two-sided test you would take 1.96 + 0.84 = 2.80. For a path of 0.20 this gives 197 people and not 155. The book uses 2.486, so use 2.486 in the exam.
+
+You can also go back from the people to the path: <b>smallest path = 2.486 ÷ √n</b>. With 250 people this is 2.486 ÷ 15.81 = 0.157.
+
 > <b>Example:</b> the smallest path is 0.28. 2.486 ÷ 0.28 = 8.88. Squared: 78.8. You need 79 people. Always round up, because 78 would be just too few.
 
 How do you choose the smallest path? Look at earlier studies on your topic. If they found paths of 0.20 to 0.40, plan with 0.20. If you have no idea, 0.15 to 0.20 is a careful choice.
@@ -197,7 +205,7 @@ Imagine a study that says: tall people earn more. Then you learn that the ruler 
 
 The arrows are calculated from the <b>scores</b> of the constructs, and the scores come from the questions. If the trust questions do not measure trust, the arrow from trust to loyalty is not about trust. The number may look nice, with a small p-value, but nobody knows what it means.
 
-So the order is:
+So the order is as follows. You do not have to know all these names yet. You learn them in units 8 to 13. Look only at which step they belong to:
 
 - <b>Step 1, measurement model:</b> for reflective constructs loadings, reliability, AVE and HTMT. For formative ones redundancy analysis, VIF and weights.
 - <b>Step 2, structural model:</b> VIF of the predictors, paths, R², f², PLSpredict.
@@ -208,6 +216,21 @@ So the order is:
 It is also a protection for you. If you see the arrows first, you may like them, and then you are less strict with the questions.
 
 In your report you show the results in the same order. Reviewers expect it.`],
+    algo: ['What the PLS algorithm does', `
+You press start, and a moment later all the numbers are there. This happens in between:
+
+- <b>First scores.</b> The program makes a score for each person and each construct from the answers.
+- <b>Look at the neighbours.</b> It looks which constructs are linked by arrows and makes the scores fit better to each other.
+- <b>New weights.</b> It works out again how much each question counts, and makes new scores.
+- <b>Repeat.</b> It does this again and again, until the weights almost stop changing.
+
+This last point is called <b>convergence</b>: the numbers come together in one stable result. After that the program calculates the final loadings and paths.
+
+> <b>Example:</b> a weight is 0.500 in round 1, then 0.431, 0.419, 0.417 and 0.417. It does not move any more, so the program stops after a few rounds.
+
+There is a limit, so that the program does not run for ever: <b>3,000 rounds</b> in SmartPLS 4. Older books say 300. Most models need fewer than 20 rounds.
+
+What if it reaches the limit? Then the numbers were still moving. Do not use them. Look for the reason: often a very small sample, or a question where all people gave the same answer.`],
     single: ['Constructs with only one question', `
 With several questions you can compare: do people who say yes to the first one also say yes to the others? If they do, the measure is <b>reliable</b>. With only <b>one</b> question there is nothing to compare, so you can never know how much of the answer is noise.
 
@@ -244,6 +267,6 @@ You can use the same list for your group report: theory (steps 1 and 2), method 
   },
   of: {
     '7-why': 'sem inner', '7-goal': 'goal cbsem', '7-endo': 'endo sem', '7-inner': 'inner order', '7-reflective': 'reflective test', '7-refform': 'test reflective formative', '7-arrows': 'formative reflective', '7-dropform': 'formative test',
-    '7-cbsem': 'cbsem goal', '7-badreason': 'reasons cbsem', '7-tenrule': 'ten inverse', '7-inverse': 'inverse smaller', '7-smaller': 'smaller inverse', '7-order': 'order inner', '7-single': 'single reflective', '7-proc': 'proc order',
+    '7-cbsem': 'cbsem goal', '7-badreason': 'reasons cbsem', '7-tenrule': 'ten inverse', '7-inverse': 'inverse smaller', '7-smaller': 'smaller inverse', '7-order': 'order algo inner', '7-single': 'single reflective', '7-proc': 'proc order',
   },
 };
