@@ -422,4 +422,66 @@ Q What about <b>Q² from blindfolding</b>, another old check?
 - It is the newest check, so use it and not PLSpredict | It is the older one of the two.
 - It is the same number as the old GoF | It is another number. Above 0 was good.
 - It tests the overlap | This is the VIF.
+
+@10-mae ! RMSE squares every error. MAE only takes the average size.
+Q A bar chart of your prediction errors looks the same on both sides, and no error is extreme. Which error do you compare with the linear model?
+! Nothing special happens here. So take the error that people use normally.
++ RMSE | This is the normal choice when the errors look even.
+- MAE | You need MAE when a few very big errors stand on one side. This is not so here.
+- Q²predict | This is step 1: is the model better than the mean? The size of the errors comes in step 2.
+- BIC | BIC compares different models for the same outcome. It is not an error of a prediction.
+Q What does <b>RMSE</b> do with a very big error?
+! The S in RMSE stands for "squared". 5 squared is 25.
++ It counts extra, because it is squared | An error of 5 counts like 25, an error of 1 only like 1.
+- It is left out, because it is not normal | RMSE uses all errors, also the big ones.
+- It counts like in MAE, with its plain size | This is the difference between the two: MAE takes the plain size, RMSE squares it.
+- It turns the whole RMSE into a minus number | A square is never below zero, so RMSE is never negative.
+Q Four predictions are wrong by 1, 1, 1 and 5 points. How big is the <b>MAE</b>?
+! MAE is the plain average of the sizes. Add them and divide by 4.
++ 2.00 | (1 + 1 + 1 + 5) ÷ 4 = 2.
+- 2.65 | This is the RMSE: √((1 + 1 + 1 + 25) ÷ 4). MAE does not square.
+- 8.00 | This is the sum. Divide it by the 4 predictions.
+- 1.00 | This is the most common error. MAE also counts the 5.
+Q Four predictions are wrong by 1, 1, 1 and 5 points. Which number is higher?
+! Which of the two makes the 5 count more?
++ The RMSE | It squares the errors, so the 5 counts more: 2.65 against 2.00.
+- The MAE | MAE takes the plain sizes, and this gives 2.00. RMSE is 2.65.
+- Both are the same | This happens only when all errors have the same size.
+- You need the linear model to know this | Both numbers come from these four errors alone.
+Q For the same predictions, RMSE is 2.65 and MAE is 2.00. Why is RMSE higher?
+! Both use the same errors. What does RMSE do with each one before it takes the average?
++ A few big errors count more in it | RMSE squares the errors, so the big ones pull it up.
+- It was calculated with more people than MAE | Both use the same people and the same errors.
+- It belongs to the linear model and not to PLS-SEM | You can calculate both errors for both models.
+- It is given in percent, and MAE is given in points | Both are given in the points of the scale.
+Q When are RMSE and MAE exactly the same?
+! RMSE gets higher than MAE when some errors are bigger than others.
++ When all errors have the same size | With errors of 2, 2 and 2, both are 2. No error is bigger, so no error counts extra.
+- When the sample is very big | The number of people does not make them equal. The sizes of the errors decide.
+- When the errors look even on both sides | With −3, −1, 1 and 3, MAE is 2.00 and RMSE is 2.24.
+- When PLS-SEM beats the linear model in every question | Then the errors of PLS-SEM are lower, but its RMSE and MAE can still differ.
+Q Your errors: most bars of the chart are close to 0, and there is one long tail to the right. Which number fits best for the comparison with the linear model?
+! The long tail means: a few very big errors on one side. Which error does not let them count extra?
++ MAE | It is the plain average size, so the tail does not count extra.
+- RMSE | It squares the errors in the tail, so a few people decide the result.
+- R² | It says how well the model explains the people you already have. It is not an error.
+- f² | It says how much one predictor adds. It is not an error.
+Q For one loyalty question Q²predict is above 0. The <b>MAE</b> is 0.62 for PLS-SEM and 0.70 for the linear model. What does this mean?
+! MAE is an error. Do you want an error to be high or low?
++ PLS-SEM predicts this question better | Its error is lower, and for errors lower is better.
+- The linear model predicts this question better | 0.70 is the bigger error, so the linear model is worse here.
+- PLS-SEM explains 62% of this question | MAE is not a share. Here the predictions are wrong by 0.62 points on average.
+- Both are bad, because a good MAE is close to 1 | A perfect model has an MAE of 0. There is no goal of 1.
+Q Four errors are −2, 1, 1 and 0. How big is the <b>MAE</b>?
+! The A in MAE stands for "absolute": leave out the minus signs before you add.
++ 1.00 | Without the sign: (2 + 1 + 1 + 0) ÷ 4 = 1.
+- 0.00 | You kept the minus, so −2 and 1 and 1 cancel out. MAE counts only the size.
+- 1.22 | This is the RMSE: √((4 + 1 + 1 + 0) ÷ 4). MAE does not square.
+- 4.00 | This is the sum of the sizes. Divide it by the 4 errors.
+Q The errors have a long tail on one side. So you use MAE in place of RMSE. What stays the same?
+! Only the way to measure the error changes. What do you do with the error in step 2?
++ You compare with the linear model, and lower is better | Only the way to measure the error changes, not the check.
+- The result, because both errors always give the same number | They are the same only when all errors have the same size.
+- The big errors count extra, because they are squared | This is RMSE. MAE does not square, and this is why you choose it.
+- The first step falls away, so Q²predict can be below 0 | You always need Q²predict above 0 before you compare the errors.
 `;

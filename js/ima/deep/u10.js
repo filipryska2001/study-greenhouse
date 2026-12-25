@@ -166,6 +166,24 @@ Which error do you use? Normally <b>RMSE</b>. It squares the mistakes, so big on
 An RMSE of 1.20 on a 7-point scale means: the prediction is typically about 1.2 points away from the real answer.
 
 <b>Watch out:</b> here <b>low is good</b>, because it is a mistake. And compare inside one row. The error of question 1 has nothing to do with the LM error of question 2.`],
+    mae: ['RMSE or MAE: which error do you use?', `
+Both numbers tell how far the predictions are from the real answers. They do it in two ways.
+
+- <b>MAE</b> (mean absolute error): leave out the minus signs and take the plain average.
+- <b>RMSE</b> (root mean squared error): square every error, take the average, and then the square root.
+
+> <b>Example:</b> four predictions are wrong by 1, 1, 1 and 5 points. MAE = (1 + 1 + 1 + 5) ÷ 4 = 2.00. RMSE = √((1 + 1 + 1 + 25) ÷ 4) = √7 = 2.65. The 5 is only one of four errors, but in RMSE it makes 25 of the 28.
+
+So RMSE is never lower than MAE. The two are the same only when all errors have the same size. If RMSE is much higher, there are some very big errors.
+
+How do you choose? Look at a bar chart of the errors.
+
+- The two sides look about even, no extreme errors: use <b>RMSE</b>. This is the normal case.
+- Most errors are small, and a few are very big on one side (a long tail): use <b>MAE</b>. If not, a few unusual people decide the result.
+
+After this everything stays the same: compare the error of PLS-SEM with the error of the linear model, question by question. Lower is better.
+
+<b>Watch out:</b> choose with the bar chart, not with the result. Do not take the error that makes your model look better. And use the same error for PLS-SEM and for the linear model.`],
     folds: ['Folds: how PLSpredict tests on new people', `
 To test a model fairly, you need people it has never seen. PLSpredict makes them out of your own data. It cuts the people into <b>10 equal groups</b>, the <b>folds</b>.
 
@@ -279,7 +297,7 @@ In your report you can follow the same order. One table can hold a lot: arrow, p
 <b>Watch out:</b> before all of this comes the measurement model. If a question in the exam asks "What do you check first in PLS-SEM?", the answer is the measurement model. If it asks "What do you check first in the <b>structural</b> model?", the answer is the VIF.`],
   },
   of: {
-    '10-path': 'path sig', '10-sig': 'sig path', '10-total': 'total path', '10-r2lv': 'r2 overfit', '10-overfit': 'overfit r2q2', '10-f2': 'f2 f2lv', '10-f2lv': 'f2lv f2', '10-r2vsq2': 'r2q2 folds', '10-q2': 'q2 predict', '10-plspredict': 'predict q2',
+    '10-path': 'path sig', '10-sig': 'sig path', '10-total': 'total path', '10-r2lv': 'r2 overfit', '10-overfit': 'overfit r2q2', '10-f2': 'f2 f2lv', '10-f2lv': 'f2lv f2', '10-r2vsq2': 'r2q2 folds', '10-q2': 'q2 predict', '10-plspredict': 'predict q2', '10-mae': 'mae predict',
     '10-folds': 'folds r2q2', '10-bic': 'bic r2', '10-vifstruct': 'vif path', '10-gof': 'gof r2', '10-both': 'both f2lv', '10-order': 'order vif',
   },
 };
