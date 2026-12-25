@@ -3,10 +3,11 @@
 //   of: the first key is the idea of the question and stands open. The others are close ideas, folded.
 //   Every question of these units needs a line in "of" (tests/check.mjs looks). A question with new numbers or
 //   new wording keeps its explanation: so a text never names the numbers or the answers of its question.
-// The text: an empty line starts a new paragraph, "- " a list line, "> " an example box. <b> for important words.
+// The text: an empty line starts a new paragraph, "- " a list line, "> " an example box, a block that starts with <div stays as it is (pictures). <b> for important words.
 export const FROM = 4;
 
 function block(t) {
+  if (/^\s*<div /.test(t)) return t; // pictures
   const lines = t.split('\n').map((x) => x.trim()).filter(Boolean);
   if (lines.every((x) => x.startsWith('- '))) return `<ul>${lines.map((x) => `<li>${x.slice(2)}</li>`).join('')}</ul>`;
   if (lines.every((x) => x.startsWith('> '))) return `<div class="imaex">${lines.map((x) => `<p>${x.slice(2)}</p>`).join('')}</div>`;

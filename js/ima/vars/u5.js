@@ -69,7 +69,7 @@ Q Two people have the same trust, but one is more loyal. The line gives both the
 Q You add "shoe size" to a model of loyalty. What happens to the normal <b>R²</b>?
 ! Can a model explain less when it gets one more thing to use?
 + It stays the same or goes up a little | R² never goes down when you add a predictor, also when it is useless.
-- It goes down by a large amount | This can happen to adjusted R². The normal R² never goes down.
+- It goes down, because shoe size is useless | This can happen to adjusted R². The normal R² never goes down.
 - It becomes negative | A normal R² lies between 0 and 1.
 - It becomes 1 | R² would only be 1 if the model explained everything.
 Q You add "shoe size" to a model of loyalty. What happens to the <b>adjusted</b> R²?
@@ -87,7 +87,7 @@ Q Model A: 2 predictors, adjusted R² 0.41. Model B: 9 predictors, adjusted R² 
 Q What does adjusted R² take into account that R² does not?
 ! A model with ten predictors should not win only because it has ten.
 + The number of predictors | Each extra predictor costs some points.
-- The names of the predictors | Names do not change a number.
+- The signs of the predictors | A plus or a minus does not change R² or adjusted R².
 - The unit of Y | R² has no unit, and adjusted R² has none either.
 - The p-values | It uses R², the number of people and the number of predictors.
 Q R² is 0.50 and adjusted R² is 0.49. What does this small gap tell you?
@@ -115,7 +115,7 @@ Q Two models have the <b>same</b> number of predictors and the same people. Whic
 - None, you cannot compare two different models | You can. It is even easier when they have the same number of predictors.
 Q Why is it <b>not fair</b> to compare a model with 2 and one with 10 predictors by R²?
 + R² never goes down when you add predictors | So the big model gets a head start.
-- R² goes down with each predictor | It is the other way round. It never goes down.
+- R² goes down a little with each predictor that you add | It is the other way round. It never goes down.
 - R² is only for one predictor | It works for any number of predictors.
 - R² depends on the unit | R² has no unit.
 Q When does adjusted R² go <b>up</b> after you add a predictor?
@@ -123,7 +123,7 @@ Q When does adjusted R² go <b>up</b> after you add a predictor?
 + When the new predictor really helps | It must explain more than the penalty takes away.
 - Always | This is nearly true for the normal R², but not for the adjusted one.
 - Never | A useful predictor can raise it.
-- When the predictor has a long name | Names do not matter.
+- As soon as the normal R² goes up a bit | The normal R² goes up with nearly every predictor. The gain must be bigger than the penalty.
 
 @5-beta ! You need a number without a unit. Leave out the sign.
 Q Betas: price −0.45, trust 0.30, age 0.12. Which predictor is the strongest?
@@ -174,6 +174,7 @@ Q This "beta" and the "beta" from the topic Type II error: what do they have in 
 - Both must be 0.80 | 0.80 is the usual goal for power, which is 1 minus the other beta.
 - Both show overlap | Overlap is shown by the VIF.
 Q Which predictor is the <b>weakest</b>? Betas: −0.08, 0.15, −0.33, 0.27.
+! Leave out the signs. Which number is then the closest to 0?
 + The one with −0.08 | It is the closest to 0.
 - The one with −0.33 | Without the sign it is 0.33, the biggest one. So it is the strongest.
 - The one with 0.15 | It is weak, but there is one closer to 0.
@@ -195,12 +196,12 @@ Q Trust has a VIF of 1.1. What does this mean?
 + It hardly overlaps with the other predictors | 1 is the lowest value: no overlap at all.
 - It has almost no effect on the outcome Y | VIF says nothing about Y.
 - It overlaps very much | Then the VIF would be 5 or more.
-- It explains 11% of Y | The explained share is R².
+- It explains 11% of the differences in the outcome Y | The explained share is R².
 Q What is <b>multicollinearity</b>?
 ! "Multi" means many, "co" means together. What do these predictors do together?
 + Two or more predictors say nearly the same | Then the model cannot tell which one does the work.
 - Two or more outcomes in one model | It is about predictors and not about outcomes.
-- The spread of the errors is uneven | This is heteroskedasticity.
+- The spread of the errors is not the same everywhere | This is heteroskedasticity.
 - Two or more people give the same answer | It is about predictors and not about people.
 Q Which one is a <b>real problem</b> in this course?
 ! Think of the limit in this course. From which number on is it a problem?
@@ -215,6 +216,7 @@ Q What happens to a coefficient when its predictor has a very high VIF?
 - It gets more exact | It gets less exact, because the predictors are mixed up.
 - It becomes the constant | The constant is another part of the model.
 Q The VIF of price comes from a small regression. Which variables predict price in it?
+! VIF asks how much a predictor repeats something. What could it repeat?
 + The other predictors | The better they explain price, the higher its VIF.
 - The outcome Y | VIF does not look at Y at all.
 - The people who did not answer | They have no data.
@@ -246,18 +248,18 @@ Q "Price in euro" and "price in kroner" are both predictors. What goes wrong?
 Q "Hours of sun" and "temperature" have VIFs of 8. What is a good solution?
 + Keep only one of them | They tell nearly the same story. One is enough.
 - Add "hours of rain" too | This overlaps with both, so the problem gets bigger.
-- Turn both into cents | A new unit does not change the overlap.
+- Write both in another unit | A new unit does not change the overlap.
 - Delete the warmest days | You would lose good data. The overlap stays.
 Q "Friendly staff", "kind staff" and "nice staff" are three predictors with high VIFs. What is the best idea?
 + Make one measure "staff" out of the three | They measure the same thing, so take for example their mean.
-- Use the three in three countries | This does not solve the overlap.
+- Add more questions about staff | This brings even more overlap.
 - Take all three out, staff does not matter | Staff may matter a lot. You only need it one time.
 - Leave all three, three is better than one | The model cannot tell which one does the work.
 Q You must drop one of two overlapping predictors. How do you choose?
 ! Both say the same thing, so the numbers cannot choose for you. What can?
 + Keep the one that fits your theory best | The numbers cannot tell them apart, so the meaning must decide.
 - Keep the one that stands first in the table | The place in the table says nothing.
-- Keep the one with more letters | The name says nothing.
+- Keep the one with the higher VIF | A high VIF means more overlap. This is no reason to keep it.
 - Keep the one with the lower mean | The mean has nothing to do with the overlap.
 Q What happens when you drop one of two predictors that overlap?
 ! VIF shows how much a predictor repeats the others. What is left to repeat now?
@@ -298,7 +300,7 @@ Q Two predictors overlap (VIF 6), but you only want to <b>predict</b> Y and not 
 Q After you drop "years in the job", the VIF of "age" goes from 7 to 1.3. What do you do next?
 ! The model has changed. Do the old numbers still belong to it?
 + Run the model again and read the new coefficients | Now you can trust the coefficient of age much more.
-- Put "years in the job" back in and drop the outcome | Then the problem is back.
+- Put "years in the job" back in and run the old model again | Then the problem is back.
 - Drop age as well | Its VIF is fine now.
 - Report the old coefficients | They come from the model with the problem.
 
@@ -311,9 +313,9 @@ Q Small firms: the model is wrong by about 5. Big firms: it is wrong by about 50
 Q What does heteroskedasticity make <b>wrong</b>?
 ! The coefficient itself is still fine. What tells you how sure you can be about it?
 + The standard errors and the p-values | So you may believe in an effect that is not there, or miss one.
-- The number of people | The sample stays the same.
-- The names of the predictors | The names do not change.
-- The answers of the people | The answers are fine. The usual formulas do not fit them.
+- The R² of the model, it gets too high | R² is still the explained share.
+- The coefficients, they all get too big | On average the coefficients are still right. Only their uncertainty is wrong.
+- The VIF of the predictors | VIF looks at the predictors and not at the errors.
 Q What is the usual <b>fix</b> for heteroskedasticity?
 ! The coefficients can stay. You need another way to calculate how sure they are.
 + Robust standard errors | They are calculated in a way that also works with uneven spread.
@@ -328,14 +330,14 @@ Q How does a residual plot look when everything is <b>fine</b>?
 Q The residual plot shows a clear <b>U shape</b>. What is wrong?
 ! Do not look at the spread here. Look at the form. Which form does a normal regression expect?
 + The link is not a straight line | A straight line does not fit a curve.
-- The predictors overlap | You see this in the VIF and not in this plot.
-- The spread is a fan | A fan opens or closes. A U bends.
-- Nothing | An even cloud would be fine. A U is a pattern.
+- The predictors overlap too much | You see this in the VIF and not in this plot.
+- The spread of the errors gets bigger to the right | This would be a fan. A U bends.
+- The sample is too small for this kind of plot | You can make this plot with any sample. The form is the problem.
 Q You ask the <b>same</b> 20 people every day for a month and treat it as 600 people. Which rule do you break?
 ! Does the answer of a person on Tuesday have to do with the answer of the same person on Monday?
 + The residuals must be independent | The error of one person today is like the error of this person tomorrow.
 - The predictors may not overlap | This is another rule. The problem is that the same people come again and again.
-- The spread must be even | This is another rule. The problem is that the same people come again and again.
+- The spread of the errors must be even | This is another rule. The problem is that the same people come again and again.
 - Y must be a number | You are not told that it is not.
 Q "Skedasticity" has to do with …
 ! "Homo" means the same, "hetero" means different. What is the same or different in the picture?
@@ -345,21 +347,21 @@ Q "Skedasticity" has to do with …
 - the slope | The slope is the coefficient. The word is about the spread of the errors.
 Q A model predicts what families spend on holidays. For rich families it is often far off, for poor ones not. Why is this heteroskedasticity?
 + The errors get bigger with income | Uneven spread along the line.
-- The families are not alike | People always differ. What counts is that the <b>errors</b> spread in an uneven way.
+- The families are all very different from each other | People always differ. What counts is that the <b>errors</b> spread in an uneven way.
 - Income and holidays are the same | They are two different things.
 - Holidays are a nominal variable | Spending is a number in euro.
 Q Your plot shows a fan. Your friend says: "Then delete the model." What is better?
 ! The line itself is still useful. Only the p-values are wrong. What repairs just that?
 + Keep the model and use robust standard errors | The line can still be good. Only the p-values need repair.
-- Yes, delete it | One problem with the spread is no reason to throw everything away.
-- Delete all people on the right side | You would throw away good data.
-- Ignore it, a fan looks nice | Then your p-values can be wrong.
+- Yes, the coefficients are all wrong | On average the coefficients are still right. Only the p-values need repair.
+- Delete the people with the biggest errors until the fan is gone | You would throw away good data to get a nice picture.
+- Drop the predictor with the highest VIF | VIF is about overlap. This does not make the spread even.
 Q Which plot do you need to see uneven spread?
 ! Uneven spread is about the mistakes of the model. Which plot shows these mistakes?
 + A plot of the residuals | There you see if the errors get bigger on one side.
 - A scree plot | This helps you to choose the number of factors in factor analysis.
 - A bar chart of the ages | It does not show you the errors of the model.
-- A map of the countries | It does not show you the errors of the model.
+- A plot of X against another X | It shows how two predictors go together, not the errors of the model.
 
 @5-causal ! They move together. But what came first, and could a third thing explain both?
 Q A regression shows: people who get more e-mails buy more (p < 0.001). Can the firm say "e-mails cause buying"?
@@ -372,11 +374,11 @@ Q What could you do to show that service <b>causes</b> loyalty?
 + An experiment: better service for a random half | Chance makes the two halves alike. So a difference comes from the service.
 - A regression with many more people in it | More people make the link more exact. They do not show a cause.
 - A regression with a higher R² | A high R² shows a strong link and not a cause.
-- A survey with nicer questions | Better questions help you to measure. They do not show a cause.
+- The same survey with clearer questions for everybody | Better questions help you to measure. They do not show a cause.
 Q In a regression, trust explains loyalty well. Your friend turns it around: loyalty explains trust, just as well. What does this show?
 ! The model fits just as well both ways. So what can it not tell you?
 + The regression cannot tell the direction | It only sees that the two go together.
-- One of the two models is wrong | Both can be calculated without a mistake.
+- One of the two models has a mistake in it | Both can be calculated without a mistake.
 - Trust and loyalty are the same | They go together, but they are two things.
 - There is no link | Both models show a link.
 Q Which sentence fits a normal regression from <b>one</b> survey?
@@ -387,7 +389,7 @@ Q Which sentence fits a normal regression from <b>one</b> survey?
 - Price is the only reason to buy | There can be many other reasons.
 Q Ice cream sales predict drowning very well in a regression. What is the lesson?
 + A good prediction is not a cause | Hot weather is behind both.
-- Ice cream is dangerous | It has nothing to do with drowning. The weather is behind both.
+- Ice cream makes people drown | It has nothing to do with drowning. The weather is behind both.
 - Regression is always wrong | The link is right. Only the word "causes" would be wrong.
 - The p-value must be big | It can be very small, because the link is strong.
 Q You add "service" to the model, and the effect of trust on loyalty <b>disappears</b>. What does this tell you?
@@ -411,7 +413,7 @@ Q Training in May, sales in June, and a regression shows a link. Which rule for 
 ! Look at the months.
 + X comes before Y | You measured the training first and the sales after it.
 - No third thing | Good workers may ask for training and also sell more. That is still possible.
-- Same unit | This is not a rule for a cause.
+- X and Y have the same unit | This is not a rule for a cause.
 - All rules are fully met | A third thing can still be behind both.
 Q The boss reads "significant effect" and says: "So it is the cause!" What do you explain?
 ! The word sounds like "cause". What does a regression really see?
