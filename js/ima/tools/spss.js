@@ -1,6 +1,7 @@
 // A small SPSS Statistics for practice: a data table, COMPUTE, EXECUTE, DESCRIPTIVES, FREQUENCIES, LIST, FORMATS and a few more.
 // As in the real program, a COMPUTE waits until EXECUTE (or a table) needs it, and every command ends with a period.
 class SErr extends Error { constructor(msg, tip = '') { super(msg); this.tip = tip; } }
+const tooLong = () => new SErr('Error: this line is too long for the practice version', 'Split it into smaller steps.'); // thousands of brackets or signs
 const avg = (v) => v.reduce((a, b) => a + b, 0) / v.length;
 const vari = (v) => { const m = avg(v); return v.length < 2 ? null : v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1); };
 const med = (v) => { const s = [...v].sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
@@ -37,7 +38,7 @@ export class Spss {
     for (const [name, ...vals] of vars) { const dec = Math.max(...vals.map((x) => (String(x).split('.')[1] || '').length)), i = this.add(name, dec); this.vars[i].dec = dec; this.rows.forEach((r, k) => { r[i] = k < vals.length ? +vals[k] : null; }); }
   }
   add(name, dec = 2) { const i = this.at(name); if (i >= 0) return i; this.vars.push({ name, dec, label: '' }); this.rows.forEach((r) => r.push(null)); return this.vars.length - 1; }
-  flush() { this.wait.splice(0).forEach((w) => { this.rows.forEach((r) => { const v = w.f(r); r[w.i] = v === null || !isFinite(v) ? null : v; }); this.parts.set(w.name, w.f.bag.splice(0)); }); }
+  flush() { this.wait.splice(0).forEach((w) => { this.rows.forEach((r) => { let v = null; try { v = w.f(r); } catch (e) { if (!(e instanceof RangeError)) throw e; this.long = true; } r[w.i] = v === null || !isFinite(v) ? null : v; }); this.parts.set(w.name, w.f.bag.splice(0)); }); }
   // ---- an expression → a function of one row ----
   expr(src) {
     const M = [...src.matchAll(/\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+|[A-Za-z@#$][\w.@#$]*|\*\*|[-+*/(),]|\S/g)], t = M.map((m) => m[0]), bag = []; let i = 0;
@@ -134,12 +135,12 @@ export class Spss {
       if (/\.$/.test(s) || !s) { if (cur.trim()) cmds.push({ c: cur.trim().replace(/\.$/, '') }); cur = ''; }
     }
     if (cur.trim()) cmds.push({ c: cur.trim(), last: true });
-    this.new = '';
+    this.new = ''; this.long = false;
     for (const x of cmds) {
       const c = x.c.trim(); if (!c) continue;
       if (/^(\*|COMMENT\b)/i.test(c)) { if (/\n\s*(COMPUTE|EXECUTE|DESCRIPTIVES|FREQUENCIES)\b/i.test(c)) { out.push({ log: c }); out.push({ tip: 'A comment also ends with a period (.). Without it, SPSS reads the next line as a part of the comment.' }); } continue; }
       out.push({ log: `${c}${x.open || x.last ? '' : '.'}` });
-      try { if (x.open) throw new SErr('>Error.  The command is not finished.', 'Every SPSS command ends with a period (.). Put one at the end of this line.'); this.one(c, out); if (this.wait.length === 0 && cmdOf(c.match(/^\S+/)[0]) === 'EXECUTE') this.ran = true; } catch (e) { if (!(e instanceof SErr)) throw e; out.push({ err: e.message, tip: e.tip }); }
+      try { if (x.open) throw new SErr('>Error.  The command is not finished.', 'Every SPSS command ends with a period (.). Put one at the end of this line.'); this.one(c, out); if (this.wait.length === 0 && cmdOf(c.match(/^\S+/)[0]) === 'EXECUTE') this.ran = true; if (this.long) { this.long = false; throw tooLong(); } } catch (e) { if (e instanceof RangeError) e = tooLong(); if (!(e instanceof SErr)) throw e; out.push({ err: e.message, tip: e.tip }); }
     }
     return out;
   }

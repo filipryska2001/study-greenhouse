@@ -1,6 +1,7 @@
 // A small R for practice: numbers, text, TRUE/FALSE, vectors, the usual operators and the functions of a first statistics course.
 // It answers in the same form as R ("[1] 0.5589667") and with the same error messages, plus a tip in simple words.
 export class RError extends Error { constructor(msg, tip = '') { super(msg); this.tip = tip; } }
+const tooLong = () => new RError('Error: this line is too long for the practice version', 'Split it into smaller steps.');
 const num = (v) => ({ t: 'num', v: [].concat(v) }), lgl = (v) => ({ t: 'lgl', v: [].concat(v) }), str = (v) => ({ t: 'str', v: [].concat(v) }), NIL = { t: 'null', v: [] };
 
 // ---- reading ----
@@ -81,6 +82,7 @@ export function read(src) {
       out.push({ e, at: from, end: T[i - 1].end, src: src.slice(from, T[i - 1].end) });
     }
   } catch (err) {
+    if (err instanceof RangeError) err = tooLong(); // thousands of brackets
     if (!(err instanceof RError)) throw err;
     const to = i < T.length ? src.indexOf('\n', T[i].at) : -1; return { list: out, err, from, to: to < 0 ? src.length : to };
   }
@@ -215,7 +217,7 @@ export class R {
     if (f === 'cat') { this.out.push(...a.filter((x) => !x.n).flatMap((x) => (x.v.t === 'str' ? x.v.v : texts(x.v))).join(opt(a, 'sep', ' ')).split('\n').map((s) => [{ s }])); return { ...NIL, quiet: true }; }
     if (f === 'summary') { const v = nums(a[0]?.v, 'summary').sort((x, y) => x - y), Q = (p) => { const h = (v.length - 1) * p, l = Math.floor(h); return v[l] + (h - l) * ((v[l + 1] ?? v[l]) - v[l]); }, t = [v[0], Q(0.25), Q(0.5), avg(v), Q(0.75), v[v.length - 1]], s = fmtNums(t.map((x) => +x.toPrecision(4))); this.out.push([{ s: ['Min.', '1st Qu.', 'Median', 'Mean', '3rd Qu.', 'Max.'].map((x) => x.padStart(8)).join('') }], s.flatMap((x, i) => [{ s: ' '.repeat(Math.max(1, 8 - x.length)) }, { s: x, v: t[i] }])); return { ...NIL, quiet: true }; }
     if (!a.length && f !== 'c') throw new RError(`Error in ${f}() : argument "x" is missing, with no default`, `Put something in the brackets, for example ${f}(4).`);
-    try { return FN[f](a, this.warn); } catch (e) { if (e instanceof RError) throw e; throw new RError(`Error in ${f}() : invalid argument`, 'Look at what stands in the brackets.'); }
+    try { return FN[f](a, this.warn); } catch (e) { if (e instanceof RError || e instanceof RangeError) throw e; throw new RError(`Error in ${f}() : invalid argument`, 'Look at what stands in the brackets.'); }
   }
   ev(n) { const v = this.val(n); if (n.src && v.t === 'num' && v.v.length === 1 && v.v[0] !== null) this.bag.push({ s: n.src, v: v.v[0] }); return v; }
   val(n) {
@@ -255,7 +257,7 @@ export class R {
     const stop = (s) => { this.stopped = s.trim().split('\n')[0]; this.last = null; }; this.stopped = '';
     for (const x of list) {
       x.src.split('\n').forEach((s, i) => L.push({ k: 'in', s, more: i > 0 })); this.out = []; this.warn = []; this.bag = [];
-      let v, err; try { v = this.ev(x.e); } catch (e) { if (!(e instanceof RError)) throw e; err = e; }
+      let v, err; try { v = this.ev(x.e); } catch (e) { if (e instanceof RangeError) e = tooLong(); if (!(e instanceof RError)) throw e; err = e; }
       if (v && !v.quiet) this.out.push(...show(v));
       this.out.forEach((parts) => L.push({ k: 'out', parts })); if (v && v.v.length) { const e = x.e, name = e.k === 'set' ? e.to.o?.x || e.to.x || e.to.v?.v[0] || '' : ''; this.last = v; this.lastName = name; if (name || this.bag.length) this.parts.set(name, this.bag); }
       this.warn.forEach((s) => L.push({ k: 'warn', s: `Warning message: ${s}` }));
