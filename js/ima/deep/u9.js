@@ -62,7 +62,7 @@ You can also set a <b>seed</b>. This is a start number for the random draws. Wit
 
 In the report you write for example: "We used bootstrapping with 10,000 samples and percentile confidence intervals."
 
-<b>Watch out:</b> 300 is another setting. It is the highest number of rounds for the PLS algorithm.`],
+<b>Watch out:</b> older books also name the number 300. It was the highest number of rounds for the PLS algorithm. SmartPLS 4 uses 3,000. It has nothing to do with bootstrap samples.`],
     t: ['From the bootstrap to the t-value and the p-value', `
 After bootstrapping you have thousands of values for one weight. The computer takes their standard deviation. This is the <b>bootstrap standard error</b>: the normal jump from one sample to the next.
 

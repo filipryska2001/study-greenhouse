@@ -14,7 +14,7 @@ Q You have 300 answers and use bootstrapping. How many <b>new people</b> must an
 Q What do you learn from bootstrapping?
 ! You get 10,000 values of the same path, and they are not all equal. What can you see from this?
 + How much a number jumps from sample to sample | This gives you the standard error, t and p.
-- How many people lied | Bootstrapping cannot see this.
+- How many people did not answer honestly | Bootstrapping cannot see this.
 - Which questions to ask in the survey next year | It works with the data that you have.
 - If the arrows are drawn right | You draw them from your theory.
 Q In the bootstrap a path jumps between <b>0.38 and 0.42</b>. What does this tell you?
@@ -114,7 +114,7 @@ Q What does bootstrapping look at, if not at a normal curve?
 - At the limit 0.50 | This is the limit for AVE.
 Q Survey answers from 1 to 7 are often not normal. Why is this <b>no problem</b> for PLS-SEM?
 + It uses bootstrapping for the tests | So it does not need the normal curve.
-- It turns 1 to 7 into 1 to 100 | It does not do this.
+- It first changes the scale from 1 to 7 into 1 to 100 | It does not do this.
 - It only uses the mean | It uses all answers.
 - It skips the tests | It tests, but in another way.
 Q Which sentence is right?
@@ -136,7 +136,7 @@ Q Why 10,000 samples and not 50?
 + With 50 the p-values change every time you run it | With many samples they stay nearly the same.
 - With 50 the data is not normal | The number of samples does not change your data.
 - 50 is only for formative constructs | There is no such rule.
-- With 10,000 every path gets significant | More samples do not make an effect.
+- With 10,000 samples nearly every path gets significant | More samples do not make an effect.
 Q A quick <b>first look</b>, not the report. How many samples are OK?
 ! It should be fast, but not useless. The final number would take longer.
 + 1,000 | This is fast. Use 10,000 for the final results.
@@ -156,9 +156,9 @@ Q What must be bigger: the number of bootstrap samples or the number of people?
 - They must be equal in every study | Equal are the <b>size</b> of each sample and your number of people.
 - It does not matter | There is a rule for it.
 Q A student writes: "We used <b>300</b> bootstrap samples." What did the student probably mix up?
-! In unit 7 you met a number of rounds. What was it for?
-+ 300 is the round limit of the PLS algorithm | The number of samples should be 10,000.
-- 300 is the size of the smallest path | A path is normally between −1 and 1.
+! The number 300 comes from older books. There it belongs to another setting of the program.
++ 300 was the round limit of the PLS algorithm in older versions | The number of samples should be 10,000. The round limit in SmartPLS 4 is 3,000.
+- 300 is the smallest number of people that a bootstrap sample must have | Each bootstrap sample is as big as your own study.
 - 300 is the limit for the VIF | The limits for VIF are 3 and 5.
 - Nothing, 300 is right | For final results you need 10,000.
 Q You run the bootstrap twice: p = 0.049 and p = 0.051. What should you do?
@@ -187,14 +187,14 @@ Q Is 10,000 the number of people that you need for PLS-SEM?
 @9-replace ! What if nobody could appear twice?
 Q You have 200 people and draw 200 <b>without</b> putting back. What do you get?
 + Exactly the same sample again | So you would see no jump at all.
-- A new and different sample | Without putting back, all 200 must come exactly once.
+- A new sample that is a bit different | Without putting back, all 200 must come exactly once.
 - Only 100 people | You draw 200, so you get all 200.
 - 200 new people | You only draw from your own people.
 Q A bootstrap sample has Anna two times and Ben not at all. Is this OK?
 ! Think of names in a hat. You read one name and put it back. What can happen next?
 + Yes, this is how drawing with putting back works | Some come more than once, some do not come.
 - No, Ben must be added | Then the sample would not be drawn by chance.
-- No, one of the two Annas must be deleted first | She may come more than once.
+- No, one of the two Annas must be deleted before the run | She may come more than once.
 - Yes, because Ben did not answer | Ben answered. The computer just did not draw him this time.
 Q What does "<b>with putting back</b>" mean?
 ! Think of names in a hat. You draw "Anna". What do you do with the paper?
@@ -213,7 +213,7 @@ Q Can a person be <b>missing</b> in a bootstrap sample?
 + Yes, chance decides who is drawn | Another person comes twice in this sample.
 - No, all people must be in each sample | Then all samples would be the same.
 - Yes, if the answers are strange | Chance decides and not the answers.
-- No, the person would be hurt | Nobody notices it. It happens in the computer.
+- No, everybody is drawn exactly once | This would be drawing without putting back.
 Q You draw 5 numbers from 1, 2, 3, 4, 5 with putting back. Which result is <b>possible</b>?
 ! Count to five numbers. Then check that each number is really in the hat.
 + 2, 2, 3, 5, 5 | Numbers can come more than once.
@@ -236,7 +236,7 @@ Q How often can one person appear in one bootstrap sample?
 ! Each draw is new, and the hat is always full.
 + As often as chance decides | Zero, one, two or more times.
 - Exactly once | Then every sample would be the same.
-- At most two times | There is no such limit.
+- At most as often as in the real data | In your data everybody is there once. In a bootstrap sample there is no such limit.
 - Never | Then the sample would be empty.
 Q "Drawing with putting back" and "asking people twice": is this the same?
 ! How many surveys did Anna fill in?
@@ -249,7 +249,7 @@ Q "Drawing with putting back" and "asking people twice": is this the same?
 Q Which question do you need for the redundancy analysis of "service"?
 ! Should this question ask about one part of the service, or about all of it?
 + "Overall, how good is our service?" | It asks about the whole thing.
-- "How fast was the delivery?" | This is only one part of service.
+- "How fast was the delivery of your last order?" | This is only one part of service.
 - "Do you trust us?" | This is another construct.
 - "How old are you?" | This has nothing to do with service.
 Q When must you <b>plan</b> the redundancy analysis?
@@ -261,12 +261,12 @@ Q The path in a redundancy analysis should be 0.708 or higher. Why?
 ! Square 0.708. You know this trick from the loadings.
 + Then the parts explain at least half of the overall question | 0.708 × 0.708 = 0.50.
 - Then p is below 0.05 | The limit is about how strong the link is and not about luck.
-- Then the VIF of the parts is also below the limit | VIF is about overlap between the parts.
+- Then the VIF of the parts is below 3, so they do not overlap | VIF is about overlap between the parts.
 - Then the sample is big enough | It does not tell you this.
 Q What does the redundancy analysis check?
 ! The parts are on one side, the overall question is on the other side. What does a strong link between them say?
 + If the parts together catch the whole idea | This is convergent validity.
-- If the parts repeat each other too much | This is the VIF. The name "redundancy" is a bit misleading.
+- If the parts of the construct repeat each other too much | This is the VIF. The name "redundancy" is a bit misleading.
 - If each part matters | You see this in the weights.
 - If two constructs are different | This is HTMT, for reflective constructs.
 Q Which one is convergent validity for a <b>formative</b> construct?
@@ -279,8 +279,8 @@ Q The path in the redundancy analysis is only <b>0.41</b>. What is a likely reas
 ! The parts explain only a small share of the overall answer. What could be the reason?
 + An important part of the construct is missing | Your parts do not catch the whole idea.
 - The parts are too similar | You would see this in the VIF.
-- You have too many bootstrap samples | More samples do not lower the path.
-- The construct is perfect | Then the path would be 0.708 or higher.
+- You drew too many bootstrap samples for a small model | More samples do not lower the path.
+- The parts catch the whole idea very well | Then the path would be 0.708 or higher.
 Q You forgot the overall question in your survey. What can you <b>not</b> do now?
 ! Which check compares the parts with a question about the whole thing?
 + The redundancy analysis | You have nothing to link the construct to.
@@ -296,7 +296,7 @@ Q "Good stay" = bed + breakfast + location. What is the overall question?
 Q For which construct do you do a redundancy analysis?
 ! You need this check only when the questions do not have to agree. Where is that so?
 + Marketing, built from ads, prices and shops | It is formative.
-- Trust, with three similar questions | It is reflective. You use AVE.
+- Trust, measured with three questions that are similar | It is reflective. You use AVE.
 - Joy, with three similar questions | It is reflective. You use AVE.
 - Age, with one question | It is a fact.
 Q AVE is to reflective like … is to formative.
@@ -310,13 +310,13 @@ Q AVE is to reflective like … is to formative.
 Q What does the <b>weight</b> of a formative question show?
 + How much this part adds next to the other parts | The other parts are in the model too.
 - How strong the part is alone | This is the loading.
-- How heavy the question is to understand | It has nothing to do with this.
+- How much the people agree with this question | You see this in the mean of the answers.
 - How many people answered it | It does not count people.
 Q What does the <b>loading</b> of a formative question show?
 + How strongly this part alone is linked to the construct | The other parts do not play a role here.
 - How much it adds next to the others | This is the weight.
 - How strongly this part overlaps with the other parts of it | This is the VIF.
-- How long the page takes to load | This is a joke. It is about the link with the construct.
+- How much of the outcome this part explains | The loading is about the part and its own construct, not about an outcome.
 Q You check a <b>formative</b> question. What do you look at <b>first</b>?
 ! For a formative part, the first question is: does it add something of its own?
 + Is its weight significant? | If yes, you keep it and you are done.
@@ -351,7 +351,7 @@ Q Why should you check the <b>VIF before</b> the weights?
 + With overlap you cannot trust the weights | The model cannot tell which part does the work.
 - The VIF is made from the weights | The VIF does not need the weights.
 - The weights are only for people | The weights belong to the questions.
-- It is the order of the alphabet | V comes before W, but this is not the reason.
+- You can get the VIF only for parts with a significant weight | You can get it for every part. It does not need the weights.
 Q Delivery has the weight <b>0.55</b> and returns <b>0.12</b>, both significant. What does this say?
 ! Both are significant. What does the size of a weight tell you?
 + Delivery adds more to service than returns | Both count, but delivery counts more.
@@ -425,17 +425,17 @@ Q The weight has a t-value of <b>2.8</b> (two-sided, limit 1.96 for 5%). What do
 Q What does <b>content validity</b> mean?
 + The questions cover all parts of the idea | Nothing important is missing.
 - The people are content | It is about the content of the questions and not about being happy.
-- The questions agree with each other | This is reliability.
+- The questions agree with each other very strongly | This is reliability.
 - The weights are all equal | They can be different.
 Q "Service" = delivery + returns + staff. Staff has a weak weight. What is the risk if you delete it?
 + Service no longer covers how the staff act | An important part of the idea is gone.
 - The sample gets smaller | The people stay the same.
 - Alpha gets lower than the limit of 0.70 | Alpha is not for formative constructs.
-- Delivery gets faster | You only change your measure.
+- The weights of the other parts become useless | They change a little, but you can still use them.
 Q Your theory says that <b>safety</b> is a part of quality. The numbers for it are weak but in between. What is a good choice?
 ! The numbers do not decide. What else do you know about safety?
 + Keep it, because the theory needs it | The meaning counts, not only the numbers.
-- Delete it, numbers always win | For formative parts the meaning is very important.
+- Delete it, because the numbers always decide | For formative parts the meaning is very important.
 - Give it another name | The name does not change what it measures.
 - Move it to another construct | It belongs to quality, says your theory.
 Q How can you get good content validity <b>before</b> the survey?
@@ -484,12 +484,12 @@ Q You delete "easy returns" and the report still says "service". What should you
 @9-mix
 * HTMT below 0.85 | 0 | HTMT needs questions that belong together inside each construct. | The parts of a formative construct do not have to go together, so HTMT makes no sense there.
 * Composite reliability of 0.70 to 0.90 | 0 | It asks if the questions agree. In a reflective construct they should. | The parts of a formative construct do not have to agree, so you never use reliability there.
-* An extra question like "Overall, how good is it?" | 1 | You need it for the redundancy analysis. | For a reflective construct you use the AVE. You do not need the extra question.
+* #red An extra question like "Overall, how good is it?" | 1 | You need it for the redundancy analysis. | For a reflective construct you use the AVE. You do not need the extra question.
 * Loading of 0.50 or more, if the weight is not significant | 1 | This is the second look at a formative question. | For a reflective question the limit is 0.708, and you do not start with the weight.
 * Fornell-Larcker: root of the AVE above the correlations | 0 | It is made from the AVE, and this is for reflective constructs. | There is no useful AVE for a formative construct. So this check does not work there.
 * The questions should <b>not</b> repeat each other | 1 | Each part should bring something of its own. | In a reflective construct the questions say nearly the same, and this is wanted.
 * The questions should be able to replace each other | 0 | They all show the same idea. | In a formative construct each part is different, so they cannot replace each other.
-* Path of 0.708 or more to one overall question | 1 | This is the redundancy analysis. | For a reflective construct you look at the AVE for this.
+* #red Path of 0.708 or more to one overall question | 1 | This is the redundancy analysis. | For a reflective construct you look at the AVE for this.
 * A question with a loading below 0.40 must always go | 0 | This is the rule for reflective questions. | In a formative construct you first look at the weight, not at the loading.
 * All parts of the idea must be covered | 1 | The parts build the construct, so a missing part changes the meaning. | In a reflective construct the questions can replace each other. One less does not change the meaning much.
 `;
