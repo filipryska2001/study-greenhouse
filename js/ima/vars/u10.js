@@ -21,7 +21,7 @@ Q A model has R² = 0.93 in your sample. For new people it predicts badly. What 
 - Heteroskedasticity | This means that the errors spread in an uneven way.
 - Mediation | This is an effect that goes through a construct in the middle.
 Q In which case do you expect <b>overfit</b> the most?
-! The model should have few people and many ways to follow them.
+! When is it easiest to learn the luck of a sample? Compare the people with the predictors.
 + 30 people and 12 predictors | A big model and few people: it can learn every bit of luck.
 - 2,000 people and 3 predictors | Many people and a small model are safe.
 - 500 people and 2 predictors | Many people and a small model are safe.
@@ -69,6 +69,7 @@ Q Your R² is 0.91. Which sentence belongs in an <b>honest</b> report?
 
 @10-r2vsq2 ! Which people does R² look at?
 Q Which number tells you how well the model explains the people you <b>already have</b>?
+! Three of these have another job: new people, luck, or a choice between models.
 + R² | It uses the same people for building and checking.
 - Q²predict | It is about people the model has not seen.
 - BIC |
@@ -84,11 +85,11 @@ Q R² is 0.60. A friend says: "So we can predict new customers well." What do yo
 - Yes, R² is about new people | It is about the people in your sample.
 - No, R² must be 1 for this | It never has to be 1. You need another check.
 - No, 0.60 is weak | 0.60 is between moderate and substantial. But this is not the point.
-Q Why is it <b>easier</b> to explain old people than new people?
+Q Why is it <b>easier</b> to explain the people in your data than new people?
 ! Who was there when the model was built?
-+ The model was built with the old ones | It has already seen their answers.
-- New people always lie when they answer | They do not. The model just does not know them.
-- Old people have more money | "Old" here means: already in the data.
++ The model was built with their answers | It has seen them before.
+- There are always more of them than new people | The number is not the reason. The model has just not seen the new ones.
+- They took more care when they answered | Nothing says this. New people can take the same care.
 - New people have no answers | They have answers. The model has not seen them yet.
 Q Which pair is right?
 + R²: explain. PLSpredict: predict | One looks at the people you have, one at new people.
@@ -98,7 +99,7 @@ Q Which pair is right?
 Q What is <b>1 − R²</b>?
 ! R² is a share between 0 and 1. A share of what?
 + The part that the model does not explain | With R² = 0.60 this is 0.40.
-- The part that works for new people | R² tells you nothing about new people.
+- The part of the model that works only for new people | R² tells you nothing about new people.
 - The p-value | The p-value has nothing to do with this.
 - The number of predictors minus one | R² does not count predictors.
 Q Model A: R² 0.70, bad for new people. Model B: R² 0.55, good for new people. The firm wants to <b>predict next year</b>. Which one?
@@ -108,9 +109,9 @@ Q Model A: R² 0.70, bad for new people. Model B: R² 0.55, good for new people.
 - Both are the same | They are very different for new people.
 - None, R² must be above 0.75 | This is no fixed rule.
 Q You add a useless predictor. What happens to <b>R²</b>?
-! With one more predictor, the model can never fit the old people worse.
+! The program chooses the paths that fit your people best. It may also give the new arrow a path of about 0.
 + It stays the same or goes up a little | This is why R² alone is not enough.
-- It goes down by a large amount | R² never goes down when you add a predictor.
+- It goes down, because the predictor is useless | R² never goes down when you add a predictor.
 - It turns negative | This can happen to Q²predict, not to R².
 - It becomes 1 | For this the model must explain everything.
 Q Which question can you answer with <b>R²</b>?
@@ -123,7 +124,7 @@ Q Which question can you <b>not</b> answer with R²?
 + Will the model work for next year's customers? | R² does not look at new people.
 - Is more than half of the outcome explained? | R² tells you this. You had to find what it <b>cannot</b> answer.
 - How much is left that is not explained? | It is 1 − R². You had to find what R² <b>cannot</b> answer.
-- Is the outcome explained at all? | R² tells you this. You had to find what it <b>cannot</b> answer.
+- Does the model explain anything at all about the outcome? | R² tells you this. You had to find what it <b>cannot</b> answer.
 
 @10-q2 ! What is the simplest guess you can make for a new person?
 Q Q²predict is <b>−0.04</b>. What does this mean?
@@ -173,7 +174,7 @@ Q Which two steps do you take with PLSpredict, in the right order?
 - R² above 0.75? Then: VIF below 3? | These are other checks.
 - Alpha above 0.70? Then: AVE above 0.50? | These are checks of the questions.
 Q Q²predict 0.25 and Q² from <b>blindfolding</b>: which one do the newer books use?
-! Look at the word in the middle: which one is about new people?
+! One of the two is the older check. Which tool did you learn for new people?
 + Q²predict | It comes from PLSpredict and is about new people.
 - Q² from blindfolding | You still see it in older articles.
 - Both must be the same | They are two different numbers.
@@ -256,11 +257,11 @@ Q Two models for the same outcome: BIC <b>12</b> and BIC <b>−3</b>. Which one 
 + The one with −3 | It is the lowest.
 - The one with 12 | It is higher. For BIC the lowest wins.
 - None, BIC must be 0 | BIC does not have to be 0.
-- The one with the longer name | Names do not matter.
+- None, because a BIC can never be negative | It can. A minus is normal for BIC.
 Q What does BIC like?
 ! BIC takes something away for each arrow. What does it want to see for this price?
 + Models that explain a lot with few arrows | Good and simple.
-- Models with as many arrows as possible | Each extra arrow makes BIC worse if it does not help.
+- Models with as many arrows and predictors as possible | Each extra arrow makes BIC worse if it does not help.
 - Models with a high VIF | A high VIF is a problem.
 - Models for different outcomes | BIC compares models for the <b>same</b> outcome.
 Q Which models may you compare with BIC?
@@ -273,7 +274,7 @@ Q BIC of one single model is <b>−120</b>. What does it tell you?
 ! BIC is a number for a comparison. How many models do you have here?
 + Nothing alone, you need a second model to compare | BIC is only for comparing.
 - The model is good | You need another model to say this.
-- The model is bad, because it is negative | A minus is normal for BIC.
+- The model is bad, because a good model has a BIC above 0 | A minus is normal for BIC.
 - The model explains 120% | BIC is not a share.
 Q Model A: R² 0.52, BIC −88. Model B, with four more arrows: R² 0.53, BIC −71. Which one do you choose?
 + Model A | It has the lower BIC. The four extra arrows bring almost nothing.
@@ -281,10 +282,10 @@ Q Model A: R² 0.52, BIC −88. Model B, with four more arrows: R² 0.53, BIC �
 - Model B, −71 is lower than −88 | −88 is lower, because it is further below zero.
 - You cannot say | BIC is made for this.
 Q What do the letters <b>BIC</b> stand for?
-! One word is the name of a man, Bayes. The last word means "rule".
+! The first word comes from the name of a person. The last word means "rule".
 + Bayesian information criterion | It is one number to compare models.
-- Best in class | This is a joke. But the lowest BIC is the best in the group.
-- Big index of construct | This does not exist.
+- Bootstrapped information criterion | Close, but the BIC does not need any bootstrapping.
+- Basic index of constructs | This does not exist.
 - Basic inner coefficient | This does not exist.
 Q Sort from best to worst: BIC −10, −95, −50.
 + −95, −50, −10 | The lowest is the best.
@@ -293,7 +294,7 @@ Q Sort from best to worst: BIC −10, −95, −50.
 - −95, −10, −50 | −50 is lower than −10.
 Q A theory says that an arrow should be there, and another theory says that it should not. How can BIC help?
 + Run both models and take the one with the lower BIC | You let the two theories compete.
-- Take the model with the arrow, more is better | BIC looks if the arrow is worth it.
+- Take the model with the arrow, because more arrows explain more | They do. But BIC also asks if the arrow is worth it.
 - Take the average of both models | You must choose one.
 - Delete the outcome | You need the same outcome in both.
 Q Your friend chooses the model with BIC <b>−15</b> and not the one with −60, "because 15 is lower than 60". What went wrong?
@@ -308,13 +309,13 @@ Q You expected a plus, but the path from "joy" to loyalty is <b>−0.25</b>. "Jo
 + The VIF | With strong overlap a path can get the wrong sign.
 - The BIC | BIC compares several models for the same outcome. That is not what is asked here.
 - The number of folds | This belongs to PLSpredict.
-- The names of the constructs | They do not change the sign.
+- The R² of loyalty | It shows how much is explained in total, not why one sign is wrong.
 Q Which check comes <b>first</b> in the structural model?
 ! Something can make all the paths wrong. You want to know this before you read them.
 + Overlap of the predictors (VIF) | With strong overlap you cannot trust the paths.
 - f² | You need paths that you can trust first.
 - PLSpredict | This comes near the end.
-- Comparing models with BIC | This comes last.
+- Comparing the model with other models (BIC) | This comes last.
 Q The VIF of two predictors is <b>6.5</b>. What about their paths?
 + You cannot trust the single paths | 5 or more is a real problem.
 - They are very exact | They are shaky, because the model cannot tell the two apart.
@@ -335,7 +336,7 @@ Q Two predictors overlap strongly. Which number can still look <b>good</b>?
 Q "Trust" and "satisfaction" both point at loyalty. VIF = 5.9. What is a possible solution?
 ! The two may be nearly the same thing for people. What could you do with them?
 + Join them into one construct, if this makes sense | Then nothing is double.
-- Add "joy" as a third construct next to them | This gives you even more overlap.
+- Add "joy" as a third construct, so that the VIF gets lower | This gives you even more overlap.
 - Delete loyalty | It is the outcome. You want to explain it.
 - Turn the arrows around | This does not remove the overlap.
 Q In which case do you need <b>no</b> VIF check in the structural model?
@@ -348,7 +349,7 @@ Q You also know the VIF from unit 9. What does it compare <b>here</b>?
 ! In unit 9 it was about the boxes of one circle. Here you are in the inner model.
 + Constructs that point at the same outcome | In unit 9 it was the questions of one construct.
 - People from two countries | VIF never compares people.
-- The questions of one formative construct | This was unit 9. Here you look at the arrows between constructs.
+- The questions that build one formative construct | This was unit 9. Here you look at the arrows between constructs.
 - Two models for the same outcome | For this you use BIC.
 Q Price and quality overlap (VIF 7). Price gets +0.30 and quality −0.10. What do you write?
 + That the two paths cannot be trusted because of the overlap | First solve the overlap, then read the paths.
@@ -357,7 +358,7 @@ Q Price and quality overlap (VIF 7). Price gets +0.30 and quality −0.10. What 
 - That the sample was too big | This has nothing to do with it.
 Q Why can overlap turn a plus into a <b>minus</b>?
 + The model cannot see which of the two does the work | It may give one too much and take it back from the other.
-- The VIF is subtracted from the path at the end | The VIF is only a warning. It changes nothing.
+- The program takes the VIF away from the path at the end | The VIF is only a warning. It changes nothing.
 - The people changed their minds | The answers stay the same.
 - The program shows random signs | It calculates. But with overlap the result is shaky.
 
@@ -406,19 +407,19 @@ Q A smoke alarm rings also when there is no fire, and is silent when there is on
 Q Your teacher asks: "How good is your model?" Which answer is best?
 ! A good answer says how much you explain and if it works for others.
 + "R² is 0.52, and it predicts new people better than the linear model." | You explain two different and useful things.
-- "GoF is 0.40, and this is above the limit that the old books give." | This index cannot spot bad models.
+- "GoF is 0.40, and this is above the limit of 0.36 that the old books give." | This index cannot spot bad models.
 - "All arrows are drawn." | This says nothing about how good it is.
 - "The VIF is 2." | This is good, but it only tells you that there is little overlap.
 Q "We leave out the GoF." How do you explain this in <b>one</b> sentence?
 ! The reader wants a reason from research, not from your work.
 + "Studies showed that it cannot tell good models from bad ones." | This is the real reason.
 - "It did not look good in our study, so we did not show it." | Never leave out a number because you do not like it.
-- "We had no space." | This is not a reason.
-- "We forgot it." | You left it out for a good reason.
+- "Our R² is higher than the GoF, so we show only the R²." | The size is not the reason, and you may not compare the two.
+- "The GoF is only for small samples." | The size of the sample is not the problem.
 Q What about <b>Q² from blindfolding</b>, another old check?
 ! This one is about prediction. Which newer tool has the same job?
 + The newer books use PLSpredict in its place | You still see it in older articles.
-- It is the newest check | It is an older one.
+- It is the newest check, so use it and not PLSpredict | It is the older one of the two.
 - It is the same number as the old GoF | It is another number. Above 0 was good.
 - It tests the overlap | This is the VIF.
 `;

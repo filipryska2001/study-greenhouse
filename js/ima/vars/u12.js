@@ -21,7 +21,7 @@ Q What does <b>importance</b> mean in an IPMA?
 ! It is about how much the outcome moves when this construct moves, over all ways.
 + The total effect on the outcome | Direct effect plus indirect effects.
 - The average score from 0 to 100 | This is performance.
-- What the boss likes | It comes from the model and not from the boss.
+- The number of people who find it important | It comes from the paths of the model. You do not ask people for it.
 - The p-value | It does not tell you how much something matters.
 Q What does <b>performance</b> mean in an IPMA?
 ! It says how good the firm is today. Where do you see this: in the arrows or in the answers?
@@ -67,11 +67,13 @@ Q A performance of <b>100</b>. What does this mean?
 
 @12-mga ! You need a p-value for the difference.
 Q Path in Spain 0.40, in Norway 0.22. The p-value <b>of the difference</b> is 0.02. What do you say?
+! Compare this p-value with the normal level of 5%. Which question does it answer?
 + The paths are really different | 0.02 is below 0.05, and you tested the difference itself.
 - The paths are the same | p is small, so luck is not a good explanation.
 - The effect in Norway is not significant | You are not told this. The p-value is for the difference.
 - Spain has more people | You are not told this.
 Q Path in Spain 0.40, in Norway 0.22. The p-value <b>of the difference</b> is 0.31. What do you say?
+! Compare this p-value with the normal level of 5%. Which question does it answer?
 + You cannot say that the countries differ | A gap like this can easily come from luck.
 - The effect is stronger in Spain, 0.40 is bigger | It is bigger in your sample, but this can be luck.
 - The effect in both countries is 0 | The p-value is for the difference and not for the paths.
@@ -95,6 +97,7 @@ Q In 1,000 mixed rounds only <b>8</b> had a gap as big as yours. What does this 
 - You need 992 more people | It is about rounds and not about people.
 - The paths are both 0 | It is about the gap between them.
 Q Path in A: p = 0.04. Path in B: p = 0.06. A friend says: "So the groups are different." What do you say?
+! How far apart are 0.04 and 0.06? And do they say anything about the gap between the two paths?
 + 0.04 and 0.06 are nearly the same, so test the difference | One is just below and one just above the limit.
 - Right, because only the path in country A is significant | This does not show a difference.
 - Right, 0.06 is bigger | You must compare the paths and not the p-values.
@@ -114,9 +117,9 @@ Q What must you check <b>before</b> an MGA?
 Q Poland has 40 people, Germany 900. The path 0.20 is significant only in Germany. What is a likely reason?
 ! Think of power. Which group makes a small effect harder to see?
 + There are too few people in Poland | The same path can be missed in a small group.
-- Polish people have no trust | A path is not about how much trust there is.
-- 0.20 is not the same as 0.20 | The path is the same. The number of people is not.
-- German people are more honest | Nothing in the data says this.
+- People in Poland trust less on average | A path is not about how much trust there is.
+- The path is stronger in Germany | It is 0.20 in both. The number of people is not the same.
+- The questions had other words in Poland | Maybe, but nothing here says this. The number of people is enough to explain it.
 Q How do you write the result of an MGA in a careful way?
 + "The effect is stronger in Spain (difference 0.18, p = 0.02)." | You give the difference and its p-value.
 - "The effect is significant in Spain and not in Norway, so they differ." | This does not test the difference.
@@ -126,12 +129,12 @@ Q How do you write the result of an MGA in a careful way?
 @12-micom ! Remember "equivalence" from unit 1.
 Q Why must you run MICOM <b>before</b> you compare two countries?
 + Else you may compare two different things | The questions could mean something else in the other country.
-- Else the program does not start | It starts, but the result can be wrong.
+- Else the program cannot calculate the paths of both groups | It can, but the result can be wrong.
 - Else you have too few people | MICOM does not change the number of people.
 - Else the paths are not significant | MICOM does not change the paths.
 Q What is <b>measurement invariance</b>?
 + The construct is measured in the same way in both groups | Then you can compare.
-- All the people in both groups give the same answers | People can answer in very different ways.
+- All the people in both groups give the same answers to the questions | People can answer in very different ways.
 - The result never changes | It is about two groups and not about time.
 - Both groups have the same size | The size may be different.
 Q In step 1 of MICOM (<b>configural</b>) you check if …
@@ -147,11 +150,11 @@ Q In step 2 of MICOM (<b>compositional</b>) you check if …
 - both groups have the same average and spread | This is step 3.
 - both groups are equally big | This is not a part of MICOM.
 Q In step 3 of MICOM you check if …
-! "Mean" and "variance" are two words from unit 3. This step looks at them.
+! Step 1 was about the questions, step 2 about how the construct is built. What else can be different between two groups?
 + averages and spread are about the same in both groups | You need this only if you want to pool the data.
 - both groups got the same questions | This is step 1.
 - the construct is built in the same way | This is step 2.
-- the path from trust to loyalty is the same | This is MGA.
+- the path from trust to loyalty is the same in both groups | This is MGA.
 Q Germans clean missing answers by deleting people, the Polish team fills in the mean. Which step of MICOM is <b>broken</b>?
 ! The two teams did not work in the same way before they calculated. Which step looks at this?
 + Step 1 | Both groups need the same rules for the data.
@@ -167,18 +170,19 @@ Q "Service" in Denmark means fast, in Italy it means friendly. Which method find
 Q MICOM fails at step 2. What do you do?
 ! Step 2 says that the construct is not the same thing in both countries.
 + Do not compare the paths | You would compare two different things.
-- Compare the paths and be happy | The construct is not the same in both groups.
+- Compare the paths, but say it in the report | Saying it does not help. The construct is not the same in both groups.
 - Pool the data | For this you need all three steps.
 - Delete one country and compare | With one country there is nothing to compare.
-Q Which order is right?
-! First you ask: is it the same thing? Then you ask: is the path different?
-+ MICOM, then MGA | First: may I compare? Then: is there a difference?
-- MGA, then MICOM | You must know first if you may compare.
-- Only MGA | Without MICOM the result can come from the questions.
-- Only MICOM | Then you know that you may compare, but you have not compared yet.
-Q In step 2, the correlation of the two lists of scores is <b>0.999</b>. What does this say?
-! A correlation close to 1 means that both lists say nearly the same. The lists show how the construct is built.
-+ Both groups build the construct in the same way | You want a correlation of about 1.
+Q In step 2, the correlation of the two lists of scores is <b>0.97</b>, and the permutation test gives <b>p = 0.01</b>. What does this say?
+! The test asks: is the correlation really lower than 1? A small p says yes.
++ Step 2 failed, so do not compare the paths | p is below 0.05, so 0.97 is really lower than 1. The construct is not built in the same way.
+- Step 2 is OK, because p is below 0.05 | For a path a small p is what you want. Here it is the other way round: you want 0.05 or higher.
+- Step 2 is OK, because 0.97 is above 0.95 | There is no such limit. The permutation test decides.
+- The paths are different in the two groups | This is a question for MGA. Step 2 looks at how the construct is built.
+Q In step 2, the correlation of the two lists of scores is <b>0.999</b>, and the permutation test gives <b>p = 0.40</b>. What does this say?
+! The test asks: is the correlation really lower than 1? What does a big p say?
++ Both groups build the construct in the same way | 0.999 is not really lower than 1 (p is above 0.05), so step 2 is OK.
+- Step 2 failed, because p is above 0.05 | Here you want a high p. A p below 0.05 would mean that the correlation is really lower than 1.
 - Both groups have the same average on this construct | You see this in step 3.
 - 99.9% of the people agree | It is a correlation of scores.
 - The path is 0.999 | It is not a path.
@@ -194,12 +198,12 @@ Q What is <b>partial</b> invariance?
 + Steps 1 and 2 are OK | You may compare the paths.
 - Only step 1 is OK | Then you may not compare yet.
 - All three steps are OK | This is full invariance.
-- Half of the people answered | It has nothing to do with this.
+- Only one of the two groups is OK | MICOM always compares both groups.
 Q What is <b>full</b> invariance?
 ! "Full" is the opposite of "in part".
 + All three steps are OK | You may compare the paths and also pool the data.
 - Steps 1 and 2 are OK | This is partial invariance.
-- The sample is full | It has nothing to do with this.
+- Both groups have the same number of people | The size is not a part of MICOM.
 - All paths are the same | You test this with MGA.
 Q Step 1 OK, step 2 OK, step 3 <b>not</b> OK. What may you do?
 + Compare the paths, but not pool the data | This is partial invariance.
@@ -210,7 +214,7 @@ Q Why do you need <b>step 3</b> to pool the data?
 ! In one file, nobody sees who comes from where. What happens if one country always gives higher numbers?
 + A gap between the countries could look like an effect | If one country gives higher answers everywhere, links appear that are not there.
 - The file gets too big | The size of the file is no problem.
-- The names of the people must be the same in both files | Names play no role.
+- The paths must be the same in both countries | You test this with MGA.
 - Step 3 makes the averages equal | It only checks them.
 Q Denmark has a higher average of trust than Greece. Steps 1 and 2 are OK. May you compare the <b>paths</b>?
 ! Which step is about averages? Do you need this step for paths?
@@ -229,7 +233,7 @@ Q "Pooling" means …
 + to put the data of both groups in one file | For this you need full invariance.
 - to compare the same path in two groups | This is MGA.
 - to delete the bad questions | This is a check of the measurement.
-- to swim with the data | A joke. Here it means to put together.
+- to check the averages and the spread in both groups | This is step 3 of MICOM. You need it before you pool.
 Q You want to run <b>MGA</b>. Which result of MICOM is the least that you need?
 ! MGA compares paths. It does not put the data together.
 + Partial invariance | Steps 1 and 2.
@@ -252,14 +256,14 @@ Q Quality has <b>3 parts</b>. Each part has an arrow to <b>3 outcomes</b>. How m
 Q What is a <b>higher-order construct</b>?
 ! "Order" is like a floor in a house. What stands on the floor below?
 + A big construct made of smaller constructs | For example service quality = speed + kindness + knowledge.
-- A construct with the highest path | It is not about how strong it is.
+- The construct with the strongest path in the model | It is not about how strong it is.
 - The first construct in the model | It is not about the place.
 - A question with a very high loading | It is made of constructs, not of one question.
 Q Which one is a good example of a higher-order construct?
 ! Look for something big that has several parts, and each part is a construct too.
 + "Brand image", made of price image, quality image and style image | Three parts, each with its own questions.
 - "Age", measured with one question | This is one simple fact.
-- "Loyalty", which has three different outcomes in the model | Outcomes are not parts.
+- "Loyalty", a construct that has three different outcomes in the model | Outcomes are not parts.
 - "Germany", with 200 people | This is a group of people.
 Q What do you need <b>first</b> if you want to build a higher-order construct?
 ! The parts must fit together in their meaning. The numbers alone cannot tell you this. What can?
@@ -274,20 +278,21 @@ Q What must you still check when you use a higher-order construct?
 - Only the big one | The small ones need a check too.
 - Nothing | Every construct needs a check.
 Q Your model has 25 arrows, and nobody understands the drawing. What could help?
+! How can you say the same thing with fewer arrows, without losing the outcome?
 + Put parts that belong together into one bigger construct | Then there are fewer arrows.
-- Print it on bigger paper | The model stays just as hard to understand.
+- Show the reader only the arrows that are significant | The reader must see the whole model, also what did not work.
 - Delete the outcome, so that fewer arrows are left | You want to explain it.
 - Add a moderator for each arrow | This makes it even harder.
 Q What do you <b>lose</b> when three parts become one big construct?
 ! Before, each part had its own arrow. What did these arrows tell you?
 + You no longer see the effect of each single part on the outcome | You see only the effect of the big one.
 - Half of the people | The people stay.
-- The questions that you asked about the three single parts | The questions stay.
+- The answers to all the questions about the three single parts | The answers stay.
 - The outcome | The outcome stays.
 Q Speed, kindness and knowledge have a VIF problem as predictors of loyalty. Why can a higher-order construct help?
 ! VIF compares predictors that point at the same outcome. How many are left now?
-+ One construct cannot overlap with itself | The three become one predictor.
-- It deletes the people with high answers | Nobody is deleted.
++ The three become only one predictor | One predictor cannot overlap with itself. (If the big one is formative, still check the VIF of its parts.)
+- It deletes the questions with a high VIF | No question is deleted.
 - It makes loyalty smaller | The outcome stays the same.
 - It makes the VIF bigger | There is less overlap between predictors now.
 Q When is a higher-order construct a <b>bad</b> idea?
@@ -315,6 +320,7 @@ Q What does <b>unobserved heterogeneity</b> mean?
 - Some people did not answer | These are missing answers.
 - The countries are different | You know the countries, so they are not hidden.
 Q What does FIMIX-PLS help you to find out?
+! Three of these belong to other tools. For which one do you have no other tool?
 + How many hidden groups there are | Then you can look at who they are.
 - Which driver to improve first | An IPMA answers this. It shows what is important and how good you are today.
 - If two countries measure the same | This is MICOM.
@@ -346,14 +352,14 @@ Q Why is one model for <b>all</b> customers sometimes wrong?
 ! Are all people moved by the same things? Think of price hunters and brand lovers.
 + Different types can react in different ways | The average fits nobody.
 - A model may never have more than 100 people | There is no such rule.
-- Customers change their names | Names play no role.
+- Every customer needs an own model | Then there would be only one dot for each model.
 - One model has too few arrows | The number of arrows is not the problem.
 Q A path is 0.00 for all people together. You are surprised, because your theory is strong. What could you check?
 ! Something may be there and still not be seen. Think of plus and minus.
 + If there are hidden groups with opposite effects | A plus and a minus can cancel out.
-- If the program is turned on | It gave you a result.
+- If the path changes when you take a level of 10% | The level only changes the judgement. The path stays the same.
 - If 0.00 is above 0.708 | This is the limit for loadings.
-- If the outcome is really a person and not a construct | This makes no sense.
+- If the outcome overlaps with itself, with the VIF | The VIF is about predictors that overlap, not about the outcome.
 Q Which step comes <b>after</b> you have turned hidden groups into known ones?
 ! Now you know who is in which group. What was the tool for known groups?
 + You can compare their paths, for example with MGA | Now you know who belongs where.
@@ -369,13 +375,13 @@ Q Group A: path +0.50. Group B: path −0.50. Both groups have the same size. Wh
 - About −0.50 | This is only group B.
 Q A long guarantee makes careful people buy <b>more</b> and makes bargain hunters buy <b>less</b> (they fear a high price). What will the full sample show?
 + Maybe no effect at all | The two groups pull in opposite directions.
-- A very strong plus | The minus of the second group takes it away.
-- A very strong minus | The plus of the first group takes it away.
+- A strong plus, because the careful people buy more | The minus of the second group takes it away.
+- A strong minus, because the bargain hunters buy less | The plus of the first group takes it away.
 - Two effects | One model for all shows only one number.
 Q "Our effect is not significant, so nobody cares about it." When can this be <b>wrong</b>?
 + When two groups react in opposite ways | Many people care, but the effects cancel out.
-- Never, it is always right | Hidden groups can hide strong effects.
-- When the sample is very big and mixed | A big sample does not solve this.
+- Never, because "not significant" means that nobody cares | Hidden groups can hide strong effects.
+- When the sample is very big | A big sample makes luck smaller. It is not the reason why a real effect is hidden.
 - When p is below 0.05 | Then the effect would be significant.
 Q You find: price has +0.38 for luxury buyers and −0.42 for students. What do you tell the firm?
 ! One group likes a high price, the other one does not. Is one answer good for both?
@@ -416,7 +422,7 @@ Q In which case do hidden groups do the <b>most</b> damage to your result?
 Q Full sample: 0.02, not significant. What do you do before you write "no effect"?
 + Think if there could be different types of people | Tools like FIMIX-PLS can help.
 - Write "strong effect" | You did not find this.
-- Delete people until the effect is significant | This would be cheating.
+- Delete some people, until the effect becomes significant | This would be cheating.
 - Change the level to 50% | This would be cheating.
 
 @12-micomread
@@ -428,7 +434,7 @@ Q Full sample: 0.02, not significant. What do you do before you write "no effect
 * Full invariance | 2 | All three steps are OK. | Full means that all three steps are OK. | This is right, but with full invariance you may also pool.
 * Only step 1 is OK | 0 | The same questions alone are not enough. | You also need step 2 for this. | You need all three steps for this.
 * Built in the same way, but the spread is different | 1 | Only step 3 failed. This is enough for the paths. | A different spread is a problem only for pooling. | For pooling, the spread must be about the same too. It is not.
-* In step 2 the correlation of the scores is only 0.60 | 0 | It should be about 1. So step 2 failed. | For this, the correlation should be about 1. | For this, all three steps must be OK. Step 2 failed.
+* In step 2 the correlation of the scores is only 0.60 (p < 0.001) | 0 | It should be about 1. The small p says that it is really lower. So step 2 failed. | For this, the correlation should be about 1. | For this, all three steps must be OK. Step 2 failed.
 * Steps 1 and 2 OK, and also the same averages and spread | 2 | This is all three steps. | All checks are passed. Nothing stops you. | This is right, but you may do even more: step 3 is OK too.
 
 @12-tool

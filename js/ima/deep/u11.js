@@ -58,7 +58,7 @@ You need two answers: is the indirect effect significant? Is the direct effect s
 - <b>Indirect yes, direct no: indirect-only (full).</b> Everything goes through the mediator. You found the whole reason.
 - <b>Both yes, same sign: complementary (partial).</b> The mediator explains a part. There is more, maybe a second mediator that you did not think of.
 - <b>Both yes, opposite signs: competitive (partial).</b> Two forces pull against each other.
-- <b>Indirect no, direct yes: direct-only.</b> There is an effect, but not through this mediator. Your idea about the "why" was wrong.
+- <b>Indirect no, direct yes: direct-only.</b> There is an effect, but this data does not show a way through this mediator.
 - <b>Both no: no effect.</b>
 
 > <b>Example:</b> service → trust → loyalty. Indirect 0.24 (p = 0.002), direct 0.05 (p = 0.41). Only the indirect one is significant, so it is indirect-only. In words: good service makes people loyal <b>because</b> it makes them trust the firm.
@@ -131,7 +131,7 @@ Its path answers one question: <b>how much does the effect of satisfaction chang
 
 - <b>Plus:</b> the effect gets bigger (when the normal effect is positive).
 - <b>Minus:</b> the effect gets smaller.
-- <b>Not significant:</b> the effect is about the same for everybody. There is no moderation.
+- <b>Not significant:</b> you found no moderation. Maybe the effect is the same for everybody, or the difference is too small to see in this sample.
 
 > <b>Example:</b> advertising → buying is 0.30. The interaction advertising × age is −0.10. So advertising works for people of average age with 0.30, for older people less, and for younger people more.
 
@@ -156,7 +156,7 @@ Taking away a minus means adding. This is where most mistakes happen. Ask yourse
 
 If the moderator has only two groups (for example members and non-members), you can calculate the effect for each group.
 
-<b>Watch out:</b> do not call the simple effect "the main effect". It is only true for people with an average moderator.`],
+<b>Watch out:</b> do not call the simple effect "the main effect". It is only true for people with an average moderator. So test a hypothesis about the direct effect of X on Y in a model <b>without</b> the moderator, and the moderation in a second model with it.`],
     twostage: ['The two-stage approach', `
 To test a moderation you need a new column in your data: X multiplied by the moderator. But X and the moderator are constructs, and each one has several questions. What do you multiply?
 
@@ -177,9 +177,9 @@ A <b>slope plot</b> makes a moderation visible. X is on the bottom (from low to 
 
 You look only at one thing: do the lines have the same <b>steepness</b>?
 
-- <b>Parallel lines:</b> X works in the same way for both groups. No moderation.
+- <b>Parallel lines:</b> X works in the same way for both groups. The plot shows no moderation.
 - <b>One line is steeper:</b> X works more strongly there. Moderation.
-- <b>The lines cross:</b> strong moderation. Sometimes X helps one group and harms the other.
+- <b>The lines cross:</b> this alone does not tell you how strong the moderation is. Look at the difference in steepness. If one line goes up and the other one goes down, X helps one group and harms the other.
 
 > <b>Example:</b> the line for young people goes from 3 to 6. The line for old people goes from 4 to 4.5. Advertising helps a lot with young people and hardly with old people.
 
@@ -202,6 +202,23 @@ Does this arrow have to be significant? No. You leave it in the model even if it
 SmartPLS does this for you when you draw the moderator in the normal way. But if you build the model by yourself, for example in R, you must think of it.
 
 The rule is the same in every regression with an interaction: never put X × M in the model without X and without M.`],
+    modtable: ['How to read a moderation table', `
+A model with a moderator has <b>three lines</b> for the outcome. Each line answers its own question.
+
+- <b>X × moderator (the interaction):</b> does the effect of X change? This is the moderation. Look at its p first.
+- <b>X:</b> how strong is the effect for people with an <b>average</b> moderator? (the simple effect)
+- <b>The moderator:</b> does it also change the outcome by itself? This is not the moderation.
+
+> <b>Example:</b> ads → buying 0.30 (p < 0.001), age → buying 0.05 (p = 0.31), ads × age −0.12 (p = 0.004). The last line is significant and minus. So ads work less well when people get older. One standard deviation above the average age the effect is 0.30 − 0.12 = 0.18, and one below it is 0.42. Age alone does not show an effect on buying. This does not matter for the moderation.
+
+Go through the table in this order:
+
+- Is the interaction significant? If not, write "we found no moderation". Do not write that there is none.
+- Which sign does it have? With a positive effect of X, plus means stronger and minus means weaker.
+- How big is its f²? Use the special limits: 0.005 small, 0.01 medium, 0.025 large.
+- Draw the slope plot, so that the reader can see it.
+
+<b>Watch out:</b> many people read the line of the moderator and call it the moderation. The moderation is always the line with the ×.`],
     modf2: ['Why the f² limits are so small for moderation', `
 f² shows how much R² falls when you take out one arrow. For an interaction term it is almost always tiny. Why?
 
@@ -235,6 +252,6 @@ In the report give one line for each mediation: indirect effect, its interval, d
   },
   of: {
     '11-which': 'which indirect modmean', '11-indirect': 'indirect types', '11-vaf': 'vaf indirect', '11-type': 'types comp', '11-full': 'full types', '11-comp': 'comp types', '11-sobel': 'sobel indirect', '11-multi': 'multi indirect',
-    '11-modmean': 'modmean simple', '11-simple': 'simple modmean', '11-simpleeff': 'simple modmean', '11-twostage': 'twostage direct', '11-slopes': 'slopes simple', '11-direct': 'direct modmean', '11-modf2': 'modf2 modmean', '11-steps': 'steps types',
+    '11-modmean': 'modmean simple', '11-simple': 'simple modmean', '11-simpleeff': 'simple modmean', '11-twostage': 'twostage direct', '11-slopes': 'slopes simple', '11-direct': 'direct modmean', '11-modf2': 'modf2 modmean', '11-steps': 'steps types', '11-modtable': 'modtable simple modf2',
   },
 };

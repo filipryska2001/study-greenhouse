@@ -1,8 +1,12 @@
 // Unit 11: mediation and moderation
-import { mc, mcg, cal, read, order, table, f3, minus, runSteps } from '../kit.js';
+import { mc, mcg, cal, read, order, table, f2, f3, minus, runSteps } from '../kit.js';
 import { pathModel, slopes } from '../figs.js';
 
 const TYPES = ['Complementary', 'Competitive', 'Indirect-only', 'Direct-only', 'No effect'];
+// p-value (two-sided) of a t-value in a big sample
+const pOf = (t) => { const z = Math.abs(t), k = 1 / (1 + 0.2316419 * z); return 2 * 0.3989422804 * Math.exp(-z * z / 2) * k * (0.31938153 + k * (-0.356563782 + k * (1.781477937 + k * (-1.821255978 + k * 1.330274429)))); };
+const P = (p) => (p >= 0.0005 ? f3(p) : '<0.001'), eq = (p) => (p >= 0.0005 ? `= ${f3(p)}` : '< 0.001');
+const m1 = (x) => String(x).replace('-', '−');
 // draws new numbers until all typical mistakes and half-way results are different, so that the student always gets the fitting text
 const apart = (m) => {
   const far = (a, b, k) => Math.abs(a - b) > Math.max(1.7 * 10 ** -k, 0.004 * Math.max(Math.abs(a), Math.abs(b))), half = runSteps(m.steps).slice(0, -1);
@@ -11,15 +15,16 @@ const apart = (m) => {
 const clean = (make) => (r, k) => { let m; for (let i = 0; i < 80; i++) { m = make(r, k); if (apart(m)) break; } return m; };
 // why type k is wrong for a model with indirect effect i (p-value pi) and direct effect d (p-value pd)
 const typeNo = ([i, pi, d, pd, a]) => {
-  const si = pi < 0.05, sd = pd < 0.05, I = f3(pi), D = f3(pd), no = {};
-  const miss = !si && !sd ? `Here both are not (p = ${I} and p = ${D}).` : !si ? `Here the indirect effect is not (p = ${I}).` : `Here the direct effect is not (p = ${D}).`;
+  const si = pi < 0.05, sd = pd < 0.05, I = eq(pi), D = eq(pd), no = {};
+  const miss = !si && !sd ? `Here both are not (p ${I} and p ${D}).` : !si ? `Here the indirect effect is not (p ${I}).` : `Here the direct effect is not (p ${D}).`;
   no[0] = si && sd ? `Complementary means that both effects have the same sign. Here one is plus (${f3(i)}) and one is minus (${minus(f3(d))}).` : `For complementary mediation, both effects must be significant. ${miss}`;
   no[1] = si && sd ? `Competitive means that one effect is plus and the other is minus. Here both are plus (${f3(i)} and ${f3(d)}).` : `For competitive mediation, both effects must be significant and have opposite signs. ${miss}`;
-  no[2] = si ? `"Indirect-only" means that the direct effect is <b>not</b> significant. Here it is significant (p = ${D}).` : sd ? `You mixed up the two effects. The indirect one is not significant (p = ${I}), but the direct one is (p = ${D}).` : `"Indirect-only" needs a significant indirect effect. Here it is not significant (p = ${I}).`;
-  no[3] = sd ? `"Direct-only" means that the indirect effect is <b>not</b> significant. Here it is significant (p = ${I}).` : si ? `You mixed up the two effects. The direct one is not significant (p = ${D}), but the indirect one is (p = ${I}).` : `"Direct-only" needs a significant direct effect. Here it is not significant (p = ${D}).`;
-  no[4] = `"No effect" means that both effects are not significant. Here ${si && sd ? `both are significant (p = ${I} and p = ${D})` : si ? `the indirect effect is significant (p = ${I})` : `the direct effect is significant (p = ${D})`}.`;
+  no[2] = si ? `"Indirect-only" means that the direct effect is <b>not</b> significant. Here it is significant (p ${D}).` : sd ? `You mixed up the two effects. The indirect one is not significant (p ${I}), but the direct one is (p ${D}).` : `"Indirect-only" needs a significant indirect effect. Here it is not significant (p ${I}).`;
+  no[3] = sd ? `"Direct-only" means that the indirect effect is <b>not</b> significant. Here it is significant (p ${I}).` : si ? `You mixed up the two effects. The direct one is not significant (p ${D}), but the indirect one is (p ${I}).` : `"Direct-only" needs a significant direct effect. Here it is not significant (p ${D}).`;
+  no[4] = `"No effect" means that both effects are not significant. Here ${si && sd ? `both are significant (p ${I} and p ${D})` : si ? `the indirect effect is significant (p ${I})` : `the direct effect is significant (p ${D})`}.`;
   delete no[a]; return no;
 };
+const f1 = (x) => x.toFixed(1);
 const MED = { a: [80, 170, 'Quality'], m: [280, 45, 'Satisfaction'], b: [480, 170, 'Loyalty'] };
 
 export default {
@@ -32,7 +37,7 @@ export default {
     { t: 'Mediation: the way through the middle', c: '11-indirect', h: `
       ${pathModel(MED, [['a', 'm', 'a = 0.50'], ['m', 'b', 'b = 0.60'], ['a', 'b', 'direct = 0.15']], { cap: 'Indirect effect = a × b = 0.50 × 0.60 = 0.30', label: 'Quality to Satisfaction to Loyalty, and a direct arrow from Quality to Loyalty' })}
       <ul><li><b>Direct effect</b>: the arrow X → Y.</li><li><b>Indirect effect</b>: a × b, the way through the mediator. You multiply because Y only gets a part (b) of what arrives at the mediator (a).</li><li><b>Total effect</b>: direct + indirect. Here 0.15 + 0.30 = 0.45.</li><li><b>Share</b> that goes through the mediator: indirect ÷ total × 100. Here 0.30 ÷ 0.45 × 100 = 66.7%. (Use it only if both effects have the same sign.)</li></ul>
-      <p>Test the indirect effect with <b>bootstrapping</b>. The old <b>Sobel test</b> needs normal data, but a × b is mostly not normal. It is also weak: it often misses an effect that is really there. So do not use it.</p>` },
+      <p>Test the indirect effect with <b>bootstrapping</b>. The old <b>Sobel test</b> acts as if a × b follows a normal curve. It mostly does not, even when the data is normal. So the test is weak: it often misses an effect that is really there. Do not use it.</p>` },
     { t: 'Five possible results', c: '11-type', h: `
       <p>Ask first: is the <b>indirect</b> effect significant? Then: is the <b>direct</b> effect significant?</p>
       <div class="imatw"><table class="data imat"><tr><th>Indirect</th><th>Direct</th><th>Name</th></tr>
@@ -56,8 +61,9 @@ export default {
       ${slopes([0.3, 0.52], [0.36, 0.88], 'The steeper line: the effect is stronger when switching costs are high. Made-up data.')}
       <ul><li>Use the <b>two-stage approach</b> to build the interaction term. <b>Stage 1</b>: run the model without the interaction and save the score of every person on each construct. <b>Stage 2</b>: multiply the two scores (satisfaction × switching costs) and put the result in the model as the interaction term. It needs only the scores, so it also works with formative constructs.</li>
       <li>Always draw the <b>direct arrow</b> from the moderator to the outcome too. The moderator may also change the outcome by itself. Without this arrow, that part would wrongly go into the interaction.</li>
-      <li>Is the interaction path significant? If not, there is no moderation.</li>
-      <li>Draw the lines (<b>slope plot</b>). Different slopes = moderation. Parallel lines = no moderation.</li>
+      <li>Is the interaction path significant? If not, you found no moderation. A small one may still exist, but your data does not show it.</li>
+      <li>Do you also have a hypothesis about the direct effect of X on Y? Test it first in a model <b>without</b> the moderator. Then add the moderator and test the interaction. With the moderator in the model, the path from X only counts for people with an average moderator.</li>
+      <li>Draw the lines (<b>slope plot</b>). Different slopes = moderation. Parallel lines = no moderation. The p-value tells you if the difference is more than luck.</li>
       <li>f² for moderation is normally tiny. So the limits are lower than the normal ones in unit 10: small from 0.005, medium from 0.01, large from 0.025.</li></ul>` },
   ],
   items: [
@@ -66,22 +72,26 @@ export default {
       return { q: 'Look at the last short sentence in each line, just before the dots. Is the thing named there a mediator or a moderator?', parts: all.map(([label, a, why, no]) => ({ label, o: ['Mediator', 'Moderator'], a, no: { [1 - a]: no }, why })), hint: 'Mediator: X makes M, and M makes Y. Moderator: M makes the effect stronger or weaker.' }; }),
     cal('11-indirect', 'Indirect effect', clean((r) => {
       const a = r.step(0.25, 0.7, 0.01), b = r.step(0.25, 0.7, 0.01), c = r.step(0.05, 0.25, 0.01);
-      return { q: `Quality → satisfaction: <b>${a}</b><br>Satisfaction → loyalty: <b>${b}</b><br>Quality → loyalty (direct): <b>${c}</b><br>How big is the <b>indirect effect</b>?`, label: 'Indirect effect', dp: 3, sheet: [[['Quality → satisfaction', a], ['Satisfaction → loyalty', b], ['Quality → loyalty', c]], ['=B1*B2']], steps: [{ t: 'Multiply the two paths on the way through satisfaction. The result tells how much loyalty changes (in standard deviations) through satisfaction, when quality goes up by one standard deviation', x: `${a} * ${b}` }],
+      return { q: `Quality → satisfaction: <b>${a}</b><br>Satisfaction → loyalty: <b>${b}</b><br>Quality → loyalty (direct): <b>${c}</b><br>How big is the <b>indirect effect</b>?`, label: 'Indirect effect', dp: 3, sheet: [[['Quality → satisfaction', a], ['Satisfaction → loyalty', b], ['Quality → loyalty', c]], ['=B1*B2']], steps: [{ t: 'Multiply the two paths on the way through satisfaction', x: `${a} * ${b}` }],
+        verdict: (v, t) => `When quality goes up by one standard deviation, loyalty goes up by ${t} standard deviations <b>through satisfaction</b>. If this is more than luck, you see it with bootstrapping.`,
         mist: [[a + b, `You added the two paths. The two paths on the way must be <b>multiplied</b>: ${a} × ${b}.`], [a * b + c, `This is the total effect. For the indirect effect, leave out the direct path ${c}: only ${a} × ${b}.`], [a * b * c, `You multiplied all three. The direct path ${c} is not part of the way through satisfaction. Use only ${a} × ${b}.`],
           [c, `This is the direct effect. The indirect effect goes through satisfaction: ${a} × ${b}.`], [a + b + c, `You added all three paths. For the indirect effect, leave out ${c} and multiply the other two: ${a} × ${b}.`]],
         hints: ['The indirect effect is the way through the mediator.', `Way: ${a} (to satisfaction), then ${b} (to loyalty). The direct path ${c} is not part of it.`] }; })),
     cal('11-vaf', 'Share of the indirect effect', clean((r) => {
       const a = r.step(0.35, 0.7, 0.05), b = r.step(0.35, 0.7, 0.05), c = r.step(0.1, 0.3, 0.05);
-      return { q: `The path to the mediator is <b>${a}</b>, from the mediator to the outcome <b>${b}</b>, and the direct effect is <b>${c}</b>. How many percent of the total effect goes through the mediator?`, label: 'Share in %', dp: 1, pct: true, sheet: [[['Path to the mediator', a], ['Mediator to the outcome', b], ['Direct effect', c]], ['=B1*B2', '={1}+B3', '={1}/{2}*100']], steps: [{ t: 'Find the indirect effect', x: `${a} * ${b}` }, { t: 'Find the total effect: add the direct effect', x: `{1} + ${c}` }, { t: 'Divide indirect by total and multiply by 100. The result is the part of the effect that goes through the mediator. The rest is direct', x: '{1} / {2} * 100' }],
+      return { q: `Quality → satisfaction: <b>${a}</b><br>Satisfaction → loyalty: <b>${b}</b><br>Quality → loyalty (direct): <b>${c}</b><br>How many percent of the total effect of quality goes through satisfaction?`, label: 'Share in %', dp: 1, pct: true, sheet: [[['Quality → satisfaction', a], ['Satisfaction → loyalty', b], ['Quality → loyalty', c]], ['=B1*B2', '={1}+B3', '={1}/{2}*100']], steps: [{ t: 'Find the indirect effect', x: `${a} * ${b}` }, { t: 'Find the total effect: add the direct effect', x: `{1} + ${c}` }, { t: 'Divide indirect by total and multiply by 100', x: '{1} / {2} * 100' }],
+        verdict: (v, t) => `${t} of the effect of quality on loyalty goes through satisfaction. The rest (${f1(100 - v)}%) goes directly.`,
         limits: [0, 100, 'Both ways are positive here, so the share must be between 0% and 100%. Your number is not possible.'],
         mist: [[a * b / c * 100, `You divided by the direct effect only. Divide by the <b>total</b> effect: ${a} × ${b} + ${c}.`], [c / (a * b + c) * 100, `This is the share of the direct effect. The question asks for the way through the mediator, so put the indirect effect on top: ${a} × ${b}.`],
           [a * b * 100, `This is only the indirect effect times 100. You must also divide it by the total effect: ${a} × ${b} + ${c}.`], [(a + b) / (a + b + c) * 100, `You added the two paths of the indirect effect. They must be <b>multiplied</b>: ${a} × ${b}.`], [a * b / (a * b + c), 'The division is right, but the question asks for percent. Multiply your number by 100.']],
         hints: ['You need the indirect effect and the total effect.', `Indirect = ${a} × ${b}. Direct = ${c}. Total = both together.`] }; })),
     read('11-type', 'Name the type of mediation', (r) => {
-      const n = ['Model A', 'Model B', 'Model C'], sig = () => r.pick([0.001, 0.004, 0.009, 0.012, 0.021, 0.034]), not = () => r.pick([0.14, 0.23, 0.37, 0.44, 0.52, 0.61]), big = () => r.step(0.17, 0.32, 0.01), tiny = () => r.step(0.02, 0.06, 0.01);
-      const rows = r.shuffle([[big(), sig(), big(), sig(), 0], [big(), sig(), -big(), sig(), 1], [big(), sig(), tiny(), not(), 2], [tiny(), not(), big(), sig(), 3], [tiny(), not(), tiny(), not(), 4]]).slice(0, 3);
-      const W = ['Both are significant and have the same sign.', 'Both are significant, but one is plus and the other minus.', 'Only the indirect effect is significant. This is also called full mediation.', 'Only the direct effect is significant. So there is no mediation.', 'Both effects are not significant.'];
-      return { q: 'The level is 5%. Which type is each model?', table: table(['', 'Indirect', 'p (indirect)', 'Direct', 'p (direct)'], rows.map((x, i) => [n[i], f3(x[0]), f3(x[1]), f3(x[2]), f3(x[3])])), parts: rows.map((x, i) => ({ label: n[i], o: TYPES, a: x[4], no: typeNo(x), why: W[x[4]] })), hint: 'First: is the indirect effect significant? Then: is the direct one? If both are, compare the signs.' }; }),
+      // p is worked out from the effect and its standard error. All standard errors are about the same, as in one sample
+      const n = r.shuffle(['Quality → Satisfaction → Loyalty', 'Service → Trust → Loyalty', 'Design → Satisfaction → Loyalty']), se = r.step(0.05, 0.065, 0.001), P2 = (b) => pOf(b / (se * r.step(0.9, 1.15, 0.01)));
+      const draw = (ok, lo, hi) => { for (;;) { const b = r.step(lo, hi, 0.01), p = P2(b); if (ok ? p < 0.045 : p > 0.055 && p < 0.85) return [b, p]; } }, sig = () => draw(1, 0.11, 0.32), not = () => draw(0, 0.02, 0.1), minus1 = ([b, p]) => [-b, p];
+      const rows = r.shuffle([[...sig(), ...sig(), 0], [...sig(), ...minus1(sig()), 1], [...sig(), ...not(), 2], [...not(), ...sig(), 3], [...not(), ...not(), 4]]).slice(0, 3);
+      const W = ['Both are significant and have the same sign.', 'Both are significant, but one is plus and the other minus.', 'Only the indirect effect is significant. This is also called full mediation.', 'Only the direct effect is significant. So you found no mediation.', 'Both effects are not significant. So you found no effect.'];
+      return { q: 'You tested three possible mediations. "Direct" is the arrow from the first construct straight to the last one. The level is 5%. Which type is each one?', one: 'The level is 5%. Which type of mediation is <b>{x}</b>?', table: table(['', 'Indirect', 'p (indirect)', 'Direct', 'p (direct)'], rows.map((x, i) => [n[i], f3(x[0]), P(x[1]), f3(x[2]), P(x[3])])), parts: rows.map((x, i) => ({ label: n[i], o: TYPES, a: x[4], no: typeNo(x), why: W[x[4]] })), hint: 'First: is the indirect effect significant? Then: is the direct one? If both are, compare the signs.' }; }),
     mc('11-full', 'The indirect effect is significant, the direct effect is not. What does it mean?', 'The effect goes only through the mediator', [
       ['There is no mediation in this model at all', 'The indirect effect <b>is</b> the way through the mediator. It is significant, so there is mediation.'],
       ['The mediator works against the direct effect', 'This would be competitive mediation. For this, both effects must be significant and have opposite signs. Here the direct effect is not significant.'],
@@ -93,10 +103,10 @@ export default {
       ['No mediation at all', 'The indirect effect is significant, so there is mediation. The minus sign only tells you which type it is.']],
       'The two effects pull in opposite directions. In total they nearly cancel out: 0.22 − 0.18 = 0.04. So a small total effect can hide a lot.', 'Look at the signs.'),
     mc('11-sobel', 'How should you test an indirect effect in PLS-SEM?', 'With bootstrapping', [
-      ['With the Sobel test', 'The Sobel test needs normal data, but two paths multiplied (a × b) do not follow a normal curve. So it often misses a real effect.'],
+      ['With the Sobel test', 'The Sobel test acts as if a × b follows a normal curve. It mostly does not, even when the data is normal. So the test often misses a real effect.'],
       ['With the Kaiser rule', 'The Kaiser rule tells you how many factors to keep in a factor analysis. It does not test an effect.'],
       ['With blindfolding', 'Blindfolding was used to get the old Q², a number about prediction. It does not test if an effect is significant.']],
-      'Bootstrapping needs no normal data. Then you look at whether zero is in the interval of a × b.', 'It is the same tool as for the paths.'),
+      'Bootstrapping needs no normal curve. Then you look at whether zero is in the interval of a × b.', 'It is the same tool as for the paths.'),
     mc('11-multi', 'You think quality works through trust and through satisfaction. How do you test this?', 'Put both mediators in one model', [
       ['Make two models, one per mediator', 'Trust and satisfaction overlap. If you test them one by one, each takes credit for the work of the other. Put both in the same model.'],
       ['Test only the stronger mediator', 'Then you learn nothing about the second one. And the stronger one can take credit for work that the second one does.'],
@@ -109,7 +119,8 @@ export default {
       'A plus sign: when the moderator goes up, the effect of satisfaction on loyalty gets stronger.', 'Turn up the moderator. What happens to the effect?'),
     cal('11-simple', 'Effect at a high or low moderator', clean((r) => {
       const p = r.step(0.25, 0.55, 0.01), i = r.pick([-0.12, -0.09, -0.07, 0.08, 0.11, 0.14]), up = r.chance(0.5), s = up ? 1 : -1, I = i < 0 ? `(${i})` : i, todo = `${p} ${up ? '+' : '−'} ${String(I).replace('-', '−')}`;
-      return { q: `Satisfaction → loyalty (simple effect): <b>${p}</b><br>Interaction with switching costs: <b>${String(i).replace('-', '−')}</b><br>How strong is the effect of satisfaction for customers with switching costs one standard deviation <b>${up ? 'above' : 'below'}</b> average?`, label: 'Effect of satisfaction', dp: 2, sheet: [[['Simple effect', p], ['Interaction', i]], [up ? '=B1+B2' : '=B1-B2']], steps: [{ t: `${up ? 'Add the interaction, because the moderator is above average' : 'Take away the interaction, because the moderator is below average'}`, x: `${p} ${up ? '+' : '-'} ${I}` }],
+      return { q: `Satisfaction → loyalty (simple effect): <b>${p}</b><br>Interaction with switching costs: <b>${String(i).replace('-', '−')}</b><br>How strong is the effect of satisfaction for customers with switching costs (the trouble to change to another firm) one standard deviation <b>${up ? 'above' : 'below'}</b> average?`, label: 'Effect of satisfaction', dp: 2, sheet: [[['Simple effect', p], ['Interaction', i]], [up ? '=B1+B2' : '=B1-B2']], steps: [{ t: `${up ? 'Add the interaction, because the moderator is above average' : 'Take away the interaction, because the moderator is below average'}`, x: `${p} ${up ? '+' : '-'} ${I}` }],
+        verdict: (v, t) => `So for these customers the effect of satisfaction is ${v > p ? 'stronger' : 'weaker'} (${t}) than for customers with average switching costs (${f2(p)}).`,
         mist: [[p - s * i, up ? `You went the wrong way. Above average means that you <b>add</b> the interaction, with its own sign: ${todo}.` : `You went the wrong way. Below average means that you <b>take away</b> the interaction, with its own sign: ${todo}.`], [p * i, `You multiplied the two numbers. For one standard deviation you ${up ? 'add the interaction' : 'take the interaction away'}: ${todo}.`],
           [p, `This is the effect for <b>average</b> switching costs. The question asks for one standard deviation ${up ? 'above' : 'below'} average. So ${up ? 'add the interaction' : 'take the interaction away'} once: ${todo}.`], [p * (1 + s * i), `You used the interaction like a percentage of the effect. It is not a percentage. ${up ? 'Add it' : 'Take it away'} directly: ${todo}.`]],
         hints: ['The simple effect is true for an average moderator. The interaction says how much it changes per standard deviation.', `Simple effect = ${p}. Interaction = ${String(i).replace('-', '−')}. One standard deviation ${up ? 'above: add it' : 'below: take it away'}. ${i < 0 ? (up ? 'It is a minus number, so the effect gets smaller.' : 'It is a minus number, and taking away a minus number means adding. So the effect gets bigger.') : (up ? 'It is a plus number, so the effect gets bigger.' : 'It is a plus number, so the effect gets smaller.')}`] }; })),
@@ -135,13 +146,32 @@ export default {
       'Without this arrow, the interaction term also takes the direct effect of the moderator, and looks too strong.', 'What else could the moderator do by itself?'),
     mcg('11-modf2', 'f² of a moderator', (r) => {
       const [v, k] = r.pick([[r.step(0.006, 0.009, 0.001), 0], [r.step(0.011, 0.018, 0.001), 1], [r.step(0.027, 0.048, 0.001), 2]]), N = ['Small', 'Medium', 'Large'], L = [0.005, 0.01, 0.025];
-      return { q: `The interaction term has <b>f² = ${v}</b>. Use the special guide for moderation. What size is it?`, right: N[k], wrong: [...N.map((x, i) => [x, i > k ? `"${x}" starts at ${L[i]}, and ${v} is below this. Look carefully at the zeros after the point.` : `"${x}" ends at ${L[i + 1]}, and ${v} is above this.${k === 2 ? ' Maybe you used the normal guide, where the limits are much higher.' : ''}`]).filter((_, i) => i !== k),
-        ['No effect, below 0.02', v < 0.02 ? `You used the normal guide, where an effect starts at 0.02. For moderation it starts at 0.005, and ${v} is above this.` : `${v} is above 0.02, not below. And 0.02 is from the normal guide. For moderation an effect starts at 0.005.`]], why: 'For moderation: 0.005 small, 0.01 medium, 0.025 large. These effects are normally tiny.', hint: 'For moderation, small starts at 0.005, medium at 0.01 and large at 0.025.' }; }),
+      return { q: `The interaction term "satisfaction × price" has <b>f² = ${v}</b> for loyalty. Use the special guide for moderation. What size is it?`, right: N[k], wrong: [...N.map((x, i) => [x, i > k ? `"${x}" starts at ${L[i]}, and ${v} is below this. Look carefully at the zeros after the point.` : `"${x}" ends at ${L[i + 1]}, and ${v} is above this.${k === 2 ? ' Maybe you used the normal guide, where the limits are much higher.' : ''}`]).filter((_, i) => i !== k),
+        ['No effect, below 0.02', v < 0.02 ? `You used the normal guide, where an effect starts at 0.02. For moderation it starts at 0.005, and ${v} is above this.` : `${v} is above 0.02, not below. And 0.02 is from the normal guide. For moderation an effect starts at 0.005.`]], why: `${v} is ${['from 0.005 but below 0.01', 'from 0.01 but below 0.025', '0.025 or more'][k]}. For moderation: 0.005 small, 0.01 medium, 0.025 large. These effects are normally tiny.`, hint: 'For moderation, small starts at 0.005, medium at 0.01 and large at 0.025.' }; }),
     order('11-steps', 'Test a mediation', 'Put the steps in the right order.', ['Explain the mediator with theory', 'Check the measurement models', 'Bootstrap the indirect effect', 'Look at the direct effect', 'Name the type of mediation'], 'Without good measures you cannot trust the test. And you need both effects to name the type.', 'Theory comes first. The indirect effect comes before the direct one.', [
       [0, 1, 'Theory comes first. You need a good reason why this construct stands in the middle, before you look at any numbers.'],
       [1, 2, 'Check the measurement models before you test an effect. If the questions are bad, you cannot trust the test.'],
       [2, 3, 'Test the indirect effect before the direct one. The indirect effect tells you if there is mediation at all. The direct effect then tells you which type.'],
       [3, 4, 'Name the type at the end. You can do this only when you know both effects, the indirect and the direct one.']]),
+    read('11-modtable', 'Read a moderation table', (r) => {
+      // p and f² come from the path, its standard error and the number of people, so all the numbers fit together
+      const N = r.pick([300, 400, 600]), se = Math.sqrt(0.55 / N), line = (b) => { const t = b / (se * r.step(1, 1.15, 0.01)); return [b, pOf(t), t * t / (N - 4)]; };
+      const s = r.chance(0.5) ? 1 : -1, sg = r.chance(0.65), draw = (ok, lo, hi, w = 1) => { for (;;) { const x = line(w * r.step(lo, hi, 0.01)); if (ok ? x[1] < 0.045 : x[1] > 0.056 && x[1] < 0.8) return x; } };
+      const b = draw(1, 0.28, 0.48), own = r.chance(0.5) ? draw(1, 0.09, 0.24) : draw(0, 0.02, 0.09), i = sg ? draw(1, 0.08, 0.16, s) : draw(0, 0.02, 0.09, s), rows = [b, own, i];
+      const f = f3(i[2]), lv = +f < 0.005 ? 0 : +f < 0.01 ? 1 : +f < 0.025 ? 2 : 3, L = ['below 0.005', 'from 0.005, but below 0.01', 'from 0.01, but below 0.025', '0.025 or more'], I = i[0] < 0 ? `(${m1(f2(i[0]))})` : f2(i[0]);
+      const up = b[0] + i[0], all = [[up, ''], [b[0] - i[0], `This is for one standard deviation <b>below</b> average. Above average you add the interaction: ${f2(b[0])} + ${I}.`], [b[0], `${f2(b[0])} is the effect for <b>average</b> switching costs. For one standard deviation above, add the interaction: ${f2(b[0])} + ${I}.`]].sort((x, y) => x[0] - y[0]), a = all.findIndex((x) => !x[1]);
+      const which = i[0] > 0 ? 0 : 1, H = ['High switching costs', 'Low switching costs', 'No clear difference'];
+      return { q: `You asked ${N} customers. Switching costs = the trouble to change to another firm. The level is 5%. For the f² of an interaction, small starts at 0.005, medium at 0.01 and large at 0.025. What does this table tell you?`,
+        table: table(['Arrow to loyalty', 'Path', 'p-value', 'f²'], ['Satisfaction', 'Switching costs', 'Satisfaction × switching costs'].map((x, k) => [x, f3(rows[k][0]), P(rows[k][1]), f3(rows[k][2])])), parts: [
+          { label: 'For which customers does satisfaction matter more?', o: H, a: sg ? which : 2,
+            no: sg ? { [1 - which]: `You turned it around. The interaction is ${i[0] > 0 ? 'plus, so the effect of satisfaction gets stronger' : 'minus, so the effect of satisfaction gets weaker'} when switching costs go up.`, 2: `Look at the last line: p ${eq(i[1])}. This is below 0.05, so the difference is more than luck.` }
+              : Object.fromEntries([0, 1].map((k) => [k, `Look at p first. In the last line p ${eq(i[1])}. This is above 0.05, so the difference can be luck.`])),
+            why: sg ? `The interaction is significant (p ${eq(i[1])}) and ${i[0] > 0 ? 'plus: when switching costs go up, the effect gets stronger' : 'minus: when switching costs go up, the effect gets weaker'}.` : `The interaction is not significant (p ${eq(i[1])}). So you found no moderation. A small one may still exist, but this data does not show it.` },
+          { label: 'How strong is the effect of satisfaction in this table for customers one standard deviation above average in switching costs?', o: all.map((x) => m1(f2(x[0]))), a, no: Object.fromEntries(all.map((x, k) => [k, x[1]]).filter((x) => x[1])), why: `Simple effect plus interaction: ${f2(b[0])} + ${I} = ${f2(up)}.${sg ? '' : ' But the interaction is not significant, so be careful with this number.'}` },
+          { label: 'How big is the f² of the interaction?', o: ['Below small', 'Small', 'Medium', 'Large'], a: lv, no: Object.fromEntries(['Below small', 'Small', 'Medium', 'Large'].map((x, k) => [k, `"${x}" is ${L[k]}. The f² in the last line is ${f}.`]).filter(([k]) => k !== lv)), why: `${f} is ${L[lv]}.` },
+          { label: 'Do switching costs also change loyalty by themselves?', o: ['Yes', 'Not shown'], a: own[1] < 0.05 ? 0 : 1, no: own[1] < 0.05 ? { 1: `Look at the line "Switching costs". Its p ${eq(own[1])}, and this is below 0.05.` } : { 0: `Look at the line "Switching costs", not at the interaction. Its p ${eq(own[1])}, and this is above 0.05.` },
+            why: own[1] < 0.05 ? `The direct arrow of switching costs is significant (p ${eq(own[1])}). This is an effect of its own. It is not the moderation.` : `The direct arrow of switching costs is not significant (p ${eq(own[1])}). You leave it in the model, so that the interaction stays clean.` }],
+        hint: 'The moderation is in the last line, the one with ×. Look at its p first, then at its sign.' }; }),
   ],
   cards: [
     ['Mediator or moderator: which one is the volume button?', 'Moderator. The mediator is the messenger in the middle.'],
