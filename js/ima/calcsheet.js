@@ -134,7 +134,7 @@ export function explainWith(explain, SheetModel, q, model, typed) {
 globalThis.addEventListener?.('beforeprint', () => {
   const box = document.getElementById('sheet'), rows = box ? [...box.querySelectorAll('.gridwrap table.grid tr')].slice(1) : []; if (!onScreen?.box.isConnected || !rows.length) return;
   const last = Math.max(0, ...Object.entries(onScreen.st.raw || {}).filter(([, v]) => String(v).trim()).map(([c]) => +c.replace(/\D/g, '')));
-  (box.closest('.panel') || box).classList.toggle('imaoff', !last);
+  (box.closest('.panel') || box).classList.toggle('imaoff', !last && box.offsetParent !== null); // with SPSS, SmartPLS or RStudio open the sheet is hidden, and their work must be on the paper
   rows.forEach((tr, i) => tr.classList.toggle('imaoff', i > last));
 });
 

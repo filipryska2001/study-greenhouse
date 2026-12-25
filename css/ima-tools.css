@@ -81,7 +81,7 @@
 /* little room (a phone, or a laptop with the formulas open): a select box in place of the list, so the table gets the full width */
 .pgrw { container-type: inline-size; }
 @container (max-width: 620px) { .pgrep { grid-template-columns: minmax(0, 1fr); } .pgrep nav { display: none; } .pgsel { display: flex; align-items: center; gap: 10px; } .pgres { position: static; } }
-.pgtab { overflow: auto; padding: 6px 12px; max-height: 430px; } .pgtab .pgpiv th, .pgtab .pgpiv td { padding: 6px 7px; font-size: 13px; } .pgtab .pgpiv { min-width: min(100%, 330px); } .pgtab .pgpiv thead th { max-width: 92px; } .pgtab .pgpiv tbody th { overflow-wrap: break-word; min-width: 112px; } .pgar { white-space: nowrap; }
+.pgtab { overflow: auto; padding: 6px 12px; max-height: 430px; } .pgtab .pgpiv th, .pgtab .pgpiv td { padding: 6px 7px; font-size: 13px; } .pgtab .pgpiv { min-width: min(100%, 330px); } .pgtab .pgpiv thead th { max-width: 112px; } .pgtab .pgpiv tbody th { overflow-wrap: break-word; min-width: 112px; } .pgar { white-space: nowrap; }
 .pgcalc { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 14px; margin-top: 12px; } .pgcalc label { flex: 1 1 260px; } .pgcalc input { display: block; margin-top: 4px; font: 14px ui-monospace, Menlo, Consolas, monospace; } .pgcalc output { min-width: 110px; padding: 7px 0; font-weight: 600; }
 /* a low window (a laptop): less space above the table */
 @media (min-width: 701px) and (max-height: 820px) {

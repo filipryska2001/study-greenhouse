@@ -30,12 +30,12 @@ function picker(el, put, last, say) {
 const barHeight = () => { const b = document.getElementById('fbbar'); return b && getComputedStyle(b).position !== 'static' ? b.offsetHeight : 0; };
 // the right value, but with fewer decimals (2 or more)
 const rounded = (a, b) => typeof a === 'number' && a !== 0 && [2, 3, 4, 5, 6].some((d) => Math.abs(a - +a.toFixed(d)) < 1e-12 && Math.abs(a - b) <= 0.5 * 10 ** -d + 1e-12);
-// brackets around each part of a line that has + or -: the lines that then give one of the numbers in want. ev(text) → number
+// brackets around each part of a line that has + or -: the lines that then give one of the numbers in want: [line, is a power next to the new brackets]. ev(text) → number
 function brackets(src, ev, want) {
-  const t = [...src.matchAll(/\d+\.?\d*|[A-Za-z_][\w.]*|\*\*|[-+*/^(),]/g)].map((m) => [m[0], m.index, m.index + m[0].length]), out = new Set(); if (t.length > 40) return [];
+  const t = [...src.matchAll(/\d+\.?\d*|[A-Za-z_][\w.]*|\*\*|[-+*/^(),]/g)].map((m) => [m[0], m.index, m.index + m[0].length]), out = new Map(); if (t.length > 40) return [];
   for (let i = 0; i < t.length; i++) for (let j = i + 2, sign = false; j < t.length; j++) {
     let deep = 0; if (/^[-+]$/.test(t[j - 1][0])) sign = true; if (!sign || t.slice(i, j + 1).some(([x]) => (deep += x === '(' ? 1 : x === ')' ? -1 : 0) < 0) || deep) continue;
-    const s = `${src.slice(0, t[i][1])}(${src.slice(t[i][1], t[j][2])})${src.slice(t[j][2])}`; let v; try { v = ev(s); } catch (_) { continue; } if (want.some((w) => close(v, w))) out.add(s);
+    const s = `${src.slice(0, t[i][1])}(${src.slice(t[i][1], t[j][2])})${src.slice(t[j][2])}`; let v; try { v = ev(s); } catch (_) { continue; } if (want.some((w) => close(v, w))) out.set(s, /(\*\*|\^)\s*$/.test(src.slice(0, t[i][1])) || /^\s*(\*\*|\^)/.test(src.slice(t[j][2])));
   }
   return [...out];
 }
@@ -55,8 +55,8 @@ function compare(q, made, data, codes, word, parts, mend) {
   if (!at[end]) { // are only the brackets missing? Said only when exactly one place gives the right number
     const want = [q.steps[at.findIndex((x) => !x)].v, q.steps[end].v, q.value];
     for (const l of mend.lines) {
-      if (!/[-+]/.test(l.s) || q.steps.some((s) => close(l.v, s.v))) continue; const fix = brackets(l.s, mend.ev, want); if (fix.length !== 1) continue;
-      return `${ticks()}<p><b>Brackets are missing.</b> ${word.slice(3)} does ${/(\*\*|\^)\s*\(|\)\s*(\*\*|\^)/.test(fix[0]) ? 'the power' : 'times and divide'} before plus and minus. Write:</p><p><code>${esc(mend.put(l.n, fix[0]))}</code></p>`;
+      if (!/[-+]/.test(l.s)) continue; const fix = brackets(l.s, mend.ev, q.steps.some((s) => close(l.v, s.v)) ? want.slice(1) : want); if (fix.length !== 1) continue; // 1 / 1 - r2 gives the number of step 1 by chance: then only the end counts
+      return `${q.steps.some((s) => close(l.v, s.v)) ? '' : ticks()}<p><b>Brackets are missing.</b> ${word.slice(3)} does ${fix[0][1] ? 'the power' : 'times and divide'} before plus and minus. Write:</p><p><code>${esc(mend.put(l.n, fix[0][0]))}</code></p>`;
     }
   }
   if (!mine.length && !at.some(Boolean)) return `<p>I do not see a calculation yet. Press <b>Paste the data</b> and start with step 1: ${q.steps[0].t}</p><p>${word}: <code>${esc(codes[0])}</code></p>`;
@@ -229,7 +229,10 @@ function spss({ el, q, st, keep, put, undo }) {
     make.try = () => true;
   });
   const act = {
-    paste: () => { D.load(T.vars); out.push({ log: '* The numbers of the question are in the Data View.' }); cur = [0, 0]; store(); show('data'); rest(`Data pasted: ${T.vars.length} ${T.vars.length === 1 ? 'variable' : 'variables'}.`); if (dlg === 'compute') { const a = box.querySelector('.tv').value, b = box.querySelector('.ne').value; compute(); box.querySelector('.tv').value = a; box.querySelector('.ne').value = b; } },
+    paste: () => {
+      // a column that got another name comes back: the file for the real SPSS then needs a line that makes it again
+      const back = T.vars.filter(([n, ...v]) => v.length === 1 && D.at(n) < 0 && S.log.some((c) => c.startsWith(`RENAME VARIABLES (${n} = `))).map(([n, v]) => `COMPUTE ${n} = ${v}.`); if (back.length) S.log = [...S.log, ...back].slice(-60);
+      D.load(T.vars); out.push({ log: '* The numbers of the question are in the Data View.' }); cur = [0, 0]; store(); show('data'); rest(`Data pasted: ${T.vars.length} ${T.vars.length === 1 ? 'variable' : 'variables'}.`); if (dlg === 'compute') { const a = box.querySelector('.tv').value, b = box.querySelector('.ne').value; compute(); box.querySelector('.tv').value = a; box.querySelector('.ne').value = b; } },
     clear: () => {
       D.flush(); const was = { vars: D.vars, rows: D.rows, out, syn: S.syn, log: S.log, cmp: S.cmp }, fill = (o) => { D.vars = o.vars; D.rows = o.rows; D.wait = []; D.parts.clear(); out = o.out; S.syn = o.syn; S.log = o.log; S.cmp = o.cmp; cur = [0, 0]; shut(); store(); show('data'); stat(''); };
       fill({ vars: [], rows: [], out: [], syn: '', log: [], cmp: ['', ''] }); if (was.vars.length || was.syn.trim() || was.out.length) undo?.('SPSS is empty now.', () => { if (el.isConnected) fill(was); });
