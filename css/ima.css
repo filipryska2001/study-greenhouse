@@ -177,7 +177,7 @@ html.workview .imalesson .exbtns { flex-wrap: wrap; } @media (max-width: 1340px)
   :root[data-course="ima"] .panel { box-shadow: none !important; break-inside: avoid; margin-top: 12px !important; } :root[data-course="ima"] :is(.imadeep, .imatext, .imaq1) { break-inside: auto; }
 }
 .imause { display: none; }
-@media (max-width: 700px) { .imause { display: block; margin: 12px 0 0; } .imause .btn { width: 100%; } }
+@media (max-width: 700px) { .imause { display: block; margin: 12px 0 0; } .imause .btn { width: 100%; justify-content: center; } }
 /* limits and words, my mistakes (js/ima/pages.js): the same columns in every table of the page */
 .imalim table.data { display: table; table-layout: fixed; width: 100%; } .imalim td { overflow-wrap: break-word; line-height: 1.5; }
 .imalim th:nth-child(1) { width: 34%; } .imalim th:nth-child(3) { width: 21%; } .imalim.words th:nth-child(1) { width: 36%; }
