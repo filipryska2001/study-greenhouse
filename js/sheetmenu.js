@@ -18,6 +18,7 @@ export const SHORTCUTS = [
     ['Ctrl + A', 'Select all cells'],
   ]],
   ['Editing', [
+    ['= first', 'Start a new formula in place of the old one (other keys add to what is in the cell you clicked)'],
     ['F2 or double-click', 'Edit the formula inside the cell (one click shows the result; the formula is in the bar on top)'],
     ['Esc', 'Stop editing and keep the old content'],
     ['F4 (in a formula)', 'Lock a reference: A1 → $A$1 → A$1 → $A1'],

@@ -813,7 +813,7 @@ export class SheetView {
       return;
     }
     this.clearRange();
-    this.clickEdit = ref; // clicked with the mouse: typing adds to what is there instead of wiping it
+    this.clickEdit = ref; // clicked with the mouse: typing adds to what is there instead of wiping it (only "=" starts a new formula)
     this.anchor = ref; this.selDragging = true;
     document.addEventListener('mousemove', this.onEdge);
     document.documentElement.classList.add('sheetdrag');
@@ -883,6 +883,7 @@ export class SheetView {
     inp.addEventListener('mousedown', (e) => this.cellDown(e, ref));
     inp.addEventListener('dblclick', () => { this.startEdit(); this.dirty = true; const n = inp.value.length; try { inp.setSelectionRange(n, n); } catch (_) {} }); // like Excel: double-click edits inside the cell (caret at the end, no word selected that the next key would wipe)
     inp.addEventListener('keydown', (e) => this.typeOver(e, inp), true);
+    inp.addEventListener('beforeinput', (e) => { if (e.data === '=' && !this.inEdit && !this.dirty && !this.range) inp.select(); }); // phones do not say which key it is: the same rule as in typeOver
     inp.addEventListener('mouseenter', (e) => { if (!(e.buttons & 1)) return; if (this.dragging) this.dragTo(ref); else if (this.selDragging) this.setRange(this.anchor, ref); });
     inp.addEventListener('input', () => { this.dirty = true; this.inEdit = true; inp.parentElement.classList.add('editing'); this.clearAnts(); this.point = null; this.fbar.value = inp.value; this.suggest(inp); this.highlight(); });
     inp.addEventListener('copy', (e) => this.copyRange(e, false));
@@ -964,7 +965,9 @@ export class SheetView {
   // a cell you clicked on keeps its text and you type at the end (so going back to fix an answer never wipes it)
   typeOver(e, inp) {
     if (this.clickEdit === inp.dataset.ref && !this.range) {
-      // clicked cell: the first letter or Backspace opens the formula, so you add to it or remove one letter (never wipes it)
+      // "=" as the first key starts a new formula in place of the old one, or both would stick together: =A1+B1=A1*B1
+      if (e.key === '=' && !this.inEdit && !this.dirty) { inp.select(); return; }
+      // clicked cell: any other first letter or Backspace opens the formula, so you add to it or remove one letter (never wipes it)
       if (!this.inEdit && !this.dirty && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === 'Backspace')) this.startEdit();
       return;
     }
