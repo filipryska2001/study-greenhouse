@@ -10,6 +10,7 @@ import { lookup } from './lookup.js';
 import { toolOf, toolsHTML, wireTools, howHTML, solution, scriptOf } from './tools.js';
 import { checkCalc, hintsFor, fmt, num, minus, partWhy, orderWhy, xlLine, xlList, xlNote } from './kit.js';
 import { place } from './cells.js';
+import { wireAsk, askQuestion, cellsText } from '../askai.js';
 
 // the course's own stylesheet; wait for it (at most 2 seconds) so that nothing flashes without style
 await new Promise((ok) => {
@@ -348,7 +349,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
   const body = { mc: mcHTML, calc: calcHTML, read: readHTML, order: orderHTML }[q.kind](q);
   const seen = [q.q, q.label, q.table, ...(q.o || []).map((o) => o.t), ...(q.parts || []).flatMap((p) => [p.label, ...p.o]), ...(q.list || [])].join(' ; '); // what stands on the page before the answer
   const card = `<div class="panel imaq1 prose"><p class="imaqt" id="qt">${nb(q.q)}</p>${q.fig || ''}${q.table || ''}${lookup(x.id)}${body}${wordsHTML(imaWords(seen, { before: it.u }))}<div class="imafb" id="fb" role="status"></div></div>`, notes = lesson ? '' : ctx.notesHTML(`ima/${x.id}`);
-  const below = `<div id="hints"></div>${calc ? `<div class="panel solution imasol hidden" id="solution"></div>` : ''}<div id="deep"></div>${calc ? '' : notes}`, report = `<p class="reportrow">${ctx.reportButton()}</p>`;
+  const below = `<div id="askai"></div><div id="hints"></div>${calc ? `<div class="panel solution imasol hidden" id="solution"></div>` : ''}<div id="deep"></div>${calc ? '' : notes}`, report = `<p class="reportrow">${ctx.reportButton()}</p>`;
   // a calculation has a spreadsheet: beside the question as in the other courses, in a lesson under it
   box.innerHTML = !calc ? card + below + report : lesson ? `${card}${toolsHTML(toolOf(st))}${below}${report}` : `<div class="exgrid"><div class="left">${card}${below}</div><div class="rightcol">${toolsHTML(toolOf(st))}${notes}</div></div>`;
   if (calc && !lesson) $('#fbbar').insertAdjacentHTML('beforebegin', report); // at the top right, as in the other courses
@@ -387,10 +388,18 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
     });
   };
   let ans = null; // what the student picked: onDone gets it, so that the page can show it again later
+  // "Ask AI": from the first answer on, also when the page comes back with an old answer
+  const showAsk = () => { const el = $('#askai', box); if (!el || el.childElementCount) return;
+    wireAsk(el, () => {
+      const about = { ans, title: named(it) ? it.title : '' }; if (!calc) return askQuestion(q, about);
+      const t = toolOf(st), p = sheet.read((v) => parseAnswer(v.replace('−', '-'))), c = !p || p.error ? null : q.pct ? [p.v, ...(p.alt !== undefined ? [p.alt] : []), ...(!p.pct && Math.abs(p.v) < 1 ? [p.v * 100] : [])] : candidates(p, 'num');
+      return askQuestion(q, { ...about, num: $('#num', box).value, ok: !!c && checkCalc(q, c).ok, shown: fmt(q), steps: q.steps.map((s) => `${s.t} ${s.shown} = ${minus(num(s.v))}`), work: t === 'xl' ? cellsText(st.raw) : scriptOf(q, st)?.text || '' });
+    }, ctx.toast); };
   // read = false: the longer text would give the method away, or push the spreadsheet down, while the student still tries
   const finish = (ok, title, text, read = true) => {
     if (first) { first = false; if (calc) { st.tried = 1; keep(); } const give = mark(x.id, ok); onDone(ok, ans); if (give && ctx.recordSolve(give)) ctx.celebrate(); }
     if (read) learn();
+    showAsk();
     ctx.setFeedback(ok ? 'ok' : 'bad', title, text);
     next.classList.remove('hidden');
   };
@@ -473,7 +482,7 @@ function ask(x, { onDone = () => {}, focus = true, lesson = false, slot = '_less
       btn.textContent = 'Check again'; next.classList.replace('primary', 'ghost'); reveal(fb); // one green button: try again
     };
     if (st.done) solved(`Correct: ${fmt(q)}`);
-    else if (!first) { next.classList.remove('hidden'); next.classList.replace('primary', 'ghost'); ctx.setFeedback('', 'Go on with this question', 'You tried it before. Correct your work and check again.'); }
+    else if (!first) { showAsk(); next.classList.remove('hidden'); next.classList.replace('primary', 'ghost'); ctx.setFeedback('', 'Go on with this question', 'You tried it before. Correct your work and check again.'); }
   }
   if (q.kind === 'read') {
     const sel = q.parts.map(() => -1), rows = $$('.imarow', box);
@@ -525,6 +534,7 @@ const stepsHTML = (q, way = null, p = !way && q.xl && place(q)) => `<h3>Step-by-
 const stepsList = (q) => `<ol>${q.steps.map((s) => `<li>${s.t}<br><code>${s.shown} = ${minus(num(s.v))}</code></li>`).join('')}</ol>`;
 
 const saveText = (name, t) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+const named = (it) => it.kind !== 'mc' || !!it.fresh; // the others have no title of their own
 const ALL_SEEN = 'You have seen all versions of this question. Now they start again.';
 // ---------- one question type on its own ----------
 // next = the new question or the new numbers that the student asked for. link: it comes from a list of missed questions
@@ -538,9 +548,9 @@ function single(it, next = null, link = false) {
   if (was?.seed !== seed) keepLast(it.id, { seed });
   const given = was?.seed === seed ? was.a ?? null : null, kind = KIND[makeQ(it.id, seed).kind];
   const arrow = (to, sign, name, key) => `<a class="btn ghost iconish ${to ? '' : 'off'}" ${to ? `href="#/ima/q/${to.id}"` : ''} title="${name} question ( ${key} )" aria-label="${name} question">${sign}</a>`;
-  const lv = level(it.id), eye = `${kind}${it.extra ? ' · <span title="From the course book. We do not know yet if the test asks it, so the mock exam leaves it out.">Extra</span>' : ''} · question ${k + 1} of ${u.items.length} · <span class="lvchip lv${lv}">${LV[lv]}</span>`, named = it.kind !== 'mc' || it.fresh; // a fixed quiz question has no other title than itself
+  const lv = level(it.id), eye = `${kind}${it.extra ? ' · <span title="From the course book. We do not know yet if the test asks it, so the mock exam leaves it out.">Extra</span>' : ''} · question ${k + 1} of ${u.items.length} · <span class="lvchip lv${lv}">${LV[lv]}</span>`, hasName = named(it); // a fixed quiz question has no other title than itself
   ctx.setTitle(plain(it.title).slice(0, 60)); ctx.setLast(plain(it.title).slice(0, 80), `Market Analytics · unit ${u.n}`);
-  withPanel(`${crumbs(uLink(u), kind)}<div class="imalesson"><div class="exhead"><div>${named ? `<p class="eyebrow">${eye}</p><h1>${it.title}</h1>` : `<h1 class="eyebrow">${eye}</h1>`}</div>
+  withPanel(`${crumbs(uLink(u), kind)}<div class="imalesson"><div class="exhead"><div>${hasName ? `<p class="eyebrow">${eye}</p><h1>${it.title}</h1>` : `<h1 class="eyebrow">${eye}</h1>`}</div>
       <div class="exbtns">${arrow(pv, '←', 'Previous', '[')}${arrow(nx, '→', 'Next', ']')}<button type="button" class="btn ghost" id="recapBtn" title="Formulas (F)">Formulas</button>${hasNumbers(it) ? `<button type="button" class="btn ghost" id="numBtn" title="The same question with new numbers${calc ? ' (N)' : ''}">↻ New numbers</button>` : ''}<button type="button" class="btn ghost" id="newBtn" title="Another question on the same idea ${calc ? '(Shift + N)' : '(N)'}">↻ New question</button>${calc ? '<button type="button" class="btn ghost" id="dlBtn" title="Download your work on this question: an Excel file with the question, your formulas and the solution. In RStudio and SPSS you get your script instead">↓ Download</button>' : ''}</div></div>
     <nav class="lecpath" aria-label="Questions in this unit">${u.items.map((x) => `<a href="#/ima/q/${x.id}" class="lv${level(x.id)} ${x === it ? 'cur' : ''}" title="${plain(x.title).replace(/"/g, '&quot;')}" aria-label="${plain(x.title).replace(/"/g, '&quot;')}, ${LV[level(x.id)].toLowerCase()}" ${x === it ? 'aria-current="page"' : ''}></a>`).join('')}</nav>
     <div id="q"></div></div>
@@ -757,8 +767,9 @@ function testResult(now) {
     ${missed.length ? `<section class="panel nextbox"><h2>Practise these next</h2><p class="muted">These question types cost you points. You get a new question on the same idea. They also wait for you under “to repeat”.</p><div class="revlist">${missed.map((r) => `<a class="revitem ${since(r) ? 'isdone' : ''}" href="#/ima/q/${r.x.id}">${since(r) ? '<span class="revwhy">✓ Right since</span>' : ''}<b>${short(r.q.q)}</b><span class="muted small">Unit ${r.u} · ${UNITS[r.u - 1].title}</span></a>`).join('')}</div></section>` : ''}
     <h2>Every question</h2>
     ${rows.map(({ x, q, ok }, i) => `<details class="panel imares ${ok ? 'ok' : 'bad'}"><summary><span class="exnum">${ok ? '✓' : '✕'}</span><span>${i + 1}. ${short(q.q)}</span></summary><div class="prose"><p>${q.q}</p>${q.fig || ''}${q.table || ''}
-      <p><b>Your answer:</b> ${x.a === null || !q.o[x.a] ? 'none' : q.o[x.a].t}${!ok && x.a !== null && q.o[x.a]?.why ? `. ${q.o[x.a].why}` : ''}</p>${ok ? '' : `<p><b>Right answer:</b> ${q.o.find((o) => o.ok).t}</p>`}<p><b>Why:</b> ${q.why}</p>${q.steps ? stepsList(q) : ''}<p><a href="#/ima/q/${x.id}">Practise this one →</a></p><div class="imamore" data-id="${x.id}"></div></div></details>`).join('')}`;
+      <p><b>Your answer:</b> ${x.a === null || !q.o[x.a] ? 'none' : q.o[x.a].t}${!ok && x.a !== null && q.o[x.a]?.why ? `. ${q.o[x.a].why}` : ''}</p>${ok ? '' : `<p><b>Right answer:</b> ${q.o.find((o) => o.ok).t}</p>`}<p><b>Why:</b> ${q.why}</p>${q.steps ? stepsList(q) : ''}<p><a href="#/ima/q/${x.id}">Practise this one →</a></p><div class="imaask" data-i="${i}"></div><div class="imamore" data-id="${x.id}"></div></div></details>`).join('')}`;
   // the longer explanation comes when a question is opened
+  $$('.imares').forEach((d) => d.addEventListener('toggle', () => { const el = $('.imaask', d), { x, q } = rows[+el.dataset.i]; if (d.open && !el.childElementCount) wireAsk(el, () => askQuestion(q, { ans: x.a, steps: q.steps ? q.steps.map((s) => `${s.t} ${s.shown} = ${minus(num(s.v))}`) : [] }), ctx.toast, 'question'); }));
   $$('.imares').forEach((d) => d.addEventListener('toggle', async () => { const el = $('.imamore', d); if (d.open && !el.innerHTML) el.innerHTML = deepHTML(await deepOf(el.dataset.id, byId[el.dataset.id].u).catch(() => [])); }));
   const f = $('#fix'); if (f) f.onclick = () => startRun(MISSED, rows.filter((r) => !r.ok).map((r) => byId[r.x.id]), rows.length, '#/ima/exam/run');
   if (now) toTitle(); if (now && pass) ctx.celebrate();

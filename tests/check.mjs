@@ -93,6 +93,19 @@ const trains = (x, seed) => { for (const pr of x.problems) if (!pr.mc) { const n
 for (let s = 1; s <= Math.max(SEEDS, 400); s++) try { const x = buildExam(seedOf(s)); trains(x, seedOf(s)); if (s <= SEEDS) scan(x, 'Mock exam', seedOf(s)); } catch (err) { fail(`Mock exam: ${err.message}`, `seed ${seedOf(s)}`); }
 console.log(`Mock exam: ${SEEDS} exams.`);
 
+// ---- "Ask AI": the text for every exercise is plain and whole, and the link is not too long ----
+{
+  const A = await js('askai.js'), readable = (x, id) => {
+    const t = A.askText(x); scan(t, `Ask AI in ${id}`, 1); if (/<\/?(p|b|i|em|span|div|td|tr|table|li|ul|ol|br|code|svg|sub|sup|details|summary)\b[^<]*>|&(amp|lt|gt|nbsp|quot);/.test(t.text)) fail(`Ask AI in ${id}: HTML in the text`, t.text.match(/.{0,40}(<\/?[a-z]|&[a-z]+;).{0,40}/s)?.[0]);
+    for (const [ai, base] of A.AIS) { const u = A.askLink(base, t); if (u.length > 7000 || !u.startsWith(base) || !decodeURIComponent(u).endsWith(t.end)) fail(`Ask AI in ${id}: the link to ${ai} is too long or has lost its end`, `${u.length} characters`); }
+  };
+  for (const dir of ['lectures/', 'bada/lectures/']) for (const f of readdirSync(new URL('js/' + dir, root)).filter((x) => /^l\d+\.js$/.test(x))) for (const e of (await js(dir + f)).default.exercises)
+    readable(A.askExercise(e.gen(c.rng(seedOf(1))), { course: 'x', title: c.esc(e.title), mine: (a) => (a.kind === 'choice' ? a.options[0] : '1'), ok: [] }), `${dir}${f} ${e.id}`);
+  for (let s = 1; s <= 40; s++) buildExam(seedOf(s)).problems.forEach((pr, pi) => readable(A.askProblem(pr, pi, { mc: {}, texts: {}, inputs: {} }, () => false), `the mock exam, ${pr.pool || 'multiple choice'}`));
+  const bank = await js('ima/bank.js'), vary = await js('ima/variations.js'); await vary.load(bank.UNITS.map((u) => u.n)).catch(() => {});
+  for (const it of bank.ITEMS) { const q = bank.makeQ(it.id, seedOf(1)); readable(A.askQuestion(q, { title: it.title, ans: q.kind === 'mc' ? 0 : q.kind === 'read' ? q.parts.map(() => 0) : q.kind === 'order' ? q.mix : null, num: '1', ok: false, shown: '2' }), `Market Analytics ${it.id}`); readable(A.askQuestion(bank.testQ({ id: it.id, seed: seedOf(1), part: 0 }), { ans: null }), `Market Analytics ${it.id} in the mock exam`); }
+}
+
 // ---- International Market Analytics: questions ----
 const { place } = await js('ima/cells.js'), bank = await js('ima/bank.js'), kit = await js('ima/kit.js'), { SheetModel } = await js('sheet.js');
 // the spreadsheet beside a calculation: the pasted data and the formulas of the solution give the same steps and the same answer

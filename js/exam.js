@@ -6,6 +6,7 @@ import { wireLayout, startFormulas } from './layout.js';
 import { buildExam, examWords } from './exam-problems.js';
 import { openReport } from './report.js';
 import { withNotes, noteHTML } from './plain.js';
+import { wireAsk, askProblem } from './askai.js';
 import { wireAnswer, answerFrom, loadHelp, helpError } from './ansfield.js';
 
 const KEY = 'rfl-exam-v1';
@@ -34,7 +35,7 @@ const hintList = (x) => (Array.isArray(x && x.hints) ? x.hints.filter(Boolean).s
 // of exam, but with all the help of the practice exercises: hints, formulas, Check, Explain my mistake, solutions, notes).
 // They are saved apart (store.cur / store.study), so a student can have one of each going.
 export function renderExam(app, opts) {
-  const { gradeOne, setTitle, study = false, recaps = {}, notesHTML, wireNotes } = opts;
+  const { gradeOne, setTitle, toast, study = false, recaps = {}, notesHTML, wireNotes } = opts;
   clearInterval(timer);
   catchUp();
   const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; };
@@ -186,6 +187,7 @@ export function renderExam(app, opts) {
           ${pr.parts.map((part, qi) => partHTML(pr, pi, part, qi)).join('')}
           ${!done && study ? `<div class="examsol studysol" data-sol="${pi}" ${shownSol(pi) ? '' : 'hidden'}><h3>Step-by-step solution</h3>${solList(pr)}</div>${studyBar(pi)}` : ''}
           ${done ? `<details class="examsol" open><summary>Step-by-step solution</summary>${solList(pr)}</details>` : ''}`}
+        ${done || study ? `<div data-ask="${pi}"></div>` : ''}
       </section>`;
 
     // study exam: my notes under the spreadsheet, one note per kind of problem (it comes back with new numbers)
@@ -270,6 +272,11 @@ export function renderExam(app, opts) {
     cur.links = cur.links || {};
     const answerOf = (id, typed) => answerFrom(typed, cur.links[id], (t) => (isRef(t) && typeof cur.refv[id] === 'number' ? { v: cur.refv[id], pct: false } : resolve(t)));
     const linkedRef = (id, typed) => { const l = cur.links[id]; return l && l.ref && String(typed || '').trim() === l.txt ? l.ref : typed; };
+
+    // "Ask AI" under a problem: in the mock exam only on the result page, in the study exam after Check or an opened solution
+    const showAsk = (pi) => { const el = app.querySelector(`[data-ask="${pi}"]`); if (!el || el.childElementCount) return;
+      wireAsk(el, () => askProblem(exam.problems[pi], pi, cur, (a, id) => !!String(cur.inputs[id] || '').trim() && gradeOne(a, answerOf(id, cur.inputs[id])).ok,
+        (a, id) => (isRef(cur.inputs[id]) && typeof cur.refv[id] === 'number' ? `${cur.inputs[id]} = ${fmtAnswer(cur.refv[id], a.kind)}` : cur.inputs[id])), toast, 'problem'); };
 
     if (!done) {
       // ---- clock: add up the time the exam is open and not paused
@@ -384,7 +391,7 @@ export function renderExam(app, opts) {
               });
             });
           }
-          cur.checks = (cur.checks || 0) + 1; persist();
+          cur.checks = (cur.checks || 0) + 1; persist(); if (empty < all) showAsk(pi);
           const msg = document.getElementById('sm' + pi);
           const filled = all - empty;
           msg.textContent = !filled ? 'Fill in an answer first, then check.'
@@ -393,11 +400,13 @@ export function renderExam(app, opts) {
           msg.classList.toggle('good', !!filled && right === all);
         };
         app.querySelectorAll('.checkp').forEach((b) => b.onclick = () => checkProblem(+b.dataset.pi));
+        exam.problems.forEach((_, pi) => { if (shownSol(pi)) showAsk(pi); });
         app.querySelectorAll('.solp').forEach((b) => b.onclick = () => {
           const pi = +b.dataset.pi, on = !cur.shown[pi];
           if (on) cur.shown[pi] = true; else delete cur.shown[pi];
           persist();
           app.querySelectorAll(`[data-sol="${pi}"], [data-model="${pi}"]`).forEach((el) => { el.hidden = !on; });
+          if (on) showAsk(pi);
           b.textContent = on ? 'Hide solution' : hasExplain(exam.problems[pi]) ? 'Show solution and key points' : 'Show solution';
           if (on) app.querySelector(`[data-sol="${pi}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
@@ -467,6 +476,7 @@ export function renderExam(app, opts) {
     }
 
     // ---------------------------------------------------------------- grading
+    exam.problems.forEach((_, pi) => showAsk(pi));
     const auto = exam.problems.map((pr, pi) => {
       let got = 0;
       if (pr.mc) {
