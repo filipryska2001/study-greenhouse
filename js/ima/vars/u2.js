@@ -82,13 +82,13 @@ Q You draw 200 names from the list of all members of a gym. What is the list?
 Q The customer list of a shop has no one who paid in cash. What can happen?
 ! Imagine drawing names from this list. Who is on it?
 + Cash customers can never be in the sample | If people are missing in the sampling frame, chance cannot pick them.
-- Cash customers are picked more often | They are not on the list, so they cannot be picked at all.
+- Cash customers are picked more often than the others | They are not on the list, so they cannot be picked at all.
 - The sample gets too big | The list decides who can be picked, not how many you pick.
 - Nothing, a list is always complete | Lists often have gaps. Here a full group of customers is missing.
 Q Which of these can be a sampling frame for a study of Danish export firms?
 + A register of all firms that export | You can pick firms from it at random.
 - A question about export | A question is a part of the survey. You need a list to pick from.
-- The number of firms that answered | This is known only at the end. You need the frame at the start.
+- The number of firms that answered the survey | This is known only at the end. You need the frame at the start.
 - The average export per firm | This is a result. You cannot pick firms from an average.
 Q When do you need the sampling frame?
 ! Imagine a hat with names. When do you need the hat?
@@ -111,15 +111,15 @@ Q For which kind of sampling do you need a full sampling frame?
 Q A phone book is used as a sampling frame. Who is missing?
 ! Who can you not find when you look into this book?
 + People without a number in the book | They are not on the list, so they can never be picked.
-- People with a long name | A long name is on the list like a short one.
-- People who like phones | They are not missing for this reason.
+- People who are at work during the day | They are in the book like all others. You may not reach them at this hour, but this is another problem.
+- People who do not want to answer surveys | They are in the book, so they can be picked. Then they may say no, but this is another problem.
 - Nobody, a phone book has everybody | Many people have no number in it, for example young people with only a mobile phone.
 Q What is a <b>good</b> sampling frame?
 ! The sample can only come from this list. So what must the list have?
 + A list with everybody in the population | Then each person can be picked, and nobody is left out.
 - A list with only the best customers | Then all others are left out, and your sample is one-sided.
 - A list that is as short as possible | A short list may miss many people.
-- A list with the answers from last year | You need people to pick, not old answers.
+- A list with the answers that people gave last year | You need people to pick, not old answers.
 Q You want to ask all nurses in Aarhus, but nobody has a list of them. What is missing?
 + A sampling frame | Without a list you cannot draw nurses at random.
 - A population | The population is there: all nurses in Aarhus. You just have no list of them.
@@ -129,8 +129,8 @@ Q Somebody uses the followers of a shop on social media as the list. The study i
 ! Think of the customers who never look at the social media page of the shop.
 + Many customers do not follow the shop | The list does not fit the population. Older customers are probably missing.
 - Followers never answer surveys | Some do. The problem is who is <b>not</b> on the list.
-- A list must be on paper | A list on a screen is fine.
-- Followers cannot be counted | They can. The problem is that they are not all customers.
+- A list with so many people is too long | A long list is no problem, a computer can draw from it. The problem is who is <b>not</b> on it.
+- Followers cannot be counted, so chance cannot draw them | They can be counted and drawn. The problem is that they are not all customers.
 
 @2-stratified ! Do you use all the groups or only some? Is it random inside the group?
 Q A university splits its students by study programme and draws 30 at random from <b>each</b> programme. What is this?
@@ -155,11 +155,11 @@ Q What happens <b>inside</b> each group in stratified sampling?
 - You take the first ones who come | This is quota sampling.
 - You ask everybody | Then it would not be a sample of the group. You draw some people from each group.
 - You pick the ones you know | This is convenience sampling.
-Q A firm sells in 5 countries. It draws customers at random in <b>all 5</b>. Its friend draws 2 of the 5 countries and asks people only there. What does the firm do?
-+ Stratified, and the friend uses cluster | All groups = stratified. Only some groups = cluster.
-- Cluster, and the friend uses stratified | You turned it around. The one who uses all groups does stratified sampling.
-- Both use stratified | The friend uses only 2 of the 5 groups. So this is not stratified.
-- Both use cluster | The firm uses all 5 groups. So this is not cluster.
+Q A firm sells in 5 countries. It draws customers at random in <b>all 5</b>. Another firm draws 2 of the 5 countries and asks people only there. What does the first firm do?
++ Stratified, and the other firm uses cluster | All groups = stratified. Only some groups = cluster.
+- Cluster, and the other firm uses stratified | You turned it around. The one who uses all groups does stratified sampling.
+- Both use stratified | The other firm uses only 2 of the 5 groups. So this is not stratified.
+- Both use cluster | The first firm uses all 5 groups. So this is not cluster.
 Q You split shops into small, medium and large, and draw 20 at random from each. What are "small, medium and large" here?
 ! The shops are sorted before the draw. What do you call the parts you get?
 + The strata, the groups you draw from | Strata is the word for these groups. You draw from every one of them.
@@ -301,7 +301,7 @@ Q A student uses snowball sampling. What must stand in the report?
 Q What do snowball and convenience sampling have in common?
 ! Is there a random draw in one of the two?
 + Chance does not pick the people | Both are non-probability samples.
-- Both use a full list | None of them needs a list.
+- Both use a full list | Neither of them needs a list.
 - Both are the best way to speak for everybody | Both are weak for this. A random sample is better.
 - In both, people name the next person | This is only true for snowball. In convenience sampling you take who is near.
 
@@ -397,16 +397,16 @@ Q A scale at the doctor shows 1 kg too much. 5 people or 500 people step on it. 
 - It is right with 500 people | Each of the 500 gets 1 kg too much. So the average does too.
 - It is right with 5 people | Each of the 5 gets 1 kg too much. So the average does too.
 - It is 100 kg too high with 500 people | The average is only 1 kg too high, because each person gets 1 kg too much.
-Q A magazine once asked 2 million rich people how all Americans would vote. It was wrong. What does this show?
-+ A huge sample can still be biased | The people were not like all voters. The size did not help.
-- 2 million people are too few | That is very many. The problem was who they were.
+Q In 1936 a magazine sent 10 million people a survey about the US election. 2.4 million answered, and the result was very wrong. What does this show?
++ A huge sample can still be biased | The people who answered were not like all voters. The size did not help.
+- 2.4 million people are too few | That is very many. The problem was who they were.
 - Votes can never be asked about | You can ask. But you must ask people who are like all voters.
-- Rich people lie more often | You do not know this. The problem is that the others were missing.
+- People always lie about how they vote | You do not know this. The problem is who answered.
 Q You add 500 answers from the same online group that you used before. Which problem is <b>not</b> solved?
 + People outside the group are still missing | Same place, same kind of people. The bias stays.
 - The sample is too small | This is solved: you have 500 more answers.
 - The chance error is too big in a small sample | This gets better with more answers.
-- You have no answers | You had some and now you have 500 more.
+- One strange person changes the average a lot | This gets better: with 500 more people, each single person counts less.
 Q Your questions say "our great service". How can you remove this bias?
 ! The problem is in the words. Would more people, or other people, change the words?
 + Write neutral questions | The push comes from the words. So you must change the words.
@@ -427,6 +427,7 @@ Q You toss a coin 10 times and get 7 heads. With 1,000 tosses you get 503. What 
 - 1,000 tosses are more biased than 10 | 503 of 1,000 is very close to one half. That is what you expect.
 - 10 tosses are better | 7 of 10 is far away from one half. Few tosses jump more.
 Q Two random samples of 50 guests give 4.8 and 5.2 for the same hotel. Why are they different?
+! It is the same hotel, and both groups got the same questions. What is not the same?
 + Sampling error | By chance there are other people in each sample. This is normal.
 - A leading question | Both samples got the same questions. So this cannot explain the difference.
 - Non-response bias | This would push both samples to the same side.
@@ -499,7 +500,7 @@ Q How do you repair this? "The food was warm and tasty."
 Q A guest found the room clean but small. The survey says: "The room was clean and big." Why is this a problem?
 + The guest agrees with one half only | The guest cannot give one answer to two things.
 - The guest was not in the room | The guest was there and has a clear view on both things.
-- The guest must say how big it was | The survey does not ask for a size. The problem is that one line has two things.
+- The guest must say how many square metres it had | The survey does not ask for a size. The problem is that one line has two things.
 - The guest agrees with both | Read again: clean yes, big no.
 Q Somebody answers 4 of 7 to "Delivery is fast and cheap". What do you know?
 + Not much, you do not know what the 4 is for | Maybe fast is 7 and cheap is 1. That is why you never put two things in one question.
@@ -521,7 +522,7 @@ Q A survey asks: "Do you eat healthy food and do sport?" A person does sport but
 + An answer that you cannot understand | "Yes" is wrong for the food and "no" is wrong for the sport.
 - A clear no | Some people will say no and some will say yes. You cannot tell what they mean.
 - A clear yes | Some people will say yes and some will say no. You cannot tell what they mean.
-- A missing answer every time | Some people will skip it, but most will click something.
+- A missing answer, because nobody can reply to this | Some people will skip it, but most will click something.
 Q What does "double-barrelled" mean?
 ! Think of the question "Our staff are friendly and fast."
 + One question asks two things | Like a gun with two barrels: two shots at the same time.
@@ -595,7 +596,7 @@ Q You want to know if people like a new taste. Which question is best?
 Q What is a pretest?
 ! "Pre" means before. Before what?
 + A few people try the survey before you send it out | They show you which questions are hard to understand.
-- A test of your hypotheses with all the data | This comes at the end. A pretest comes before you send the survey.
+- A first test of your hypotheses with all the answers | This comes at the end. A pretest comes before you send the survey.
 - A check of the answers that came late | This is a check for non-response bias, after the survey.
 - A translation that goes back to English | This is back-translation. A pretest is done with real people who answer.
 Q In your pretest, 6 of 8 people ask what "after-sales service" means. What do you do?
@@ -620,7 +621,7 @@ Q Who should take part in a pretest?
 + A few people who are like your real customers | They read the questions in the same way as the people you will ask later.
 - Only the people who wrote the survey | They know what they mean. So they do not see what is unclear.
 - All your customers | This is the real survey. For the pretest a few people are enough.
-- Nobody, you read it yourself | You do not see your own unclear words.
+- Nobody, you read it yourself two or three times | You do not see your own unclear words.
 Q You skip the pretest. After 500 answers you see that one question was unclear. What now?
 + You cannot repair these answers | The people have already answered. A pretest would have shown it in time.
 - You change the question and keep the answers | The old answers belong to the old question. You cannot mix them.
@@ -657,12 +658,12 @@ Q A worker rates the boss and also his own work, in one survey, on one day. Both
 - Sampling error | This is chance in who you ask. Here the problem is that one person answers both things.
 - Non-response bias |
 - A leading question | You are not told that the words push. The problem is that both come from the same person.
-Q What does common method bias do to the link between two things?
-! A part of both answers comes from the same mood or habit. What does this usually do to the link? Think of two people in one photo who both look red because of the light.
-+ It makes it look stronger than it is | The answers go together partly because of the method, not because of the things.
+Q What does common method bias <b>most often</b> do to the link between two things?
+! A person in a good mood clicks high numbers everywhere. What happens to the link between two of these answers?
++ It makes it look stronger than it is | The answers go together partly because of the method, not because of the things. (Sometimes a link can also look weaker, but this is not the usual case.)
 - It makes it always zero | It normally adds something to the link. It does not remove it.
-- It turns plus into minus | A shared mood pushes both answers in the same direction. So the link looks stronger.
-- It turns every plus into a minus | It can change a lot. That is why you must think about it.
+- It turns a plus into a minus in most studies | A shared mood pushes both answers in the same direction. So the link looks stronger.
+- It has no effect on it | It does have an effect. A shared mood or habit goes into both answers, so the link changes.
 Q Which plan has the <b>biggest</b> risk of common method bias?
 + One survey with all questions on a 1 to 7 scale | Same person, same time, same kind of scale.
 - Trust from a survey, sales from the cash desk | Two different sources. They do not share the method.
@@ -765,12 +766,12 @@ Q A hotel wants to know if friendly staff bring guests back. What is the best me
 - The number of stars the guest gives | This is again an answer in the same survey.
 
 @2-nonresp ! Which people are most like those who never answer?
-Q 1,000 guests got the survey and 200 answered. Which question should you ask yourself?
-! You only hear from 200. What do you not know about all the others?
+Q 1,000 guests got the survey and 200 answered. Which question do you ask to check for <b>non-response bias</b>?
+! The other questions are useful too, but only one is about the people who said nothing.
 + Are the 800 different from the 200? | If only happy guests answer, your result is too good. This is non-response bias.
-- Are 200 answers a random number? | The number is not the problem. The problem is who answered.
-- Did the 200 answer too slowly? | How fast they were does not tell you who is missing.
-- Is 1,000 an even number? | This does not matter at all.
+- Are 200 answers enough for a small sampling error? | This is about chance and the size of the sample, not about the people who stayed silent.
+- Did the list have all the guests on it? | This is about the sampling frame. Non-response is about people who got the survey and did not answer.
+- Did the 200 understand all the questions? | You find this out with a pretest. It is about those who answered, not about the silent ones.
 Q What is <b>non-response bias</b>?
 ! The problem starts when the silent people are not like the others.
 + People who do not answer are different from those who do | Then your answers do not show the whole group.
@@ -802,14 +803,14 @@ Q What can you do to make non-response bias <b>smaller</b>?
 Q An airline asks about its service. Mostly very angry and very happy passengers answer. Who is missing?
 ! Think of a passenger who had a normal flight. Does this person write to the airline?
 + The people in the middle | They do not care enough to answer. So the result shows only the two ends.
-- The passengers | Passengers did answer. But only some kinds of them.
-- The people who fly | All of them fly. The question is who takes the time to answer.
+- The people with the strongest feelings | They are the ones who did answer.
+- The people who were angry about a delay | Angry passengers are among those who answer. Look for the ones without a strong feeling.
 - Nobody | The normal passengers without a strong feeling are missing.
 Q Your response rate is 90%. What does this mean for non-response bias?
 ! How many people are silent here? Can they change the result much?
 + The risk is small, few people are missing | Only 10% stayed silent. They cannot change the picture much.
 - The risk is big, 90% is too much | A high response rate is good.
-- The bias is exactly 10% | 10% is the share of silent people. You do not know how different they are.
+- The bias is exactly 10%, the share of silent people | 10% is the share of silent people. You do not know how different they are.
 - You must do the survey again | There is no reason for this. 90% is very good.
 Q You know the age of all people on your list. How can this help you?
 ! You know something about everybody, also about the silent ones. What can you compare?
@@ -825,16 +826,16 @@ Q Which survey has a problem with non-response bias?
 - A survey with two languages | This needs a good translation. It does not mean that people are missing.
 
 @2-types
-* You wait at the exit and ask people who look friendly | 1 | You choose who is easy to talk to. That is convenience sampling. | In a probability sample, chance picks the people. Here you pick the friendly ones yourself.
-* You write all 300 names on paper, mix them and pull out 50 | 0 | Simple random sampling. Every name has the same chance. | "Not probability" would mean that you choose. Here you pull the names without looking.
+* #easy You wait at the exit and ask people who look friendly | 1 | You choose who is easy to talk to. That is convenience sampling. | In a probability sample, chance picks the people. Here you pick the friendly ones yourself.
+* #hat You write all 300 names on paper, mix them and pull out 50 | 0 | Simple random sampling. Every name has the same chance. | "Not probability" would mean that you choose. Here you pull the names without looking.
 * Each doctor you talk to gives you the name of another doctor | 1 | Snowball sampling. People lead you to the next person. | In a probability sample, chance picks the people. Here people name others whom they know.
-* A computer picks 12 of 90 shops, and you ask everybody there | 0 | Cluster sampling. Chance picks the groups. | You do not choose the shops yourself. The computer does it by chance.
-* You put a link in a group on social media | 1 | Convenience sampling. Only people who see it and want to answer are in the sample. | In a probability sample, everybody has a known chance. Here people outside the group have none.
-* You draw 40 members at random from every age group | 0 | Stratified sampling. Chance picks the people in every group. | The groups are fixed, but the people are not. The words "at random" tell you that chance picks them.
-* You take the first 30 guests under 25 and the first 30 over 25 | 1 | Quota sampling. The numbers are fixed, and you take who comes first. | Fixed numbers do not make it random. You take who comes first.
-* The boss tells you which ten customers to ask | 1 | Judgement sampling. The boss decides, not chance. | In a probability sample, chance picks the people. Here one person chooses them.
-* From a list with 2,000 firms, a computer draws 150 | 0 | Simple random sampling. Chance decides. | Nobody chooses the firms by hand. The computer draws them from the full list.
-* You start at a random house and ring at every 5th door | 0 | Systematic sampling with a random start. | You do not choose the houses by how they look. The rule "every 5th" does it.
+* #cluster A computer picks 12 of 90 shops, and you ask everybody there | 0 | Cluster sampling. Chance picks the groups. | You do not choose the shops yourself. The computer does it by chance.
+* #easy You put a link in a group on social media | 1 | Convenience sampling. Only people who see it and want to answer are in the sample. | In a probability sample, everybody has a known chance. Here people outside the group have none.
+* #strat You draw 40 members at random from every age group | 0 | Stratified sampling. Chance picks the people in every group. | The groups are fixed, but the people are not. The words "at random" tell you that chance picks them.
+* #quota You take the first 30 guests under 25 and the first 30 over 25 | 1 | Quota sampling. The numbers are fixed, and you take who comes first. | Fixed numbers do not make it random. You take who comes first.
+* #judge The boss tells you which ten customers to ask | 1 | Judgement sampling. The boss decides, not chance. | In a probability sample, chance picks the people. Here one person chooses them.
+* #hat From a list with 2,000 firms, a computer draws 150 | 0 | Simple random sampling. Chance decides. | Nobody chooses the firms by hand. The computer draws them from the full list.
+* #every You start at a random house and ring at every 5th door | 0 | Systematic sampling with a random start. | You do not choose the houses by how they look. The rule "every 5th" does it.
 
 @2-fix
 * "Is the shop clean and easy to find?" | 0 | Two things in one question: clean, and easy to find. Make two questions out of it. | A leading question pushes you to one answer. This one is open. Look at the word "and". | The words are clear enough. The problem is that you may want to say yes to one part and no to the other.
@@ -844,7 +845,7 @@ Q Which survey has a problem with non-response bias?
 * "Everybody says our bank is the safest. Do you agree?" | 1 | It tells you what everybody thinks, so you want to say yes. | It asks about one thing only: how safe the bank is. | The words are clear. The first sentence gives you the answer before you can think.
 * "Do you travel a lot?" | 2 | "A lot" means different things to different people. Ask how many trips a year. | It asks about one thing only: how much you travel. | It does not push you. You can easily say yes or no.
 * "Is your phone fast and light?" | 0 | Two things in one question: fast, and light. Make two questions out of it. | It does not praise the phone. Look at the word "and". | "Fast" and "light" are clear enough. What do you answer if the phone is fast but heavy?
-* "Would you like to help the planet and buy our green bag?" | 1 | Nobody wants to say no to helping the planet. This pushes people to say yes. | The real question is only if you would buy the bag. The part about the planet is there to push you. | The words are clear. The problem is that "no" makes you look bad.
+* "Good parents buy our green bag. Will you buy it?" | 1 | Nobody wants to say that they are a bad parent. This pushes people to say yes. | It asks about one thing only: if you will buy the bag. | The words are clear. The problem is that "no" makes you look bad.
 * "Do you have a big family?" | 2 | What is "big"? Ask how many people live in the home. | It asks about one thing only: the size of the family. | It does not say which answer is good. The problem is the word "big".
 * "Did you exercise regularly last year?" | 2 | "Regularly" can be every day or once a month. Ask how many times a week. | It asks about one thing only: how much you exercise. | It does not push you much. The problem is that "regularly" is unclear.
 `;

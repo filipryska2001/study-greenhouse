@@ -7,14 +7,14 @@ export default {
     { t: 'Start with one clear question', c: '1-rq', h: `
       <p>This course is about finding answers with data. Every study starts with a <b>research question</b>: one clear question that data can answer.</p>
       <p>We follow one made-up firm through the whole course. <b>Solsikke Bikes</b> is a Danish e-bike firm. It sells in Denmark, Germany, Poland and Spain, and it wants to know why some customers stay and others leave.</p>
-      <div class="imaex"><b>Too wide:</b> "What do customers want?"<br><b>Good:</b> "Does trust in the brand make e-bike customers in Germany and Poland more loyal?"</div>
+      <div class="imaex"><b>Too wide:</b> "What do customers want?"<br><b>Good:</b> "Are e-bike customers in Germany and Poland more loyal when they trust the brand more?"</div>
       <p>The good question names <b>who</b> you study (e-bike customers in two countries) and <b>which things</b> you connect (trust and loyalty).</p>
       <p>Two kinds of questions do not work. "Is loyalty a good thing?" asks for an opinion. "Should we open a new shop?" asks for a decision. Data can help you decide, but it cannot answer such a question directly.</p>` },
     { t: 'From theory to data, or from data to theory', c: '1-deductive', h: `
       <p>A <b>theory</b> is an explanation of how things hang together. For example: people stay with a brand they trust, because changing feels risky. A theory drawn as boxes and arrows is often called a <b>model</b>.</p>
       <ul><li><b>Deductive</b> research starts with a theory and tests it with data. This is the main way in this course.</li>
       <li><b>Inductive</b> research starts with data (for example interviews) and builds a new theory from it.</li></ul>
-      <p>A <b>hypothesis</b> is a clear statement you can test: "The more customers trust the brand, the more loyal they are." It names two things and says the direction (more goes with more, or more goes with less). The data can support it or not support it. Data never <i>proves</i> a hypothesis for all time.</p>
+      <p>A <b>hypothesis</b> is a clear statement you can test: "The more customers trust the brand, the more loyal they are." It names two things and says the direction (more goes with more, or more goes with less). More goes with more is a <b>positive</b> direction. More goes with less is a <b>negative</b> direction. The data can support it or not support it. Data never <i>proves</i> a hypothesis for all time.</p>
       <p>A deductive survey study goes in this order: research question, theory and hypotheses, plan the design and the survey, collect the data, analyse the data, report the results. The <b>design</b> is the plan for the study: who you ask, when and how. The hypotheses come before the survey, because they tell you what you must ask about.</p>` },
     { t: 'Numbers or words, new data or old data', c: '1-secondary', h: `
       <ul><li><b>Quantitative</b> research uses numbers from many people. It answers "how much" and "how strong".</li>
@@ -26,7 +26,8 @@ export default {
       <ul><li><b>Exploratory</b>: you know little and look around. Example: ten interviews about why people buy e-bikes.</li>
       <li><b>Descriptive</b>: you describe how things are. Example: 42% of the customers are over 50.</li>
       <li><b>Causal</b>: you want to know if X <i>makes</i> Y change. X is the cause and Y is the result. Example: does free service (X) make people buy again (Y)?</li></ul>
-      <p>To say "X causes Y" you need three things: X and Y move together, X comes <b>before</b> Y, and no <b>third thing</b> explains both. An <b>experiment</b> is the best way to check this. You split people into two groups by chance and change only one thing for one group. Chance makes the groups alike in everything else. So if they differ afterwards, the one thing you changed is the reason.</p>
+      <p>To say "X causes Y" you need three things: X and Y move together, X comes <b>before</b> Y, and no <b>third thing</b> (a <b>confounder</b>) explains both. An <b>experiment</b> is the best way to check this. You split people into two groups by chance and change only one thing for one group. The group without the change is the <b>control group</b>. With enough people, chance makes the groups almost alike in everything else. So if they differ clearly afterwards, the one thing you changed is the best explanation. In unit 4 you learn to test if a difference is bigger than luck.</p>
+      <p>One survey at one time (<b>cross-sectional</b>) only shows that things are linked. If you ask the same people again later (<b>longitudinal</b>), you also see what came first.</p>
       <div class="imaex">Ice cream sales and drowning accidents go up together. Ice cream does not cause drowning. The third thing is hot weather.</div>` },
     { t: 'Things you cannot see: constructs', c: '1-construct', h: `
       <p>A <b>variable</b> is anything that can differ from person to person, like age, country or trust.</p>
@@ -34,18 +35,19 @@ export default {
       <p>You measure it through questions you <i>can</i> see the answers to. These are called <b>indicators</b> or <b>items</b>. For trust: "This brand keeps its promises", rated from 1 to 7.</p>
       <p>A good measure is two things:</p>
       <ul><li><b>Reliable</b>: it gives a steady result when you measure again.</li><li><b>Valid</b>: it really measures the thing you want.</li></ul>
-      <div class="imaex">A scale that always shows 2 kg too much is reliable (steady) but not valid (wrong).</div>` },
+      <div class="imaex">A scale that always shows 2 kg too much is reliable (steady) but not valid (wrong).</div>
+      <p>A measure that jumps around cannot measure the right thing well. So you need reliability first, but reliability alone is not enough.</p>` },
     { t: 'What is special with several countries', c: '1-equiv', h: `
       <p>International research has one extra problem. A question can mean different things in different countries. If you compare the countries anyway, the numbers do not mean the same thing. It is like comparing apples with oranges.</p>
       <p>So you check for <b>equivalence</b>: does the idea exist in both places, and is it measured in the same way?</p>
       <ul><li><b>Translation</b>: use <b>back-translation</b>. One person translates to Polish, another translates back to English, and you compare the two English texts.</li>
-      <li><b>Answer style</b>: in some countries people often pick the ends of a scale, in others they stay in the middle.</li>
+      <li><b>Answer style</b> (<b>response style</b>): in some countries people often pick the ends of a scale, in others they stay in the middle.</li>
       <li><b>Etic</b> = one measure used in all countries. <b>Emic</b> = a measure made for one culture, with ideas that people in that culture use themselves. Example: the same five trust questions in all four countries are etic. A trust question about something that only matters in Poland is emic.</li></ul>` },
   ],
   items: [
-    mc('1-rq', 'Which one is the best research question for a survey study?', 'Does trust in the brand make German e-bike customers more loyal?', [
+    mc('1-rq', 'Which one is the best research question for a survey study?', 'Are German e-bike customers more loyal when they trust the brand more?', [
       ['What do customers all over the world really want?', 'This is far too wide. It does not say who you study or what you connect.'],
-      ['Should our firm open a new shop in Berlin next year?', 'This is a decision for the manager. Research can help with it, but data cannot answer it directly.'],
+      ['Should our firm open a new shop in Berlin next year, or wait one more year?', 'This is a decision for the manager. Research can help with it, but data cannot answer it directly.'],
       ['Is customer loyalty a good thing for firms and for people?', 'This asks what is good, and that is an opinion. Data can show how things are, but not what people should find good.']],
       'It names who you study (German e-bike customers) and which two things you connect (trust and loyalty). So you can collect data and test it.', 'A good question says who you study and which things you connect.'),
     mc('1-deductive', 'You take a known theory, write hypotheses from it, and test them with a survey. What is this way of working called?', 'Deductive', [
@@ -81,8 +83,8 @@ export default {
     mc('1-experiment', 'Which method is best for showing that free delivery <b>causes</b> more orders?', 'Give free delivery to a random half of the customers', [
       ['Ask 500 customers if they like free delivery', 'This tells you what people like, not what makes them order.'],
       ['Interview ten managers about free delivery', 'The managers tell you what they think. This gives you ideas, but it does not show what customers really do with free delivery.'],
-      ['Compare orders with a firm that has free delivery', 'The two firms differ in many other ways, so a third thing can explain it.']],
-      'This is an experiment. Chance decides who gets free delivery, so the two halves are alike in everything else. A difference in orders then comes from the free delivery.', 'Look for the option where only one thing is different between two groups.'),
+      ['Compare orders with another firm that already has free delivery', 'The two firms differ in many other ways, so a third thing can explain it.']],
+      'This is an experiment. Chance decides who gets free delivery, so the two halves are almost alike in everything else. A clear difference in orders then most likely comes from the free delivery.', 'Look for the option where only one thing is different between two groups.'),
     mc('1-construct', 'Which of these is a construct (a latent variable)?', 'Trust in a brand', [
       ['Age in years', 'Age is not hidden. You can ask for it directly with one question. A construct is something you cannot see or count.'],
       ['Number of bikes sold', 'You can count sold bikes directly. A construct is something you cannot see or count.'],
@@ -96,7 +98,7 @@ export default {
     mc('1-equiv', 'You compare trust in Denmark and Spain. What must you check before you compare the numbers?', 'That the questions mean the same in both countries', [
       ['That the average trust is the same in both countries', 'The averages may differ. That is what you want to find out.'],
       ['That both countries have the same number of people', 'A big and a small country can be compared well. The size does not change what a question means to people.'],
-      ['That all people answer in English and not at home', 'People should answer in the language they know best. Then you need a good translation.']],
+      ['That all people answer in English and not in their own language', 'People should answer in the language they know best. Then you need a good translation.']],
       'This is called equivalence. If the questions mean different things, a difference in the numbers can come from the questions and not from trust.', 'Think of apples and oranges.'),
     mc('1-backtrans', 'What is back-translation used for?', 'To find mistakes in a translated survey', [
       ['To make the survey shorter to answer', 'Back-translation does not remove any question, so the survey stays just as long. It checks if the words still mean the same.'],
@@ -107,7 +109,7 @@ export default {
       ['An emic approach', 'Emic means a measure made for one culture only. Here the same questions are used in ten countries.'],
       ['An inductive approach', 'Inductive means that you build a theory from data. The question here is another one: does every country get the same questions or its own?'],
       ['A causal approach', 'Causal means that you test if one thing makes another thing change. Here the point is that all countries get the same questions.']],
-      'Etic = one shared measure for all cultures. Emic = made for one culture.', 'Etic is about all cultures. Emic is about one.'),
+      'Etic = one shared measure for all cultures. Emic = made for one culture.', 'Is this measure made for one culture or for all? Which word stands for that?'),
     mcg('1-hyp', 'Is it a good hypothesis?', (r) => {
       const [a, b] = r.pick([['trust', 'loyalty'], ['service quality', 'satisfaction'], ['a fair price', 'the wish to buy again'], ['export experience', 'export sales']]);
       return { q: 'Which sentence is a good hypothesis?', right: `The higher the ${a.replace(/^a /, '')}, the higher ${b === 'loyalty' || b === 'satisfaction' ? 'the ' + b : b}.`.replace('The higher the fair price', 'The fairer the price').replace('the higher the wish', 'the stronger the wish').replace('the higher export sales', 'the higher the export sales'),
@@ -122,7 +124,7 @@ export default {
         ['A report on the average price of e-bikes in four countries', 1, { 0: 'Exploratory means you know little and look for first ideas. Here you already know what to measure: the average price.', 2: 'Causal means you test if one thing makes another thing change. An average price does not tell you what causes the price.' }],
         ['Testing if a longer guarantee makes more people buy', 2, { 0: 'Exploratory means you look around for first ideas. Here you already have a clear idea to test: a longer guarantee makes more people buy.', 1: 'Descriptive only tells how things are, for example how many people buy. Here you want to know if the guarantee <b>makes</b> more people buy.' }]]).slice(0, 4);
       const y = ['You know little and look for ideas. That is exploratory.', 'It only describes how things are. That is descriptive.', 'It tests if one thing makes another thing change. That is causal.'];
-      return { q: 'What type of study is each of these?', parts: all.map(([t, a, no]) => ({ label: t, o: ['Exploratory', 'Descriptive', 'Causal'], a, no, why: y[a] })), hint: 'Looking for ideas = exploratory. Telling how things are = descriptive. Testing if X changes Y = causal.' }; }),
+      return { q: 'What type of study is each of these?', one: 'What type of study is this?<br><b>{x}</b>', parts: all.map(([t, a, no]) => ({ label: t, o: ['Exploratory', 'Descriptive', 'Causal'], a, no, why: y[a] })), hint: 'Looking for ideas = exploratory. Telling how things are = descriptive. Testing if X changes Y = causal.' }; }),
     order('1-steps', 'The steps of a study', 'Put the steps of a deductive survey study in the right order. Tap the first step first.', ['Write the research question', 'Read theory and write hypotheses', 'Plan the design and the survey', 'Collect the data', 'Analyse the data', 'Report the results'],
       'You must know the question before you read theory, and you need the hypotheses before you can write the survey questions. Then you collect, analyse and report the data, because each step needs the one before it.', 'Theory comes before data in a deductive study.', [
       [0, 1, 'You read theory before you had a research question. The question tells you which theory you need, so write it first.'],
@@ -137,5 +139,9 @@ export default {
     ['Three things you need to say "X causes Y"', 'They move together, X comes first, and no third thing explains both.'],
     ['Reliable or valid: what is the difference?', 'Reliable = steady results. Valid = it measures the right thing.'],
     ['Etic or emic?', 'Etic = one measure for all cultures. Emic = made for one culture.'],
+    ['What is a confounder?', 'A third thing that changes both X and Y. Then it looks as if X causes Y.'],
+    ['What is a control group?', 'The group in an experiment that does not get the new thing. You compare with it.'],
+    ['Cross-sectional or longitudinal?', 'Cross-sectional = one survey at one time. Longitudinal = the same people again later.'],
+    ['What is a response style?', 'A habit in how people use a scale, for example always picking the ends or the middle.'],
   ],
 };
