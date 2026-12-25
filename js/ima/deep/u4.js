@@ -229,10 +229,28 @@ Every test in this course follows the same way: hypotheses, level, test, calcula
 Trying many tests until one gives p below 0.05 is called <b>p-hacking</b>. If you try 20 tests where nothing is going on, the chance to get at least one false alarm is about 64%.
 
 In your group report you can follow the same order: theory and hypotheses, then method (level and test), then results, then discussion.`],
+    spss: ['How to read a t-test in SPSS', `
+SPSS gives you two tables for a t-test with two groups. The first one, <b>Group Statistics</b>, shows for each group the number of people, the mean and the standard deviation. The second one, <b>Independent Samples Test</b>, has the test itself. It has two lines, and you need only one of them.
+
+Why two lines? The simple t-test starts from the idea that the answers spread equally in both groups. If this is not true, its p-value can be wrong. The second line repairs this. It is also called <b>Welch's t-test</b>.
+
+Read the output in this order:
+
+- <b>Levene's test.</b> Its H0 says: the spread is the same in both groups. Is its Sig. below 0.05? Then read the line <b>Equal variances not assumed</b>. If not, read the first line.
+- <b>Sig. (2-tailed)</b> in this line. This is the p-value of the t-test.
+- <b>The means.</b> Only when p is below 0.05, say which group is higher.
+
+> <b>Example:</b> Levene's Sig. is 0.300, so you read the first line. There Sig. (2-tailed) is 0.020. The difference is significant, so you may say that one group is higher. The two means show which one.
+
+The degrees of freedom (df) belong to the size of the sample. In the first line df is the number of people minus 2. In the second line df often has decimals. This is normal.
+
+SPSS often writes <b>.000</b>. This does not mean zero. It means that p is smaller than 0.0005. Write p < 0.001.
+
+<b>Watch out:</b> there are two columns with "Sig.". One belongs to Levene's test, the other one to the t-test. A small Sig. of Levene's test does not say that the means are different. It only says that the spread is different.`],
   },
   of: {
     '4-h0': 'h0 pvalue', '4-pmean': 'pvalue alpha', '4-pread': 'alpha pvalue', '4-ci': 'ci tvalue', '4-t': 'tvalue limits', '4-tread': 'limits tvalue',
     '4-type1': 'errors alpha', '4-type2': 'miss errors', '4-power': 'power errors', '4-morepower': 'power miss', '4-big': 'big pvalue', '4-which': 'which anova',
-    '4-anova': 'anova which', '4-onesided': 'sided limits', '4-ttable': 'table which', '4-steps': 'steps h0 alpha',
+    '4-anova': 'anova which', '4-onesided': 'sided limits', '4-ttable': 'table which', '4-steps': 'steps h0 alpha', '4-spss': 'spss table which',
   },
 };
