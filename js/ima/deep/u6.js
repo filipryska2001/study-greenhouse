@@ -219,9 +219,25 @@ The steps build on each other, like building a house. If you skip one, the next 
 What comes after? You can take the average of the questions in each group. This gives one score per person and topic. You can use these scores in a regression or a t-test.
 
 In your report, say at least: how many people and questions, KMO and Bartlett, how you chose the number of factors, which rotation, the loading table, the explained variance and the alphas. Then others can follow what you did.`],
+    spss: ['How to read the output of a factor analysis in SPSS', `
+SPSS gives you many tables. Start with two of them.
+
+The first one is <b>KMO and Bartlett's Test</b>. It tells you if you may go on. You want a KMO of 0.50 or higher and a Sig. below 0.05. If this goes wrong, stop. SPSS still prints all the other tables, also for answers that have nothing to do with each other. So a table with factors does not prove that there are factors.
+
+The second one is <b>Total Variance Explained</b>. It has one row for each possible component, the strongest first. At the start there are as many components as questions.
+
+- <b>Total</b> is the eigenvalue. Count the rows above 1: this is the Kaiser rule.
+- <b>% of Variance</b> is the share of this component: Total ÷ number of questions.
+- <b>Cumulative %</b> adds up the shares from the top. Read it in the row of the last factor that you keep.
+
+> <b>Example:</b> 10 questions, and the first totals are 3.0, 2.0 and 0.8. Two rows are above 1. The shares are 30% and 20%, so Cumulative % in row 2 shows 50%. The two factors explain half of the variance.
+
+You can check the table: all totals together give the number of questions, and the last row always shows 100%.
+
+<b>Watch out:</b> do not take the Cumulative % from the first row below 1. This factor is not one of yours.`],
   },
   of: {
     '6-why': 'why pca', '6-efacfa': 'efacfa why', '6-kmo': 'kmo bartlett', '6-bartlett': 'bartlett kmo', '6-kaiser': 'eigen scree', '6-eigen': 'eigen explained', '6-scree': 'scree eigen', '6-explained': 'explained eigen',
-    '6-comm': 'comm loading', '6-loading': 'loading cross', '6-cross': 'cross loading', '6-rotation': 'rotation varimax', '6-varimax': 'varimax rotation', '6-pca': 'pca why', '6-table': 'loadtable cross', '6-steps': 'steps kmo',
+    '6-comm': 'comm loading', '6-loading': 'loading cross', '6-cross': 'cross loading', '6-rotation': 'rotation varimax', '6-varimax': 'varimax rotation', '6-pca': 'pca why', '6-table': 'loadtable cross', '6-steps': 'steps kmo', '6-output': 'spss explained eigen',
   },
 };

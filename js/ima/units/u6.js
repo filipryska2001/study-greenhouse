@@ -60,6 +60,19 @@ const SCREE = [
   (k, e) => ({ q: `Factors ${k + 1} to 6 are all small and nearly equal. What do they mostly show?`, right: 'Small bits of luck and single questions', wrong: [['The most important topics of the survey', 'These are the high dots on the left.'], ['People who gave the wrong answers', 'A factor is about questions and not about people.'], ['A mistake in the analysis, so start again', 'This is normal. Every scree plot has a flat part.']], why: 'They explain less than one question each. So they do not make anything simpler, and you drop them.', hint: 'What does the flat part of the line stand for?' }),
 ];
 
+// 6-output: [people, KMO, p of Bartlett, Total, % of Variance, Cumulative %]. Every row comes from one calculated analysis (checked with PSPP).
+// So do not change a single number. A p of 0 means below 0.001
+const SPSS = [
+  [152, 0.695, 0, [2.181, 2.062, 0.525, 0.447, 0.426, 0.358], [36.3, 34.4, 8.8, 7.5, 7.1, 6], [36.3, 70.7, 79.5, 86.9, 94, 100]],
+  [126, 0.859, 0, [3.431, 0.598, 0.396, 0.302, 0.273], [68.6, 12, 7.9, 6, 5.5], [68.6, 80.6, 88.5, 94.5, 100]],
+  [143, 0.669, 0, [2.378, 2.14, 1.875, 0.634, 0.472, 0.464, 0.418, 0.32, 0.3], [26.4, 23.8, 20.8, 7, 5.2, 5.2, 4.6, 3.6, 3.3], [26.4, 50.2, 71, 78.1, 83.3, 88.5, 93.1, 96.7, 100]],
+  [58, 0.691, 0, [2.525, 2.084, 0.712, 0.56, 0.473, 0.33, 0.316], [36.1, 29.8, 10.2, 8, 6.8, 4.7, 4.5], [36.1, 65.9, 76, 84, 90.8, 95.5, 100]],
+  [67, 0.731, 0, [2.865, 2.136, 0.738, 0.66, 0.495, 0.42, 0.397, 0.288], [35.8, 26.7, 9.2, 8.3, 6.2, 5.3, 5, 3.6], [35.8, 62.5, 71.7, 80, 86.2, 91.4, 96.4, 100]],
+  [198, 0.677, 0, [2.527, 2.101, 1.479, 0.529, 0.415, 0.383, 0.312, 0.256], [31.6, 26.3, 18.5, 6.6, 5.2, 4.8, 3.9, 3.2], [31.6, 57.8, 76.3, 82.9, 88.1, 92.9, 96.8, 100]],
+  [91, 0.824, 0, [2.899, 0.785, 0.683, 0.649, 0.564, 0.421], [48.3, 13.1, 11.4, 10.8, 9.4, 7], [48.3, 61.4, 72.8, 83.6, 93, 100]],
+  [48, 0.627, 0, [2.364, 2.029, 0.619, 0.466, 0.294, 0.228], [39.4, 33.8, 10.3, 7.8, 4.9, 3.8], [39.4, 73.2, 83.5, 91.3, 96.2, 100]],
+  [86, 0.45, 0.655, [1.251, 1.21, 1.137, 0.918, 0.82, 0.665], [20.8, 20.2, 18.9, 15.3, 13.7, 11.1], [20.8, 41, 60, 75.3, 88.9, 100]]];
+
 export default {
   n: 6, id: 'factor', title: 'Factor analysis', blurb: 'Turn many survey questions into a few clear topics.',
   lesson: [
@@ -80,7 +93,8 @@ export default {
       <li><b>Theory</b>: do the groups make sense?</li></ul>
       ${scree([4.1, 2.6, 1.6, 0.7, 0.5, 0.5], 'The dashed line is the limit 1. Three factors are above it, and the line gets flat after the third. Keep three. Only the six biggest are shown. Made-up data.')}
       <p><b>Explained variance</b> of a factor = eigenvalue ÷ number of questions. It is the share of all the differences between the answers that this factor explains.</p>
-      <div class="imaex">Eigenvalue 3 and 12 questions: 3 ÷ 12 = 0.25. The factor explains 25% of the variance.</div>` },
+      <div class="imaex">Eigenvalue 3 and 12 questions: 3 ÷ 12 = 0.25. The factor explains 25% of the variance.</div>
+      <p>In SPSS the table is called <b>Total Variance Explained</b>. The column <b>Total</b> has the eigenvalues. <b>Cumulative %</b> adds up the shares from the top. So the row of the last factor you keep shows how much all your factors explain together.</p>` },
     { t: 'Loadings: which question belongs where?', c: '6-loading', h: `
       <p>A <b>loading</b> is the correlation between a question and a factor. The question belongs to the factor where its loading is highest (ignore the sign).</p>
       <p>Why ignore the sign? The size shows how strong the link is. A minus only shows the direction: people who are high on the factor give this question a low number. So −0.70 is a stronger link than 0.40.</p>
@@ -221,6 +235,18 @@ export default {
       [1, 2, 'You rotated before you chose the number of factors. You only rotate the factors that you keep, so decide first how many.'],
       [2, 3, 'You named the factors before the rotation. Before it, every question loads a bit on everything, so you cannot see the groups well.'],
       [3, 4, "You checked Cronbach's alpha before you read the loadings. Alpha checks one group of questions, and only the loadings tell you which questions are in the group."]]),
+    // extra: 1 = not in the mock exam, until the slides show that the course uses this output
+    Object.assign(read('6-output', 'Read a factor analysis from SPSS', (r) => {
+      const [n, kmo, p, ev, pct, cum] = r.pick(SPSS), k = ev.length, f = ev.filter((x) => x > 1).length, one = (x) => x.toFixed(1), pt = p < 0.001 ? '&lt;0.001' : f3(p), fits = kmo >= 0.5 && p < 0.05, enough = n >= 10 * k, from = Math.max(0, f - 2), YN = ['Yes', 'No'];
+      const checks = `KMO is ${f3(kmo)}, so ${kmo >= 0.5 ? '0.50 or higher' : 'below 0.50'}. Bartlett's p is ${pt}, so ${p < 0.05 ? '' : 'not '}below 0.05.`, rows = r.shuffle([from, from + 1, from + 2]);
+      // when the data does not fit, nobody should count factors
+      const factors = !fits ? [] : [{ label: 'How many factors does the Kaiser rule give?', o: ['1', '2', '3', '4'], a: f - 1, no: Object.fromEntries([1, 2, 3, 4].filter((i) => i !== f).map((i) => [i - 1, i < f ? `There are more. Component ${f} also has a Total above 1 (${f3(ev[f - 1])}).` : `That is too many. Component ${f + 1} has a Total of only ${f3(ev[f])}. This is below 1.`])), why: `${f} component${f > 1 ? 's have' : ' has'} a Total above 1.` },
+        { label: 'How much do these factors explain together?', o: rows.map((i) => `${one(cum[i])}%`), a: rows.indexOf(f - 1), no: Object.fromEntries(rows.map((i, j) => [j, i < f - 1 ? `This is the row of component ${i + 1}. But component ${f} also has a Total above 1, so go on to its row.` : `This is the row of component ${i + 1}. Its Total is ${f3(ev[i])}, so you do not keep it.`]).filter(([j]) => rows[j] !== f - 1)), why: `Read Cumulative % in the row of the last factor with a Total above 1. This is component ${f}: ${one(cum[f - 1])}%.` }];
+      return { q: `${n} customers answered ${k} questions. This is the SPSS output of a principal component analysis. You want a KMO of 0.50 or higher, a p below 0.05 in Bartlett's test, and 10 people per question.`, one: `${n} customers answered ${k} questions. This is the SPSS output of a principal component analysis. <b>{x}</b>`,
+        table: `<div class="imasp"><b>KMO and Bartlett's Test</b>${table(['Check', 'Value'], [['KMO', f3(kmo)], ["Bartlett's test, Sig.", pt]])}<b>Total Variance Explained</b>${table(['Component', 'Total', '% of Variance', 'Cumulative %'], ev.map((x, i) => [i + 1, f3(x), one(pct[i]), one(cum[i])]))}</div>`,
+        parts: [{ label: 'Does the data fit for a factor analysis?', o: YN, a: fits ? 0 : 1, no: { [fits ? 1 : 0]: fits ? 'Both checks are passed.' : 'You need both checks, and here they fail.' }, why: `${checks}${fits ? '' : ' So you stop here and do not count factors.'}` }, ...factors,
+          { label: 'Are there enough people?', o: YN, a: enough ? 0 : 1, no: { [enough ? 1 : 0]: 'Count the rows of the table: there is one component for each question. You need 10 people for each question.' }, why: `${k} questions × 10 = ${10 * k} people. You have ${n}.` }],
+        hint: 'Total is the eigenvalue. Count the rows above 1. Then read Cumulative % in the last of these rows.' }; }), { extra: 1 }),
   ],
   cards: [
     ['KMO: lowest value you accept', '<b>0.50</b>. From 0.80 it is really good.', 1],
